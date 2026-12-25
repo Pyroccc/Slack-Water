@@ -1,0 +1,110 @@
+// Slack Water: lighting engine, weather and film finish.
+// A low-resolution light map is built each frame. Every light is a colored gradient clipped to the area it can really
+// reach (rays cast to wall corners), added together, then multiplied over the painted world.
+const SET = { gfx: 0, bright: 1, grain: 1, shake: 1, flash: 1, blood: 1, lefty: 0, ...(() => { try { return JSON.parse(localStorage.getItem('slackwater-set')) || {}; } catch { return {}; } })() };
+const calm = matchMedia('(prefers-reduced-motion:reduce)').matches; if (calm) { SET.flash = 0; SET.shake = 0; }
+const LC = document.createElement('canvas'), LX = LC.getContext('2d', { willReadFrequently: true }); const LS = 4; // one light pixel per 4 screen pixels
+function lowOn() { return lowQ; }
+const LBL = []; let slow = 0, lowQ = false, bolt = 0, hits = [];
+
+/* ---------- ray casting ---------- */
+function nearRects(x, y, r) { const S_ = new Set(); for (let i = Math.floor((x - r) / GC); i <= Math.floor((x + r) / GC); i++) for (let j = Math.floor((y - r) / GC); j <= Math.floor((y + r) / GC); j++) { const L = grid.get(gk(i, j)); if (L) for (const s of L) if (opaque(s) && s.x < x + r && s.x + s.w > x - r && s.y < y + r && s.y + s.h > y - r && !(x > s.x && x < s.x + s.w && y > s.y && y < s.y + s.h)) S_.add(s); } return [...S_]; }
+function castPoly(x, y, r, a0, a1, edges) { // returns [angle, x, y] points in order
+  const rs = nearRects(x, y, r), full = a0 === undefined, A = [], m = full ? 0 : (a0 + a1) / 2, hw = full ? Math.PI : (a1 - a0) / 2, push = a => { let d = a - m; d = Math.atan2(Math.sin(d), Math.cos(d)); if (Math.abs(d) <= hw + 1e-6) A.push(d); };
+  const n = full ? 28 : 12; for (let i = 0; i <= n; i++) A.push(-hw + 2 * hw * i / n); if (edges) A.push(...edges);
+  for (const s of rs) for (const [cx, cy] of [[s.x, s.y], [s.x + s.w, s.y], [s.x, s.y + s.h], [s.x + s.w, s.y + s.h]]) { const dx = cx - x, dy = cy - y; if (dx * dx + dy * dy > r * r * 1.1) continue; const a = Math.atan2(dy, dx); push(a - .0007); push(a + .0007); }
+  A.sort((a, b) => a - b); const P = [];
+  for (const d of A) { const a = d + m, ux = Math.cos(a) || 1e-9, uy = Math.sin(a) || 1e-9; let t = r, hit = 0;
+    for (const s of rs) { const ax = (s.x - x) / ux, bx = (s.x + s.w - x) / ux, ay = (s.y - y) / uy, by = (s.y + s.h - y) / uy, lo = Math.max(Math.min(ax, bx), Math.min(ay, by)), hi = Math.min(Math.max(ax, bx), Math.max(ay, by)); if (hi >= lo && lo > 0 && lo < t) { t = lo; hit = 1; } }
+    if (hit) t = Math.min(r, t + 11); P.push([d, x + ux * t, y + uy * t]); }
+  return P;
+}
+function trace(c, P, x, y, cone) { c.beginPath(); if (cone) c.moveTo(x, y); for (const p of P) if (!cone || Math.abs(p[0]) <= cone + 1e-6) c.lineTo(p[1], p[2]); c.closePath(); }
+const rgba = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
+function shine(P, x, y, r, c, a, cone) { const g = LX.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, rgba(c, a)); g.addColorStop(.35, rgba(c, a * .52)); g.addColorStop(.7, rgba(c, a * .14)); g.addColorStop(1, rgba(c, 0)); LX.fillStyle = g; if (P) trace(LX, P, x, y, cone); else { LX.beginPath(); LX.arc(x, y, r, 0, 7); } LX.fill(); }
+
+/* ---------- fixed lamps and fires ---------- */
+const FIXED = []; const FIRE = [255, 138, 62], OILC = [255, 196, 122], SODIUM = [255, 176, 108], COLD = [168, 206, 214];
+for (const b of blocks) {
+  const q = Math.abs(Math.sin(b.c * 12.9 + b.r * 78.2) * 43758.5) % 1;
+  if (b.an) { const h = BLD.find(h => h.f === b.an && Math.abs(h.x - b.x) < 60 && Math.abs(h.y - b.y) < 60); if (b.ad === 'Y') FIXED.push({ x: b.x + 150, y: b.y + 150, r: 250, c: FIRE, a: .95, k: 'fire' }); FIXED.push({ x: b.ad === 'E' ? b.x + b.w - 26 : b.x - 14, y: b.ad === 'E' ? b.y + b.h - 26 : b.y + 60, r: 200, c: SODIUM, a: .7, k: 'lamp' }); }
+  else if (b.f) { FIXED.push({ x: b.x + 75, y: b.y + 42, r: 165, c: OILC, a: .8, k: 'oil' }, { x: b.x + b.w - 75, y: b.y + 42, r: 165, c: OILC, a: .8, k: 'oil' }, { x: b.x + b.w - 98, y: b.y + b.h - 112, r: 230, c: FIRE, a: .95, k: 'fire' }, { x: b.x - 14, y: b.y + b.h / 2 - 50, r: 190, c: b.f === 'surv' ? COLD : SODIUM, a: .7, k: 'lamp' }); }
+  else if (b.k === 'home') FIXED.push({ x: b.x + b.w / 2 + 40, y: b.y + b.h / 2 - 46, r: 210, c: OILC, a: .95, k: 'oil' });
+  
+  if (!b.f && q > .5) FIXED.push({ x: b.x - 14, y: b.y - 14, r: 235, c: q > .8 ? COLD : SODIUM, a: .8, k: 'lamp', bad: q > .72 && q < .86 });
+}
+for (const q of ROOMS) { const n = Math.abs(Math.sin(q.id * 7.13 + 2) * 43758.5) % 1; if (q.fl || q.b.f || (q.b.k !== 'none' && n < .45)) { const s = q.keep.find(s => s.pr === 'table' || s.pr === 'bench'); FIXED.push(s ? { x: s.x + s.w / 2, y: s.y + s.h / 2 + 2, r: 210, c: OILC, a: q.fl ? .95 : .8, k: 'oil' } : { x: q.x + q.w * .6, y: q.y + q.h * .62, r: 215, c: FIRE, a: .85, k: 'fire' }); } }
+FIXED.forEach((l, i) => { l.s = i * 1.7; });
+function power(l) { // flicker
+  if (l.k === 'fire') return .86 + Math.sin(tick * 11 + l.s) * .06 + Math.sin(tick * 23 + l.s * 3) * .05; if (l.k === 'oil') return .95 + Math.sin(tick * 6 + l.s) * .04;
+  if (G.turn === 2) return calm ? .4 : (Math.sin(tick * 31 + l.s) > .2 ? .7 : .12); if (l.bad && !calm) return Math.sin(tick * 2.1 + l.s) + Math.sin(tick * 17 + l.s) * .5 > .1 ? 1 : .1; return 1;
+}
+/* ---------- time, weather ---------- */
+const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+function ambient() {
+  const h = G.t / 60, day = [218, 222, 226], dusk = [156, 116, 102], night = [42, 48, 66]; let c;
+  c = h < 5 || h > 21 ? night : h < 6.5 ? mix(night, dusk, (h - 5) / 1.5) : h < 8.5 ? mix(dusk, day, (h - 6.5) / 2) : h < 17 ? day : h < 19 ? mix(day, dusk, (h - 17) / 2) : mix(dusk, night, (h - 19) / 2);
+  const w = G.wx; if (w) c = mix(c, c.map(v => v * .8), w.rain); if (G.turn === 1) c = mix(c, [120, 52, 46], .22 + .1 * Math.sin(tick * 2)); if (G.turn === 2) c = [30, 92 + 18 * Math.sin(tick * 3), 96]; if (bolt > 0) c = mix(c, [210, 220, 235], bolt); return c.map(v => Math.min(255, v * SET.bright));
+}
+function weather(dt) {
+  const w = G.wx ??= { rain: .7, fog: .5, rt: .7, ft: .5, t: 90 }; w.t -= dt; if (w.t <= 0) { w.t = R(70, 160); [w.rt, w.ft] = pick([[0, .25], [0, .9], [.5, .5], [1, .4], [.8, .7]]); }
+  w.rain += clamp(w.rt - w.rain, -dt * .08, dt * .08); w.fog += clamp(w.ft - w.fog, -dt * .06, dt * .06); bolt = Math.max(0, bolt - dt * 3.2); if (SET.flash && w.rain > .75 && rnd() < dt * .035) { bolt = .8; setTimeout(() => sfx('thunder'), R(500, 1800)); }
+  for (const h of hits) h.l -= dt; hits = hits.filter(h => h.l > 0); ambience(w);
+}
+const puffC = document.createElement('canvas'); { puffC.width = puffC.height = 128; const g = puffC.getContext('2d'), q = g.createRadialGradient(64, 64, 4, 64, 64, 64); q.addColorStop(0, 'rgba(176,184,188,.5)'); q.addColorStop(.5, 'rgba(160,168,174,.2)'); q.addColorStop(1, 'rgba(160,168,174,0)'); g.fillStyle = q; g.fillRect(0, 0, 128, 128); }
+const FC = document.createElement('canvas'), FX_ = FC.getContext('2d'); let fogN = 0;
+function fogPass(hw, hh, cx, cy) { const f = G.wx?.fog || 0; if (f < .05) return; const m = 60, w = hw * 2 + m * 2, h = hh * 2 + m * 2, W0 = w + 640, H0 = h + 640; if (fogN++ % 3 === 0 || FC.width !== Math.ceil(w / 8)) { FC.width = Math.ceil(w / 8); FC.height = Math.ceil(h / 8); FC.cx = cx; FC.cy = cy; for (let i = 0; i < 13; i++) { const s = 330 + (i * 97) % 300, x = ((((i * 397.3 + tick * (7 + i % 5 * 3) - cx * .94) % W0) + W0) % W0) - s / 2, y = ((((i * 211.7 + tick * (i % 3 - 1) * 3 - cy * .94) % H0) + H0) % H0) - s / 2; FX_.globalAlpha = f * (.45 + (i % 4) * .12); FX_.drawImage(puffC, (x - 160) / 8, (y - 160) / 8, s / 8, s * .07); } } upright(); X.drawImage(FC, FC.cx - w / 2, FC.cy - h / 2, w, h); }
+
+/* ---------- the light pass ---------- */
+const VC = {}; let tone = null, LB = null, LZ = [1, 0, 0, 1e9, 1e9], LG = [], lightN = 0, AMBN = [128, 128, 128], NEED = 0;
+function lit(x, y) { // light reaching a point on the ground, from the finished light map
+  if (LITO) return LITO; const p = iso(x, y), i = clamp(p[0] * LZ[0] + LZ[1] | 0, 0, LC.width - 1), j = clamp(p[1] * LZ[0] + LZ[2] | 0, 0, LC.height - 1), k = (j * LC.width + i) * 4; return LB ? [LB[k] / 255, LB[k + 1] / 255, LB[k + 2] / 255] : [.6, .6, .6];
+}
+function lightPass(sx, sy, vis) {
+  const flash = fx.some(f => f.t === 'fl'), moved = Math.abs(sx - LZ[3]) + Math.abs(sy - LZ[4]) > 14; if (LB && !flash && !moved && lightN++ % (lowQ ? 3 : 2)) { blitLight(sx, sy); return LG; }
+  const w = Math.ceil(vw / LS) + 10, h = Math.ceil(vh / LS) + 10; if (LC.width !== w || LC.height !== h) { LC.width = w; LC.height = h; }
+  const z = zoom / LS, hw = vw / zoom / 2, hh = vh / zoom / 2, A = ambient(), base = A.map(v => v * .55), add = A.map(v => v * .45), dim = (A[0] + A[1] + A[2]) / 765, need_ = clamp(1 - dim * 1.15, 0, 1); AMBN = A.map(v => v * .92 + 5); NEED = need_; LZ = [z, w / 2 - sx * z, h / 2 - sy * z, sx, sy];
+  LX.setTransform(1, 0, 0, 1, 0, 0); LX.globalCompositeOperation = 'source-over'; LX.fillStyle = rgba(base, 1); LX.fillRect(0, 0, w, h); LX.setTransform(z * K, z * K / 2, -z * K, z * K / 2, LZ[1], LZ[2]);
+  // what you can see gets the sky's light; what walls hide from you stays murky
+  LX.globalCompositeOperation = 'lighter'; const R0 = Math.min(1600, Math.min(860, hyp(hw / K, 2 * hh / K) / 1.41 + 50) + hyp(camx - G.x, camy - G.y)), vk = `${G.x | 0},${G.y | 0},${Math.ceil(R0 / 120)}`; if (VC.k !== vk) { VC.k = vk; VC.p = castPoly(G.x, G.y, Math.ceil(R0 / 120) * 120); } const V = VC.p; LX.fillStyle = rgba(add, 1); trace(LX, V, G.x, G.y); LX.fill();
+  LX.globalCompositeOperation = 'multiply'; LX.fillStyle = 'rgb(128,122,124)'; for (const s of shelters) if (vis(s.x + s.w / 2, s.y + s.h / 2, 200) && !shutAt(s.x + s.w / 2, s.y + s.h / 2)) LX.fillRect(s.x + 12, s.y + 12, s.w - 24, s.h - 24);
+  LX.globalCompositeOperation = 'lighter'; shine(null, G.x, G.y, 110, [150, 140, 128], .2 + need_ * .16);
+  const glows = [];
+  for (const l of FIXED) if (vis(l.x, l.y, l.r) && !shutAt(l.x, l.y)) { const street = l.k === 'lamp'; if (street && dim > .6) { l.on = 0; continue; } l.on = power(l); const p = l.on * l.a * (.45 + need_ * .6); l.poly ??= castPoly(l.x, l.y, l.r); shine(l.poly, l.x, l.y, l.r, l.c, p); if (!masked(l, l.k === 'lamp' ? 80 : 20)) glows.push([l.x, l.y, l.k === 'fire' ? 62 : 44, l.c, p * .5, l.k === 'fire' ? 34 : street ? 88 : 24]); }
+  if (G.lamp) { const e = [-.46, .46, -.32, .32, -.19, .19], r = 470, P = castPoly(G.x, G.y, r, G.ang - .46, G.ang + .46, e), c = [255, 238, 206], k = .25 + need_ * .3; for (const q of [.46, .32, .19]) shine(P, G.x, G.y, r, c, k, q); }
+  if (!lowQ && dim < .3) { let n = 0; for (const e of ents) if (e.man && !e.fix && vis(e.x, e.y, 120) && n++ < 3) { const P = castPoly(e.x, e.y, 240, e.ang - .36, e.ang + .36, [-.2, .2]); shine(P, e.x, e.y, 240, [255, 224, 180], .34, .36); shine(P, e.x, e.y, 240, [255, 224, 180], .3, .2); } }
+  for (const s of G.snags) if (vis(s.x, s.y, 170)) { const c = SNAGC[s.k], lampy = s.k === 'lamp', r = SNAGS[s.k].r * 1.6; shine(null, s.x, s.y, lampy ? 230 : r, c, lampy ? .9 : .2 + .1 * Math.sin(tick * 2 + s.ph)); if (lampy && !masked(s, 70)) glows.push([s.x, s.y, 70, c, .6, 80]); if (s.dr && S.sound && hyp(s.x - G.x, s.y - G.y) < S.sound) { shine(null, s.x, s.y, 95, [190, 255, 236], .75); if (!masked(s, 70)) glows.push([s.x, s.y, 46, [170, 255, 230], .5, 18]); } }
+  extraLight(vis, glows); for (const m of G.marks) if (vis(m.x, m.y, 170)) { const c = rgbOf(TIER[m.tier].c); shine(null, m.x, m.y, 130, c, .55); if (!masked(m)) glows.push([m.x, m.y, 50, c, .35, 16]); }
+  for (const f of fx) if (f.t === 'fl') { shine(castPoly(f.x - Math.cos(f.a) * 12, f.y - Math.sin(f.a) * 12, 300), f.x, f.y, 300, [255, 206, 138], .95); glows.push([f.x, f.y, 70, [255, 210, 150], .9, 40]); }
+  for (const b of bullets) shine(null, b.x, b.y, 46, [255, 214, 150], .35);
+  LB = LX.getImageData(0, 0, w, h).data; LG = glows; blitLight(sx, sy); return glows;
+}
+function blitLight(sx, sy) { const k = LS * dpr; X.setTransform(1, 0, 0, 1, 0, 0); X.globalCompositeOperation = 'multiply'; X.imageSmoothingEnabled = true; X.drawImage(LC, cv.width / 2 - LC.width * k / 2 + (LZ[3] - sx) * zoom * dpr, cv.height / 2 - LC.height * k / 2 + (LZ[4] - sy) * zoom * dpr, LC.width * k, LC.height * k); X.globalCompositeOperation = 'source-over'; }
+function drawGlows(glows, sx, sy) { X.setTransform(1, 0, 0, 1, 0, 0);
+  // bloom around sources, wider in fog
+  X.globalCompositeOperation = 'lighter'; const q = zoom * dpr, ff = 1 + (G.wx?.fog || 0) * .9; for (const [x, y, r, c, a, up] of glows) { const p = iso(x, y, up), px = cv.width / 2 + (p[0] - sx) * q, py = cv.height / 2 + (p[1] - sy) * q, pr = r * q * ff, g = X.createRadialGradient(px, py, 0, px, py, pr); g.addColorStop(0, rgba(c, Math.min(.8, a * .75))); g.addColorStop(.3, rgba(c, a * .2)); g.addColorStop(1, rgba(c, 0)); X.fillStyle = g; X.fillRect(px - pr, py - pr, pr * 2, pr * 2); }
+  X.globalCompositeOperation = 'source-over';
+}
+const SNAGC = { under: [60, 150, 160], press: [190, 70, 50], jar: [190, 210, 225], loom: [220, 196, 130], shift: [150, 120, 220], high: [60, 170, 160], lamp: [255, 178, 92] };
+
+/* ---------- film finish ---------- */
+const GR = document.createElement('canvas'); { GR.width = GR.height = 160; const g = GR.getContext('2d'), d = g.createImageData(160, 160); for (let i = 0; i < d.data.length; i += 4) { const v = rnd() * 255; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = 26; } g.putImageData(d, 0, 0); }
+let VG = null;
+function finish(sx, sy) { // screen space, css pixels
+  const w = G.in ? null : G.wx; if (w?.rain > .04) { const a = Math.atan2(1, .16), n = Math.round((lowQ ? 34 : 80) * w.rain); X.strokeStyle = `rgba(190,205,212,${.13 + w.rain * .1})`; X.lineWidth = 1; X.beginPath(); for (let i = 0; i < n; i++) { const x = (i * 89.7 + tick * 130 * (1 + i % 3 * .2) - sx * .5) % (vw + 40), y = (i * 53.3 + tick * 940 * (1 + i % 4 * .12) - sy * .5) % (vh + 40), X0 = (x + vw + 40) % (vw + 40) - 20, Y0 = (y + vh + 40) % (vh + 40) - 20, l = 13 + i % 5 * 4; X.moveTo(X0, Y0); X.lineTo(X0 - l * .16, Y0 - l); } X.stroke(); }
+  const L = G.limb, worst = Math.min((L.head.hp + L.head.tr) / LIMB.head[1], (L.torso.hp + L.torso.tr) / LIMB.torso[1]); if (worst < .45) { const p = (1 - worst / .45) * (.3 + (calm ? .1 : .1 * Math.sin(tick * 5))), g = X.createRadialGradient(vw / 2, vh / 2, Math.min(vw, vh) * .34, vw / 2, vh / 2, Math.max(vw, vh) * .62); g.addColorStop(0, 'rgba(90,8,6,0)'); g.addColorStop(1, `rgba(90,8,6,${p + .15})`); X.fillStyle = g; X.fillRect(0, 0, vw, vh); }
+  for (const h of hits) { X.save(); X.translate(vw / 2, vh / 2); { const q = iso(Math.cos(h.a), Math.sin(h.a)); X.rotate(Math.atan2(q[1], q[0])); } X.globalAlpha = h.l; X.strokeStyle = '#e2563a'; X.lineWidth = 6; X.beginPath(); X.arc(0, 0, Math.min(vw, vh) * .24, -.3, .3); X.stroke(); X.restore(); }
+  if (reload > 0 && running) { const g = gun(), full = jammed ? 1.1 : reloadT(g), o = iso(G.x, G.y, 28), px = vw / 2 + (o[0] - sx) * zoom, py = vh / 2 + (o[1] - sy) * zoom; X.lineWidth = 4; X.strokeStyle = '#0009'; X.beginPath(); X.arc(px, py, 36, 0, 7); X.stroke(); X.strokeStyle = '#efe0c0'; X.beginPath(); X.arc(px, py, 36, -1.57, -1.57 + 6.283 * clamp(1 - reload / full, 0, 1)); X.stroke(); }
+  if (inp.mouse && running && !stance) { const g = gun(), s = g ? 7 + (GUNS[g.k].spread + moving / 5000) * 130 : 7, x = inp.ax, y = inp.ay; X.strokeStyle = jammed ? '#e2563a' : '#efe6d6'; X.lineWidth = 1.6; X.beginPath(); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { X.moveTo(x + a * s, y + b * s); X.lineTo(x + a * (s + 8), y + b * (s + 8)); } X.stroke(); }
+}
+function labels(sx, sy) { X.textAlign = 'center'; X.font = '600 13px Barlow, sans-serif'; X.lineWidth = 3; X.strokeStyle = '#0b090ac0'; for (const [t, x, y, c, up] of LBL) { const p = iso(x, y, up || 0), px = vw / 2 + (p[0] - sx) * zoom, py = vh / 2 + (p[1] - sy) * zoom; X.strokeText(t, px, py); X.fillStyle = c || '#efe6d6'; X.fillText(t, px, py); } LBL.length = 0; }
+// resolution follows the phone: drop a step when frames run long, climb back once if there is room to spare
+let resI = matchMedia('(pointer:coarse)').matches ? 1 : 0, fastT = 0, climbed = 0; const RES = [1.6, 1.3, 1.05, .85]; function resOf() { return SET.gfx === 1 ? .95 : SET.gfx === 2 ? 1.6 : RES[resI]; }
+function watchSpeed(ms) { if (SET.gfx) { lowQ = SET.gfx === 1; return; } if (ms > 120) return; slow = slow ? slow * .96 + ms * .04 : ms; if (tick < 2) return; if (slow > 21 && resI < 3) { resI++; lowQ = resI > 1; slow = 16; fastT = 0; size(); } else if (slow < 17.500 && resI > 0 && !climbed) { fastT += ms; if (fastT > 15000) { climbed = 1; resI--; lowQ = resI > 1; slow = 16; size(); } } else fastT = 0; }
+
+/* ---------- ambience ---------- */
+let AMB = null;
+function ambience(w) {
+  if (!AC || AC.state !== 'running') return; if (!AMB) { const mk = (f, ty) => { const s = AC.createBufferSource(), q = AC.createBiquadFilter(), g = AC.createGain(); s.buffer = noise; s.loop = true; q.type = ty; q.frequency.value = f; g.gain.value = 0; s.connect(q); q.connect(g); g.connect(AC.destination); s.start(); return g; }; AMB = { wind: mk(190, 'lowpass'), rain: mk(3200, 'highpass'), air: mk(700, 'bandpass') }; }
+  const v = G.vol && running ? 1 : 0, j = v && !inJar(G.x, G.y), T = AC.currentTime; AMB.wind.gain.setTargetAtTime(j ? .13 + .06 * Math.sin(tick * .3) : 0, T, .4); AMB.rain.gain.setTargetAtTime(j ? w.rain * (G.in ? .012 : .035) : 0, T, .5); AMB.air.gain.setTargetAtTime(j && G.turn === 2 ? .2 : 0, T, .6);
+}

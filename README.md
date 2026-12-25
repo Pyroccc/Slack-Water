@@ -1,0 +1,53 @@
+# Slack Water
+
+An original isometric survival shooter set in a sealed-off Troy, New York, where the Hudson stopped moving. It runs in a browser, on phones and computers, with no install.
+
+**Status:** work in progress. A work of fiction: the landmarks are real, the people, groups and events are invented.
+
+Code written with Claude, from the project owner's design and playtesting.
+
+## Run it
+
+Open `index.html` in a browser. There is no build step and nothing to install.
+
+To play it at a public link, turn on GitHub Pages: **Settings > Pages > Deploy from a branch > main, / (root)**.
+
+`python3 tools/build.py` makes a single-file copy at `dist/Slack-Water.html`.
+
+## How it is built
+
+Plain JavaScript and canvas 2D. No framework, no image files and no recordings: the art is drawn in code and the sounds are synthesized with WebAudio. The only outside request is for two Google Fonts, with system fallbacks.
+
+The scripts are classic (not modules), share globals, and load in the order listed at the bottom of `index.html`. Later files wrap or replace functions from earlier ones, so call through the name rather than saving a reference early.
+
+| File | What it does |
+| --- | --- |
+| `turn.js` | Screen size, touch coordinates, turning the game sideways or upright |
+| `data.js` | Factions, guns, suits, items, recipes, hazards, creatures |
+| `art.js`, `emblems.js` | Item drawings (SVG) and faction emblems |
+| `city.js` | Street plan, bridges, neighborhoods, landmarks |
+| `game.js` | World generation, simulation, AI, combat, ground painting |
+| `foley.js` | Headgear and synthesized item sounds |
+| `sense.js` | Backpacks, long-range stance aim, off-screen cues, timed item use |
+| `stash.js` | Tiered stashes, tools and recipes |
+| `figures.js` | Isometric projection, skeletal people and creatures |
+| `gear.js` | Extra armor and helmets, technician upgrade trees |
+| `light.js` | Light map, ray-cast shadows, weather, adaptive resolution |
+| `iso.js` | Scene drawing and render caches |
+| `cover.js` | Stance, strafing, cover |
+| `ui.js`, `inv.js`, `map.js` | Panels, trading, HUD, input, grid inventory, zoomable map |
+| `start.js`, `menu.js` | New-game menu, title screen, music, tutorial |
+| `systems.js`, `works.js` | Melee, skinning, jobs, levels, stairs, shelves, breakables, gunfire |
+| `boot.js` | Start-up |
+
+## Worth a look
+
+- **Upper floors** are real rooms kept far off the street map. Stairs move the player between them (`goStairs` in `works.js`).
+- **The map is fixed**, generated from a seed. Only breakables and sticks are reshuffled for each new game (`scatter` in `works.js`).
+- **Lit buildings are cached** as sprites and repainted only when their light changes (`drawBox` in `iso.js`).
+- **Gunshots** are generated sample by sample in slices between frames (`shotMaker` in `works.js`).
+
+## Known limits
+
+- Tested with simulated touch in Chromium. Real phones, Safari and Firefox have had little testing.
+- Saves live in the browser's local storage, one per browser.
