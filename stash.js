@@ -2,10 +2,8 @@
 // and each tier of tools opens the next set of recipes.
 const TIER = [null, { n: 'White', c: '#ece6d8', t: 'tool1' }, { n: 'Green', c: '#74c27a', t: 'tool2' }, { n: 'Blue', c: '#62a8ea', t: 'tool3' }, { n: 'Purple', c: '#b985ea', t: 'tool4' }];
 const bestTool = () => [4, 3, 2, 1].find(n => count('tool' + n) || count('tool' + n, G.stash)) || 0;
-const TNEED = [0, 0, 3, 8, 15]; // jobs finished before a tier can turn up
-const topTier = () => { let t = 1; for (let n = 2; n <= 4; n++) if (bestTool() >= n - 1 && G.done >= TNEED[n]) t = n; return t; };
-function markStash(bias = 0) {
-  G.marks ??= []; const top = topTier(), lacks = bestTool() < top, r = rnd() - bias * .15; const tier = r < (lacks ? .62 : .42) ? top : Math.max(1, top - 1 - (rnd() < .25 ? 1 : 0));
+function markStash(tier) {
+  G.marks ??= [];
   const far = chests.filter(c => c.plate === undefined && !c.room && !G.marks.some(m => m.id === c.id) && hyp(c.x - G.x, c.y - G.y) > 500), near = far.filter(c => hyp(c.x - G.x, c.y - G.y) < 2300), c = pick(near.length ? near : far); if (!c) return null; const m = { id: c.id, tier, x: c.x, y: c.y, guard: tier > 1 ? 1 : 0 }; G.marks.push(m); return m;
 }
 function stashLoot(t) {
@@ -18,11 +16,11 @@ function stashLoot(t) {
   if (rnd() < [0, .34, .28, .24, .2][t]) L.push(newPack(['', 'satchel', 'ruck', 'frame', 'hauler'][t]));
   return L;
 }
-function openMark(m) { G.marks = G.marks.filter(q => q !== m); const c = { x: m.x, y: m.y, ang: 0, man: 1, f: 'pick', l: 400, bag: 1, name: TIER[m.tier].n + ' stash', tier: m.tier, inv: stashLoot(m.tier) }; if (G.way?.mark === m.id) G.way = null; corpses.push(c); foley('can', 1); foley('drift', .5 + m.tier * .15, .15); openPanel({ t: 'loot', c }); save(); }
+function openMark(m) { G.marks = G.marks.filter(q => q !== m); const c = { x: m.x, y: m.y, ang: 0, man: 1, f: 'pick', l: 400, bag: 1, name: TIER[m.tier].n + ' stash', tier: m.tier, inv: stashLoot(m.tier) }; if (G.way?.mark === m.id) G.way = null; corpses.push(c); foley('can', 1); foley('drift', .5 + m.tier * .15, .15); openPanel({ t: 'loot', c }); }
 function guardStashes() { // better stashes are watched
-  for (const m of G.marks || []) if (m.guard) { const d = hyp(m.x - G.x, m.y - G.y); if (d < 560 && d > 260) { m.guard = 0; const foes = FK.filter(hostile), n = m.tier; if (foes.length && rnd() < .65) { const f = pick(foes), sq = uid++; for (let i = 0; i < n; i++) { const e = mkMan(f, m.x + R(-45, 45), m.y + R(-45, 45), { sq, guard: 1, home: { x: m.x, y: m.y } }); if (blockedAt(e.x, e.y)) { e.x = m.x; e.y = m.y; } collide(e, 12); ents.push(e); } } else for (let i = 0; i < n; i++) ents.push(mkBeast(pick([['lark'], ['lark', 'wader'], ['wader', 'toll'], ['fitter', 'toll', 'mule']][m.tier - 1]), m.x + R(-45, 45), m.y + R(-45, 45))); } }
+  for (const m of G.marks || []) if (m.guard) { const d = hyp(m.x - G.x, m.y - G.y); if (d < 560 && d > 260) { m.guard = 0; const foes = FK.filter(hostile), n = m.tier; if (foes.length && rnd() < .65) { const f = pick(foes), sq = uid++; for (let i = 0; i < n; i++) { const e = mkMan(f, m.x + R(-45, 45), m.y + R(-45, 45), { sq, guard: 1, home: { x: m.x, y: m.y } }); if (blockedAt(e.x, e.y)) { e.x = m.x; e.y = m.y; } collide(e, 12); ents.push(e); } } else for (let i = 0; i < n; i++) ents.push(mkBeast(pick([['lark'], ['lark', 'wader', 'spindle'], ['wader', 'toll', 'gullet'], ['fitter', 'toll', 'mule', 'stoker']][m.tier - 1]), m.x + R(-45, 45), m.y + R(-45, 45))); } }
 }
-function drawMark(m) { const L = lit(m.x, m.y + 10).map(v => v * 1.2 + .1), c = TIER[m.tier].c, p = iso(m.x, m.y), b = Math.sin(tick * 2) * .1; X.globalCompositeOperation = 'lighter'; const g = X.createLinearGradient(0, p[1] - 130, 0, p[1]); g.addColorStop(0, c + '00'); g.addColorStop(1, c + '88'); X.globalAlpha = .55 + b; X.fillStyle = g; X.fillRect(p[0] - 11, p[1] - 130, 22, 128); X.globalAlpha = 1; X.globalCompositeOperation = 'source-over'; prism(m.x - 15, m.y - 9, 30, 18, 0, 13, '#4b4038', L); prism(m.x - 16, m.y - 10, 32, 20, 13, 18, '#5d5046', L); prism(m.x - 4, m.y - 10.500, 8, 21, 0, 18.600, c, L.map(v => v + .25)); }
+function drawMark(m) { const L = lit(m.x, m.y + 10).map(v => v * 1.2 + .1), c = TIER[m.tier].c, p = iso(m.x, m.y), b = Math.sin(tick * 2) * .1; X.globalCompositeOperation = 'lighter'; const g = X.createLinearGradient(0, p[1] - 130, 0, p[1]); g.addColorStop(0, c + '00'); g.addColorStop(1, c + '88'); X.globalAlpha = .55 + b; X.fillStyle = g; X.fillRect(p[0] - 11, p[1] - 130, 22, 128); X.globalAlpha = 1; X.globalCompositeOperation = 'source-over'; drawHide(m, c); }
 // crafting: whole guns and suits come off the bench too
 Object.assign(ITEMS.tool1, { tier: 1 }); Object.assign(ITEMS.tool2, { tier: 2 }); Object.assign(ITEMS.tool3, { tier: 3 });
 ITEMS.tool4 = { name: "Tidewright's instruments", kg: 2.4, val: 22000, t: 'tool', tier: 4, d: 'Opens every recipe, purple ones included. Nobody admits to making them.' }; ITEMS.tool1.d = 'White tools. Opens white recipes.'; ITEMS.tool2.d = 'Green tools. Opens green and white recipes.'; ITEMS.tool3.d = 'Blue tools. Opens blue recipes and below.';

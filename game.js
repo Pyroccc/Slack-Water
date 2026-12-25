@@ -184,11 +184,11 @@ const gun = () => G.guns[G.cur];
 const hostile = f => G.rep[f] < -30;
 
 /* ---------- people and beasts ---------- */
-function mkMan(f, x, y, o = {}) {
-  const tier = clamp(Math.floor(rnd() * (1.4 + G.day * .25 + G.done * .08)), 0, 2), g = newGun(FGUNS[f][tier], 18, 52); g.am = rnd() < .25 ? 'o' : tier === 2 && rnd() < .4 ? 'h' : 's'; g.mag = GUNS[g.k].mag;
-  return { id: uid++, man: 1, f, x, y, hp: 85 + tier * 25, max: 85 + tier * 25, arm: 5 + tier * 13, tier, ang: R(0, 6), g, cd: 1, r: 12, vx: 0, vy: 0, nerve: 0, st: 0, hat: rnd() < .22 ? pick(WEAR.hat[tier]) : null, side: rnd() < .5 ? 1 : -1, ...o };
+function mkMan(f, x, y, o = {}) { // rank decides nerve, aim, gun and clothes
+  const rk = o.rk ?? (o.role ? RI(3, 6) : o.tier === 2 ? 6 : o.tier === 1 ? 3 : npcRank()), tier = rk < 2 ? 0 : rk < 5 ? 1 : 2, g = newGun(topGun(f, rk) || FGUNS[f][tier], 15 + rk * 5, 46 + rk * 6); g.am = rnd() < .34 - rk * .05 ? 'o' : rk > 3 && rnd() < .4 ? 'h' : 's'; g.mag = GUNS[g.k].mag;
+  return manGrit({ id: uid++, man: 1, f, x, y, hp: 82 + rk * 9, max: 82 + rk * 9, arm: 4 + rk * 5, tier, rk, ang: R(0, 6), g, cd: 1, r: 12, vx: 0, vy: 0, nerve: 0, st: 0, ...wearOf(f, rk), side: rnd() < .5 ? 1 : -1, ...o });
 }
-const mkBeast = (k, x, y) => ({ id: uid++, k, x, y, hp: BEASTS[k].hp, max: BEASTS[k].hp, ang: R(0, 6), r: BEASTS[k].r, cd: 1, st: 0, side: rnd() < .5 ? 1 : -1 });
+const mkBeast = (k, x, y) => ({ id: uid++, k, x, y, hp: beastHp(k), max: beastHp(k), ang: R(0, 6), r: BEASTS[k].r, cd: 1, st: 0, side: rnd() < .5 ? 1 : -1 });
 function spawnStaff() {
   for (const f of FK) {
     const b = baseOf(f), P = { trader: [75, 82], tech: [b.w - 75, 82], medic: [98, b.h - 88] };
@@ -201,25 +201,26 @@ function nearNode(x, y) { const r = clamp(Math.round((y - 50) / CH), 0, ROWS), q
 let spawnT = 0;
 function populate(dt) {
   spawnT -= dt; if (spawnT > 0) return; spawnT = 1.6;
-  const O = here(); ents = ents.filter(e => e.fix || (e.guard && !e.room) || e.boss || hyp(e.x - G.x, e.y - G.y) < 1750 || hyp(e.x - O.x, e.y - O.y) < 1750);
+  const O = here(); ents = ents.filter(e => e.fix || (e.guard && !e.room) || e.crew || e.boss || hyp(e.x - G.x, e.y - G.y) < 1750 || hyp(e.x - O.x, e.y - O.y) < 1750);
   for (const f of FK) if (hyp(campOf(f).x - O.x, campOf(f).y - O.y) > 1700) { // garrisons refill out of sight
-    const g = ents.filter(e => e.f === f && (e.guard || e.fix)); if (g.length < 11) { ents = ents.filter(e => !(e.f === f && (e.guard || e.fix))); const keep = ents; ents = []; spawnStaff(); ents = keep.concat(ents.filter(e => e.f === f)); }
+    const g = ents.filter(e => e.f === f && !e.hunt && !e.esc && (e.guard || e.fix)); if (g.length < 11) { ents = ents.filter(e => !(e.f === f && !e.hunt && !e.esc && (e.guard || e.fix))); const keep = ents; ents = []; spawnStaff(); ents = keep.concat(ents.filter(e => e.f === f)); }
   }
   const near = ents.filter(e => !e.fix && !e.guard && hyp(e.x - G.x, e.y - G.y) < 1750).length;
   if (near > 13) return;
   if (G.in) return; const nq = nearNode(G.x, G.y), nc = nq.c + RI(-4, 4), nr = nq.r + RI(-4, 4); if (!okN(nc, nr)) return; const n = node(nc, nr), d = hyp(n.x - G.x, n.y - G.y); if (d < 700 || d > 1500) return;
   const night = isNight();
   const held = G.own[clamp(nc, 0, COLS - 1) + ',' + clamp(nr, 0, ROWS - 1)]; if (rnd() < (night ? .7 : .42) + (held ? -.08 : .2)) {
-    const hard = G.day + G.done * .4, k = pick(hard > 4 ? ['lark', 'wader', 'toll', 'fitter', 'mule'] : hard > 2 ? ['lark', 'lark', 'wader', 'toll', 'fitter'] : ['lark', 'lark', 'wader']);
-    for (let i = 0; i < BEASTS[k].pack; i++) ents.push(mkBeast(k, n.x + R(-30, 30), n.y + R(-30, 30)));
+    const hard = G.day + G.done * .4, k = pick(hard > 4 ? ['lark', 'wader', 'toll', 'fitter', 'mule', 'gullet', 'spindle', 'stoker'] : hard > 2 ? ['lark', 'lark', 'wader', 'toll', 'fitter', 'gullet', 'spindle', 'stoker'] : ['lark', 'lark', 'lark', 'wader', 'wader', 'gullet', 'spindle']);
+    for (let i = 0, m = BEASTS[k].pack + (BEASTS[k].pack > 1 ? Math.round(threat()) : threat() > .6 && rnd() < .3 ? 1 : 0); i < m; i++) ents.push(mkBeast(k, n.x + R(-30, 30), n.y + R(-30, 30)));
   } else {
     const nn = nearNode(n.x, n.y), f = G.own[clamp(nn.c, 0, COLS - 1) + ',' + clamp(nn.r, 0, ROWS - 1)] || pick(FK.filter(o => hyp(FACTIONS[o].base[0] - nc, FACTIONS[o].base[1] - nr) < 9)) || pick(FK), sq = uid++;
-    for (let i = 0; i < RI(2, 3); i++) ents.push(mkMan(f, n.x + R(-35, 35), n.y + R(-35, 35), { sq }));
+    for (let i = 0, m = RI(2, 3) + (threat() > .5 && rnd() < .5 ? 1 : 0); i < m; i++) ents.push(mkMan(f, n.x + R(-35, 35), n.y + R(-35, 35), { sq }));
   }
 }
 const isNight = () => { const h = G.t / 60; return h < 6 || h > 19.5; };
 function foe(a, b) {
   if (a === b || b.hp <= 0) return false;
+  if (a.crew) return b === P0 ? false : b.man ? !b.crew && !b.fix && (hostile(b.f) || b.mad > 0) : true; if (b.crew && a.man) return hostile(a.f) || a.mad > 0;
   if (b === P0) return a.man ? (hostile(a.f) || a.mad > 0) : true;
   if (!a.man && !b.man) return false; if (!a.man || !b.man) return !(b.fix || a.fix);
   return relOf(a.f, b.f) < 0 && !a.fix && !b.fix;
@@ -228,12 +229,12 @@ const P0 = { me: 1, get x() { return G.x; }, get y() { return G.y; }, get hp() {
 function think(e, dt) {
   e.cr = (e.cr || 0) + ((e.low && e.tgt ? 1 : 0) - (e.cr || 0)) * Math.min(1, dt * 9); e.cd -= dt; if (e.mad > 0) e.mad -= dt; if (e.hurt > 0) e.hurt -= dt;
   const pd = hyp(e.x - G.x, e.y - G.y); if (pd > 1300) return;
-  if (!e.man) beastCall(e, dt); e.look = (e.look || 0) - dt;
+  if (e.crew) crewLeash(e, pd); if (!e.man) beastCall(e, dt); e.look = (e.look || 0) - dt;
   if (e.look <= 0) {
     e.look = R(.25, .5); let best = null, bd = e.man ? 430 : 360; const sight = (isNight() ? (G.lamp ? 1.1 : .55) : 1) * (1 - S.stealth / 100) * (stance ? .62 : moving < 80 ? .8 : 1);
     if (foe(e, P0) && pd < bd * sight && los(e.x, e.y, G.x, G.y)) { best = P0; bd = pd; }
     for (const o of ents) if (foe(e, o)) { const d = hyp(e.x - o.x, e.y - o.y); if (d < bd && los(e.x, e.y, o.x, o.y)) { bd = d; best = o; } }
-    if (best) { e.tgt = best; e.mem = 5; e.see = 1; e.lx = best.x; e.ly = best.y; } else e.see = 0;
+    if (best) { if (best === P0 && e.tgt !== P0) spotted(e); e.tgt = best; e.mem = 5; e.see = 1; e.lx = best.x; e.ly = best.y; } else e.see = 0;
   }
   if (e.mem > 0) { e.mem -= dt; if (e.mem <= 0 || e.tgt?.hp <= 0) { e.tgt = null; e.mem = 0; } }
   let gx = e.x, gy = e.y, sp = 0; const B = !e.man && BEASTS[e.k];
@@ -244,19 +245,22 @@ function think(e, dt) {
       const D = GUNS[e.g.k], want = Math.min(D.range * .5, 230);
       if (!e.fix) { sp = 85; if (!e.see) { gx = e.lx; gy = e.ly; if (d < 25) e.mem = 0; } else if (e.hp < e.max * .3) { gx = e.x - dx; gy = e.y - dy; sp = 110; } else if (d > want + 40) { gx = e.lx; gy = e.ly; } else { gx = e.x - dy * e.side - (d < want - 60 ? dx : 0); gy = e.y + dx * e.side - (d < want - 60 ? dy : 0); sp = 55; if (rnd() < dt * .5) e.side *= -1; } }
       if (!e.fix && e.see) { const c = takeCover(e, dt, D); if (c) { gx = c.x; gy = c.y; sp = c.sp; } } else if (!e.see) e.low = 0;
-      if (e.see && e.cd <= 0 && d < D.range * .9 && !inJar(e.x, e.y)) {
-        e.bst = (e.bst || 0) + 1; fire(e, e.g, e.ang + R(-1, 1) * (.11 - e.tier * .02), e); e.cd = D.rate * 1.3; if (e.bst >= (D.auto ? 5 : 2)) { e.bst = 0; e.cd = R(.9, 1.7); }
+      if (e.see && e.cd <= 0 && d < 40 && e.tgt !== P0) { e.cd = .75; if (hyp(e.x - G.x, e.y - G.y) < 500) foley('wet', .6); hitv = [dx / d * 700, dy / d * 700]; const q = e.tgt; hurt(q, 13 + e.rk * 4, e); hitv = null; if (q.hp > 0 && !q.man) { q.stag = .4; q.bite = Math.max(q.bite || 0, .6); q.x += dx / d * 14; q.y += dy / d * 14; collide(q, q.r); } }
+      if (e.see && e.cd <= 0 && d < D.range * .9 && !inJar(e.x, e.y) && mayShoot(e)) {
+        e.bst = (e.bst || 0) + 1; fire(e, e.g, e.ang + R(-1, 1) * (.132 - e.rk * .011) * shaky(e), e); e.cd = D.rate * 1.3; if (e.bst >= (D.auto ? 5 : 2)) { e.bst = 0; e.cd = R(.9, 1.7); }
       }
     } else {
-      gx = e.lx; gy = e.ly; sp = B.sp;
-      if (e.k === 'fitter' && pd < 420) { const a = Math.atan2(e.y - G.y, e.x - G.x); let da = Math.abs(a - G.ang) % 6.283; if (da > 3.1416) da = 6.283 - da; if (da < .85 && los(e.x, e.y, G.x, G.y)) sp = 0; }
+      gx = e.lx; gy = e.ly; sp = B.sp * (1 + threat() * .22);
+      e.still = 0; if (e.k === 'fitter' && pd < 420) { const a = Math.atan2(e.y - G.y, e.x - G.x); let da = Math.abs(a - G.ang) % 6.283; if (da > 3.1416) da = 6.283 - da; if (da < .85 && los(e.x, e.y, G.x, G.y)) { sp = 0; e.still = 1; } }
       if (e.k === 'toll' && e.cd <= 0 && d < 330) { e.cd = 7; sfx('bell'); ring(e.x, e.y, 200, '#d8b45e'); if (ents.filter(o => o.k === 'lark').length < 7) for (let i = 0; i < 2; i++) ents.push(mkBeast('lark', e.x + R(-50, 50), e.y + R(-50, 50))); }
-      if (e.k === 'mule') { if (e.chg > 0) { e.chg -= dt; gx = e.x + Math.cos(e.ca) * 100; gy = e.y + Math.sin(e.ca) * 100; sp = 330; } else if (e.see && d > 120 && d < 330 && e.cd <= 0) { e.chg = 1.1; e.ca = e.ang; e.cd = 3; sfx('bell'); } }
-      if (d < e.r + 20) e.near = .35; if (d < e.r + 20 && (e.bite || 0) <= 0 && sp !== 0) { e.bite = B.cd; e.tgt === P0 ? hits.push({ a: Math.atan2(e.y - G.y, e.x - G.x), l: .9 }) && hurtMe(B.dmg, pick(['legs', 'legs', 'torso', 'arms']), .55, 'a ' + B.name) : hurt(e.tgt, B.dmg, e); }
+      if (e.k === 'mule') { if (e.chg > 0) { e.chg -= dt; gx = e.x + Math.cos(e.ca) * 100; gy = e.y + Math.sin(e.ca) * 100; sp = 375; } else if (e.see && d > 120 && d < 330 && e.cd <= 0) { e.chg = 1.25; e.ca = e.ang; e.cd = R(2.2, 3); sfx('bell'); } }
+      { const q = beastMove(e, dt, d, dx, dy, pd); if (q) { gx = q.x; gy = q.y; sp = q.sp; } }
+      if (d < e.r + 20) e.near = .35; if (d < e.r + 20 && (e.bite || 0) <= 0 && (sp !== 0 || e.still) && (e.tgt !== P0 || mayBite())) { e.bite = B.cd; e.tgt === P0 ? hits.push({ a: Math.atan2(e.y - G.y, e.x - G.x), l: .9 }) && hurtMe(beastDmg(e), pick(['legs', 'legs', 'torso', 'arms']), .55, 'a ' + B.name) : hurt(e.tgt, B.dmg, e); }
       e.bite = (e.bite || 0) - dt;
     }
   } else if (!e.fix) {
-    if (e.guard) { if (hyp(e.x - e.home.x, e.y - e.home.y) > 120) { gx = e.home.x; gy = e.home.y; sp = 60; } }
+    if (e.crew) { const q = crewGo(e, dt, pd); if (q) { gx = q.x; gy = q.y; sp = q.sp; e.ang = Math.atan2(gy - e.y, gx - e.x); } }
+    else if (e.guard) { if (hyp(e.x - e.home.x, e.y - e.home.y) > 120) { gx = e.home.x; gy = e.home.y; sp = 60; } }
     else {
       if (!e.to) { const n = nearNode(e.x, e.y); e.to = node(n.c, n.r); e.n = n; }
       const d = hyp(e.to.x - e.x, e.to.y - e.y);
@@ -264,7 +268,7 @@ function think(e, dt) {
       if (e.wait > 0) e.wait -= dt; else { gx = e.to.x; gy = e.to.y; sp = e.man ? 62 : 50; e.ang = Math.atan2(gy - e.y, gx - e.x); }
     }
   }
-  if (e.stag > 0) { e.stag -= dt; sp *= .2; } if (e.man && e.hp < e.max * .35) sp *= .75; e.go = sp / 85;
+  if (e.stag > 0) { e.stag -= dt; sp *= .2; } if (e.man && e.hp < e.max * .35) sp *= .75; if (e.man) regroup(e, dt); e.go = sp / 85;
   if (sp) {
     for (const s of G.snags) if (s.k !== 'lamp') { const d = hyp(s.x - gx, s.y - gy), q = hyp(s.x - e.x, s.y - e.y); if (q < SNAGS[s.k].r + 26 && d < q + 400) { const a = Math.atan2(e.y - s.y, e.x - s.x) + e.side * .9; gx = e.x + Math.cos(a) * 60; gy = e.y + Math.sin(a) * 60; } }
     const d = hyp(gx - e.x, gy - e.y) || 1, ox = e.x, oy = e.y; e.x += (gx - e.x) / d * sp * dt; e.y += (gy - e.y) / d * sp * dt; e.step = (e.step || 0) + sp * dt;
@@ -276,42 +280,43 @@ const inJar = (x, y) => G.snags.some(s => s.k === 'jar' && hyp(s.x - x, s.y - y)
 /* ---------- shooting and harm ---------- */
 function fire(src, g, a, owner) {
   const D = GUNS[g.k], n = D.pel || 1, me = owner === P0, big = D.pel || D.dmg > 45; if (me) { const k = big ? 10 : 3.6, s = iso(Math.cos(a), Math.sin(a)); kick[0] -= s[0] * k; kick[1] -= s[1] * k; fireT = .12; buzz(big ? 28 : 10); }
-  for (let i = 0; i < n; i++) { const q = a + (n > 1 ? R(-1, 1) * D.spread : 0); bullets.push({ x: src.x + Math.cos(a) * 20, y: src.y + Math.sin(a) * 20, vx: Math.cos(q) * 1050, vy: Math.sin(q) * 1050, cr: g.up.crit || 0, left: D.range * (1 + g.up.opt * .12 + (g.up.rng || 0)) * (me && stance ? 1.85 : 1), dmg: dmgOf(g) * (me ? gunBoost(g.k) : .42), ap: g.am === 'h' ? .65 : 0, owner }); }
-  if (!me) wave(src.x, src.y, '#efe4cf', big ? 1.25 : 1); if (hyp(src.x - G.x, src.y - G.y) < 1300) { gunSound(g, me ? 1 : clamp(.62 - hyp(src.x - G.x, src.y - G.y) / 2300, .07, .5), !me); fx.push({ t: 'fl', x: src.x + Math.cos(a) * (12 + D.len), y: src.y + Math.sin(a) * (12 + D.len), a, l: .06, big }); drops.push({ brass: 1, b: 0, x: src.x + Math.cos(a) * 10, y: src.y + Math.sin(a) * 10, z: 40, vx: Math.cos(a + 1.7) * R(40, 90), vy: Math.sin(a + 1.7) * R(40, 90), vz: R(50, 110) }); for (let i = 0; i < (big ? 6 : 2); i++) fx.push({ t: 'sm', z: 40, x: src.x + Math.cos(a) * 26, y: src.y + Math.sin(a) * 26, vx: Math.cos(a) * 30 + R(-12, 12), vy: Math.sin(a) * 30 + R(-12, 12), l: R(.5, .9) }); }
+  for (let i = 0; i < n; i++) { const q = a + (n > 1 ? R(-1, 1) * D.spread : 0); bullets.push({ x: src.x + Math.cos(a) * 20, y: src.y + Math.sin(a) * 20, vx: Math.cos(q) * 1050, vy: Math.sin(q) * 1050, cr: g.up.crit || 0, left: D.range * (1 + g.up.opt * .12 + (g.up.rng || 0)) * (me && stance ? 1.85 : 1), dmg: dmgOf(g) * (me ? gunBoost(g.k) : owner.crew ? .75 : .38 + threat() * .27), ap: g.am === 'h' ? .65 : 0, owner }); }
+  if (!me) wave(src.x, src.y, '#efe4cf', big ? 1.25 : 1); if (hyp(src.x - G.x, src.y - G.y) < shotR()) { gunSound(g, me ? 1 : clamp(.62 - hyp(src.x - G.x, src.y - G.y) / (shotR() * 1.77), .07, .5), !me); fx.push({ t: 'fl', x: src.x + Math.cos(a) * (12 + D.len), y: src.y + Math.sin(a) * (12 + D.len), a, l: .06, big }); drops.push({ brass: 1, b: 0, x: src.x + Math.cos(a) * 10, y: src.y + Math.sin(a) * 10, z: 40, vx: Math.cos(a + 1.7) * R(40, 90), vy: Math.sin(a + 1.7) * R(40, 90), vz: R(50, 110) }); for (let i = 0; i < (big ? 6 : 2); i++) fx.push({ t: 'sm', z: 40, x: src.x + Math.cos(a) * 26, y: src.y + Math.sin(a) * 26, vx: Math.cos(a) * 30 + R(-12, 12), vy: Math.sin(a) * 30 + R(-12, 12), l: R(.5, .9) }); }
 }
 function hurt(e, dmg, by, ap = 0) {
-  if (e.hp <= 0) return; if (by === P0 && !e.man) dmg *= 1 + perk('hunt') * .01; e.hp -= dmg * (1 - (e.arm || 0) * (1 - ap) / 100); e.hurt = .12; bleedFx(e, dmg, e.hp <= 0); if (e.hp > 0 && by === P0) sfx('tick', .7);
+  if (e.hp <= 0) return; if (by === P0 && !e.man) dmg *= 1 + perk('hunt') * .01; if (stiff(e, by)) { dmg *= .45; foley('metal', .5); if (!G.stiffT) { G.stiffT = 1; note('While you stare at it, it stands stiff and rounds skip off. Look away and it comes, soft.', 7); } } e.hp -= dmg * (1 - (e.arm || 0) * (1 - ap) / 100); e.hurt = .12; bleedFx(e, dmg, e.hp <= 0); if (e.hp > 0 && by === P0) sfx('tick', .7);
   if (by === P0) { if (e.man) { if (!hostile(e.f)) { rep(e.f, -6); for (const o of ents) if (o.f === e.f && hyp(o.x - e.x, o.y - e.y) < 450) o.mad = 45; } } e.tgt = P0; e.mem = 6; e.lx = G.x; e.ly = G.y; } else if (by?.hp > 0 && !e.tgt) { e.tgt = by; e.mem = 4; e.lx = by.x; e.ly = by.y; }
   if (e.hp <= 0) die(e, by);
 }
 function die(e, by) {
   const face = hitv && Math.cos(e.ang) * hitv[0] + Math.sin(e.ang) * hitv[1] > 0 ? -1 : 1; if (by === P0) { slowT = .1; shake = Math.min(11, shake + 4); buzz(35); }
-  const c = { back: face, seed: e.id, push: hitv ? [hitv[0] * .16, hitv[1] * .16] : null, age: 0, fall: 0, x: e.x, y: e.y, ang: e.ang, man: e.man, f: e.f, k: e.k, inv: [], l: 200, name: e.man ? FACTIONS[e.f].name : e.solo || BEASTS[e.k].name };
+  const c = { suit: e.suit, hat: e.hat, back: face, seed: e.id, push: hitv ? [hitv[0] * .16, hitv[1] * .16] : null, age: 0, fall: 0, x: e.x, y: e.y, ang: e.ang, man: e.man, f: e.f, k: e.k, inv: [], l: 200, name: e.man ? FACTIONS[e.f].name : e.solo || BEASTS[e.k].name };
   if (e.man) {
     const g = e.g, wreck = by === P0 ? 1 : .7; for (const p of PK) g.parts[p] = Math.round(g.parts[p] * wreck); g.mag = RI(0, g.mag); c.inv.push(g); give('a' + GUNS[g.k].cal + g.am, RI(3, 14), c.inv);
-    if (e.hat) c.inv.push(newHat(e.hat, R(20, 65))); if (rnd() < .045) c.inv.push(newPack(e.tier > 1 ? 'ruck' : 'satchel'));
-    if (rnd() < .3) c.inv.push(newSuit(pick(WEAR.suit[e.tier]), R(12, 50)));
+    if (e.crew) note(`${e.nm} is dead.`, 6); if (e.hat && rnd() < .26) c.inv.push(newHat(e.hat, R(20, 50 + e.rk * 4))); if (rnd() < .045) c.inv.push(newPack(e.tier > 1 ? 'ruck' : 'satchel'));
+    if (rnd() < (e.rk > 4 ? .16 : .28)) c.inv.push(newSuit(e.suit || 'coat', R(12, 40 + e.rk * 4)));
     for (const [k, p] of [['bandage', .4], ['bread', .25], ['water', .3], ['aspirin', .2], ['kit', .1], ['chalk', .3], ['oil', .15], ['coffee', .1], ['antib', .06]]) if (rnd() < p) give(k, RI(1, 2), c.inv);
-    c.cash = RI(5, 40) * (1 + e.tier);
+    c.cash = RI(5, 40) * (1 + e.rk * .4);
     if (e.boss) { give('tool1', 1, c.inv); }
-  } else c.skin = BEASTS[e.k].drop;
+  } else { c.skin = BEASTS[e.k].drop; beastDied(e, c, by); }
   corpses.push(c); if (corpses.length > 30) corpses.shift();
+  credit(e, by);
   if (by === P0) {
     G.kills++; addXp(e.man ? 28 + e.tier * 14 : Math.min(130, 8 + e.max * .22)); if (e.man && lucky()) give(pick(['bandage', 'water', 'aspirin', 'oil']), 1, c.inv); if (e.man) { rep(e.f, -7); for (const o of FK) if (relOf(o, e.f) < 0) rep(o, 2); }
-    for (const t of G.tasks) if (!t.ok && t.need > t.got && (((t.t === 'hunt' || t.t === 'war') && e.hunt === t.id) || (t.t === 'raid' && e.man && t.k === e.f))) { t.got++; if (t.got >= t.need) { t.ok = 1; note('Task ready to turn in: ' + t.name); } }
+    luckBag(c.inv);
   }
 }
 const rep = (f, n) => { G.rep[f] = clamp(G.rep[f] + n, -100, 100); };
-let lastHit = '';
+let lastHit = '', lastGun = null;
 function hurtMe(d, limb, pen = 0, why = '') {
-  if (G.dead) return; if (limb === 'head' && S.hat) { if (pen < 1 && S.hat > 20 && d > 4) foley('helmet', 1.2); G.head.cond = Math.max(0, G.head.cond - d * .12); } d *= 1 - clamp((S.armor * (limb === 'head' ? .4 : 1) + (limb === 'head' ? S.hat || 0 : 0)) * (1 - pen), 0, 85) / 100; d *= woundMul(why); const L = G.limb[limb]; lastHit = why;
+  if (G.dead) return; if (limb === 'head' && S.hat) { if (pen < 1 && S.hat > 20 && d > 4) foley('helmet', 1.2); G.head.cond = Math.max(0, G.head.cond - d * .12); } d *= 1 - clamp((S.armor * (limb === 'head' ? .4 : 1) + (limb === 'head' ? S.hat || 0 : 0)) * (1 - pen), 0, 85) / 100; d *= woundMul(why); d = fairHit(limb, d); const L = G.limb[limb]; lastHit = why;
   const a = Math.min(L.tr, d); L.tr -= a; L.hp = Math.max(0, L.hp - (d - a)); if (d > 6 && rnd() < .5) G.bleed = Math.min(6, G.bleed + d / 22);
   if (G.suit) G.suit.cond = Math.max(0, G.suit.cond - d * .06); shake = Math.min(12, shake + d * .3); red = .5; sfx('hit'); buzz(45); if (d > 5 && (SET.blood ?? 1)) for (let i = 0; i < 2; i++) scr.push({ x: rnd() < .5 ? R(0, .22) : R(.78, 1), y: R(0, 1), s: R(60, 150), n: RI(0, 5), l: 2.4 }); if (d > 5) for (let i = 0; i < 7; i++) drops.push({ x: G.x, y: G.y, z: 34, vx: R(-110, 110), vy: R(-110, 110), vz: R(10, 80), c: '#5e0d0b', s: R(1, 2.6) }); if (scr.length > 8) scr.splice(0, scr.length - 8);
   if (L.hp <= 0 && L.tr <= 0) { if (limb === 'arms' || limb === 'legs') G.limb.torso.hp -= d * .35; }
   checkDead(why);
 }
 function envHurt(d, limb, why) { hurtMe(d * hazMul(why) * (1 - clamp(S.env, 0, 80) / 100), limb, 1, why); }
-function checkDead(why) { if (G.dead) return; for (const k of ['head', 'torso']) if (G.limb[k].hp + G.limb[k].tr <= 0) { G.dead = 1; running = false; onDeath(why); return; } }
+function checkDead(why) { if (G.dead) return; const k = ['head', 'torso'].find(k => G.limb[k].hp + G.limb[k].tr <= 0) || (bodyPc() <= 0 ? 'body' : ''); if (k) { G.dead = 1; running = false; onDeath(why, k); } }
 
 /* ---------- controls ---------- */
 const inp = { mx: 0, my: 0, ax: 0, ay: 0, fire: 0, mouse: 0, walk: 0 }, keys = {};
@@ -339,10 +344,10 @@ function throwChalk() { if (!take('chalk')) return note('Out of chalk.'); stats(
 function interact() { // nearest useful thing
   let best = null, bd = 58; const tryIt = (x, y, o, b = 0) => { const d = hyp(x - G.x, y - G.y) - b; if (d < bd) { bd = d; best = o; } };
   for (const e of ents) if (e.role && !hostile(e.f) && !(e.mad > 0)) tryIt(e.x, e.y, { t: 'talk', e, l: 'Talk: ' + e.role }, 8);
-  for (const c of corpses) if (c.inv.length || c.cash || c.skin) tryIt(c.x, c.y, { t: 'loot', c, l: c.skin ? (bestKnife() ? 'Skin ' : count('knife') ? 'Knife is blunt: ' : 'Needs a knife: ') + c.name : 'Search' });
-  for (const c of chests) if (!G.used[c.id] && !(G.marks || []).some(m => m.id === c.id)) tryIt(c.x, c.y, { t: 'chest', c, l: c.plate !== undefined ? 'Open strongbox' : 'Open stash' });
+  for (const c of corpses) if (c.inv.length || c.cash || c.skin) tryIt(c.x, c.y, { t: 'loot', c, l: c.skin ? (!bestKnife() && c.inv.length ? 'Search ' : bestKnife() ? 'Skin ' : count('knife') ? 'Knife is blunt: ' : 'Needs a knife: ') + c.name : 'Search' });
+  for (const c of chests) if (!G.used[c.id] && !(G.marks || []).some(m => m.id === c.id)) tryIt(c.x, c.y, { t: 'chest', c, l: c.plate !== undefined ? 'Open strongbox' : HIDE_[hideOf(c)][1] });
   for (const s of G.snags) if (s.dr && S.sound && hyp(s.x - G.x, s.y - G.y) < S.sound) tryIt(s.x, s.y, { t: 'drift', s, l: 'Take drift' });
-  for (const m of G.marks || []) tryIt(m.x, m.y, { t: 'mark', m, l: 'Open ' + TIER[m.tier].n.toLowerCase() + ' stash' }, 12);
+  for (const m of G.marks || []) tryIt(m.x, m.y, { t: 'mark', m, l: TIER[m.tier].n + ' stash: ' + HIDE_[hideOf(m)][1].toLowerCase() }, 12);
   extraInteract(tryIt);
   tryIt(HP.x, HP.y, { t: 'home', l: 'Your room' }, 22);
   const L = mid(baseOf('lock')); tryIt(L.x, L.y, { t: 'wheel', l: 'Wheelhouse door' });
@@ -382,8 +387,8 @@ function update(dt) {
   for (const c of corpses) c.l -= dt; corpses = corpses.filter(c => c.l > 0);
   // bullets
   for (const b of bullets) { const n = 4; for (let i = 0; i < n && b.left > 0; i++) { b.x += b.vx * dt / n; b.y += b.vy * dt / n; b.left -= 1050 * dt / n; if (blockedAt(b.x, b.y)) { b.left = 0; puff(b.x, b.y, '#a08474', 6); puff(b.x, b.y, '#ffd98a', 2); fx.push({ t: 'sm', x: b.x, y: b.y, z: 36, l: .7 }); break; } if (inJar(b.x, b.y)) { b.left -= 60; }
-    if (b.owner !== P0 && hyp(b.x - G.x, b.y - G.y) < 12) { if (b.owner.man && (hostile(b.owner.f) || b.owner.mad > 0)) { if (rnd() < coverOf(G.x, G.y, b.owner.x, b.owner.y, stance)) { caught(b); break; } const q = rnd(); hits.push({ a: Math.atan2(-b.vy, -b.vx), l: .9 }); hurtMe(b.dmg, q < .1 ? 'head' : q < .55 ? 'torso' : q < .78 ? 'arms' : 'legs', b.ap, FACTIONS[b.owner.f].name); b.left = 0; break; } }
-    for (const e of ents) if (e !== b.owner && e.hp > 0 && hyp(b.x - e.x, b.y - e.y) < e.r + 3 && !(b.owner.man && e.f === b.owner.f)) { if (e.man && rnd() < coverOf(e.x, e.y, b.owner === P0 ? G.x : b.owner.x, b.owner === P0 ? G.y : b.owner.y, e.low)) { caught(b); break; } hitv = [b.vx, b.vy]; const head = rnd() < .1 + (b.cr || 0); if (head && b.owner === P0) sfx('tick', 1.6); hurt(e, b.dmg * (head ? 2.2 : 1), b.owner, b.ap); hitv = null; b.left = 0; break; } } }
+    if (b.owner !== P0 && hyp(b.x - G.x, b.y - G.y) < 12) { if (b.owner.man && (hostile(b.owner.f) || b.owner.mad > 0)) { if (rnd() < coverOf(G.x, G.y, b.owner.x, b.owner.y, stance)) { caught(b); break; } const q = rnd(); hits.push({ a: Math.atan2(-b.vy, -b.vx), l: .9 }); lastGun = b.owner.g?.k; hurtMe(b.dmg, q < .1 ? 'head' : q < .55 ? 'torso' : q < .78 ? 'arms' : 'legs', b.ap, FACTIONS[b.owner.f].name); b.left = 0; break; } }
+    for (const e of ents) if (e !== b.owner && e.hp > 0 && hyp(b.x - e.x, b.y - e.y) < e.r + 3 && !(b.owner.man && e.f === b.owner.f && !e.crew && !b.owner.crew) && !(e.crew && b.owner === P0) && !(b.owner.crew && !foe(b.owner, e))) { if (e.man && rnd() < coverOf(e.x, e.y, b.owner === P0 ? G.x : b.owner.x, b.owner === P0 ? G.y : b.owner.y, e.low)) { caught(b); break; } hitv = [b.vx, b.vy]; const head = rnd() < .1 + (b.cr || 0); if (head && b.owner === P0) sfx('tick', 1.6); hurt(e, b.dmg * (head ? 2.2 : 1), b.owner, b.ap); hitv = null; b.left = 0; break; } } }
   bullets = bullets.filter(b => b.left > 0);
   for (const c of chalks) { c.l -= dt; c.x += c.vx * dt; c.y += c.vy * dt; if (blockedAt(c.x, c.y)) c.l = 0; if (c.l <= 0) { puff(c.x, c.y, '#fff', 12); sfx('chalk'); let n = 0; for (const s of G.snags) if (hyp(s.x - c.x, s.y - c.y) < SNAGS[s.k].r + 75) { s.show = 30; n++; note(SNAGS[s.k].name); } } } chalks = chalks.filter(c => c.l > 0);
   for (const f of fx) { f.l -= dt; if (f.vx) { f.x += f.vx * dt; f.y += f.vy * dt; } } fx = fx.filter(f => f.l > 0); if (fx.length > 260) fx.splice(0, fx.length - 260);
@@ -415,7 +420,7 @@ function turnTick(dt) {
   if (G.turn === 1 && G.nextTurn <= 0) { G.turn = 2; G.nextTurn = 20; sfx('siren'); }
   if (G.turn === 2) {
     shake = Math.max(shake, 2.5); if (!sheltered(G.x, G.y)) { envHurt(dt * 13, 'torso', 'the Turn'); G.silt = Math.min(100, G.silt + dt * 4); } for (const e of ents) if (!e.man && !e.boss && !sheltered(e.x, e.y) && rnd() < dt * .03) hurt(e, 999);
-    if (G.nextTurn <= 0) { G.turn = 0; G.nextTurn = R(480, 620); placeSnags(); trail = []; const n = {}; for (const c of chests) if (G.used[c.id] && (c.plate !== undefined || rnd() < .55)) n[c.id] = 1; G.used = n; war(8); note('The river settles. Snags have moved and new drift is out.', 6); save(); }
+    if (G.nextTurn <= 0) { G.turn = 0; G.nextTurn = R(480, 620); placeSnags(); trail = []; const n = {}; for (const c of chests) if (G.used[c.id] && (c.plate !== undefined || rnd() < .55)) n[c.id] = 1; G.used = n; war(8); note('The river settles. Snags have moved and new drift is out.', 6); }
   }
 }
 
@@ -431,7 +436,7 @@ function sfx(k, v = 1) {
     thud: () => { nz(420, .1, .5); tn(120, 52, .09, .35); }, meat: () => { nz(520, .2, .75); nz(1300, .1, .3); tn(85, 34, .24, .55); }, tick: () => { nz(900, .045, .3); tn(210, 90, .05, .22, 'triangle'); }, brass: () => nz(R(2300, 3000), .03, .05, 'bandpass'), step: () => nz(260, .07, .2), hit: () => tn(160, 60, .15, .4, 'triangle'), click: () => { nz(1500, .035, .3); tn(190, 95, .04, .16, 'triangle'); }, chalk: () => nz(3000, .12, .12, 'highpass'), press: () => tn(75, 28, .4, .7), bell: () => tn(620, 590, 1.4, .25), siren: () => tn(300, 520, 3, .16, 'sawtooth'), thunder: () => nz(140, 2.6, .9), ping: () => tn(1250, 1200, .09, .09), get: () => tn(500, 820, .12, .12, 'triangle') })[k]?.();
 }
 function audioOn() { if (AC) { AC.resume?.(); return; } try { AC = new (window.AudioContext || window.webkitAudioContext)(); noise = AC.createBuffer(1, AC.sampleRate * 2, AC.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = rnd() * 2 - 1; } catch { AC = null; } }
-const buzz = n => { try { navigator.vibrate?.(n); } catch { } };
+const buzz = n => { try { padBuzz(n); navigator.vibrate?.(n); } catch { } };
 
 /* ---------- drawing ---------- */
 const cv = document.getElementById('cv'); let X = cv.getContext('2d', { alpha: false });

@@ -104,8 +104,8 @@ const ITEMS = {
   stew: { name: 'Canned stew', kg: .4, val: 75, t: 'food', food: 45, water: 5, d: 'Eases hunger.' },
   water: { name: 'Boiled water', kg: .5, val: 30, t: 'food', water: 40, d: 'Eases thirst.' },
   coffee: { name: 'Thermos coffee', kg: .3, val: 80, t: 'food', water: 12, rest: 30, d: 'Pushes sleep back.' },
-  meat: { name: 'Raw river meat', kg: .4, val: 20, t: 'food', food: 12, silty: 18, d: 'Cook it first. Raw, it is full of silt.' },
-  roast: { name: 'Roast river meat', kg: .35, val: 110, t: 'food', food: 40, rest: 5, d: 'Better than it sounds.' },
+  meat: { name: 'Raw river meat', kg: .4, val: 23, t: 'food', food: 12, silty: 18, d: 'Cook it first. Raw, it is full of silt.' },
+  roast: { name: 'Roast river meat', kg: .35, val: 127, t: 'food', food: 40, rest: 5, d: 'Better than it sounds.' },
   scrap: { name: 'Scrap metal', kg: .1, val: 8, t: 'mat', d: 'From taking things apart.' },
   cloth: { name: 'Mill cloth', kg: .05, val: 9, t: 'mat', d: 'Tough collar cotton.' },
   wood: { name: 'Seasoned wood', kg: .2, val: 7, t: 'mat', d: 'For furniture and stocks.' },
@@ -117,6 +117,9 @@ const ITEMS = {
   clapper: { name: 'Bell clapper', kg: .3, val: 160, t: 'trophy', d: 'From a Tollman.' },
   pin: { name: 'Dress pin', kg: .02, val: 130, t: 'trophy', d: 'From a Fitter.' },
   shoe: { name: 'Drowned horseshoe', kg: .5, val: 300, t: 'trophy', d: 'From a Towmule.' },
+  valve: { name: 'Sluice valve', kg: .3, val: 105, t: 'trophy', d: 'From a Gullet.' },
+  needle: { name: 'Loom needle', kg: .05, val: 80, t: 'trophy', d: 'From a Spindle.' },
+  clinker: { name: 'Firebox clinker', kg: .4, val: 190, t: 'trophy', d: 'From a Stoker. Still warm.' },
   knife: { name: 'Boning knife', kg: .3, val: 220, t: 'gear', d: 'Better trophies. Wears out with use.', cond: 1 },
   sound1: { name: 'Sounder, brass', kg: .4, val: 300, t: 'sound', reach: 130, d: 'Shows drift within a few steps.' },
   sound2: { name: 'Sounder, Survey', kg: .4, val: 1900, t: 'sound', reach: 220, d: 'Shows drift from across a street.' },
@@ -184,13 +187,19 @@ const BEASTS = {
   wader: { name: 'Wader', hp: 80, sp: 118, dmg: 17, r: 14, col: '#5b6470', drop: 'rib', pack: 2, cd: 1.1 },
   toll: { name: 'Tollman', hp: 150, sp: 74, dmg: 22, r: 16, col: '#7c6a45', drop: 'clapper', pack: 1, cd: 1.5 },
   fitter: { name: 'Fitter', hp: 130, sp: 230, dmg: 30, r: 13, col: '#d9cbb6', drop: 'pin', pack: 1, cd: 1.2 },
-  mule: { name: 'Towmule', hp: 420, sp: 92, dmg: 44, r: 24, col: '#4a3a38', drop: 'shoe', pack: 1, cd: 2 }
+  mule: { name: 'Towmule', hp: 420, sp: 92, dmg: 44, r: 24, col: '#4a3a38', drop: 'shoe', pack: 1, cd: 2 },
+  gullet: { name: 'Gullet', hp: 95, sp: 92, dmg: 12, r: 15, col: '#5b6a4a', drop: 'valve', pack: 1, cd: 1.3 },
+  spindle: { name: 'Spindle', hp: 58, sp: 128, dmg: 15, r: 13, col: '#7a746b', drop: 'needle', pack: 2, cd: .9 },
+  stoker: { name: 'Stoker', hp: 230, sp: 66, dmg: 26, r: 18, col: '#3b3432', drop: 'clinker', pack: 1, cd: 1.6 }
 };
 const BEASTLORE = {
-  lark: 'Eel-backed scavengers that hunt in threes along gutters.',
-  wader: 'A tall heron shape made of umbrella ribs and river mud.',
-  toll: 'Walks slowly and rings. Every ring calls Mudlarks. Kill it first.',
-  fitter: 'A dress form from the collar floor. It moves only while you face away.',
+  gullet: 'A sluice gasket that learned to swallow. It rears back, then spits a gob of silt a long way. Keep moving, or get behind a wall.',
+  spindle: 'Loom steel on eight legs. It crouches before it leaps, so step sideways when it goes still.',
+  stoker: 'A mill boiler with somebody still in it. It is slow until it stops and opens the damper, then it is not. When it goes down, the firebox goes up a second later. Do not be standing there.',
+  lark: 'Eel-backed scavengers that hunt in packs along gutters. They fan out, crouch for a moment, then lunge one at a time.',
+  wader: 'A tall heron shape made of umbrella ribs and river mud. It opens its wings, then rushes in a straight line. Step aside.',
+  toll: 'Hurries between bells and rings. Every ring calls Mudlarks. Kill it first.',
+  fitter: 'A dress form from the collar floor. It stands stiff while you stare, and rounds skip off it. Look away and it comes, soft. Nobody can stare for ever.',
   mule: 'A canal mule that drowned in harness. It charges in straight lines.'
 };
 const KITS = {

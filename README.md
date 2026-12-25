@@ -14,6 +14,16 @@ To play it at a public link, turn on GitHub Pages: **Settings > Pages > Deploy f
 
 `python3 tools/build.py` makes a single-file copy at `dist/Slack-Water.html`.
 
+## Keeping your saves
+
+Saves stay in the browser you play in, at the address you play from. They are never sent to GitHub. Clearing browsing data erases them.
+
+1. Tap the round **i** on the title screen or in the bonfire window.
+2. Get a backup file or copy a code, and keep it off that device.
+3. On another device, browser or copy of the game, tap **i** and bring it back. It fills empty slots and never replaces a save.
+
+If you play a downloaded copy, back up before switching to a newer one.
+
 ## How it is built
 
 Plain JavaScript and canvas 2D. No framework, no image files and no recordings: the art is drawn in code and the sounds are synthesized with WebAudio. The only outside request is for two Google Fonts, with system fallbacks.
@@ -38,6 +48,13 @@ The scripts are classic (not modules), share globals, and load in the order list
 | `ui.js`, `inv.js`, `map.js` | Panels, trading, HUD, input, grid inventory, zoomable map |
 | `start.js`, `menu.js` | New-game menu, title screen, music, tutorial |
 | `systems.js`, `works.js` | Melee, skinning, jobs, levels, stairs, shelves, breakables, gunfire |
+| `haul.js` | Trophies, trinkets, three creatures, the base chest, quick strip and sell |
+| `vital.js`, `camp.js` | Body figure and death screen; bonfires, ten save slots, stash schedule |
+| `crew.js` | Ranks, talking, barter, hired crew |
+| `yard.js` | Searchable cars, scrap, stash looks, sleep, medic stock |
+| `grit.js` | Difficulty curve, fairness rules, creature habits, pose caches |
+| `pad.js` | Gear menu and Xbox controller |
+| `keep.js` | Save backups, the help window behind each "i", the studio splash |
 | `boot.js` | Start-up |
 
 ## Worth a look
@@ -50,4 +67,4 @@ The scripts are classic (not modules), share globals, and load in the order list
 ## Known limits
 
 - Tested with simulated touch in Chromium. Real phones, Safari and Firefox have had little testing.
-- Saves live in the browser's local storage, one per browser.
+- There are no accounts and no server. Saves live in the browser's local storage (ten slots), with a second copy in IndexedDB.
