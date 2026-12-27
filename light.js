@@ -29,11 +29,12 @@ for (const b of blocks) {
   const q = Math.abs(Math.sin(b.c * 12.9 + b.r * 78.2) * 43758.5) % 1;
   if (b.an) { const h = BLD.find(h => h.f === b.an && Math.abs(h.x - b.x) < 60 && Math.abs(h.y - b.y) < 60); if (b.ad === 'Y') FIXED.push({ x: b.x + 150, y: b.y + 150, r: 250, c: FIRE, a: .95, k: 'fire' }); FIXED.push({ x: b.ad === 'E' ? b.x + b.w - 26 : b.x - 14, y: b.ad === 'E' ? b.y + b.h - 26 : b.y + 60, r: 200, c: SODIUM, a: .7, k: 'lamp' }); }
   else if (b.f) { FIXED.push({ x: b.x + 75, y: b.y + 42, r: 165, c: OILC, a: .8, k: 'oil' }, { x: b.x + b.w - 75, y: b.y + 42, r: 165, c: OILC, a: .8, k: 'oil' }, { x: b.x + b.w - 98, y: b.y + b.h - 112, r: 230, c: FIRE, a: .95, k: 'fire' }, { x: b.x - 14, y: b.y + b.h / 2 - 50, r: 190, c: b.f === 'surv' ? COLD : SODIUM, a: .7, k: 'lamp' }); }
-  else if (b.k === 'home') FIXED.push({ x: b.x + b.w / 2 + 40, y: b.y + b.h / 2 - 46, r: 210, c: OILC, a: .95, k: 'oil' });
+  if (b.dn && b.dd) FIXED.push({ x: b.x + 90, y: b.y + 236, r: 270, c: [255, 92, 48], a: .95, k: 'fire' });
   
   if (!b.f && q > .5) FIXED.push({ x: b.x - 14, y: b.y - 14, r: 235, c: q > .8 ? COLD : SODIUM, a: .8, k: 'lamp', bad: q > .72 && q < .86 });
 }
 for (const q of ROOMS) { const n = Math.abs(Math.sin(q.id * 7.13 + 2) * 43758.5) % 1; if (q.fl || q.b.f || (q.b.k !== 'none' && n < .45)) { const s = q.keep.find(s => s.pr === 'table' || s.pr === 'bench'); FIXED.push(s ? { x: s.x + s.w / 2, y: s.y + s.h / 2 + 2, r: 210, c: OILC, a: q.fl ? .95 : .8, k: 'oil' } : { x: q.x + q.w * .6, y: q.y + q.h * .62, r: 215, c: FIRE, a: .85, k: 'fire' }); } }
+for (const f of FK) for (const q of HQ[f].rooms) if (q.fl) for (const [a, b] of [[.22, .3], [.8, .34], [.5, .8]]) FIXED.push({ x: q.x + q.w * a, y: q.y + q.h * b, r: 230, c: OILC, a: .85, k: 'oil' });
 FIXED.forEach((l, i) => { l.s = i * 1.7; });
 function power(l) { // flicker
   if (l.k === 'fire') return .86 + Math.sin(tick * 11 + l.s) * .06 + Math.sin(tick * 23 + l.s * 3) * .05; if (l.k === 'oil') return .95 + Math.sin(tick * 6 + l.s) * .04;
@@ -48,7 +49,7 @@ function ambient() {
 }
 function weather(dt) {
   const w = G.wx ??= { rain: .7, fog: .5, rt: .7, ft: .5, t: 90 }; w.t -= dt; if (w.t <= 0) { w.t = R(70, 160); [w.rt, w.ft] = pick([[0, .25], [0, .9], [.5, .5], [1, .4], [.8, .7]]); }
-  w.rain += clamp(w.rt - w.rain, -dt * .08, dt * .08); w.fog += clamp(w.ft - w.fog, -dt * .06, dt * .06); bolt = Math.max(0, bolt - dt * 3.2); if (SET.flash && w.rain > .75 && rnd() < dt * .035) { bolt = .8; setTimeout(() => sfx('thunder'), R(500, 1800)); }
+  w.rain += clamp(w.rt - w.rain, -dt * .08, dt * .08); w.fog += clamp(w.ft - w.fog, -dt * .06, dt * .06); bolt = Math.max(0, bolt - dt * 3.2);
   for (const h of hits) h.l -= dt; hits = hits.filter(h => h.l > 0); ambience(w);
 }
 const puffC = document.createElement('canvas'); { puffC.width = puffC.height = 128; const g = puffC.getContext('2d'), q = g.createRadialGradient(64, 64, 4, 64, 64, 64); q.addColorStop(0, 'rgba(176,184,188,.5)'); q.addColorStop(.5, 'rgba(160,168,174,.2)'); q.addColorStop(1, 'rgba(160,168,174,0)'); g.fillStyle = q; g.fillRect(0, 0, 128, 128); }
@@ -73,7 +74,7 @@ function lightPass(sx, sy, vis) {
   for (const l of FIXED) if (vis(l.x, l.y, l.r) && !shutAt(l.x, l.y)) { const street = l.k === 'lamp'; if (street && dim > .6) { l.on = 0; continue; } l.on = power(l); const p = l.on * l.a * (.45 + need_ * .6); l.poly ??= castPoly(l.x, l.y, l.r); shine(l.poly, l.x, l.y, l.r, l.c, p); if (!masked(l, l.k === 'lamp' ? 80 : 20)) glows.push([l.x, l.y, l.k === 'fire' ? 62 : 44, l.c, p * .5, l.k === 'fire' ? 34 : street ? 88 : 24]); }
   if (G.lamp) { const e = [-.46, .46, -.32, .32, -.19, .19], r = 470, P = castPoly(G.x, G.y, r, G.ang - .46, G.ang + .46, e), c = [255, 238, 206], k = .25 + need_ * .3; for (const q of [.46, .32, .19]) shine(P, G.x, G.y, r, c, k, q); }
   if (!lowQ && dim < .3) { let n = 0; for (const e of ents) if (e.man && !e.fix && vis(e.x, e.y, 120) && n++ < 3) { const P = castPoly(e.x, e.y, 240, e.ang - .36, e.ang + .36, [-.2, .2]); shine(P, e.x, e.y, 240, [255, 224, 180], .34, .36); shine(P, e.x, e.y, 240, [255, 224, 180], .3, .2); } }
-  for (const s of G.snags) if (vis(s.x, s.y, 170)) { const c = SNAGC[s.k], lampy = s.k === 'lamp', r = SNAGS[s.k].r * 1.6; shine(null, s.x, s.y, lampy ? 230 : r, c, lampy ? .9 : .2 + .1 * Math.sin(tick * 2 + s.ph)); if (lampy && !masked(s, 70)) glows.push([s.x, s.y, 70, c, .6, 80]); if (s.dr && S.sound && hyp(s.x - G.x, s.y - G.y) < S.sound) { shine(null, s.x, s.y, 95, [190, 255, 236], .75); if (!masked(s, 70)) glows.push([s.x, s.y, 46, [170, 255, 230], .5, 18]); } }
+  for (const s of nearSnags()) if (live(s) && vis(s.x, s.y, 170)) { const c = SNAGC[s.k], lampy = s.k === 'lamp', r = SNAGS[s.k].r * 1.6; shine(null, s.x, s.y, lampy ? 230 : r, c, lampy ? .9 : .2 + .1 * Math.sin(tick * 2 + s.ph)); if (lampy && !masked(s, 70)) glows.push([s.x, s.y, 70, c, .6, 80]); if (s.dr && S.sound && hyp(s.x - G.x, s.y - G.y) < S.sound) { shine(null, s.x, s.y, 95, [190, 255, 236], .75); if (!masked(s, 70)) glows.push([s.x, s.y, 46, [170, 255, 230], .5, 18]); } }
   extraLight(vis, glows); for (const m of G.marks) if (vis(m.x, m.y, 170)) { const c = rgbOf(TIER[m.tier].c); shine(null, m.x, m.y, 130, c, .55); if (!masked(m)) glows.push([m.x, m.y, 50, c, .35, 16]); }
   for (const f of fx) if (f.t === 'fl') { shine(castPoly(f.x - Math.cos(f.a) * 12, f.y - Math.sin(f.a) * 12, 300), f.x, f.y, 300, [255, 206, 138], .95); glows.push([f.x, f.y, 70, [255, 210, 150], .9, 40]); }
   for (const b of bullets) shine(null, b.x, b.y, 46, [255, 214, 150], .35);
@@ -85,14 +86,14 @@ function drawGlows(glows, sx, sy) { X.setTransform(1, 0, 0, 1, 0, 0);
   X.globalCompositeOperation = 'lighter'; const q = zoom * dpr, ff = 1 + (G.wx?.fog || 0) * .9; for (const [x, y, r, c, a, up] of glows) { const p = iso(x, y, up), px = cv.width / 2 + (p[0] - sx) * q, py = cv.height / 2 + (p[1] - sy) * q, pr = r * q * ff, g = X.createRadialGradient(px, py, 0, px, py, pr); g.addColorStop(0, rgba(c, Math.min(.8, a * .75))); g.addColorStop(.3, rgba(c, a * .2)); g.addColorStop(1, rgba(c, 0)); X.fillStyle = g; X.fillRect(px - pr, py - pr, pr * 2, pr * 2); }
   X.globalCompositeOperation = 'source-over';
 }
-const SNAGC = { under: [60, 150, 160], press: [190, 70, 50], jar: [190, 210, 225], loom: [220, 196, 130], shift: [150, 120, 220], high: [60, 170, 160], lamp: [255, 178, 92] };
+const SNAGC = { under: [60, 150, 160], press: [190, 70, 50], jar: [190, 210, 225], loom: [220, 196, 130], shift: [150, 120, 220], high: [60, 170, 160], lamp: [255, 178, 92], gyre: [150, 135, 215], volt: [120, 190, 255], gust: [190, 205, 200], ember: [255, 140, 60], hollow: [150, 150, 190], quiet: [90, 90, 120] };
 
 /* ---------- film finish ---------- */
 const GR = document.createElement('canvas'); { GR.width = GR.height = 160; const g = GR.getContext('2d'), d = g.createImageData(160, 160); for (let i = 0; i < d.data.length; i += 4) { const v = rnd() * 255; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = 26; } g.putImageData(d, 0, 0); }
 let VG = null;
 function finish(sx, sy) { // screen space, css pixels
   const w = G.in ? null : G.wx; if (w?.rain > .04) { const a = Math.atan2(1, .16), n = Math.round((lowQ ? 34 : 80) * w.rain); X.strokeStyle = `rgba(190,205,212,${.13 + w.rain * .1})`; X.lineWidth = 1; X.beginPath(); for (let i = 0; i < n; i++) { const x = (i * 89.7 + tick * 130 * (1 + i % 3 * .2) - sx * .5) % (vw + 40), y = (i * 53.3 + tick * 940 * (1 + i % 4 * .12) - sy * .5) % (vh + 40), X0 = (x + vw + 40) % (vw + 40) - 20, Y0 = (y + vh + 40) % (vh + 40) - 20, l = 13 + i % 5 * 4; X.moveTo(X0, Y0); X.lineTo(X0 - l * .16, Y0 - l); } X.stroke(); }
-  const L = G.limb, worst = Math.min((L.head.hp + L.head.tr) / LIMB.head[1], (L.torso.hp + L.torso.tr) / LIMB.torso[1]); if (worst < .45) { const p = (1 - worst / .45) * (.3 + (calm ? .1 : .1 * Math.sin(tick * 5))), g = X.createRadialGradient(vw / 2, vh / 2, Math.min(vw, vh) * .34, vw / 2, vh / 2, Math.max(vw, vh) * .62); g.addColorStop(0, 'rgba(90,8,6,0)'); g.addColorStop(1, `rgba(90,8,6,${p + .15})`); X.fillStyle = g; X.fillRect(0, 0, vw, vh); }
+  const worst = Math.min(soundPc('head'), soundPc('torso')); if (worst < .45) { const p = (1 - worst / .45) * (.3 + (calm ? .1 : .1 * Math.sin(tick * 5))), g = X.createRadialGradient(vw / 2, vh / 2, Math.min(vw, vh) * .34, vw / 2, vh / 2, Math.max(vw, vh) * .62); g.addColorStop(0, 'rgba(90,8,6,0)'); g.addColorStop(1, `rgba(90,8,6,${p + .15})`); X.fillStyle = g; X.fillRect(0, 0, vw, vh); }
   for (const h of hits) { X.save(); X.translate(vw / 2, vh / 2); { const q = iso(Math.cos(h.a), Math.sin(h.a)); X.rotate(Math.atan2(q[1], q[0])); } X.globalAlpha = h.l; X.strokeStyle = '#e2563a'; X.lineWidth = 6; X.beginPath(); X.arc(0, 0, Math.min(vw, vh) * .24, -.3, .3); X.stroke(); X.restore(); }
   if (reload > 0 && running) { const g = gun(), full = jammed ? 1.1 : reloadT(g), o = iso(G.x, G.y, 28), px = vw / 2 + (o[0] - sx) * zoom, py = vh / 2 + (o[1] - sy) * zoom; X.lineWidth = 4; X.strokeStyle = '#0009'; X.beginPath(); X.arc(px, py, 36, 0, 7); X.stroke(); X.strokeStyle = '#efe0c0'; X.beginPath(); X.arc(px, py, 36, -1.57, -1.57 + 6.283 * clamp(1 - reload / full, 0, 1)); X.stroke(); }
   if (inp.mouse && running && !stance) { const g = gun(), s = g ? 7 + (GUNS[g.k].spread + moving / 5000) * 130 : 7, x = inp.ax, y = inp.ay; X.strokeStyle = jammed ? '#e2563a' : '#efe6d6'; X.lineWidth = 1.6; X.beginPath(); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { X.moveTo(x + a * s, y + b * s); X.lineTo(x + a * (s + 8), y + b * (s + 8)); } X.stroke(); }
@@ -105,6 +106,6 @@ function watchSpeed(ms) { if (SET.gfx) { lowQ = SET.gfx === 1; return; } if (ms 
 /* ---------- ambience ---------- */
 let AMB = null;
 function ambience(w) {
-  if (!AC || AC.state !== 'running') return; if (!AMB) { const mk = (f, ty) => { const s = AC.createBufferSource(), q = AC.createBiquadFilter(), g = AC.createGain(); s.buffer = noise; s.loop = true; q.type = ty; q.frequency.value = f; g.gain.value = 0; s.connect(q); q.connect(g); g.connect(AC.destination); s.start(); return g; }; AMB = { wind: mk(190, 'lowpass'), rain: mk(3200, 'highpass'), air: mk(700, 'bandpass') }; }
+  if (!AC || AC.state !== 'running') return; if (!AMB) { const mk = (f, ty) => { const s = AC.createBufferSource(), q = AC.createBiquadFilter(), g = AC.createGain(); s.buffer = noise; s.loop = true; q.type = ty; q.frequency.value = f; g.gain.value = 0; s.connect(q); q.connect(g); g.connect(busTo('amb')); s.start(); return g; }; AMB = { wind: mk(190, 'lowpass'), rain: mk(3200, 'highpass'), air: mk(700, 'bandpass') }; }
   const v = G.vol && running ? 1 : 0, j = v && !inJar(G.x, G.y), T = AC.currentTime; AMB.wind.gain.setTargetAtTime(j ? .13 + .06 * Math.sin(tick * .3) : 0, T, .4); AMB.rain.gain.setTargetAtTime(j ? w.rain * (G.in ? .012 : .035) : 0, T, .5); AMB.air.gain.setTargetAtTime(j && G.turn === 2 ? .2 : 0, T, .6);
 }

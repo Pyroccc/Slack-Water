@@ -26,6 +26,14 @@ const FACTIONS = {
     lore: 'A grief support group met on Tuesdays near Oakwood. On the night of the Stand, each member heard the person they had lost, clearly, for eleven minutes. They moved into the cemetery the next day. The Becalmed are gentle until someone tries to restart the river, because they are sure what happens to the voices when it moves.' }
 };
 const FK = Object.keys(FACTIONS);
+// the outcasts: nobody can join them, and they fight everyone
+const OUT = ['under', 'raw'], isOut = f => f === 'under' || f === 'raw';
+Object.assign(FACTIONS, {
+  under: { name: 'The Undertow', col: '#a3221c', base: [0, 2], hq: 'The flooded locks, Waterford', lead: 'Mother Slack', short: 'They feed people to the river.', out: 1,
+    lore: 'The first of them were the ones who walked into the Hudson the night it stopped, and walked out again on the wrong day. They say the Stand is the river holding its breath, and that it will breathe out when it has been given enough. They keep the lock gates at Waterford shut and the chambers full, and they do not waste bullets on anyone who can still be carried to the water.' },
+  raw: { name: 'The Rawbone', col: '#c75a16', base: [19, 32], hq: 'The hollow, Albia woods', lead: 'Old Tine', short: 'They went into the woods and stopped being guests.', out: 1,
+    lore: 'Hunters, runaways and two whole families from Albia who refused every faction in the first winter. Powder ran out, so they went back to string and steel. They wear what they kill, creatures and people both, and mark their ground with antlers and orange rag. They have no quarrel with the Stand. They think it is the best thing that ever happened to the woods.' }
+});
 const REL = { // -1 fight on sight, 0 wary, 1 friendly
   pick: { lock: 1, surv: 1, whel: 1, coll: -1, cord: 0, meri: 0, calm: 0 },
   lock: { pick: 1, cord: 1, surv: 1, calm: -1, whel: 0, coll: -1, meri: -1 },
@@ -36,7 +44,7 @@ const REL = { // -1 fight on sight, 0 wary, 1 friendly
   meri: { cord: 1, lock: -1, surv: -1, whel: -1, coll: -1, pick: 0, calm: -1 },
   calm: { lock: -1, whel: -1, meri: -1, pick: 0, surv: 0, cord: 0, coll: 0 }
 };
-const relOf = (a, b) => a === b ? 1 : (REL[a]?.[b] ?? 0);
+const relOf = (a, b) => a === b ? 1 : isOut(a) || isOut(b) ? -1 : (REL[a]?.[b] ?? 0);
 
 const SNAGS = {
   under: { name: 'Undertow', col: '#2f6f78', r: 95, drift: ['plumb', 'cork'],
@@ -52,10 +60,23 @@ const SNAGS = {
   high: { name: 'High Water', col: '#3f8a86', r: 105, drift: ['cork', 'gauge'],
     text: 'A memory of flood that rises and falls by the clock. Safe when it is out, heavy with silt when it is in.' },
   lamp: { name: 'Lamplighter', col: '#f0b45c', r: 60, drift: ['wick', 'pane'],
-    text: 'A gas lamp that was removed in 1920. Step under it and you step out from under another one, scorched, across town.' }
+    text: 'A gas lamp that was removed in 1920. Step under it and it sets you down at the edge of the nearest other snag, scorched. Throw scrap at it and it goes out for three seconds.' },
+  gyre: { name: 'The Gyre', col: '#9a8fc4', r: 118, drift: ['plumb', 'whistle'],
+    text: 'A whirl of rubbish with nothing in the middle. It pulls harder the longer you stay, then crushes and throws you. Scrap makes it spit out its catch and go slack for fourteen seconds.' },
+  volt: { name: 'Live Wire', col: '#8fc8ff', r: 25, drift: ['gauge', 'rivet'],
+    text: 'A cable that is not there any more, still carrying. They stand in clusters about as big as you are. Throw scrap at one and the whole cluster goes off, and stays dead until the next Turn.' },
+  gust: { name: 'Updraft', col: '#dfe8e6', r: 26, drift: ['hush', 'cork'],
+    text: 'A chimney of wind with no chimney. It picks you up and puts you down somewhere worse. One piece of scrap spends it until the next Turn.' },
+  ember: { name: 'Pilot Light', col: '#ff9a4c', r: 26, drift: ['wick', 'starch'],
+    text: 'A small blue flame at ankle height that is waiting for gas. It gets it when you step close. Scrap sets it off from a distance, and it stays out until the next Turn.' },
+  hollow: { name: 'Hollow', col: '#c9c6e6', r: 25, drift: ['breath'],
+    text: 'A gap about your size, in clusters. It does nothing to your body. It wears down your P/S for as long as you stand in it. Scrap breaks it until the next Turn.' },
+  quiet: { name: 'The Quiet', col: '#8f8cb8', r: 150, drift: ['breath'],
+    text: 'Color and sound go out of the street. It only takes your P/S, a little at the edge and a lot in the middle, and it will kill you if you stay. Scrap opens it for twelve seconds. Something lives near it.' }
 };
 
 const DRIFT = { // good and bad effects per tempering level
+  breath: { name: 'Held Breath', d: 'Somebody took it in and never let it go. It steadies you.', fx: { calm: .1, stam: -4 } },
   plumb: { name: 'Plumb Tear', d: 'A lead drop that always hangs toward the river.', fx: { carry: 6, speed: -3 } },
   cork: { name: 'Stubborn Cork', d: 'Cannot be pushed under water, or down stairs.', fx: { stam: 12, armor: -2 } },
   starch: { name: 'Stiff Starch', d: 'A paste that hardens a moment before impact.', fx: { armor: 6, stam: -5 } },
@@ -69,7 +90,7 @@ const DRIFT = { // good and bad effects per tempering level
   gauge: { name: 'Lying Gauge', d: 'A brass needle that is wrong in your favour.', fx: { env: 7, silt: -.05 } },
   wick: { name: 'Cold Wick', d: 'Lights everything, warms nothing.', fx: { regen: .08, env: 5, bleed: -.1 } }
 };
-const FXN = { carry: 'Carry kg', speed: 'Speed %', stam: 'Stamina', armor: 'Armor', regen: 'Healing/s', thirst: 'Thirst rate', hunger: 'Hunger rate', stealth: 'Quiet', env: 'Snag resist', silt: 'Silt shed/s', bleed: 'Clotting' };
+const FXN = { carry: 'Carry kg', speed: 'Speed %', stam: 'Stamina', armor: 'Armor', regen: 'Healing/s', thirst: 'Thirst rate', hunger: 'Hunger rate', stealth: 'Quiet', env: 'Snag resist', silt: 'Silt shed/s', bleed: 'Clotting', calm: 'P/S back/s' };
 
 const CAL = { '38': '.38', '9': '9mm', '12': '12 ga', '30': '.30', '556': '5.56', '308': '.308' };
 const GUNS = { // g: repair grade 1-4
@@ -143,11 +164,17 @@ const ITEMS = {
   uhar: { name: 'Load harness', kg: .5, val: 1000, t: 'up', up: 'har', on: 'suit', d: 'Suit upgrade: +5 kg carry.' },
   plate: { name: 'Gauge plate', kg: .5, val: 0, t: 'quest', d: 'One of three brass plates that unlock the dam wheelhouse.' }
 };
+// five kinds of round: what they do to damage, armor, jams, aim and reach, and which tools make them
+const AM = {
+  o: { n: 'Salvaged', d: .8, ap: 0, jam: .035, sp: 1.1, rg: 1, v: .4, tool: 0, w: 'salvaged: weak, and they jam more', t: 'Damp, reloaded stock. Weaker, and jams more.' },
+  s: { n: 'Ball', d: 1, ap: 0, jam: 0, sp: 1, rg: 1, v: 1, tool: 1, w: 'ball: clean and reliable', t: 'Clean factory rounds. Normal damage.' },
+  h: { n: 'Hard', d: 1.05, ap: .65, jam: 0, sp: 1, rg: 1, v: 3, tool: 2, w: 'hard: they go through armor', t: 'Steel core. Goes through most armor.' },
+  m: { n: 'Match', d: 1.2, ap: .35, jam: -.01, sp: .7, rg: 1.15, v: 7, tool: 3, tier: 3, need: 3, w: 'match: hits harder, tighter and further', t: 'Weighed by hand. Hits harder, flies straighter and reaches further.' },
+  t: { n: 'Tidewright', d: 1.35, ap: .85, jam: -.04, sp: .7, rg: 1.15, v: 16, tool: 4, tier: 4, need: 5, w: 'Tidewright: the best there is', t: 'Nobody admits to making them. The best damage, through nearly any armor, and they rarely jam.' }
+}, AMK = Object.keys(AM);
 for (const c in CAL) {
   const v = { 38: 5, 9: 5, 12: 11, 30: 13, 556: 14, 308: 22 }[c];
-  ITEMS['a' + c + 'o'] = { name: CAL[c] + ' old', kg: .012, val: Math.ceil(v * .4), t: 'ammo', cal: c, d: 'Damp stock. Weaker and jams more.' };
-  ITEMS['a' + c + 's'] = { name: CAL[c] + ' ball', kg: .012, val: v, t: 'ammo', cal: c, d: 'Clean factory rounds.' };
-  ITEMS['a' + c + 'h'] = { name: CAL[c] + ' hard', kg: .014, val: v * 3, t: 'ammo', cal: c, d: 'Steel core. Goes through armor.' };
+  for (const t in AM) ITEMS['a' + c + t] = { name: CAL[c] + ' ' + (t === 't' ? AM[t].n : AM[t].n.toLowerCase()), kg: AM[t].ap ? .014 : .012, val: Math.ceil(v * AM[t].v), t: 'ammo', cal: c, d: AM[t].t, ...(AM[t].tier ? { tier: AM[t].tier } : {}) };
 }
 const RECIPES = [
   { out: 'bandage', n: 2, tool: 0, need: { cloth: 3 } },
@@ -173,8 +200,7 @@ const RECIPES = [
   { out: 'sound3', n: 1, tool: 3, need: { sound2: 1, wire: 20, pin: 3 } }
 ];
 for (const c in CAL) {
-  RECIPES.push({ out: 'a' + c + 's', n: 10, tool: 1, need: { powder: { 38: 3, 9: 3, 12: 5, 30: 5, 556: 6, 308: 8 }[c], scrap: 2 } });
-  RECIPES.push({ out: 'a' + c + 'h', n: 10, tool: 3, need: { powder: { 38: 4, 9: 4, 12: 6, 30: 7, 556: 8, 308: 10 }[c], scrap: 5, wire: 1 } });
+  { const p = { 38: 3, 9: 3, 12: 5, 30: 6, 556: 6, 308: 8 }[c], P = f => Math.max(1, Math.round(p * f)); RECIPES.push({ out: 'a' + c + 'o', n: 10, tool: 0, need: { powder: P(.4), scrap: 2 } }, { out: 'a' + c + 's', n: 10, tool: 1, need: { powder: p, scrap: 3 } }, { out: 'a' + c + 'h', n: 10, tool: 2, need: { powder: P(1.3), scrap: 5, wire: 1 } }, { out: 'a' + c + 'm', n: 10, tool: 3, need: { powder: P(1.8), scrap: 6, wire: 3, oil: 1 } }, { out: 'a' + c + 't', n: 10, tool: 4, need: { powder: P(2.6), scrap: 8, wire: 5, clinker: 1 } }); }
 }
 const FURN = {
   bed: { name: 'Cot', d: 'Sleep and save strength at home.', need: { wood: 6, cloth: 8 } },
@@ -206,10 +232,11 @@ const KITS = {
   pick: ['tender', 'coat', 'a38s', 30], lock: ['stoop', 'coat', 'a12s', 16], cord: ['kestrel', 'coat', 'a9s', 45], surv: ['kestrel', 'coat', 'a9s', 30],
   whel: ['stoop', 'coat', 'a12s', 20], coll: ['tender', 'coat', 'a38s', 36], meri: ['kestrel', 'coat', 'a9s', 60], calm: ['tender', 'coat', 'a38s', 24]
 };
+GUNS.xbow = { name: 'Rawbone crossbow', cal: '30', g: 2, dmg: 60, rate: 2.3, mag: 1, spread: .02, range: 460, kg: 3, val: 0, len: 14, vel: 620, nodrop: 1 };
 const FGUNS = { pick: ['tender', 'stoop', 'taconic'], lock: ['stoop', 'taconic', 'sexton'], cord: ['kestrel', 'ninth', 'ridge'], surv: ['kestrel', 'shuttle', 'taconic'],
   whel: ['stoop', 'sexton', 'flywheel'], coll: ['tender', 'kestrel', 'shuttle'], meri: ['shuttle', 'ninth', 'adair'], calm: ['tender', 'taconic', 'ridge'] };
 const STORY = [
-  ['A thing with a price', 'Find any drift in a snag and carry it to the trader at your faction base. Throw chalk to see the edges, and carry a sounder.'],
+  ['A thing with a price', 'Find any drift in a snag and carry it to the trader at your faction base. Throw scrap to see the edges, and carry a sounder.'],
   ['The first plate', 'The Lockkeepers cast three gauge plates and lost them all. One is in the strongbox at the Collar Works.'],
   ['The second plate', 'The Becalmed keep a plate in the vault at Oakwood Cemetery. They pray to it.'],
   ['The third plate', 'Meridian has the last plate in its Depot safe, listed as "misc. brass."'],

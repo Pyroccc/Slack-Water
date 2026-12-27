@@ -10,7 +10,7 @@ function coverOf(x, y, fx_, fy, low) { // chance that a shot from (fx_, fy) is c
 }
 function findCover(x, y, tx, ty, reach, min = 90, max = 420, who) { // the best spot behind something low, away from a threat
   let best = null, bs = reach; for (const s of LOWS) { if (s.t === 'tree') continue; const cx = s.x + s.w / 2, cy = s.y + s.h / 2; if (Math.abs(cx - x) > reach + 60 || Math.abs(cy - y) > reach + 60) continue; const dx = cx - tx, dy = cy - ty, d = hyp(dx, dy) || 1, ux = dx / d, uy = dy / d, t = Math.min(s.w / 2 / (Math.abs(ux) || 1e-6), s.h / 2 / (Math.abs(uy) || 1e-6)) + 15, px = cx + ux * t, py = cy + uy * t, q = hyp(px - x, py - y), far = hyp(px - tx, py - ty);
-    if (q > bs || far < min || far > max || blockedAt(px, py) || G.snags.some(n => hyp(n.x - px, n.y - py) < SNAGS[n.k].r + 14)) continue; if (who && ents.some(e => e !== who && e.cov && hyp(e.cov.x - px, e.cov.y - py) < 26)) continue; bs = q; best = { x: px, y: py }; } return best;
+    if (q > bs || far < min || far > max || blockedAt(px, py) || nearSnags().some(n => live(n) && hyp(n.x - px, n.y - py) < SNAGS[n.k].r + 14)) continue; if (who && ents.some(e => e !== who && e.cov && hyp(e.cov.x - px, e.cov.y - py) < 26)) continue; bs = q; best = { x: px, y: py }; } return best;
 }
 function setStance(on) {
   if (!G || !running) return; stance = on ?? !stance; document.body.classList.toggle('stance', stance); $('#stance').setAttribute('aria-pressed', stance); foley('cloth', .7); buzz(15); snapTo = null; steady = 0;
@@ -24,7 +24,7 @@ function nudgeCross(dx, dy) { if (!cross) return; const p = toScreen(cross.x, cr
 function stanceTick(dt) {
   crouch += ((stance ? 1 : 0) - crouch) * Math.min(1, dt * 11);
   if (stance && cross) { if (inp.mouse) cross = toWorld(inp.ax, inp.ay); else if (cross.e) { if (cross.e.hp <= 0) cross.e = null; else if (los(G.x, G.y, cross.e.x, cross.e.y)) { const k = Math.min(1, dt * 9); cross.x += (cross.e.x - cross.x) * k; cross.y += (cross.e.y - cross.y) * k; } else cross.e = null; } crossLimit(); }
-  if (snapTo) { snapTo.l -= dt; const d = hyp(snapTo.x - G.x, snapTo.y - G.y); if (d < 4 || snapTo.l <= 0) snapTo = null; else { const v = Math.min(d, 190 * dt); G.x += (snapTo.x - G.x) / d * v; G.y += (snapTo.y - G.y) / d * v; } }
+  if (snapTo) { snapTo.l -= dt; const d = hyp(snapTo.x - G.x, snapTo.y - G.y); if (d < 4 || snapTo.l <= 0) { const n = d < 9 && snapTo.next?.length ? snapTo.next : null; if (n) { const q = n.shift(); q.next = n; snapTo = q; } else snapTo = null; } else { const v = Math.min(d, (snapTo.v || 190) * dt); G.step = (G.step || 0) + v; G.x += (snapTo.x - G.x) / d * v; G.y += (snapTo.y - G.y) / d * v; } }
   const T = cross || target; coverNow = T ? coverOf(G.x, G.y, T.x, T.y, stance) : 0;
 }
 function drawCross() { // the red cross hair

@@ -9,8 +9,8 @@ const node = (c, r) => ({ x: OX + c * CW + 50, y: r * CH + 50 });
 /* ---------- static world (always the same city) ---------- */
 const solids = [], shelters = [], chests = [], blocks = [], BLD = [], ROOMS = [], SHELVES = [];
 const PX0 = W + 4000, PGAP = 2000; // upper floors are real rooms, kept well away from the streets
-function shell(x, y, w, h, doors, col) {
-  const t = 13, D = 62, add = (a, b, c, d) => solids.push({ x: a, y: b, w: c, h: d, t: 'wall', col });
+function shell(x, y, w, h, doors, col, D = 62) {
+  const t = 13, add = (a, b, c, d) => solids.push({ x: a, y: b, w: c, h: d, t: 'wall', col });
   const hor = (yy, open) => open ? (add(x, yy, (w - D) / 2, t), add(x + (w + D) / 2, yy, (w - D) / 2, t)) : add(x, yy, w, t);
   const ver = (xx, open) => open ? (add(xx, y, t, (h - D) / 2), add(xx, y + (h + D) / 2, t, (h - D) / 2)) : add(xx, y, t, h);
   hor(y, doors.includes('n')); hor(y + h - t, doors.includes('s')); ver(x, doors.includes('w')); ver(x + w - t, doors.includes('e'));
@@ -24,37 +24,64 @@ function furnish(R_, n, kind) { // shelves and furniture along the two walls you
   for (let i = 0, k = 0; i < 26 && k < n; i++) { const v = srnd() < .5, pr = 'shelf'; if (v ? put(x + t + 2, y + SR(t + 8, h - 74), 15, 46, pr, 42) : put(x + SR(t + 8, w - 74), y + t + 2, 46, 15, pr, 42)) k++; }
   for (const [pr, pw, ph, z] of kind) for (let i = 0; i < 8; i++) if (put(x + SR(t + 18, w - pw - 30), y + SR(t + 18, h - ph - 30), pw, ph, pr, z)) break;
 }
-function roomOf(x, y, w, h, doors, col, fl, b) {
-  shell(x, y, w, h, doors, col); const r = { id: ROOMS.length, x, y, w, h, fl, b, segs: [], keep: [], up: null, down: null }; ROOMS.push(r); const D = 40; // keep doorways clear
+function roomOf(x, y, w, h, doors, col, fl, b, dw) {
+  shell(x, y, w, h, doors, col, dw); const r = { id: ROOMS.length, x, y, w, h, fl, b, segs: [], keep: [], up: null, down: null }; ROOMS.push(r); const D = 40; // keep doorways clear
   if (doors.includes('n')) r.keep.push({ x: x + w / 2 - 32, y, w: 64, h: D }); if (doors.includes('s')) r.keep.push({ x: x + w / 2 - 32, y: y + h - D, w: 64, h: D }); if (doors.includes('w')) r.keep.push({ x, y: y + h / 2 - 32, w: D, h: 64 }); if (doors.includes('e')) r.keep.push({ x: x + w - D, y: y + h / 2 - 32, w: D, h: 64 }); return r;
 }
 const FURNS = { home: [['table', 44, 26, 17], ['bed', 30, 56, 13]], work: [['bench', 66, 24, 19], ['drum', 20, 20, 24]], shop: [['bench', 70, 20, 21], ['table', 40, 26, 17]], hq: [['table', 50, 30, 17], ['bed', 30, 56, 13], ['lock', 40, 16, 38]], study: [['bench', 66, 24, 19], ['table', 44, 26, 17]] };
 function building(x, y, w, h, doors, col, o = {}) {
-  x = Math.round(x); y = Math.round(y); w = Math.round(w); h = Math.round(h); const q = srnd(), floors = o.floors || (q < .6 ? 1 : q < .88 ? 2 : 3), b = { id: BLD.length, x, y, w, h, doors, col, floors, st: o.st || 'brick', f: o.f, k: o.k || 'home', v: Math.floor(srnd() * 5), rooms: [] }; BLD.push(b); let first = solids.length;
-  for (let i = 0; i < floors; i++) { const n = ROOMS.length, px = i ? PX0 + (n % 24) * PGAP : x, py = i ? 1000 + Math.floor(n / 24) * PGAP : y, r = roomOf(px, py, w, h, i ? '' : doors, col, i, b); b.rooms.push(r); const st = (cx, cy, up) => { const s = { x: Math.round(cx), y: Math.round(cy), w: 34, h: 54, t: 'low', pr: up ? 'stup' : 'stdn', z: up ? 46 : 5 }; solids.push(s); r.keep.push({ x: s.x - 4, y: s.y, w: 42, h: 92 }); return { x: s.x + 17, y: s.y + 74 }; }; // the clear floor at the foot of the stairs
-    const A = [px + 17, py + 17], B = [px + w - 17 - 34, py + 17]; if (i) { const p = i % 2 ? A : B; r.down = st(...p, 0); } if (i < floors - 1) { const p = i % 2 ? B : A; r.up = st(...p, 1); }
-    furnish(r, o.shelves ?? (1 + Math.floor(srnd() * 3)) + (i ? 1 : 0), FURNS[b.k] || FURNS.home); if (i && !o.f && srnd() < .75) { for (let t = 0; t < 14; t++) { const cx = px + SR(50, w - 50), cy = py + SR(70, h - 40); if (inRoom(r.keep, cx - 15, cy - 12, 30, 24, 14)) { chests.push({ x: Math.round(cx), y: Math.round(cy), id: chests.length, room: r.id }); r.keep.push({ x: cx - 16, y: cy - 12, w: 32, h: 24 }); break; } } } }
+  x = Math.round(x); y = Math.round(y); w = Math.round(w); h = Math.round(h); const q = srnd(), floors = o.floors || (q < .6 ? 1 : q < .88 ? 2 : 3), U = o.up || [w, h], b = { id: BLD.length, x, y, w, h, doors, col, floors, st: o.st || 'brick', f: o.f, k: o.k || 'home', v: Math.floor(srnd() * 5), rooms: [] }; BLD.push(b); let first = solids.length;
+  for (let i = 0; i < floors; i++) { const n = ROOMS.length, px = i ? PX0 + (n % 24) * PGAP : x, py = i ? 1000 + Math.floor(n / 24) * PGAP : y, rw = i ? U[0] : w, rh = i ? U[1] : h, r = roomOf(px, py, rw, rh, i ? '' : doors, col, i, b, o.dw); b.rooms.push(r); const st = (cx, cy, up) => { const s = { x: Math.round(cx), y: Math.round(cy), w: 34, h: 54, t: 'low', pr: up ? 'stup' : 'stdn', z: up ? 46 : 5 }; solids.push(s); r.keep.push({ x: s.x - 4, y: s.y, w: 42, h: 92 }); return { x: s.x + 17, y: s.y + 74 }; }; // the clear floor at the foot of the stairs
+    const A = [px + 17, py + 17], B = [px + rw - 17 - 34, py + 17]; if (i) { const p = i % 2 ? A : B; r.down = st(...p, 0); } if (i < floors - 1) { const p = i % 2 ? B : A; r.up = st(...p, 1); }
+    if (o.fit) o.fit(r, i); furnish(r, o.sh ? o.sh[i] : o.shelves ?? (1 + Math.floor(srnd() * 3)) + (i ? 1 : 0), o.kit ? o.kit[i] : FURNS[b.k] || FURNS.home); if (i && !o.f && srnd() < .75) { for (let t = 0; t < 14; t++) { const cx = px + SR(50, w - 50), cy = py + SR(70, h - 40); if (inRoom(r.keep, cx - 15, cy - 12, 30, 24, 14)) { chests.push({ x: Math.round(cx), y: Math.round(cy), id: chests.length, room: r.id }); r.keep.push({ x: cx - 16, y: cy - 12, w: 32, h: 24 }); break; } } } }
   for (let i = first; i < solids.length; i++) if (solids[i].t === 'wall') solids[i].b = b; return b;
 }
-const SPECIAL = PLAN, BK = {}, ANNEX = {};
+const SPECIAL = PLAN, BK = {}, ANNEX = {}, HQ = {}, HOUSE = {}, DEN = {}, APPR = { x: 0, y: 0, w: 0, h: 0 };
+function hqFit(r, i) { // the second floor sleeps the garrison and keeps your chest; the third is the leader's
+  const { x, y, w, h } = r, P = (px, py, pw, ph, pr, z) => { const s = { x: x + px, y: y + py, w: pw, h: ph, t: 'low', pr, z, f: r.b.f, col: r.b.col }; solids.push(s); r.keep.push(s); }; r.spots = {};
+  if (i === 1) { r.spots.beds = []; for (const [a, b] of [[130, 20], [200, 20], [270, 20], [340, 20], [410, 20], [130, h - 78], [200, h - 78], [270, h - 78], [340, h - 78], [410, h - 78]]) { P(a, b, 30, 56, 'bed', 13); r.spots.beds.push([x + a + 15, y + b + (b < 50 ? 74 : -14)]); } r.spots.chest = [x + 42, y + 196]; P(28, 184, 28, 24, 'nil', 20); }
+  if (i === 2) { P(w / 2 - 60, 84, 120, 30, 'desk', 20); P(w / 2 - 98, 18, 26, 6, 'banner', 74); P(w / 2 + 72, 18, 26, 6, 'banner', 74); P(110, h - 190, 90, 56, 'maptab', 20); P(w - 130, h - 90, 60, 26, 'seat', 13); P(w - 210, h - 90, 60, 26, 'seat', 13); P(24, h - 76, 40, 16, 'lock', 38); r.spots.lead = [x + w / 2, y + 62]; r.spots.talk = [x + w / 2, y + 138]; r.keep.push({ x: x + w / 2 - 70, y: y + 20, w: 140, h: 64 }); }
+}
+function landmark(k, x, y, w, h, chest, tree, car, b) {
+  const M = (a, e, p, q, sty, s = .5) => solids.push({ x: x + a, y: y + e, w: p, h: q, t: 'mill', s, sty }), P = (a, e, p, q, pr, z, o) => solids.push({ x: x + a, y: y + e, w: p, h: q, t: 'low', pr, z, ...o }), T = (...L) => { for (const [a, e] of L) tree(x + a, y + e); }, seat = (a, e) => P(a, e, 46, 14, 'seat', 13), water = (a, e, p, q) => solids.push({ x: x + a, y: y + e, w: p, h: q, t: 'water' }), grave = (a, e) => solids.push({ x: x + a, y: y + e, w: 24, h: 10, t: 'low', g: 1 });
+  ({ sam() { P(145, 140, 32, 32, 'sam', 96); T([30, 30], [270, 30], [30, 270], [270, 270]); seat(70, 90); seat(200, 90); seat(70, 230); seat(200, 230); chest(x + 160, y + h - 36); },
+    library() { M(30, 14, 260, 180, 'stone', .2); P(44, 195, 232, 16, 'front', 96, { v: 'loggia', tx: 'LIBRARY' }); T([24, 262], [276, 262]); seat(130, 262); chest(x + 60, y + h - 34); },
+    theatre() { M(14, 10, 292, 190, undefined, .3); P(70, 201, 180, 24, 'front', 100, { v: 'marquee', tx: 'PROCTORS' }); car(x + 40, y + 268); chest(x + 250, y + h - 40); },
+    court() { M(30, 14, 260, 170, 'stone', .6); P(60, 185, 200, 26, 'front', 104, { v: 'columns', tx: 'COURT' }); T([30, 262], [274, 262]); chest(x + 160, y + h - 36); },
+    sage() { M(10, 8, 300, 84, undefined, .2); M(10, 92, 84, 190, undefined, .7); P(196, 176, 28, 28, 'willard', 84); T([130, 120], [270, 120], [130, 270], [270, 270]); seat(180, 240); chest(x + 250, y + 210); },
+    wash() { P(144, 146, 38, 38, 'fount', 34); T([24, 24], [90, 40], [214, 40], [276, 24], [24, 150], [276, 150], [24, 276], [90, 260], [214, 260], [276, 276]); seat(130, 90); seat(130, 232); chest(x + 230, y + 160); },
+    falls() { water(0, 90, 150, 150); water(190, 90, 130, 150); P(150, 84, 40, 162, 'fall', 74); T([30, 30], [250, 40], [40, 270], [230, 276]); chest(x + 100, y + h - 40); },
+    burden() { water(40, 60, 240, 210); T([10, 14], [150, 10], [290, 20], [8, 150], [296, 170], [20, 294], [150, 300], [280, 296]); chest(x + 60, y + h - 26); },
+    samgrave() { P(140, 130, 54, 34, 'samrock', 44); for (const [a, e] of [[30, 50], [100, 50], [220, 50], [30, 240], [100, 240], [220, 240], [270, 140]]) grave(a, e); T([40, 140], [260, 280]); chest(x + 90, y + 170); },
+    willard() { M(18, 14, 284, 104, 'stone', .4); M(130, 118, 60, 46, 'spire', .4); T([40, 190], [260, 190], [40, 280], [260, 280]); seat(90, 230); seat(190, 230); chest(x + 160, y + h - 40); },
+    cluett() { M(0, 0, w, 120, undefined, .8); building(x + 40, y + 150, 240, 164, 'nw', '#8c4a3e', { st: 'works', k: 'work', floors: 3 }); },
+    melville() { building(x + 70, y + 60, 200, 190, 'se', '#8a7a5a', { st: 'brick', k: 'home', floors: 2 }); P(26, 270, 44, 30, 'anchor', 34); T([20, 30], [290, 280]); chest(x + 34, y + 140); },
+    arsenal() { M(10, 8, 300, 96, undefined, .6); building(x + 14, y + 140, 180, 170, 'es', '#6f6a5c', { st: 'works', k: 'work' }); for (const e of [130, 190, 250]) P(236, e, 60, 26, 'cannon', 28); chest(x + 216, y + h - 24); },
+    flight() { water(120, 0, 84, h); P(112, 60, 100, 16, 'lockg', 34); P(112, 240, 100, 16, 'lockg', 34); T([30, 40], [270, 60], [30, 280], [270, 270]); chest(x + 60, y + 160); },
+    peebles() { water(0, 0, w, 70); water(250, 70, 70, 200); M(20, 110, 110, 90, 'stone', .9); T([150, 90], [200, 120], [160, 230], [40, 240], [100, 280], [220, 290], [180, 180]); chest(x + 160, y + 150); }
+  })[k]();
+}
 for (const f of FK) { const [c, r] = FACTIONS[f].base; SPECIAL[c + ',' + r] = 'base:' + f; for (const [d, i, j] of [['E', 1, 0], ['S', 0, 1], ['Y', 1, 1]]) SPECIAL[(c + i) + ',' + (r + j)] = 'annex:' + f + ':' + d; }
 for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
   if (!landAt(c, r)) continue; const x = OX + c * CW + ST, y = r * CH + ST, w = CW - ST, h = CH - ST;
-  let k = SPECIAL[c + ',' + r];
+  let k = SPECIAL[c + ',' + r]; sd = 7001 + (c * 7919 + r * 104729) % 2000003; srnd(); srnd(); // each block has its own seed, so changing one leaves the rest alone
   if (!k) k = planAt(c, r);
   const b = { c, r, x, y, w, h, k, dec: [] }; blocks.push(b); BK[c + ',' + r] = b;
   const chest = (cx, cy, extra) => chests.push({ x: cx, y: cy, id: chests.length, ...extra }), tree = (tx, ty) => solids.push({ x: tx, y: ty, w: 16, h: 16, t: 'tree', s: srnd() }), car = (cx, cy) => solids.push({ x: cx, y: cy, w: 58, h: 28, t: 'low', car: srnd() });
   if (k.startsWith('base')) {
-    b.f = k.slice(5); shell(x + 6, y + 6, w - 12, h - 12, 'nsew', FACTIONS[b.f].col);
+    b.f = k.slice(5); b.ew = 56; shell(x + 6, y + 6, w - 12 + b.ew, h - 12, 'nsew', FACTIONS[b.f].col, 92); { const F = (px, py, pw, ph, pr, z) => solids.push({ x: x + px, y: y + py, w: pw, h: ph, t: 'low', pr, z }); F(330, 20, 30, 56, 'bed', 13); F(330, 82, 30, 56, 'bed', 13); F(312, 298, 46, 12, 'seat', 13); }
     solids.push({ x: x + 40, y: y + 44, w: 70, h: 22, t: 'low' }, { x: x + w - 110, y: y + 44, w: 70, h: 22, t: 'low' }, { x: x + 40, y: y + h - 66, w: 70, h: 22, t: 'low' });
     const plate = { coll: 0, calm: 1, meri: 2 }[b.f];
     if (plate !== undefined) chest(x + w - 50, y + h - 50, { plate, own: b.f });
   } else if (k.startsWith('annex')) { const [, f, d] = k.split(':'), col = FACTIONS[f].col, T = 12; b.an = f; b.ad = d; (ANNEX[f] ??= {})[d] = b; const wl = (a, e, p, q) => solids.push({ x: a, y: e, w: p, h: q, t: 'wall', col, fw: f });
     if (d !== 'S') wl(x + w - T, y, T, h); if (d === 'E') wl(x, y, w - T, T); if (d !== 'E') wl(d === 'S' ? x + T : x, y + h - T, w - T, T); if (d === 'S') wl(x, y, T, h); // the outer wall; streets run through as gates
-    if (d === 'E') building(x + 34, y + 40, 226, 214, 'sw', col, { floors: 2, st: 'hq', f, k: 'hq', shelves: 2 });
-    if (d === 'S') f === 'surv' ? building(x + 22, y + 26, 276, 264, 'en', col, { floors: 3, st: 'glass', f, k: 'study', shelves: 3 }) : building(x + 40, y + 34, 236, 226, 'en', col, { floors: 3, st: f === 'whel' || f === 'coll' || f === 'meri' ? 'works' : 'hq', f, k: f === 'whel' ? 'work' : 'hq', shelves: 3 });
+    if (d === 'E') HOUSE[f] = building(x + 34, y + 40, 226, 214, 'sw', col, { floors: 2, st: 'hq', f, k: 'none', shelves: 0, kit: [[], []] });
+    if (d === 'S') HQ[f] = building(x + 13, y + 5, 294, 312, 'n', col, { floors: 3, st: f === 'surv' ? 'glass' : f === 'whel' || f === 'coll' || f === 'meri' ? 'works' : 'hq', f, k: 'hq', sh: [3, 1, 3], kit: [[['table', 60, 34, 17]], [['table', 50, 30, 17]], []], up: [660, 500], dw: 92, fit: hqFit });
     if (d === 'Y') { const P = (px, py, pw, ph, pr, z) => solids.push({ x: x + px, y: y + py, w: pw, h: ph, t: 'low', pr, z, col }); P(196, 30, 74, 58, 'tent', 44); P(196, 206, 74, 58, 'tent', 44); P(236, 118, 40, 40, 'tower', 120); if (f === 'calm') for (let i = 0; i < 6; i++) solids.push({ x: x + 34 + i % 3 * 46, y: y + 190 + Math.floor(i / 3) * 50, w: 24, h: 10, t: 'low', g: 1 }); else { car(x + 40, y + 200); if (['cord', 'meri', 'whel'].includes(f)) car(x + 40, y + 250); else P(36, 244, 66, 24, 'bench', 19); } P(36, 40, 46, 30, 'pile', 26); P(110, 40, 20, 20, 'drum', 24); P(136, 40, 20, 20, 'drum', 24); }
-  } else if (k === 'home') { building(x + 40, y + 60, w - 80, h - 120, 'nw', '#a8765a', { floors: 1, shelves: 0, k: 'none' }); }
+  } else if (k.startsWith('den')) { const [, f, d] = k.split(':'), col = FACTIONS[f].col, T = 12, wl = (a, e, p, q) => solids.push({ x: a, y: e, w: p, h: q, t: 'wall', col, fw: f }), P = (px, py, pw, ph, pr, z) => solids.push({ x: x + px, y: y + py, w: pw, h: ph, t: 'low', pr, z, col, f }); b.dn = b.an = f; b.dd = +d;
+    wl(x, y, w, T); if (d === '0') { wl(x, y + T, T, h - T); wl(x + T, y + h - T, w - T, T); DEN[f] = b; building(x + 40, y + 44, 232, 206, 'es', col, { floors: 2, st: f === 'under' ? 'brick' : 'works', f, k: 'hq', shelves: 3 }); chest(x + 36, y + h - 40); P(290, 40, 22, 22, f === 'under' ? 'candle' : 'totem', f === 'under' ? 20 : 74); P(286, 250, 22, 22, f === 'under' ? 'candle' : 'totem', f === 'under' ? 20 : 74); }
+    else { wl(x + w - T, y + T, T, h - T); wl(x, y + h - T, w - T, T); P(200, 40, 74, 58, 'tent', 44); P(200, 220, 74, 58, 'tent', 44); P(110, 130, 60, 60, f === 'under' ? 'well' : 'hoard', f === 'under' ? 26 : 40); P(40, 40, 22, 22, f === 'under' ? 'candle' : 'totem', f === 'under' ? 20 : 74); P(50, 250, 46, 30, 'pile', 26); chest(x + w - 44, y + 140); chest(x + 60, y + 130); } }
+  else if (k.startsWith('lm:')) { b.lm = k.slice(3); landmark(b.lm, x, y, w, h, chest, tree, car, b); }
   else if (k === 'row') {
     let xx = x; const n = 4, bw = w / n;
     for (let i = 0; i < n; i++, xx += bw) if (srnd() > .12) solids.push({ x: xx + 1, y, w: bw - 2, h: SR(120, 145), t: 'bld', s: srnd() });
@@ -70,7 +97,7 @@ for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
   } else if (k === 'creek') { solids.push({ x: x - 0, y: y + 90, w, h: 150, t: 'water' }); }
   else if (k === 'pond') { solids.push({ x: x + 60, y: y + 70, w: w - 120, h: h - 140, t: 'water' }); for (let i = 0; i < 6; i++) tree(x + 14 + i * 50, y + (i % 2 ? 24 : h - 36)); }
   else if (k === 'square') { solids.push({ x: x + w / 2 - 14, y: y + h / 2 - 14, w: 28, h: 28, t: 'low', mon: 1 }); for (const [a, d] of [[40, 40], [w - 56, 40], [40, h - 56], [w - 56, h - 56]]) tree(x + a, y + d); for (const [a, d, p, q] of [[96, 70, 46, 14], [178, 70, 46, 14], [96, h - 84, 46, 14], [178, h - 84, 46, 14]]) solids.push({ x: x + a, y: y + d, w: p, h: q, t: 'low', pr: 'seat', z: 13 }); chest(x + w / 2, y + h - 40); }
-  else if (k === 'approach') { solids.push({ x: x + 60, y: y + 90, w: 200, h: 130, t: 'low', pr: 'appr', z: 60 }); for (const [a, d] of [[20, 30], [w - 40, 30], [20, h - 50], [w - 40, h - 50]]) tree(x + a, y + d); chest(x + w / 2, y + h - 40); }
+  else if (k === 'approach') { Object.assign(APPR, { x, y: y + 70, w, h: 170, on: 1 }); solids.push({ x: x + 14, y: y + 62, w: w - 30, h: 11, t: 'low', pr: 'nil', z: 30 }, { x: x + 14, y: y + 237, w: w - 30, h: 11, t: 'low', pr: 'nil', z: 30 }); for (const [a, d] of [[26, 20], [110, 14], [196, 22], [276, 16], [26, h - 50], [110, h - 44], [276, h - 50]]) tree(x + a, y + d); chest(x + 196, y + h - 40); }
   else if (k === 'hall') { solids.push({ x: x + 10, y: y + 8, w: 300, h: 200, t: 'mill', s: .5, sty: 'stone' }); for (const a of [40, 150, 250]) solids.push({ x: x + a, y: y + 262, w: 46, h: 14, t: 'low', pr: 'seat', z: 13 }); chest(x + w - 50, y + h - 30); }
   else if (k === 'chapel') { solids.push({ x: x + 90, y: y + 50, w: 130, h: 180, t: 'mill', s: .7, sty: 'stone' }, { x: x + 126, y: y + 230, w: 58, h: 34, t: 'mill', s: .7, sty: 'spire' }); for (let i = 0; i < 6; i++) solids.push({ x: x + (i % 2 ? 262 : 24), y: y + 60 + i * 38, w: 24, h: 10, t: 'low', g: 1 }); chest(x + 40, y + h - 30); }
   else if (k === 'gas') { solids.push({ x: x + w / 2 - 80, y: y + 40, w: 160, h: 160, t: 'mill', s: .4, rd: 1 }); chest(x + 50, y + h - 50); chest(x + w - 50, y + h - 50); }
@@ -87,14 +114,14 @@ for (let r = 0; r < ROWS; r++) { // the river, with a gap under every bridge dec
 solids.push({ x: -60, y: -60, w: 60, h: H + 120, t: 'wall' }, { x: -50, y: -60, w: W + 100, h: 60, t: 'wall' }, { x: -50, y: H, w: W + 100, h: 60, t: 'wall' }, { x: W, y: 0, w: 60, h: H, t: 'wall' });
 { let q = 90210; const r = () => (q = (q * 16807) % 2147483647) / 2147483647, S2 = (a, b) => a + r() * (b - a);
   const cells = {}; const each = (s, m, f) => { for (let c = Math.floor((s.x - m) / CW); c <= Math.floor((s.x + s.w + m) / CW); c++) for (let r = Math.floor((s.y - m) / CH); r <= Math.floor((s.y + s.h + m) / CH); r++) f(cells[c + ',' + r] ??= []); }; for (const s of solids) if (s.x < W && s.t !== 'water') each(s, 9, L => L.push(s)); for (const q of ROOMS) if (!q.fl) for (const s of q.keep) each(s, 9, L => L.push(s)); for (const b of blocks) if (b.k === 'factory') for (const e of [{ x: b.x + 95, y: b.y + b.h - 12, w: 40, h: 70 }, { x: b.x + b.w - 12, y: b.y + 105, w: 70, h: 40 }]) each(e, 9, L => L.push(e)); for (const c of chests) if (!c.room) each({ x: c.x - 24, y: c.y - 24, w: 48, h: 48 }, 9, L => L.push({ x: c.x - 24, y: c.y - 24, w: 48, h: 48 }));
-  const put = (x, y, w, h, cv) => { if ((cells[Math.floor((x + w / 2) / CW) + ',' + Math.floor((y + h / 2) / CH)] || []).some(s => x < s.x + s.w + 9 && x + w > s.x - 9 && y < s.y + s.h + 9 && y + h > s.y - 9)) return; const o = { x: Math.round(x), y: Math.round(y), w, h, t: 'low', cv }; solids.push(o); each(o, 9, L => L.push(o)); }, KS = ['bags', 'bags', 'jersey', 'jersey', 'crate', 'bin'];
+  const WAT = solids.filter(s => s.t === 'water' && s.w < 700), put = (x, y, w, h, cv) => { if (x < APPR.x + APPR.w + 40 && x + w > APPR.x - 40 && y < APPR.y + APPR.h + 14 && y + h > APPR.y - 14 || WAT.some(s => x < s.x + s.w + 6 && x + w > s.x - 6 && y < s.y + s.h + 6 && y + h > s.y - 6)) return; if ((cells[Math.floor((x + w / 2) / CW) + ',' + Math.floor((y + h / 2) / CH)] || []).some(s => x < s.x + s.w + 9 && x + w > s.x - 9 && y < s.y + s.h + 9 && y + h > s.y - 9)) return; const o = { x: Math.round(x), y: Math.round(y), w, h, t: 'low', cv }; solids.push(o); each(o, 9, L => L.push(o)); }, KS = ['bags', 'bags', 'jersey', 'jersey', 'crate', 'bin'];
   for (const b of blocks) { const X0 = b.x - ST, Y0 = b.y - ST;
-    if (b.f) { for (const d of [-1, 1]) { put(b.x + b.w / 2 + d * 74 - 24, b.y - 26, 48, 15, 'bags'); put(b.x - 26, b.y + b.h / 2 + d * 74 - 24, 15, 48, 'bags'); } put(X0 + 150, Y0 + 14, 58, 15, 'jersey'); continue; } if (b.an) continue;
+    if (b.dn) continue; if (b.f) { for (const d of [-1, 1]) { put(b.x + b.w / 2 + d * 74 - 24, b.y - 26, 48, 15, 'bags'); put(b.x - 26, b.y + b.h / 2 + d * 74 - 24, 15, 48, 'bags'); } put(X0 + 150, Y0 + 14, 58, 15, 'jersey'); continue; } if (b.an) continue;
     if (r() < .72) put(X0 + S2(125, 330), Y0 + (r() < .5 ? 12 : 72), r() < .5 ? 44 : 58, 15, KS[Math.floor(r() * 6)]); if (r() < .72) put(X0 + (r() < .5 ? 12 : 72), Y0 + S2(125, 340), 15, r() < .5 ? 44 : 58, KS[Math.floor(r() * 6)]);
     if (b.k === 'creek') continue; const n = ['row', 'store', 'tene'].includes(b.k) ? 1 : ['home', 'factory', 'shell'].includes(b.k) ? 0 : 3; for (let i = 0; i < n; i++) { const v = r() < .5; put(b.x + S2(45, b.w - 90), b.k === 'row' ? b.y + b.h / 2 - 8 : b.y + S2(45, b.h - 90), v ? 46 : 15, v ? 15 : 46, KS[Math.floor(r() * 5)]); } } }
-const HOME = blocks.find(b => b.k === 'home'), HP = { x: HOME.x + HOME.w / 2, y: HOME.y + HOME.h / 2 };
-const baseOf = f => blocks.find(b => b.f === f);
+const baseOf = f => blocks.find(b => b.f === f) || DEN[f]; // an outcast camp counts as their base
 const mid = b => ({ x: b.x + b.w / 2, y: b.y + b.h / 2 }), campOf = f => { const b = baseOf(f); return { x: b.x + b.w + 50, y: b.y + b.h + 50 }; }; // middle of the whole compound
+const denMid = f => ({ x: DEN[f].x + DEN[f].w + 50, y: DEN[f].y + DEN[f].h / 2 });
 const here = () => G.in ? G.in.gate : G; // where you are on the street map, even upstairs
 // housekeeping: no staircase or shelf may end up walled in by furniture, and no doorway by street clutter
 { const cut = new Set(), byCell = {}; for (const s of solids) if (s.x < W && s.t !== 'water' && s.t !== 'wall') for (let c = Math.floor(s.x / CW); c <= Math.floor((s.x + s.w) / CW); c++) for (let r = Math.floor(s.y / CH); r <= Math.floor((s.y + s.h) / CH); r++) (byCell[c + ',' + r] ??= []).push(s);
@@ -108,6 +135,7 @@ const here = () => G.in ? G.in.gate : G; // where you are on the street map, eve
     for (const s of q.keep) if (s.pr === 'shelf' && !f(s.x + s.w / 2, s.y + s.h / 2, 50)) cut.add(s); q.keep = q.keep.filter(s => !cut.has(s)); }
   for (let i = solids.length - 1; i >= 0; i--) if (cut.has(solids[i])) solids.splice(i, 1); }
 // spatial grid
+for (const q of ROOMS) if (q.fl && q.w < 190 && q.h < 200 && chests.some(c => c.room === q.id)) { const d = q.keep.find(s => s.pr === 'drum'); if (d) { q.keep.splice(q.keep.indexOf(d), 1); solids.splice(solids.indexOf(d), 1); } } // small rooms with a chest need the floor
 const GC = 160, grid = new Map(), gk = (a, b) => a * 4000 + b;
 for (const s of solids) for (let i = Math.floor(s.x / GC); i <= Math.floor((s.x + s.w) / GC); i++) for (let j = Math.floor(s.y / GC); j <= Math.floor((s.y + s.h) / GC); j++) { const k = gk(i, j); (grid.get(k) || grid.set(k, []).get(k)).push(s); }
 function collide(e, r) {
@@ -131,22 +159,23 @@ const blockAt = (x, y) => BK[Math.floor((x - OX) / CW) + ',' + Math.floor(y / CH
 
 /* ---------- state ---------- */
 let G = null, ents = [], bullets = [], fx = [], corpses = [], running = false, uid = 1;
-const LIMB = { head: ['Head', 35], torso: ['Torso', 95], arms: ['Arms', 60], legs: ['Legs', 65] };
+const LIMB = { head: ['Head', 22], torso: ['Torso', 54], arms: ['Arms', 35], legs: ['Legs', 37] };
 const newGun = (k, lo, hi) => ({ k, gun: 1, id: uid++, parts: Object.fromEntries(PK.map(p => [p, Math.round(R(lo, hi))])), mag: 0, am: 's', tree: {}, up: { mech: 0, body: 0, opt: 0 } });
 const newSuit = (k, c) => ({ k, suit: 1, id: uid++, cond: Math.round(c), tree: {}, up: { arm: 0, lin: 0, har: 0 } });
 const newDrift = (k, q = 0) => ({ k, drift: 1, id: uid++, q });
 const defOf = i => i.hide ? HIDES[i.k] : i.pack ? PACKS[i.k] : i.hat ? HATS[i.k] : i.gun ? GUNS[i.k] : i.suit ? SUITS[i.k] : i.drift ? DRIFT[i.k] : i.part ? { name: CALN(i.k) + ' ' + PARTS[i.part].toLowerCase(), kg: .25, val: 90 * GUNS[i.k].g } : ITEMS[i.k];
 const CALN = k => GUNS[k].name.split(' ')[0];
 function give(k, n = 1, inv = G.inv) { if (typeof k === 'object') { inv.push(k); return; } if (n <= 0) return; const e = inv.find(i => i.k === k && !i.id); if (e && !ITEMS[k].cond) e.n += n; else if (ITEMS[k].cond) for (let i = 0; i < n; i++) inv.push({ k, id: uid++, n: 1, cond: 100 }); else inv.push({ k, n }); }
-const count = (k, inv = G.inv) => inv.filter(i => i.k === k && !i.gun && !i.suit && !i.drift && !i.part).reduce((a, i) => a + i.n, 0);
-function take(k, n = 1, inv = G.inv) { if (count(k, inv) < n) return false; for (let i = inv.length - 1; i >= 0 && n > 0; i--) { const e = inv[i]; if (e.k !== k || e.gun || e.suit || e.drift || e.part) continue; const m = Math.min(n, e.n); e.n -= m; n -= m; if (e.n <= 0) inv.splice(i, 1); } return true; }
-const kgOf = i => (defOf(i).kg ?? .4) * (i.n || 1) + (i.gun ? i.mag * .012 : 0);
+let FULLK = 0, CR = null; // extra places to count and take from while crafting at a base
+const count = (k, inv = G.inv) => inv.reduce((a, i) => i.k === k && !i.gun && !i.suit && !i.drift && !i.part && !(FULLK && i.cond < 100 && ITEMS[k].t === 'gk') ? a + i.n : a, 0) + (CR && inv === G.inv ? CR.reduce((a, L) => a + count(k, L), 0) : 0);
+function take(k, n = 1, inv = G.inv) { if (count(k, inv) < n) return false; for (let i = inv.length - 1; i >= 0 && n > 0; i--) { const e = inv[i]; if (e.k !== k || e.gun || e.suit || e.drift || e.part || FULLK && e.cond < 100 && ITEMS[k].t === 'gk') continue; const m = Math.min(n, e.n); e.n -= m; n -= m; if (e.n <= 0) inv.splice(i, 1); } if (n > 0 && CR && inv === G.inv) for (const L of CR) { const q = Math.min(n, count(k, L)); if (q > 0) { take(k, q, L); n -= q; } } return true; }
+const kgOf = i => (defOf(i).kg ?? .4) * (i.n || 1) + (i.gun ? i.mag * .012 : 0) + (i.tin ? .5 : 0);
 function newGame(f, at) {
   sysReset();
   const [gk_, sk, am, n] = KITS[f], p = at || { x: mid(baseOf(f)).x, y: mid(baseOf(f)).y + 40 }, g = newGun(gk_, 62, 78); g.mag = GUNS[gk_].mag;
   const s = newSuit(sk, 80);
-  G = { v: 1, f, t: 8 * 60, day: 1, x: p.x, y: p.y, ang: .8, way: null, cash: 450, inv: [], marks: [], lamp: 1, quick: ['bandage', 'kit', 'chalk', 'aspirin'], stash: [], furn: {}, guns: [g, null], cur: 0, suit: s, belt: [], rep: {},
-    limb: Object.fromEntries(Object.keys(LIMB).map(k => [k, { hp: LIMB[k][1], tr: 0 }])), after: 0, bleed: 0, silt: 0, food: 80, water: 80, rest: 90, stam: 100,
+  G = { v: 1, f, t: 8 * 60, day: 1, x: p.x, y: p.y, ang: .8, way: null, cash: 450, inv: [], marks: [], lamp: 1, quick: ['bandage', 'kit', 'aspirin', 'water'], stash: [], furn: {}, guns: [g, null], cur: 0, suit: s, belt: [], rep: {},
+    limb: Object.fromEntries(Object.keys(LIMB).map(k => [k, { hp: LIMB[k][1], tr: 0, w: LIMB[k][1], y: 0 }])), fresh: 1, neu: 1, after: 0, bleed: 0, silt: 0, food: 80, water: 80, rest: 90, stam: 100,
     snags: [], used: {}, own: {}, tasks: [], done: 0, story: 0, plates: 0, nextTurn: 520, turn: 0, kills: 0, stock: {}, stockDay: {}, pity: 0, seen: 0, end: '', vol: 1 };
   for (const o of FK) G.rep[o] = startRep(f, o);
   if (typeof applyKit === 'function') applyKit(); else give(am, n); if (0) { give('bandage', 3); give('kit', 1); give('aspirin', 2); give('bread', 2); give('water', 2); give('chalk', 8); give('sound1'); give('tin', 1); give('knife'); }
@@ -155,14 +184,14 @@ function newGame(f, at) {
 }
 const OPEN = blocks.filter(b => ['park', 'grave', 'green', 'woods'].includes(b.k));
 function placeSnags() {
-  G.snags = []; const keys = Object.keys(SNAGS);
+  G.snags = []; const keys = ['under', 'press', 'jar', 'loom', 'shift', 'high', 'lamp', 'gyre', 'quiet'];
   for (let tries = 0; G.snags.length < 430 && tries < 9000; tries++) {
     const park = tries < 100 ? pick(OPEN) : null, sr = RI(0, ROWS), sc = RI(0, COLS), n = node(sc, sr), hor = rnd() > .5; if (!park && !(okN(sc, sr) && okN(sc + (hor ? 1 : 0), sr + (hor ? 0 : 1)))) continue;
     const p = park ? { x: park.x + R(60, park.w - 60), y: park.y + R(60, park.h - 60) } : { x: n.x + (hor ? R(100, 320) : 0), y: n.y + (hor ? 0 : R(100, 320)) };
     if (p.x > W - 60 || p.y > H - 60) continue;
-    if (FK.some(f => { const m = campOf(f); return Math.abs(m.x - p.x) < 520 && Math.abs(m.y - p.y) < 530; }) || hyp(HP.x - p.x, HP.y - p.y) < 300) continue;
+    if (FK.some(f => { const m = campOf(f); return Math.abs(m.x - p.x) < 520 && Math.abs(m.y - p.y) < 530; }) || OUT.some(f => { const m = denMid(f); return Math.abs(m.x - p.x) < 520 && Math.abs(m.y - p.y) < 330; }) || (Math.abs(APPR.x + 160 - p.x) < 260 && Math.abs(APPR.y + 85 - p.y) < 200)) continue;
     if (G.snags.some(s => hyp(s.x - p.x, s.y - p.y) < 230)) continue;
-    const k = pick(keys); G.snags.push({ k, x: Math.round(p.x), y: Math.round(p.y), ph: R(0, 6), dr: rnd() < .55 ? pick(SNAGS[k].drift) : null, show: 0 });
+    const k = pick(keys); if (k === 'quiet' && rnd() < .45) continue; G.snags.push({ k, x: Math.round(p.x), y: Math.round(p.y), ph: R(0, 6), dr: rnd() < .55 ? pick(SNAGS[k].drift) : null, show: 0 });
   }
 }
 let S = {}; // derived player stats
@@ -173,27 +202,27 @@ function stats() {
   for (const b of G.belt) for (const [k, v] of Object.entries(defOf(b).fx)) s[k] = (s[k] || 0) + (v > 0 !== ['thirst', 'hunger'].includes(k) ? v * (1 + b.q * .6) : v);
   s.kg = G.inv.reduce((a, i) => a + kgOf(i), 0) + G.guns.reduce((a, g) => a + (g ? kgOf(g) : 0), 0);
   if (G.back) s.carry += PACKS[G.back.k].carry; s.rows = packRows(); s.used = layout(G.inv, 1); s.crowd = Math.max(0, s.used - s.rows); s.kg += (G.back ? PACKS[G.back.k].kg : 0);
-  s.loose = Math.max(0, G.inv.filter(i => i.drift).length - count('tin'));
+  s.loose = Math.max(0, G.inv.filter(i => i.drift && !i.tin).length);
   s.sound = Math.max(0, ...G.inv.map(i => ITEMS[i.k]?.reach || 0));
   S = s;
 }
 const mechAvg = g => (g.parts.bolt + g.parts.spring + g.parts.trigger + g.parts.feed) / 4;
-const jamOf = g => { const m = mechAvg(g), lo = Math.min(g.parts.bolt, g.parts.spring, g.parts.trigger, g.parts.feed); return clamp((Math.max(0, 72 - m) / 72) ** 2 * .3 + (lo < 25 ? .06 : 0) + (g.am === 'o' ? .035 : 0) - g.up.mech * .012 - (g.up.rel || 0), 0, .4); };
-const dmgOf = g => GUNS[g.k].dmg * (.45 + .55 * g.parts.barrel / 100) * (1 + g.up.body * .1) * (g.am === 'o' ? .8 : 1);
+const jamOf = g => { const m = mechAvg(g), lo = Math.min(g.parts.bolt, g.parts.spring, g.parts.trigger, g.parts.feed); return clamp((Math.max(0, 72 - m) / 72) ** 2 * .3 + (lo < 25 ? .06 : 0) + AM[g.am].jam - g.up.mech * .012 - (g.up.rel || 0), 0, .4); };
+const dmgOf = g => GUNS[g.k].dmg * (.45 + .55 * g.parts.barrel / 100) * (1 + g.up.body * .1) * AM[g.am || 's'].d;
 const gun = () => G.guns[G.cur];
-const hostile = f => G.rep[f] < -30;
+const hostile = f => isOut(f) || G.rep[f] < -30;
 
 /* ---------- people and beasts ---------- */
 function mkMan(f, x, y, o = {}) { // rank decides nerve, aim, gun and clothes
-  const rk = o.rk ?? (o.role ? RI(3, 6) : o.tier === 2 ? 6 : o.tier === 1 ? 3 : npcRank()), tier = rk < 2 ? 0 : rk < 5 ? 1 : 2, g = newGun(topGun(f, rk) || FGUNS[f][tier], 15 + rk * 5, 46 + rk * 6); g.am = rnd() < .34 - rk * .05 ? 'o' : rk > 3 && rnd() < .4 ? 'h' : 's'; g.mag = GUNS[g.k].mag;
-  return manGrit({ id: uid++, man: 1, f, x, y, hp: 82 + rk * 9, max: 82 + rk * 9, arm: 4 + rk * 5, tier, rk, ang: R(0, 6), g, cd: 1, r: 12, vx: 0, vy: 0, nerve: 0, st: 0, ...wearOf(f, rk), side: rnd() < .5 ? 1 : -1, ...o });
+  const rk = o.rk ?? (o.role ? RI(3, 6) : o.tier === 2 ? 6 : o.tier === 1 ? 3 : npcRank()), tier = rk < 2 ? 0 : rk < 5 ? 1 : 2, g = newGun(topGun(f, rk) || (f === 'under' && tier === 1 && rnd() < .35 ? 'stoop' : FGUNS[f][tier]), 15 + rk * 5, 46 + rk * 6); { const q = rnd(); g.am = rk < 2 ? q < .6 ? 'o' : 's' : rk < 4 ? q < .2 ? 'o' : q < .92 ? 's' : 'h' : rk < 6 ? q < .64 ? 's' : q < .97 ? 'h' : 'm' : q < .55 ? 'h' : q < .95 ? 'm' : 't'; } g.mag = GUNS[g.k].mag;
+  return manGrit({ id: uid++, man: 1, f, x, y, hp: 82 + rk * 9, max: 82 + rk * 9, arm: 4 + rk * 5, tier, rk, ang: R(0, 6), g, cd: 1, r: 12, vx: 0, vy: 0, nerve: 0, st: 0, ...(isOut(f) ? outWear(f, rk) : wearOf(f, rk)), side: rnd() < .5 ? 1 : -1, ...o });
 }
 const mkBeast = (k, x, y) => ({ id: uid++, k, x, y, hp: beastHp(k), max: beastHp(k), ang: R(0, 6), r: BEASTS[k].r, cd: 1, st: 0, side: rnd() < .5 ? 1 : -1 });
 function spawnStaff() {
   for (const f of FK) {
     const b = baseOf(f), P = { trader: [75, 82], tech: [b.w - 75, 82], medic: [98, b.h - 88] };
     for (const role in P) ents.push(mkMan(f, b.x + P[role][0], b.y + P[role][1], { role, hp: 400, max: 400, arm: 30, fix: 1, ang: 1.5 }));
-    for (let i = 0; i < 4; i++) ents.push(mkMan(f, b.x + b.w / 2 + (i % 2 ? 60 : -60), b.y + (i < 2 ? 120 : 230), { guard: 1, home: mid(b) }));
+    for (let i = 0; i < 4; i++) { const h = [[34, 176], [b.w + 20, 176], [120, b.h - 40], [b.w - 60, b.h - 40]][i]; ents.push(mkMan(f, b.x + h[0], b.y + h[1], { guard: 1, home: { x: b.x + h[0], y: b.y + h[1] } })); }
     const m = campOf(f); for (const [i, j] of [[-30, -30], [330, 0], [0, 340], [150, 150], [130, 90], [30, 300], [300, 40]]) { const x = m.x + i, y = m.y + j; ents.push(mkMan(f, x, y, { guard: 1, home: { x, y } })); } // gates and yard
   }
 }
@@ -211,7 +240,7 @@ function populate(dt) {
   const night = isNight();
   const held = G.own[clamp(nc, 0, COLS - 1) + ',' + clamp(nr, 0, ROWS - 1)]; if (rnd() < (night ? .7 : .42) + (held ? -.08 : .2)) {
     const hard = G.day + G.done * .4, k = pick(hard > 4 ? ['lark', 'wader', 'toll', 'fitter', 'mule', 'gullet', 'spindle', 'stoker'] : hard > 2 ? ['lark', 'lark', 'wader', 'toll', 'fitter', 'gullet', 'spindle', 'stoker'] : ['lark', 'lark', 'lark', 'wader', 'wader', 'gullet', 'spindle']);
-    for (let i = 0, m = BEASTS[k].pack + (BEASTS[k].pack > 1 ? Math.round(threat()) : threat() > .6 && rnd() < .3 ? 1 : 0); i < m; i++) ents.push(mkBeast(k, n.x + R(-30, 30), n.y + R(-30, 30)));
+    for (let i = 0, m = BEASTS[k].pack + (BEASTS[k].pack > 1 ? Math.round(threat() * 2) : threat() > .6 && rnd() < .3 ? 1 : 0); i < m; i++) ents.push(mkBeast(k, n.x + R(-30, 30), n.y + R(-30, 30)));
   } else {
     const nn = nearNode(n.x, n.y), f = G.own[clamp(nn.c, 0, COLS - 1) + ',' + clamp(nn.r, 0, ROWS - 1)] || pick(FK.filter(o => hyp(FACTIONS[o].base[0] - nc, FACTIONS[o].base[1] - nr) < 9)) || pick(FK), sq = uid++;
     for (let i = 0, m = RI(2, 3) + (threat() > .5 && rnd() < .5 ? 1 : 0); i < m; i++) ents.push(mkMan(f, n.x + R(-35, 35), n.y + R(-35, 35), { sq }));
@@ -228,7 +257,7 @@ function foe(a, b) {
 const P0 = { me: 1, get x() { return G.x; }, get y() { return G.y; }, get hp() { return G.dead ? 0 : 1; }, r: 12 };
 function think(e, dt) {
   e.cr = (e.cr || 0) + ((e.low && e.tgt ? 1 : 0) - (e.cr || 0)) * Math.min(1, dt * 9); e.cd -= dt; if (e.mad > 0) e.mad -= dt; if (e.hurt > 0) e.hurt -= dt;
-  const pd = hyp(e.x - G.x, e.y - G.y); if (pd > 1300) return;
+  const pd = hyp(e.x - G.x, e.y - G.y); if (pd > 1300) { e.go = 0; return; }
   if (e.crew) crewLeash(e, pd); if (!e.man) beastCall(e, dt); e.look = (e.look || 0) - dt;
   if (e.look <= 0) {
     e.look = R(.25, .5); let best = null, bd = e.man ? 430 : 360; const sight = (isNight() ? (G.lamp ? 1.1 : .55) : 1) * (1 - S.stealth / 100) * (stance ? .62 : moving < 80 ? .8 : 1);
@@ -247,40 +276,41 @@ function think(e, dt) {
       if (!e.fix && e.see) { const c = takeCover(e, dt, D); if (c) { gx = c.x; gy = c.y; sp = c.sp; } } else if (!e.see) e.low = 0;
       if (e.see && e.cd <= 0 && d < 40 && e.tgt !== P0) { e.cd = .75; if (hyp(e.x - G.x, e.y - G.y) < 500) foley('wet', .6); hitv = [dx / d * 700, dy / d * 700]; const q = e.tgt; hurt(q, 13 + e.rk * 4, e); hitv = null; if (q.hp > 0 && !q.man) { q.stag = .4; q.bite = Math.max(q.bite || 0, .6); q.x += dx / d * 14; q.y += dy / d * 14; collide(q, q.r); } }
       if (e.see && e.cd <= 0 && d < D.range * .9 && !inJar(e.x, e.y) && mayShoot(e)) {
-        e.bst = (e.bst || 0) + 1; fire(e, e.g, e.ang + R(-1, 1) * (.132 - e.rk * .011) * shaky(e), e); e.cd = D.rate * 1.3; if (e.bst >= (D.auto ? 5 : 2)) { e.bst = 0; e.cd = R(.9, 1.7); }
+        e.bst = (e.bst || 0) + 1; fire(e, e.g, e.ang + R(-1, 1) * ([.132, .12, .104, .08, .08, .077, .066][e.rk] ?? .066) * shaky(e), e); e.cd = D.rate * 1.3; if (e.bst >= (D.auto ? 5 : 2)) { e.bst = 0; e.cd = R(.9, 1.7); }
       }
     } else {
-      gx = e.lx; gy = e.ly; sp = B.sp * (1 + threat() * .22);
+      gx = e.lx; gy = e.ly; sp = B.sp * (1.08 + threat() * .4);
       e.still = 0; if (e.k === 'fitter' && pd < 420) { const a = Math.atan2(e.y - G.y, e.x - G.x); let da = Math.abs(a - G.ang) % 6.283; if (da > 3.1416) da = 6.283 - da; if (da < .85 && los(e.x, e.y, G.x, G.y)) { sp = 0; e.still = 1; } }
       if (e.k === 'toll' && e.cd <= 0 && d < 330) { e.cd = 7; sfx('bell'); ring(e.x, e.y, 200, '#d8b45e'); if (ents.filter(o => o.k === 'lark').length < 7) for (let i = 0; i < 2; i++) ents.push(mkBeast('lark', e.x + R(-50, 50), e.y + R(-50, 50))); }
       if (e.k === 'mule') { if (e.chg > 0) { e.chg -= dt; gx = e.x + Math.cos(e.ca) * 100; gy = e.y + Math.sin(e.ca) * 100; sp = 375; } else if (e.see && d > 120 && d < 330 && e.cd <= 0) { e.chg = 1.25; e.ca = e.ang; e.cd = R(2.2, 3); sfx('bell'); } }
       { const q = beastMove(e, dt, d, dx, dy, pd); if (q) { gx = q.x; gy = q.y; sp = q.sp; } }
-      if (d < e.r + 20) e.near = .35; if (d < e.r + 20 && (e.bite || 0) <= 0 && (sp !== 0 || e.still) && (e.tgt !== P0 || mayBite())) { e.bite = B.cd; e.tgt === P0 ? hits.push({ a: Math.atan2(e.y - G.y, e.x - G.x), l: .9 }) && hurtMe(beastDmg(e), pick(['legs', 'legs', 'torso', 'arms']), .55, 'a ' + B.name) : hurt(e.tgt, B.dmg, e); }
+      if (d < e.r + 20) e.near = .35; if (d < e.r + 20 && !(e.par > 0) && (e.bite || 0) <= 0 && (sp !== 0 || e.still) && (e.tgt !== P0 || mayBite())) { e.bite = B.cd; if (e.tgt !== P0) hurt(e.tgt, B.dmg, e); else if (!rearUp(e)) clawMe(e); }
       e.bite = (e.bite || 0) - dt;
     }
   } else if (!e.fix) {
-    if (e.crew) { const q = crewGo(e, dt, pd); if (q) { gx = q.x; gy = q.y; sp = q.sp; e.ang = Math.atan2(gy - e.y, gx - e.x); } }
+    const idle = e.crew ? crewGo(e, dt, pd) : e.man ? idleGo(e, dt) : undefined; if (idle || e.crew || idle === null) { if (idle) { gx = idle.x; gy = idle.y; sp = idle.sp; e.ang = Math.atan2(gy - e.y, gx - e.x); } }
     else if (e.guard) { if (hyp(e.x - e.home.x, e.y - e.home.y) > 120) { gx = e.home.x; gy = e.home.y; sp = 60; } }
     else {
       if (!e.to) { const n = nearNode(e.x, e.y); e.to = node(n.c, n.r); e.n = n; }
       const d = hyp(e.to.x - e.x, e.to.y - e.y);
-      if (d < 45 || (e.stuck || 0) > 2) { e.stuck = 0; const o = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(q => ({ c: e.n.c + q[0], r: e.n.r + q[1] })).filter(q => okN(q.c, q.r)); const lead = e.sq && ents.find(q => q.sq === e.sq && q !== e && q.id < e.id); e.n = lead?.n ? lead.n : pick(o) || e.n; const t = node(e.n.c, e.n.r); e.to = { x: t.x + R(-28, 28), y: t.y + R(-28, 28) }; e.wait = lead ? 0 : R(0, 2.5); }
+      if (d < 45 || (e.stuck || 0) > 2) { e.stuck = 0; const o = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(q => ({ c: e.n.c + q[0], r: e.n.r + q[1] })).filter(q => okN(q.c, q.r)); e.n = pick(o) || e.n; const t = node(e.n.c, e.n.r); e.to = { x: t.x + R(-28, 28), y: t.y + R(-28, 28) }; e.wait = R(0, 2.5); }
       if (e.wait > 0) e.wait -= dt; else { gx = e.to.x; gy = e.to.y; sp = e.man ? 62 : 50; e.ang = Math.atan2(gy - e.y, gx - e.x); }
     }
   }
   if (e.stag > 0) { e.stag -= dt; sp *= .2; } if (e.man && e.hp < e.max * .35) sp *= .75; if (e.man) regroup(e, dt); e.go = sp / 85;
   if (sp) {
-    for (const s of G.snags) if (s.k !== 'lamp') { const d = hyp(s.x - gx, s.y - gy), q = hyp(s.x - e.x, s.y - e.y); if (q < SNAGS[s.k].r + 26 && d < q + 400) { const a = Math.atan2(e.y - s.y, e.x - s.x) + e.side * .9; gx = e.x + Math.cos(a) * 60; gy = e.y + Math.sin(a) * 60; } }
-    const d = hyp(gx - e.x, gy - e.y) || 1, ox = e.x, oy = e.y; e.x += (gx - e.x) / d * sp * dt; e.y += (gy - e.y) / d * sp * dt; e.step = (e.step || 0) + sp * dt;
+    for (const s of nearSnags()) if (s.k !== 'lamp' && live(s)) { if (Math.abs(s.x - e.x) > 160 || Math.abs(s.y - e.y) > 160) continue; const d = hyp(s.x - gx, s.y - gy), q = hyp(s.x - e.x, s.y - e.y); if (q < SNAGS[s.k].r + 26 && d < q + 400) { const a = Math.atan2(e.y - s.y, e.x - s.x) + e.side * .9; gx = e.x + Math.cos(a) * 60; gy = e.y + Math.sin(a) * 60; } }
+    const d = hyp(gx - e.x, gy - e.y) || 1, ox = e.x, oy = e.y; e.x += (gx - e.x) / d * sp * dt; e.y += (gy - e.y) / d * sp * dt;
     collide(e, e.r); if (hyp(e.x - ox, e.y - oy) < sp * dt * .4) { e.stuck = (e.stuck || 0) + dt; const a = Math.atan2(gy - e.y, gx - e.x) + 1.5 * e.side; e.x += Math.cos(a) * sp * dt; e.y += Math.sin(a) * sp * dt; collide(e, e.r); if (e.stuck > .8 && rnd() < dt * 2) e.side *= -1; } else e.stuck = Math.max(0, (e.stuck || 0) - dt);
-  }
+    const went = Math.min(sp * dt * 1.2, hyp(e.x - ox, e.y - oy)); e.step = (e.step || 0) + went; e.rl = (e.rl || 0) + (went / (dt || .016) - (e.rl || 0)) * Math.min(1, dt * 7); e.go = Math.min(e.go, e.rl / 70); // legs move only as fast as the ground does
+  } else e.rl = 0;
 }
-const inJar = (x, y) => G.snags.some(s => s.k === 'jar' && hyp(s.x - x, s.y - y) < SNAGS.jar.r);
+const inJar = (x, y) => nearSnags().some(s => s.k === 'jar' && hyp(s.x - x, s.y - y) < SNAGS.jar.r);
 
 /* ---------- shooting and harm ---------- */
 function fire(src, g, a, owner) {
   const D = GUNS[g.k], n = D.pel || 1, me = owner === P0, big = D.pel || D.dmg > 45; if (me) { const k = big ? 10 : 3.6, s = iso(Math.cos(a), Math.sin(a)); kick[0] -= s[0] * k; kick[1] -= s[1] * k; fireT = .12; buzz(big ? 28 : 10); }
-  for (let i = 0; i < n; i++) { const q = a + (n > 1 ? R(-1, 1) * D.spread : 0); bullets.push({ x: src.x + Math.cos(a) * 20, y: src.y + Math.sin(a) * 20, vx: Math.cos(q) * 1050, vy: Math.sin(q) * 1050, cr: g.up.crit || 0, left: D.range * (1 + g.up.opt * .12 + (g.up.rng || 0)) * (me && stance ? 1.85 : 1), dmg: dmgOf(g) * (me ? gunBoost(g.k) : owner.crew ? .75 : .38 + threat() * .27), ap: g.am === 'h' ? .65 : 0, owner }); }
+  for (let i = 0; i < n; i++) { const q = a + (n > 1 ? R(-1, 1) * D.spread : 0); bullets.push({ x: src.x + Math.cos(a) * 20, y: src.y + Math.sin(a) * 20, vx: Math.cos(q) * (D.vel || 1050), vy: Math.sin(q) * (D.vel || 1050), v: D.vel || 1050, cr: g.up.crit || 0, left: D.range * (1 + g.up.opt * .12 + (g.up.rng || 0)) * (me && stance ? 1.85 : 1) * (AM[g.am]?.rg || 1), dmg: dmgOf(g) * (me ? gunBoost(g.k) * (1 + perk('per') * .01) : owner.crew ? .75 : .56 + threat() * .5), ap: AM[g.am]?.ap || 0, owner }); }
   if (!me) wave(src.x, src.y, '#efe4cf', big ? 1.25 : 1); if (hyp(src.x - G.x, src.y - G.y) < shotR()) { gunSound(g, me ? 1 : clamp(.62 - hyp(src.x - G.x, src.y - G.y) / (shotR() * 1.77), .07, .5), !me); fx.push({ t: 'fl', x: src.x + Math.cos(a) * (12 + D.len), y: src.y + Math.sin(a) * (12 + D.len), a, l: .06, big }); drops.push({ brass: 1, b: 0, x: src.x + Math.cos(a) * 10, y: src.y + Math.sin(a) * 10, z: 40, vx: Math.cos(a + 1.7) * R(40, 90), vy: Math.sin(a + 1.7) * R(40, 90), vz: R(50, 110) }); for (let i = 0; i < (big ? 6 : 2); i++) fx.push({ t: 'sm', z: 40, x: src.x + Math.cos(a) * 26, y: src.y + Math.sin(a) * 26, vx: Math.cos(a) * 30 + R(-12, 12), vy: Math.sin(a) * 30 + R(-12, 12), l: R(.5, .9) }); }
 }
 function hurt(e, dmg, by, ap = 0) {
@@ -292,31 +322,30 @@ function die(e, by) {
   const face = hitv && Math.cos(e.ang) * hitv[0] + Math.sin(e.ang) * hitv[1] > 0 ? -1 : 1; if (by === P0) { slowT = .1; shake = Math.min(11, shake + 4); buzz(35); }
   const c = { suit: e.suit, hat: e.hat, back: face, seed: e.id, push: hitv ? [hitv[0] * .16, hitv[1] * .16] : null, age: 0, fall: 0, x: e.x, y: e.y, ang: e.ang, man: e.man, f: e.f, k: e.k, inv: [], l: 200, name: e.man ? FACTIONS[e.f].name : e.solo || BEASTS[e.k].name };
   if (e.man) {
-    const g = e.g, wreck = by === P0 ? 1 : .7; for (const p of PK) g.parts[p] = Math.round(g.parts[p] * wreck); g.mag = RI(0, g.mag); c.inv.push(g); give('a' + GUNS[g.k].cal + g.am, RI(3, 14), c.inv);
+    const g = e.g, wreck = by === P0 ? 1 : .7; for (const p of PK) g.parts[p] = Math.round(g.parts[p] * wreck); g.mag = RI(0, g.mag); if (g.k === 'xbow') { give('wood', RI(1, 3), c.inv); give('wire', 1, c.inv); } else { c.inv.push(g); give('a' + GUNS[g.k].cal + g.am, AM[g.am].tier ? RI(2, 6) : RI(3, 14), c.inv); if (rnd() < (isOut(e.f) ? .08 : .012)) give('a' + GUNS[g.k].cal + (rnd() < .2 ? 't' : 'm'), RI(2, 5), c.inv); }
     if (e.crew) note(`${e.nm} is dead.`, 6); if (e.hat && rnd() < .26) c.inv.push(newHat(e.hat, R(20, 50 + e.rk * 4))); if (rnd() < .045) c.inv.push(newPack(e.tier > 1 ? 'ruck' : 'satchel'));
     if (rnd() < (e.rk > 4 ? .16 : .28)) c.inv.push(newSuit(e.suit || 'coat', R(12, 40 + e.rk * 4)));
-    for (const [k, p] of [['bandage', .4], ['bread', .25], ['water', .3], ['aspirin', .2], ['kit', .1], ['chalk', .3], ['oil', .15], ['coffee', .1], ['antib', .06]]) if (rnd() < p) give(k, RI(1, 2), c.inv);
+    for (const [k, p] of [['bandage', .4], ['bread', .25], ['water', .3], ['kit', .1], ['chalk', .3], ['oil', .15], ['coffee', .1]]) if (rnd() < p) give(k, RI(1, 2), c.inv); looseMed(c.inv); if (rnd() < .025) give(rareBlade(), 1, c.inv);
     c.cash = RI(5, 40) * (1 + e.rk * .4);
     if (e.boss) { give('tool1', 1, c.inv); }
   } else { c.skin = BEASTS[e.k].drop; beastDied(e, c, by); }
   corpses.push(c); if (corpses.length > 30) corpses.shift();
   credit(e, by);
   if (by === P0) {
-    G.kills++; addXp(e.man ? 28 + e.tier * 14 : Math.min(130, 8 + e.max * .22)); if (e.man && lucky()) give(pick(['bandage', 'water', 'aspirin', 'oil']), 1, c.inv); if (e.man) { rep(e.f, -7); for (const o of FK) if (relOf(o, e.f) < 0) rep(o, 2); }
+    G.kills++; addXp(e.man ? 28 + e.tier * 14 : Math.min(130, 8 + e.max * .22)); if (e.man && lucky()) give(pick(['bandage', 'water', 'aspirin', 'oil']), 2, c.inv); if (e.man) { rep(e.f, -7); for (const o of FK) if (relOf(o, e.f) < 0) rep(o, 2); }
     luckBag(c.inv);
   }
 }
-const rep = (f, n) => { G.rep[f] = clamp(G.rep[f] + n, -100, 100); };
+const rep = (f, n) => { if (isOut(f)) return; G.rep[f] = clamp(G.rep[f] + n, -100, 100); };
 let lastHit = '', lastGun = null;
 function hurtMe(d, limb, pen = 0, why = '') {
   if (G.dead) return; if (limb === 'head' && S.hat) { if (pen < 1 && S.hat > 20 && d > 4) foley('helmet', 1.2); G.head.cond = Math.max(0, G.head.cond - d * .12); } d *= 1 - clamp((S.armor * (limb === 'head' ? .4 : 1) + (limb === 'head' ? S.hat || 0 : 0)) * (1 - pen), 0, 85) / 100; d *= woundMul(why); d = fairHit(limb, d); const L = G.limb[limb]; lastHit = why;
-  const a = Math.min(L.tr, d); L.tr -= a; L.hp = Math.max(0, L.hp - (d - a)); if (d > 6 && rnd() < .5) G.bleed = Math.min(6, G.bleed + d / 22);
+  wearLimb(limb, d); if (d > 6 && rnd() < .5) G.bleed = Math.min(6, G.bleed + d / 22);
   if (G.suit) G.suit.cond = Math.max(0, G.suit.cond - d * .06); shake = Math.min(12, shake + d * .3); red = .5; sfx('hit'); buzz(45); if (d > 5 && (SET.blood ?? 1)) for (let i = 0; i < 2; i++) scr.push({ x: rnd() < .5 ? R(0, .22) : R(.78, 1), y: R(0, 1), s: R(60, 150), n: RI(0, 5), l: 2.4 }); if (d > 5) for (let i = 0; i < 7; i++) drops.push({ x: G.x, y: G.y, z: 34, vx: R(-110, 110), vy: R(-110, 110), vz: R(10, 80), c: '#5e0d0b', s: R(1, 2.6) }); if (scr.length > 8) scr.splice(0, scr.length - 8);
-  if (L.hp <= 0 && L.tr <= 0) { if (limb === 'arms' || limb === 'legs') G.limb.torso.hp -= d * .35; }
   checkDead(why);
 }
 function envHurt(d, limb, why) { hurtMe(d * hazMul(why) * (1 - clamp(S.env, 0, 80) / 100), limb, 1, why); }
-function checkDead(why) { if (G.dead) return; const k = ['head', 'torso'].find(k => G.limb[k].hp + G.limb[k].tr <= 0) || (bodyPc() <= 0 ? 'body' : ''); if (k) { G.dead = 1; running = false; onDeath(why, k); } }
+function checkDead(why) { if (G.dead) return; const k = ['head', 'torso'].find(k => !(G.limb[k].w > 0) && G.limb[k].hp <= 0); if (k) { G.dead = 1; running = false; onDeath(why, k); } }
 
 /* ---------- controls ---------- */
 const inp = { mx: 0, my: 0, ax: 0, ay: 0, fire: 0, mouse: 0, walk: 0 }, keys = {};
@@ -327,7 +356,7 @@ function tryFire() {
   if (jammed) { cool = .4; sfx('click'); note('Jammed. Tap Reload to clear it.'); return; }
   if (g.mag <= 0) { cool = .3; sfx('click'); startReload(); return; }
   const D = GUNS[g.k]; g.mag--; cool = D.rate * (1 - g.up.mech * .08);
-  const arm = (G.limb.arms.hp + G.limb.arms.tr) / LIMB.arms[1], sd2 = g.up.st ? .5 : 1, sp = (D.spread * (D.pel ? .35 : 1) * Math.max(.25, 1 - g.up.opt * .15) + (1 - arm) * .11 * sd2 + aimWound() * sd2) * (stance ? .34 - .2 * clamp(steady, 0, 1) : 1) + moving / 5000 * sd2 + (100 - g.parts.barrel) / 2200 * (stance ? .4 : 1);
+  const arm = soundPc('arms'), sd2 = g.up.st ? .5 : 1, sp = (D.spread * AM[g.am].sp * (D.pel ? .35 : 1) * Math.max(.25, 1 - g.up.opt * .15) + (1 - arm) * .11 * sd2 + aimWound() * sd2) * (stance ? .34 - .2 * clamp(steady, 0, 1) : 1) + moving / 5000 * sd2 + (100 - g.parts.barrel) / 2200 * (stance ? .4 : 1);
   fire(G, g, G.ang + R(-1, 1) * sp, P0); shake = Math.min(8, shake + (D.dmg > 40 || D.pel ? 5 : 1.6));
   for (const p of PK) if (rnd() < (D.auto ? .06 : .13)) g.parts[p] = Math.max(1, g.parts[p] - 1);
   if (rnd() < jamOf(g)) { jammed = true; sfx('click'); note('Jam. Tap Reload to clear it.'); }
@@ -336,20 +365,19 @@ function tryFire() {
 const reloadT = g => (1.2 + GUNS[g.k].mag * .018 + (GUNS[g.k].kg > 5 ? 1.5 : 0)) * (1 - (g.up.rl || 0));
 function startReload() {
   const g = gun(); if (!g || reload > 0) return; if (jammed) { reload = 1.1; sfx('click'); return; }
-  const D = GUNS[g.k]; if (g.mag >= magOf(g)) return; const c = D.cal; if (!count('a' + c + g.am)) { const o = ['s', 'h', 'o'].find(q => count('a' + c + q)); if (!o) return note('No ' + CAL[c] + ' rounds left.'); if (g.mag > 0) { give('a' + c + g.am, g.mag); g.mag = 0; } g.am = o; }
+  const D = GUNS[g.k]; if (g.mag >= magOf(g)) return; const c = D.cal; if (!count('a' + c + g.am)) { const o = ['s', 'h', 'o', 'm', 't'].find(q => count('a' + c + q)); if (!o) return note('No ' + CAL[c] + ' rounds left.'); if (g.mag > 0) { give('a' + c + g.am, g.mag); g.mag = 0; } g.am = o; }
   reload = reloadT(g); reloadFoley(g.k);
 }
 function endReload() { if (jammed) { jammed = false; return; } const g = gun(); if (!g) return; const D = GUNS[g.k], k = 'a' + D.cal + g.am, n = Math.min(magOf(g) - g.mag, count(k)); take(k, n); g.mag += n; stats(); }
-function throwChalk() { if (!take('chalk')) return note('Out of chalk.'); stats(); chalks.push({ x: G.x, y: G.y, vx: Math.cos(G.ang) * 430, vy: Math.sin(G.ang) * 430, l: .55 }); }
+function throwChalk() { if (!take('chalk')) return note('Your scrap bag is empty. Gather sticks or scrap to fill it.'); stats(); chalks.push({ x: G.x, y: G.y, vx: Math.cos(G.ang) * 430, vy: Math.sin(G.ang) * 430, l: .55 }); }
 function interact() { // nearest useful thing
   let best = null, bd = 58; const tryIt = (x, y, o, b = 0) => { const d = hyp(x - G.x, y - G.y) - b; if (d < bd) { bd = d; best = o; } };
-  for (const e of ents) if (e.role && !hostile(e.f) && !(e.mad > 0)) tryIt(e.x, e.y, { t: 'talk', e, l: 'Talk: ' + e.role }, 8);
+  for (const e of ents) if (e.role && !hostile(e.f) && !(e.mad > 0)) tryIt(e.x, e.y, { t: 'talk', e, l: e.role === 'gate' ? 'Talk to the portal master' : e.role === 'leader' ? 'Talk to ' + e.nm : 'Talk: ' + e.role }, e.role === 'leader' ? 34 : 8);
   for (const c of corpses) if (c.inv.length || c.cash || c.skin) tryIt(c.x, c.y, { t: 'loot', c, l: c.skin ? (!bestKnife() && c.inv.length ? 'Search ' : bestKnife() ? 'Skin ' : count('knife') ? 'Knife is blunt: ' : 'Needs a knife: ') + c.name : 'Search' });
   for (const c of chests) if (!G.used[c.id] && !(G.marks || []).some(m => m.id === c.id)) tryIt(c.x, c.y, { t: 'chest', c, l: c.plate !== undefined ? 'Open strongbox' : HIDE_[hideOf(c)][1] });
-  for (const s of G.snags) if (s.dr && S.sound && hyp(s.x - G.x, s.y - G.y) < S.sound) tryIt(s.x, s.y, { t: 'drift', s, l: 'Take drift' });
+  for (const s of nearSnags()) if (s.dr && live(s) && S.sound && hyp(s.x - G.x, s.y - G.y) < S.sound) tryIt(s.x, s.y, { t: 'drift', s, l: 'Take drift' });
   for (const m of G.marks || []) tryIt(m.x, m.y, { t: 'mark', m, l: TIER[m.tier].n + ' stash: ' + HIDE_[hideOf(m)][1].toLowerCase() }, 12);
   extraInteract(tryIt);
-  tryIt(HP.x, HP.y, { t: 'home', l: 'Your room' }, 22);
   const L = mid(baseOf('lock')); tryIt(L.x, L.y, { t: 'wheel', l: 'Wheelhouse door' });
   return best;
 }
@@ -360,16 +388,16 @@ function update(dt) {
   // needs
   G.food = Math.max(0, G.food - dt * .055 * (1 + S.hunger)); G.water = Math.max(0, G.water - dt * .08 * (1 + S.thirst)); G.rest = Math.max(0, G.rest - dt * .045);
   G.silt = clamp(G.silt + dt * (S.loose * .35 - S.silt), 0, 100);
-  if (G.bleed > 0) { G.limb.torso.hp -= G.bleed * .32 * dt; G.bleed = Math.max(0, G.bleed - dt * (.03 + Math.max(0, S.bleed) * .15)); if (rnd() < dt * G.bleed) fx.push({ t: 'bl', x: G.x + R(-5, 5), y: G.y + R(-5, 5), l: 20, s: R(1.5, 3.5) }); }
-  if (G.food <= 0 || G.water <= 0) G.limb.torso.hp -= dt * .35; if (G.silt > 55) G.limb.torso.hp -= dt * (G.silt - 50) * .02;
+  if (G.bleed > 0) { wearLimb('torso', G.bleed * .28 * dt); G.bleed = Math.max(0, G.bleed - dt * (.03 + Math.max(0, S.bleed) * .15)); if (rnd() < dt * G.bleed) fx.push({ t: 'bl', x: G.x + R(-5, 5), y: G.y + R(-5, 5), l: 20, s: R(1.5, 3.5) }); }
+  if (G.food <= 0 || G.water <= 0) wearLimb('torso', dt * .3); if (G.silt >= 90) { lastHit = 'silt sickness'; wearLimb('torso', dt * .55); }
   let heal = S.regen + (G.food > 60 && G.water > 60 && !G.bleed ? .05 : 0);
-  for (const k in LIMB) { const L = G.limb[k], m = LIMB[k][1]; if (G.after > 0 && L.tr > 0) { const q = Math.min(L.tr, dt * 1.3); L.tr -= q; L.hp += q; G.after -= q; } else if (L.tr > 0) L.tr = Math.max(0, L.tr - dt * .06); if (heal > 0 && L.hp + L.tr < m) L.hp += heal * dt; L.hp = clamp(L.hp, k === 'head' || k === 'torso' ? -9 : 0, m - L.tr); }
+  limbTick(dt, heal); concTick(dt);
   checkDead(G.silt > 80 ? 'silt sickness' : G.water <= 0 ? 'thirst' : G.food <= 0 ? 'hunger' : 'blood loss'); if (G.dead) return;
   // move
   let mx = inp.mx, my = inp.my; if (keys.w || keys.arrowup) my -= 1; if (keys.s || keys.arrowdown) my += 1; if (keys.a || keys.arrowleft) mx -= 1; if (keys.d || keys.arrowright) mx += 1;
   let m = hyp(mx, my); if (m > 1) { mx /= m; my /= m; m = 1; } if (stance && !inp.mouse) { crossMove(mx, my, dt); steady = m > .06 ? 0 : steady + dt; mx = my = m = 0; } else if (stance) steady += moving < 5 ? dt : -steady; else steady = 0; if (keys.shift) { mx *= .4; my *= .4; m *= .4; }
   { const q = hyp(mx, my); if (q > .01) { const [a, b] = unvec(mx, my), d = hyp(a, b); mx = a / d * q; my = b / d * q; } }
-  const legs = (G.limb.legs.hp + G.limb.legs.tr) / LIMB.legs[1], over = Math.max(0, S.kg - S.carry) + S.crowd * 3, run = (runOn || keys[' ']) && G.stam > 1 && m > .7 && over < 12;
+  const legs = soundPc('legs'), over = Math.max(0, S.kg - S.carry) + S.crowd * 3, run = (runOn || keys[' ']) && G.stam > 1 && m > .7 && over < 12;
   let v = 154 * (1 + S.speed / 100) * (.42 + .58 * legs) * (G.rest < 10 ? .9 : 1) * (over > 0 ? Math.max(.3, .8 - over * .03) : 1) * (run ? 1.6 : 1) * (stance ? .46 : strafe && !run ? .86 : 1) * (using ? (using.low ? .12 : .5) : 1) * (mel ? .45 : 1); if (G.stam <= 1) runOn = false;
   G.stam = clamp(G.stam + dt * (run ? -15 - over : (8 + S.stam * .25) * (G.rest < 15 ? .4 : 1) * (inJar(G.x, G.y) ? 0 : 1)), 0, 100 + S.stam);
   G.x += mx * v * dt; G.y += my * v * dt; moving = m * v; G.step = (G.step || 0) + moving * dt;
@@ -386,11 +414,11 @@ function update(dt) {
   for (const e of ents) think(e, dt); ents = ents.filter(e => e.hp > 0);
   for (const c of corpses) c.l -= dt; corpses = corpses.filter(c => c.l > 0);
   // bullets
-  for (const b of bullets) { const n = 4; for (let i = 0; i < n && b.left > 0; i++) { b.x += b.vx * dt / n; b.y += b.vy * dt / n; b.left -= 1050 * dt / n; if (blockedAt(b.x, b.y)) { b.left = 0; puff(b.x, b.y, '#a08474', 6); puff(b.x, b.y, '#ffd98a', 2); fx.push({ t: 'sm', x: b.x, y: b.y, z: 36, l: .7 }); break; } if (inJar(b.x, b.y)) { b.left -= 60; }
+  for (const b of bullets) { const n = 4; for (let i = 0; i < n && b.left > 0; i++) { b.x += b.vx * dt / n; b.y += b.vy * dt / n; b.left -= b.v * dt / n; if (crateShot(b)) { b.left = 0; break; } if (blockedAt(b.x, b.y)) { b.left = 0; puff(b.x, b.y, '#a08474', 6); puff(b.x, b.y, '#ffd98a', 2); fx.push({ t: 'sm', x: b.x, y: b.y, z: 36, l: .7 }); break; } if (inJar(b.x, b.y)) { b.left -= 60; }
     if (b.owner !== P0 && hyp(b.x - G.x, b.y - G.y) < 12) { if (b.owner.man && (hostile(b.owner.f) || b.owner.mad > 0)) { if (rnd() < coverOf(G.x, G.y, b.owner.x, b.owner.y, stance)) { caught(b); break; } const q = rnd(); hits.push({ a: Math.atan2(-b.vy, -b.vx), l: .9 }); lastGun = b.owner.g?.k; hurtMe(b.dmg, q < .1 ? 'head' : q < .55 ? 'torso' : q < .78 ? 'arms' : 'legs', b.ap, FACTIONS[b.owner.f].name); b.left = 0; break; } }
     for (const e of ents) if (e !== b.owner && e.hp > 0 && hyp(b.x - e.x, b.y - e.y) < e.r + 3 && !(b.owner.man && e.f === b.owner.f && !e.crew && !b.owner.crew) && !(e.crew && b.owner === P0) && !(b.owner.crew && !foe(b.owner, e))) { if (e.man && rnd() < coverOf(e.x, e.y, b.owner === P0 ? G.x : b.owner.x, b.owner === P0 ? G.y : b.owner.y, e.low)) { caught(b); break; } hitv = [b.vx, b.vy]; const head = rnd() < .1 + (b.cr || 0); if (head && b.owner === P0) sfx('tick', 1.6); hurt(e, b.dmg * (head ? 2.2 : 1), b.owner, b.ap); hitv = null; b.left = 0; break; } } }
   bullets = bullets.filter(b => b.left > 0);
-  for (const c of chalks) { c.l -= dt; c.x += c.vx * dt; c.y += c.vy * dt; if (blockedAt(c.x, c.y)) c.l = 0; if (c.l <= 0) { puff(c.x, c.y, '#fff', 12); sfx('chalk'); let n = 0; for (const s of G.snags) if (hyp(s.x - c.x, s.y - c.y) < SNAGS[s.k].r + 75) { s.show = 30; n++; note(SNAGS[s.k].name); } } } chalks = chalks.filter(c => c.l > 0);
+  for (const c of chalks) { c.l -= dt; c.x += c.vx * dt; c.y += c.vy * dt; if (blockedAt(c.x, c.y)) c.l = 0; if (c.l <= 0) { puff(c.x, c.y, '#b9b4aa', 8); foley('metal', .8); let n = 0; for (const s of nearSnags()) if (live(s) && hyp(s.x - c.x, s.y - c.y) < SNAGS[s.k].r + 75) { s.show = 30; if (!TINY[s.k] && !n++) note(SNAGS[s.k].name); } scrapLands(c.x, c.y); } } chalks = chalks.filter(c => c.l > 0);
   for (const f of fx) { f.l -= dt; if (f.vx) { f.x += f.vx * dt; f.y += f.vy * dt; } } fx = fx.filter(f => f.l > 0); if (fx.length > 260) fx.splice(0, fx.length - 260);
   useTick(dt); sysTick(dt); for (const w of waves) w.l -= dt; waves = waves.filter(w => w.l > 0); populate(dt); guardStashes(); turnTick(dt); warT -= dt; if (warT < 0) { warT = 40; war(1); }
   shake *= .86; red = Math.max(0, red - dt); trail.push([G.x, G.y, tick]); while (trail.length && tick - trail[0][2] > 2.2) trail.shift();
@@ -419,7 +447,7 @@ function turnTick(dt) {
   if (G.turn === 0 && G.nextTurn < 45) { G.turn = 1; note('Sirens. The Turn is coming: get inside four walls.', 6); sfx('siren'); }
   if (G.turn === 1 && G.nextTurn <= 0) { G.turn = 2; G.nextTurn = 20; sfx('siren'); }
   if (G.turn === 2) {
-    shake = Math.max(shake, 2.5); if (!sheltered(G.x, G.y)) { envHurt(dt * 13, 'torso', 'the Turn'); G.silt = Math.min(100, G.silt + dt * 4); } for (const e of ents) if (!e.man && !e.boss && !sheltered(e.x, e.y) && rnd() < dt * .03) hurt(e, 999);
+    shake = Math.max(shake, 2.5); if (!sheltered(G.x, G.y)) { turnHurt(dt); if (G.dead) return; G.silt = Math.min(100, G.silt + dt * 4); } for (const e of ents) if (!e.man && !e.boss && !sheltered(e.x, e.y) && rnd() < dt * .03) hurt(e, 999);
     if (G.nextTurn <= 0) { G.turn = 0; G.nextTurn = R(480, 620); placeSnags(); trail = []; const n = {}; for (const c of chests) if (G.used[c.id] && (c.plate !== undefined || rnd() < .55)) n[c.id] = 1; G.used = n; war(8); note('The river settles. Snags have moved and new drift is out.', 6); }
   }
 }
@@ -429,7 +457,7 @@ const puff = (x, y, c, n) => { while (n--) fx.push({ t: 'p', x, y, vx: R(-70, 70
 const ring = (x, y, r, c) => fx.push({ t: 'r', x, y, r, l: .4, c });
 let AC = null, noise = null;
 function sfx(k, v = 1) {
-  if (!AC || !G.vol || AC.state !== 'running') return; const t = AC.currentTime, g = AC.createGain(); g.connect(AC.destination);
+  if (!AC || !G.vol || AC.state !== 'running') return; const t = AC.currentTime, g = AC.createGain(); g.connect(busTo('fx'));
   const nz = (f, d, a, ty = 'lowpass') => { const s = AC.createBufferSource(), q = AC.createBiquadFilter(); s.buffer = noise; q.type = ty; q.frequency.value = f; s.connect(q); const h = AC.createGain(); q.connect(h); h.connect(g); h.gain.setValueAtTime(a * v, t); h.gain.exponentialRampToValueAtTime(.001, t + d); s.start(t, rnd()); s.stop(t + d); };
   const tn = (f, f2, d, a, ty = 'sine') => { const o = AC.createOscillator(); o.type = ty; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f2, t + d); const h = AC.createGain(); o.connect(h); h.connect(g); h.gain.setValueAtTime(a * v, t); h.gain.exponentialRampToValueAtTime(.001, t + d); o.start(t); o.stop(t + d); };
   ({ shot: () => { nz(3800, .05, .5, 'highpass'); nz(1500, .15, .7); tn(170, 48, .1, .6, 'triangle'); nz(420, .55, .16); }, crack: () => { nz(4500, .07, .6, 'highpass'); nz(1900, .24, .85); tn(130, 36, .18, .8, 'triangle'); nz(320, 1.1, .26); }, boom: () => { nz(2600, .08, .7); nz(700, .32, 1.1); tn(105, 28, .26, 1, 'triangle'); nz(240, 1, .3); },
@@ -474,7 +502,7 @@ function chunk(b) { // one city block with the streets on its north and west sid
   for (let i = 0; i < 5; i++) blot(r2(0, CW), r2(0, CH), r2(24, 70), r2(16, 44), '#0d0a0b', '66');
   g.fillStyle = '#2a2829'; g.beginPath(); g.arc(72, 210, 10, 0, 7); g.fill(); g.strokeStyle = '#6a6462'; g.lineWidth = 1; for (let i = -6; i < 8; i += 4) { g.beginPath(); g.moveTo(65, 210 + i); g.lineTo(79, 210 + i); g.stroke(); } g.fillStyle = '#1b1a1c'; g.fillRect(200, 84, 26, 5); g.fillRect(84, 300, 5, 26);
   g.translate(-(b.x - ST), -(b.y - ST));
-  if (b.f) floorOf(g, { x: b.x + 6, y: b.y + 6, w: b.w - 12, h: b.h - 12, seed: 3 }, '#5e4a40', rr); for (const h of b.blds || []) floorOf(g, h, h.st === 'works' ? '#55504d' : h.st === 'glass' || h.st === 'store' ? '#67625c' : '#64503f', rr);
+  if (b.f) floorOf(g, { x: b.x + 6, y: b.y + 6, w: b.w - 12 + b.ew, h: b.h - 12, seed: 3 }, '#5e4a40', rr); if (b.ad === 'E') { const m = baseOf(b.an); floorOf(g, { x: m.x + 6, y: m.y + 6, w: m.w - 12 + m.ew, h: m.h - 12, seed: 3 }, '#5e4a40', rr); } for (const h of b.blds || []) floorOf(g, h, h.st === 'works' ? '#55504d' : h.st === 'glass' || h.st === 'store' ? '#67625c' : '#64503f', rr);
   if (b.f) { g.save(); g.globalAlpha = .5; stampEmblem(g, b.f, b.x + b.w / 2, b.y + b.h / 2 + 8, 118, 1); g.globalAlpha = .5; g.fillStyle = '#5b4740'; for (let i = 0; i < 60; i++) g.fillRect(b.x + b.w / 2 + r2(-62, 58), b.y + b.h / 2 + r2(-54, 66), r2(2, 13), r2(1, 5)); g.restore(); }
   for (const s of b.sol || []) { const { x, y, w, h } = s;
     if (s.t === 'water') { const a = g.createLinearGradient(0, y, 0, y + h); a.addColorStop(0, '#1f4246'); a.addColorStop(.5, '#315d61'); a.addColorStop(1, '#1f4246'); g.fillStyle = '#4a4334'; g.fillRect(x, y - 8, w, h + 16); g.fillStyle = a; g.fillRect(x, y, w, h); g.fillStyle = '#ffffff2a'; for (let i = 0; i < 16; i++) g.fillRect(x + r2(0, w - 40), y + r2(6, h - 8), r2(14, 40), 1.5); }

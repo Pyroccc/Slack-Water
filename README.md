@@ -55,6 +55,14 @@ The scripts are classic (not modules), share globals, and load in the order list
 | `grit.js` | Difficulty curve, fairness rules, creature habits, pose caches |
 | `pad.js` | Gear menu and Xbox controller |
 | `keep.js` | Save backups, the help window behind each "i", the studio splash |
+| `places.js`, `folk.js` | Three-floor bases, leaders, buildings to buy, landmarks, outcast camps; what people do all day |
+| `wound.js`, `brawl.js`, `forage.js` | Injuries and concussion; parries and knives; medicines, herbs and the scrap bag |
+| `weird.js`, `void.js` | Small snags, chain reactions and silt; the Hollow, the Quiet and Vacants |
+| `gates.js`, `storm.js` | Portals between bases; rain and thunder |
+| `mind.js` | P/S (pain and sanity) |
+| `hand.js`, `stand.js`, `bench.js` | Ammo switching and item cards; running to cover and volume; repair kits, junk and crafting |
+| `tips.js`, `fit.js` | Pop-up tips, full map, patch number; loot screen sizing |
+| `show.js` | Chest, bag and altar art, lead tins, the splash hymn and the credits |
 | `boot.js` | Start-up |
 
 ## Worth a look

@@ -41,7 +41,7 @@ function beastDied(e, c, by) { if (rnd() < .15) { give(UNIQUE[e.k], 1, c.inv); }
 function credit(e, by) { // a job's quarry counts whoever or whatever puts it down, so it is never replaced for ever
   for (const t of G.tasks) if (!t.ok && t.need > t.got && (((t.t === 'hunt' || t.t === 'war') && e.hunt === t.id) || ((by === P0 || by?.crew) && t.t === 'raid' && e.man && t.k === e.f))) { t.got++; if (by !== P0 && !by?.crew) note('Something else got to it first. It still counts.', 4); if (t.got >= t.need) { t.ok = 1; note('Task ready to turn in: ' + t.name); } }
 }
-function splash(b) { const o = b.e; puff(b.x, b.y, '#6d7a4c', 12); puff(b.x, b.y, '#a7b07a', 5); ring(b.x, b.y, 44, '#8fb07a'); foley('wet', clamp(1 - hyp(b.x - G.x, b.y - G.y) / 700, 0, 1)); if (hyp(b.x - G.x, b.y - G.y) < 44) { G.silt = Math.min(100, G.silt + 7 * (1 - clamp(S.env, 0, 80) / 100)); hits.push({ a: Math.atan2(b.y0 - G.y, b.x0 - G.x), l: .9 }); hurtMe(23 * (1 + threat() * .9), pick(['torso', 'torso', 'arms', 'arms', 'legs', 'head']), .2, CUT_('gullet')); } for (const e of ents) if (e.man && !e.fix && hyp(e.x - b.x, e.y - b.y) < 44) hurt(e, 20, o); }
+function splash(b) { const o = b.e; puff(b.x, b.y, '#6d7a4c', 12); puff(b.x, b.y, '#a7b07a', 5); ring(b.x, b.y, 44, '#8fb07a'); foley('wet', clamp(1 - hyp(b.x - G.x, b.y - G.y) / 700, 0, 1)); if (hyp(b.x - G.x, b.y - G.y) < 44) { G.silt = Math.min(100, G.silt + 7 * (1 - clamp(S.env, 0, 80) / 100)); hits.push({ a: Math.atan2(b.y0 - G.y, b.x0 - G.x), l: .9 }); hurtMe(30 * (1 + threat() * .9), pick(['torso', 'torso', 'arms', 'arms', 'legs', 'head']), .2, CUT_('gullet')); } for (const e of ents) if (e.man && !e.fix && hyp(e.x - b.x, e.y - b.y) < 44) hurt(e, 20, o); }
 function blast(b) { const r = 108, d = hyp(b.x - G.x, b.y - G.y); shake = Math.min(12, shake + 11 * clamp(1 - d / 700, 0, 1)); ring(b.x, b.y, r, '#ffb35c'); for (let i = 0; i < 26; i++) fx.push({ t: 'em', x: b.x + R(-30, 30), y: b.y + R(-30, 30), z: R(6, 60), vx: R(-120, 120), vy: R(-120, 120), l: R(.5, 1.4) }); for (let i = 0; i < 9; i++) fx.push({ t: 'sm', x: b.x + R(-34, 34), y: b.y + R(-34, 34), z: R(6, 40), vx: R(-30, 30), vy: R(-30, 30), l: R(.7, 1.2) }); decal(b.x, b.y, .5, '#17100c'); if (AC?.state === 'running' && G.vol) { const v = clamp(1.1 - d / 900, .05, 1), t = AC.currentTime; layerT(t, 96, .5, .9 * v, 'triangle', 26); layerN(t, 900, .5, .9 * v, 'lowpass'); layerN(t + .1, 300, 1.2, .4 * v, 'lowpass'); }
   if (d < r && los(b.x, b.y, G.x, G.y)) { const k = 1 - d / r * .7; hurtMe(40 * k, 'legs', .4, CUT_('stoker')); if (!G.dead) hurtMe(34 * k, 'torso', .4, CUT_('stoker')); } for (const e of ents) if (!e.fix && hyp(e.x - b.x, e.y - b.y) < r) hurt(e, 80 * (1 - hyp(e.x - b.x, e.y - b.y) / r * .7)); }
 function haulTick(dt) {
@@ -79,12 +79,12 @@ function creature3(e, L) {
 }
 
 /* ---------- the chest in every base ---------- */
-const chestOf = f => (G.chest[f] ??= []), chestCap = () => S.carry * 5, chestKg = f => chestOf(f).reduce((a, i) => a + kgOf(i), 0);
+const chestOf = f => (G.chest[f] ??= []), chestCap = f => S.carry * 5 * (houseOwned(f ?? view?.f) ? 2 : 1), chestKg = f => chestOf(f).reduce((a, i) => a + kgOf(i), 0);
 function stow(i) { // returns how much went in
   const L = chestOf(view.f), one = kgOf(i) / (i.n || 1), room = chestCap() - chestKg(view.f); if (i.t === 'quest' || ITEMS[i.k]?.t === 'quest') return 0; const n = i.id ? (kgOf(i) <= room ? 1 : 0) : Math.min(i.n, Math.floor(room / one + 1e-6)); if (n < 1) return 0;
   if (i.id) { G.inv = G.inv.filter(o => o !== i); delete i.gx; L.push(i); } else { take(i.k, n); give(i.k, n, L); } return n;
 }
-const BASIC = i => ['med', 'food'].includes(ITEMS[i.k]?.t) || ['knife', 'matches', 'whet', 'chalk', 'tin'].includes(i.k) || ITEMS[i.k]?.t === 'sound' || (ITEMS[i.k]?.t === 'ammo' && G.guns.some(g => g && GUNS[g.k].cal === ITEMS[i.k].cal));
+const BASIC = i => ['med', 'food'].includes(ITEMS[i.k]?.t) || isBlade(i.k) || ['matches', 'whet', 'chalk', 'tin', 'alcohol', 'perox'].includes(i.k) || ITEMS[i.k]?.t === 'sound' || (ITEMS[i.k]?.t === 'ammo' && G.guns.some(g => g && GUNS[g.k].cal === ITEMS[i.k].cal));
 function stowAll(keep) { let n = 0, left = 0; for (const i of [...G.inv]) { if (ITEMS[i.k]?.t === 'quest' || (keep && BASIC(i))) continue; const had = i.n || 1, q = stow(i); if (q) n++; if (q < had) left++; } msg = left ? 'The chest is full. Some of it stayed in your pack.' : n ? 'All stowed.' : 'Nothing to stow.'; if (n) foley('wood', 1); }
 Object.assign(ACT, {
   stowall() { stowAll(0); }, stowkeep() { stowAll(1); },

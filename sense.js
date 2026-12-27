@@ -49,10 +49,10 @@ function drawEdges() {
 }
 
 /* ---------- using things takes time ---------- */
-const USET = { bandage: 2.2, kit: 3.4, trauma: 5.4, aspirin: 1.4, antib: 1.4, flush: 2, bread: 2.6, stew: 3.2, water: 2, coffee: 2.2, meat: 2.8, roast: 3 }, VERB = { bandage: 'Bandaging', kit: 'Patching up', trauma: 'Treating wounds', aspirin: 'Taking aspirin', antib: 'Taking antibiotics', flush: 'Flushing silt', bread: 'Eating', stew: 'Eating', water: 'Drinking', coffee: 'Drinking', meat: 'Eating', roast: 'Eating' };
+const USET = { bandage: 2.2, kit: 3.4, trauma: 5.4, aspirin: 1.4, antib: 1.4, herb: 1.8, dband: 2.4, flush: 2, bread: 2.6, stew: 3.2, water: 2, coffee: 2.2, meat: 2.8, roast: 3 }, VERB = { bandage: 'Bandaging', kit: 'Patching up', trauma: 'Treating wounds', aspirin: 'Taking ibuprofen', herb: 'Pressing herbs on', dband: 'Dressing the wound', antib: 'Taking antibiotics', flush: 'Flushing silt', bread: 'Eating', stew: 'Eating', water: 'Drinking', coffee: 'Drinking', meat: 'Eating', roast: 'Eating' };
 let using = null; const UE = () => $('#using');
 function canUse(k) { const d = ITEMS[k]; if (d.patch || d.patchAll) return G.bleed > .1 || Object.keys(LIMB).some(q => LIMB[q][1] - G.limb[q].hp - G.limb[q].tr >= 1); return true; }
-function startUse(k) { if (!G || !k) return; if (using) return stopUse('Stopped.'); if (!count(k)) return note('Out of ' + ITEMS[k].name.toLowerCase() + '.'); if (!canUse(k)) return note('Nothing to patch.'); using = { k, t: 0, T: USET[k] || 2, n: 0 }; const u = UE(); u.className = ''; u.hidden = false; $('#uart').innerHTML = art({ k, n: 1 }); $('#uname').textContent = VERB[k] || 'Using'; eat(k); buzz(10); }
+function startUse(k) { if (!G || !k) return; if (using) return stopUse('Stopped.'); if (!count(k)) return note('Out of ' + ITEMS[k].name.toLowerCase() + '.'); if (!canUse(k)) return note(whyNot(k)); using = { k, t: 0, T: USET[k] || 2, n: 0 }; const u = UE(); u.className = ''; u.hidden = false; $('#uart').innerHTML = art({ k, n: 1 }); $('#uname').textContent = VERB[k] || 'Using'; eat(k); buzz(10); }
 function stopUse(m) { using = null; UE().hidden = true; if (m) note(m); }
 function useTick(dt) {
   if (!using) return; if (inp.fire) return stopUse('Stopped to shoot.'); using.t += dt; const f = clamp(using.t / using.T, 0, 1); $('#uring').style.strokeDashoffset = 283 * (1 - f); $('#uleft').textContent = Math.max(0, using.T - using.t).toFixed(1); const n = Math.floor(using.t / .85); if (n > using.n && f < .9) { using.n = n; eat(using.k); }

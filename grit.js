@@ -20,7 +20,7 @@ function lieStill(o) { // someone who has finished falling
 const threat = () => clamp(((G.day - 1) * .09 + G.done * .035 + (G.lvl || 0) * .012) * 1, 0, 1);
 Object.assign(BEASTS.lark, { hp: 52, sp: 182, dmg: 13 }); Object.assign(BEASTS.wader, { hp: 145, sp: 140, dmg: 23 }); Object.assign(BEASTS.toll, { hp: 260, sp: 96, dmg: 28 }); Object.assign(BEASTS.fitter, { hp: 175, sp: 235, dmg: 34 });
 Object.assign(BEASTS.mule, { hp: 560, sp: 104, dmg: 42 }); Object.assign(BEASTS.gullet, { hp: 190, sp: 104, dmg: 15 }); Object.assign(BEASTS.spindle, { hp: 100, sp: 150, dmg: 18 }); Object.assign(BEASTS.stoker, { hp: 380, sp: 96, dmg: 32 });
-const beastHp = k => Math.round(BEASTS[k].hp * (1 + threat() * 2.6)), beastDmg = e => BEASTS[e.k].dmg * (1 + threat() * .65);
+const beastHp = k => Math.round(BEASTS[k].hp * (1 + threat() * 2.6)), beastDmg = e => BEASTS[e.k].dmg * 2.15 * (1 + threat() * 1.15);
 const manGrit = e => { if (e.fix) return e; const t = threat(); e.hp = Math.round(e.hp * (1 + t * .55)); e.max = Math.round(e.max * (1 + t * .55)); e.arm = Math.min(62, e.arm + Math.round(t * 14)); return e; };
 
 /* ---------- the rules that keep it fair ---------- */
@@ -30,8 +30,8 @@ let biteT = 0; const shooters = new Map();
 const spotted = e => { if (e.man) { e.cd = Math.max(e.cd, .75 - e.rk * .06); e.bst = 0; } };
 function mayShoot(e) { if (e.crew || e.tgt !== P0) return 1; for (const [q, t] of shooters) if (tick - t > 1.1 || tick < t || q.hp <= 0) shooters.delete(q); if (shooters.has(e) || shooters.size < 2 + Math.floor(threat() * 2)) { shooters.set(e, tick); return 1; } e.cd = R(.25, .5); return 0; }
 const shaky = e => { if (e.tgt !== P0) return 1; const p = toScreen(e.x, e.y, 30), off = p[0] < 0 || p[1] < 0 || p[0] > vw || p[1] > vh; return (off ? 1.7 : 1) * (G.day < 3 ? 1.25 : 1) * (moving > 170 ? 1.25 : 1) * (1 - threat() * .45); };
-const fairHit = (limb, d) => { const L = G.limb[limb], m = LIMB[limb][1], have = L.hp + L.tr; return have > m * .6 ? Math.min(d, have - m * .15) : d; };
-const mayBite = () => { if (biteT > 0) return 0; biteT = .6; return 1; };
+const fairHit = (limb, d) => { const L = G.limb[limb], m = LIMB[limb][1], have = L.hp; if (L.w > 0) return d; return have > m * .6 ? Math.min(d, have - m * .15) : d; };
+const mayBite = () => { if (biteT > 0) return 0; biteT = .6 - threat() * .22 - (ents.reduce((n, e) => n + (!e.man && e.hp > 0 && hyp(e.x - G.x, e.y - G.y) < 170 ? 1 : 0), 0) > 2 ? .15 : 0); return 1; };
 
 /* ---------- habits ---------- */
 { const b0 = beastMove; beastMove = (e, dt, d, dx, dy, pd) => { const t = threat();
