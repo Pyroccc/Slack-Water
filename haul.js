@@ -95,7 +95,7 @@ Object.assign(ACT, {
 VIEW.chest = () => { const f = view.f, L = chestOf(f), kg = chestKg(f), cap = chestCap(); return `<div class="ph">${emblem(f, 'emb side')}<h2>Your chest</h2><div class="kg"><i class="bar ${kg > cap * .9 ? 'bad' : ''}"><b style="width:${clamp(kg / cap * 100, 0, 100)}%"></b></i><span>${kg.toFixed(1)} / ${cap.toFixed(0)} kg</span></div></div><div class="acts chb">${btn('stowall', 'Deposit all', '', '', !G.inv.length, 'go')}${btn('stowkeep', 'Deposit, keep supplies')}${btn('unlockall', 'Take all', '', '', !L.length)}</div><p><small>Tap anything to move it across. What you wear and the guns in your hands stay on you. Each base keeps its own chest.</small></p><div class="lt_ ch_"><section><h3>Chest</h3>${gridOf(L, 'chest', 5)}</section><section><div class="ph"><h3>Pack</h3>${weightBar()}</div>${gridOf(G.inv, 'inv', 5)}</section></div>`; };
 
 /* ---------- one tap: take apart, or sell the lot ---------- */
-let QT = 0; const canStrip = i => i.gun || i.suit || i.hat || i.pack || i.hide || i.part;
+let QT = 0; const stripsWell = i => i.gun || i.suit || i.hat || i.pack || i.hide; const canStrip = i => i.gun || i.suit || i.hat || i.pack || i.hide || i.part;
 ACT.qt = () => { QT = QT ? 0 : 1; sel = null; filt = 'all'; msg = QT ? 'Tap anything lit up to take it apart. What you are wearing is safe.' : ''; };
 ACT.qs = () => { ACT.set('qs'); sel = null; msg = SET.qs ? 'Tap anything to sell the whole stack.' : ''; };
 { const o0 = openPanel; openPanel = (v, t) => { QT = 0; o0(v, t); }; const t0 = ACT.tab; ACT.tab = v => { QT = 0; t0(v); }; const s0 = ACT.strip; ACT.strip = v => { const i = find(v); if (!i) return; const nm = nameOf(i).toLowerCase(), p = i.part || i.pack || i.hide; s0(v); if (i.part) msg = `Broke up the ${nm} for scrap.`; }; }

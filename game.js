@@ -31,17 +31,13 @@ function roomOf(x, y, w, h, doors, col, fl, b, dw) {
 const FURNS = { home: [['table', 44, 26, 17], ['bed', 30, 56, 13]], work: [['bench', 66, 24, 19], ['drum', 20, 20, 24]], shop: [['bench', 70, 20, 21], ['table', 40, 26, 17]], hq: [['table', 50, 30, 17], ['bed', 30, 56, 13], ['lock', 40, 16, 38]], study: [['bench', 66, 24, 19], ['table', 44, 26, 17]] };
 function building(x, y, w, h, doors, col, o = {}) {
   x = Math.round(x); y = Math.round(y); w = Math.round(w); h = Math.round(h); const q = srnd(), floors = o.floors || (q < .6 ? 1 : q < .88 ? 2 : 3), U = o.up || [w, h], b = { id: BLD.length, x, y, w, h, doors, col, floors, st: o.st || 'brick', f: o.f, k: o.k || 'home', v: Math.floor(srnd() * 5), rooms: [] }; BLD.push(b); let first = solids.length;
-  for (let i = 0; i < floors; i++) { const n = ROOMS.length, px = i ? PX0 + (n % 24) * PGAP : x, py = i ? 1000 + Math.floor(n / 24) * PGAP : y, rw = i ? U[0] : w, rh = i ? U[1] : h, r = roomOf(px, py, rw, rh, i ? '' : doors, col, i, b, o.dw); b.rooms.push(r); const st = (cx, cy, up) => { const s = { x: Math.round(cx), y: Math.round(cy), w: 34, h: 54, t: 'low', pr: up ? 'stup' : 'stdn', z: up ? 46 : 5 }; solids.push(s); r.keep.push({ x: s.x - 4, y: s.y, w: 42, h: 92 }); return { x: s.x + 17, y: s.y + 74 }; }; // the clear floor at the foot of the stairs
+  for (let i = 0; i < floors; i++) { const n = ROOMS.length, px = i ? PX0 + (n % 24) * PGAP : x, py = i ? 1000 + Math.floor(n / 24) * PGAP : y, rw = i ? U[0] : w, rh = i ? U[1] : h, r = roomOf(px, py, rw, rh, i ? '' : doors, col, i, b, o.dw); b.rooms.push(r); const st = (cx, cy, up) => { const s = { x: Math.round(cx), y: Math.round(cy), w: 34, h: 54, t: 'low', pr: up ? 'stup' : 'stdn', z: up ? 78 : 5, sd: cx < px + rw / 2 ? 1 : -1 }; solids.push(s); r.keep.push({ x: s.x - 4, y: s.y, w: 42, h: 92 }); return { x: s.x + 17, y: s.y + 74 }; }; // the clear floor at the foot of the stairs
     const A = [px + 17, py + 17], B = [px + rw - 17 - 34, py + 17]; if (i) { const p = i % 2 ? A : B; r.down = st(...p, 0); } if (i < floors - 1) { const p = i % 2 ? B : A; r.up = st(...p, 1); }
     if (o.fit) o.fit(r, i); furnish(r, o.sh ? o.sh[i] : o.shelves ?? (1 + Math.floor(srnd() * 3)) + (i ? 1 : 0), o.kit ? o.kit[i] : FURNS[b.k] || FURNS.home); if (i && !o.f && srnd() < .75) { for (let t = 0; t < 14; t++) { const cx = px + SR(50, w - 50), cy = py + SR(70, h - 40); if (inRoom(r.keep, cx - 15, cy - 12, 30, 24, 14)) { chests.push({ x: Math.round(cx), y: Math.round(cy), id: chests.length, room: r.id }); r.keep.push({ x: cx - 16, y: cy - 12, w: 32, h: 24 }); break; } } } }
   for (let i = first; i < solids.length; i++) if (solids[i].t === 'wall') solids[i].b = b; return b;
 }
 const SPECIAL = PLAN, BK = {}, ANNEX = {}, HQ = {}, HOUSE = {}, DEN = {}, APPR = { x: 0, y: 0, w: 0, h: 0 };
-function hqFit(r, i) { // the second floor sleeps the garrison and keeps your chest; the third is the leader's
-  const { x, y, w, h } = r, P = (px, py, pw, ph, pr, z) => { const s = { x: x + px, y: y + py, w: pw, h: ph, t: 'low', pr, z, f: r.b.f, col: r.b.col }; solids.push(s); r.keep.push(s); }; r.spots = {};
-  if (i === 1) { r.spots.beds = []; for (const [a, b] of [[130, 20], [200, 20], [270, 20], [340, 20], [410, 20], [130, h - 78], [200, h - 78], [270, h - 78], [340, h - 78], [410, h - 78]]) { P(a, b, 30, 56, 'bed', 13); r.spots.beds.push([x + a + 15, y + b + (b < 50 ? 74 : -14)]); } r.spots.chest = [x + 42, y + 196]; P(28, 184, 28, 24, 'nil', 20); }
-  if (i === 2) { P(w / 2 - 60, 84, 120, 30, 'desk', 20); P(w / 2 - 98, 18, 26, 6, 'banner', 74); P(w / 2 + 72, 18, 26, 6, 'banner', 74); P(110, h - 190, 90, 56, 'maptab', 20); P(w - 130, h - 90, 60, 26, 'seat', 13); P(w - 210, h - 90, 60, 26, 'seat', 13); P(24, h - 76, 40, 16, 'lock', 38); r.spots.lead = [x + w / 2, y + 62]; r.spots.talk = [x + w / 2, y + 138]; r.keep.push({ x: x + w / 2 - 70, y: y + 20, w: 140, h: 64 }); }
-}
+const hqFit = hqLayout; // decor.js
 function landmark(k, x, y, w, h, chest, tree, car, b) {
   const M = (a, e, p, q, sty, s = .5) => solids.push({ x: x + a, y: y + e, w: p, h: q, t: 'mill', s, sty }), P = (a, e, p, q, pr, z, o) => solids.push({ x: x + a, y: y + e, w: p, h: q, t: 'low', pr, z, ...o }), T = (...L) => { for (const [a, e] of L) tree(x + a, y + e); }, seat = (a, e) => P(a, e, 46, 14, 'seat', 13), water = (a, e, p, q) => solids.push({ x: x + a, y: y + e, w: p, h: q, t: 'water' }), grave = (a, e) => solids.push({ x: x + a, y: y + e, w: 24, h: 10, t: 'low', g: 1 });
   ({ sam() { P(145, 140, 32, 32, 'sam', 96); T([30, 30], [270, 30], [30, 270], [270, 270]); seat(70, 90); seat(200, 90); seat(70, 230); seat(200, 230); chest(x + 160, y + h - 36); },
@@ -69,14 +65,13 @@ for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
   const b = { c, r, x, y, w, h, k, dec: [] }; blocks.push(b); BK[c + ',' + r] = b;
   const chest = (cx, cy, extra) => chests.push({ x: cx, y: cy, id: chests.length, ...extra }), tree = (tx, ty) => solids.push({ x: tx, y: ty, w: 16, h: 16, t: 'tree', s: srnd() }), car = (cx, cy) => solids.push({ x: cx, y: cy, w: 58, h: 28, t: 'low', car: srnd() });
   if (k.startsWith('base')) {
-    b.f = k.slice(5); b.ew = 56; shell(x + 6, y + 6, w - 12 + b.ew, h - 12, 'nsew', FACTIONS[b.f].col, 92); { const F = (px, py, pw, ph, pr, z) => solids.push({ x: x + px, y: y + py, w: pw, h: ph, t: 'low', pr, z }); F(330, 20, 30, 56, 'bed', 13); F(330, 82, 30, 56, 'bed', 13); F(312, 298, 46, 12, 'seat', 13); }
-    solids.push({ x: x + 40, y: y + 44, w: 70, h: 22, t: 'low' }, { x: x + w - 110, y: y + 44, w: 70, h: 22, t: 'low' }, { x: x + 40, y: y + h - 66, w: 70, h: 22, t: 'low' });
+    b.f = k.slice(5); b.ew = 56; { const n0 = solids.length; shell(x + 6, y + 6, w - 12 + b.ew, h - 12, 'nsew', FACTIONS[b.f].col, 92); for (const q of solids.slice(n0)) if (q.x < x + 7 && q.w < 14 || q.y < y + 7 && q.h < 14) q.hin = b.f; } for (const [pr, px, py, pw, ph, z] of HALL(b.f)) solids.push({ x: x + px, y: y + py, w: pw, h: ph, t: 'low', pr, z, f: b.f, col: FACTIONS[b.f].col });
     const plate = { coll: 0, calm: 1, meri: 2 }[b.f];
-    if (plate !== undefined) chest(x + w - 50, y + h - 50, { plate, own: b.f });
+    if (plate !== undefined) chest(x + HALLAT.plate[0], y + HALLAT.plate[1], { plate, own: b.f });
   } else if (k.startsWith('annex')) { const [, f, d] = k.split(':'), col = FACTIONS[f].col, T = 12; b.an = f; b.ad = d; (ANNEX[f] ??= {})[d] = b; const wl = (a, e, p, q) => solids.push({ x: a, y: e, w: p, h: q, t: 'wall', col, fw: f });
     if (d !== 'S') wl(x + w - T, y, T, h); if (d === 'E') wl(x, y, w - T, T); if (d !== 'E') wl(d === 'S' ? x + T : x, y + h - T, w - T, T); if (d === 'S') wl(x, y, T, h); // the outer wall; streets run through as gates
     if (d === 'E') HOUSE[f] = building(x + 34, y + 40, 226, 214, 'sw', col, { floors: 2, st: 'hq', f, k: 'none', shelves: 0, kit: [[], []] });
-    if (d === 'S') HQ[f] = building(x + 13, y + 5, 294, 312, 'n', col, { floors: 3, st: f === 'surv' ? 'glass' : f === 'whel' || f === 'coll' || f === 'meri' ? 'works' : 'hq', f, k: 'hq', sh: [3, 1, 3], kit: [[['table', 60, 34, 17]], [['table', 50, 30, 17]], []], up: [660, 500], dw: 92, fit: hqFit });
+    if (d === 'S') HQ[f] = building(x + 13, y + 5, 294, 312, 'n', col, { floors: 3, st: f === 'surv' ? 'glass' : f === 'whel' || f === 'coll' || f === 'meri' ? 'works' : 'hq', f, k: 'hq', sh: [2, 1, 2], kit: [[], [], []], up: [660, 500], dw: 92, fit: hqFit });
     if (d === 'Y') { const P = (px, py, pw, ph, pr, z) => solids.push({ x: x + px, y: y + py, w: pw, h: ph, t: 'low', pr, z, col }); P(196, 30, 74, 58, 'tent', 44); P(196, 206, 74, 58, 'tent', 44); P(236, 118, 40, 40, 'tower', 120); if (f === 'calm') for (let i = 0; i < 6; i++) solids.push({ x: x + 34 + i % 3 * 46, y: y + 190 + Math.floor(i / 3) * 50, w: 24, h: 10, t: 'low', g: 1 }); else { car(x + 40, y + 200); if (['cord', 'meri', 'whel'].includes(f)) car(x + 40, y + 250); else P(36, 244, 66, 24, 'bench', 19); } P(36, 40, 46, 30, 'pile', 26); P(110, 40, 20, 20, 'drum', 24); P(136, 40, 20, 20, 'drum', 24); }
   } else if (k.startsWith('den')) { const [, f, d] = k.split(':'), col = FACTIONS[f].col, T = 12, wl = (a, e, p, q) => solids.push({ x: a, y: e, w: p, h: q, t: 'wall', col, fw: f }), P = (px, py, pw, ph, pr, z) => solids.push({ x: x + px, y: y + py, w: pw, h: ph, t: 'low', pr, z, col, f }); b.dn = b.an = f; b.dd = +d;
     wl(x, y, w, T); if (d === '0') { wl(x, y + T, T, h - T); wl(x + T, y + h - T, w - T, T); DEN[f] = b; building(x + 40, y + 44, 232, 206, 'es', col, { floors: 2, st: f === 'under' ? 'brick' : 'works', f, k: 'hq', shelves: 3 }); chest(x + 36, y + h - 40); P(290, 40, 22, 22, f === 'under' ? 'candle' : 'totem', f === 'under' ? 20 : 74); P(286, 250, 22, 22, f === 'under' ? 'candle' : 'totem', f === 'under' ? 20 : 74); }
@@ -119,7 +114,7 @@ solids.push({ x: -60, y: -60, w: 60, h: H + 120, t: 'wall' }, { x: -50, y: -60, 
     if (b.dn) continue; if (b.f) { for (const d of [-1, 1]) { put(b.x + b.w / 2 + d * 74 - 24, b.y - 26, 48, 15, 'bags'); put(b.x - 26, b.y + b.h / 2 + d * 74 - 24, 15, 48, 'bags'); } put(X0 + 150, Y0 + 14, 58, 15, 'jersey'); continue; } if (b.an) continue;
     if (r() < .72) put(X0 + S2(125, 330), Y0 + (r() < .5 ? 12 : 72), r() < .5 ? 44 : 58, 15, KS[Math.floor(r() * 6)]); if (r() < .72) put(X0 + (r() < .5 ? 12 : 72), Y0 + S2(125, 340), 15, r() < .5 ? 44 : 58, KS[Math.floor(r() * 6)]);
     if (b.k === 'creek') continue; const n = ['row', 'store', 'tene'].includes(b.k) ? 1 : ['home', 'factory', 'shell'].includes(b.k) ? 0 : 3; for (let i = 0; i < n; i++) { const v = r() < .5; put(b.x + S2(45, b.w - 90), b.k === 'row' ? b.y + b.h / 2 - 8 : b.y + S2(45, b.h - 90), v ? 46 : 15, v ? 15 : 46, KS[Math.floor(r() * 5)]); } } }
-const baseOf = f => blocks.find(b => b.f === f) || DEN[f]; // an outcast camp counts as their base
+const BASES = {}; for (const b of blocks) if (b.f) BASES[b.f] ??= b; const baseOf = f => BASES[f] || DEN[f]; // an outcast camp counts as their base
 const mid = b => ({ x: b.x + b.w / 2, y: b.y + b.h / 2 }), campOf = f => { const b = baseOf(f); return { x: b.x + b.w + 50, y: b.y + b.h + 50 }; }; // middle of the whole compound
 const denMid = f => ({ x: DEN[f].x + DEN[f].w + 50, y: DEN[f].y + DEN[f].h / 2 });
 const here = () => G.in ? G.in.gate : G; // where you are on the street map, even upstairs
@@ -210,7 +205,7 @@ const mechAvg = g => (g.parts.bolt + g.parts.spring + g.parts.trigger + g.parts.
 const jamOf = g => { const m = mechAvg(g), lo = Math.min(g.parts.bolt, g.parts.spring, g.parts.trigger, g.parts.feed); return clamp((Math.max(0, 72 - m) / 72) ** 2 * .3 + (lo < 25 ? .06 : 0) + AM[g.am].jam - g.up.mech * .012 - (g.up.rel || 0), 0, .4); };
 const dmgOf = g => GUNS[g.k].dmg * (.45 + .55 * g.parts.barrel / 100) * (1 + g.up.body * .1) * AM[g.am || 's'].d;
 const gun = () => G.guns[G.cur];
-const hostile = f => isOut(f) || G.rep[f] < -30;
+const hostile = f => isOut(f) || G.rep[f] < -30 || G.feud?.[f] > 0;
 
 /* ---------- people and beasts ---------- */
 function mkMan(f, x, y, o = {}) { // rank decides nerve, aim, gun and clothes
@@ -220,9 +215,9 @@ function mkMan(f, x, y, o = {}) { // rank decides nerve, aim, gun and clothes
 const mkBeast = (k, x, y) => ({ id: uid++, k, x, y, hp: beastHp(k), max: beastHp(k), ang: R(0, 6), r: BEASTS[k].r, cd: 1, st: 0, side: rnd() < .5 ? 1 : -1 });
 function spawnStaff() {
   for (const f of FK) {
-    const b = baseOf(f), P = { trader: [75, 82], tech: [b.w - 75, 82], medic: [98, b.h - 88] };
-    for (const role in P) ents.push(mkMan(f, b.x + P[role][0], b.y + P[role][1], { role, hp: 400, max: 400, arm: 30, fix: 1, ang: 1.5 }));
-    for (let i = 0; i < 4; i++) { const h = [[34, 176], [b.w + 20, 176], [120, b.h - 40], [b.w - 60, b.h - 40]][i]; ents.push(mkMan(f, b.x + h[0], b.y + h[1], { guard: 1, home: { x: b.x + h[0], y: b.y + h[1] } })); }
+    const b = baseOf(f), P = { trader: HALLAT.trader, tech: HALLAT.tech, medic: HALLAT.medic };
+    for (const role in P) ents.push(mkMan(f, b.x + P[role][0], b.y + P[role][1], { role, hp: 400, max: 400, arm: 30, fix: 1, ang: role === 'medic' ? 3.4 : 1.5 }));
+    for (let i = 0; i < 4; i++) { const h = HALLAT.guards[i]; ents.push(mkMan(f, b.x + h[0], b.y + h[1], { guard: 1, home: { x: b.x + h[0], y: b.y + h[1] } })); }
     const m = campOf(f); for (const [i, j] of [[-30, -30], [330, 0], [0, 340], [150, 150], [130, 90], [30, 300], [300, 40]]) { const x = m.x + i, y = m.y + j; ents.push(mkMan(f, x, y, { guard: 1, home: { x, y } })); } // gates and yard
   }
 }
@@ -315,7 +310,7 @@ function fire(src, g, a, owner) {
 }
 function hurt(e, dmg, by, ap = 0) {
   if (e.hp <= 0) return; if (by === P0 && !e.man) dmg *= 1 + perk('hunt') * .01; if (stiff(e, by)) { dmg *= .45; foley('metal', .5); if (!G.stiffT) { G.stiffT = 1; note('While you stare at it, it stands stiff and rounds skip off. Look away and it comes, soft.', 7); } } e.hp -= dmg * (1 - (e.arm || 0) * (1 - ap) / 100); e.hurt = .12; bleedFx(e, dmg, e.hp <= 0); if (e.hp > 0 && by === P0) sfx('tick', .7);
-  if (by === P0) { if (e.man) { if (!hostile(e.f)) { rep(e.f, -6); for (const o of ents) if (o.f === e.f && hyp(o.x - e.x, o.y - e.y) < 450) o.mad = 45; } } e.tgt = P0; e.mem = 6; e.lx = G.x; e.ly = G.y; } else if (by?.hp > 0 && !e.tgt) { e.tgt = by; e.mem = 4; e.lx = by.x; e.ly = by.y; }
+  if (by === P0) { let let_go = false; if (e.man && !e.crew) let_go = wronged(e, dmg); if (!e.man || !let_go && isFoe({ ...e, hp: 1 })) fought = tick; if (let_go) e.stray = tick; else { e.tgt = P0; e.mem = 6; e.lx = G.x; e.ly = G.y; } } else if (by?.hp > 0 && !e.tgt) { e.tgt = by; e.mem = 4; e.lx = by.x; e.ly = by.y; }
   if (e.hp <= 0) die(e, by);
 }
 function die(e, by) {
@@ -332,7 +327,7 @@ function die(e, by) {
   corpses.push(c); if (corpses.length > 30) corpses.shift();
   credit(e, by);
   if (by === P0) {
-    G.kills++; addXp(e.man ? 28 + e.tier * 14 : Math.min(130, 8 + e.max * .22)); if (e.man && lucky()) give(pick(['bandage', 'water', 'aspirin', 'oil']), 2, c.inv); if (e.man) { rep(e.f, -7); for (const o of FK) if (relOf(o, e.f) < 0) rep(o, 2); }
+    G.kills++; addXp(e.man ? 28 + e.tier * 14 : Math.min(130, 8 + e.max * .22)); if (e.man && lucky()) give(pick(['bandage', 'water', 'aspirin', 'oil']), 2, c.inv); if (e.man && e.stray === tick) rep(e.f, -3); else if (e.man) { rep(e.f, -7); for (const o of FK) if (relOf(o, e.f) < 0) rep(o, 2); }
     luckBag(c.inv);
   }
 }
@@ -502,7 +497,7 @@ function chunk(b) { // one city block with the streets on its north and west sid
   for (let i = 0; i < 5; i++) blot(r2(0, CW), r2(0, CH), r2(24, 70), r2(16, 44), '#0d0a0b', '66');
   g.fillStyle = '#2a2829'; g.beginPath(); g.arc(72, 210, 10, 0, 7); g.fill(); g.strokeStyle = '#6a6462'; g.lineWidth = 1; for (let i = -6; i < 8; i += 4) { g.beginPath(); g.moveTo(65, 210 + i); g.lineTo(79, 210 + i); g.stroke(); } g.fillStyle = '#1b1a1c'; g.fillRect(200, 84, 26, 5); g.fillRect(84, 300, 5, 26);
   g.translate(-(b.x - ST), -(b.y - ST));
-  if (b.f) floorOf(g, { x: b.x + 6, y: b.y + 6, w: b.w - 12 + b.ew, h: b.h - 12, seed: 3 }, '#5e4a40', rr); if (b.ad === 'E') { const m = baseOf(b.an); floorOf(g, { x: m.x + 6, y: m.y + 6, w: m.w - 12 + m.ew, h: m.h - 12, seed: 3 }, '#5e4a40', rr); } for (const h of b.blds || []) floorOf(g, h, h.st === 'works' ? '#55504d' : h.st === 'glass' || h.st === 'store' ? '#67625c' : '#64503f', rr);
+  if (b.f) floorLook(g, { x: b.x + 6, y: b.y + 6, w: b.w - 12 + b.ew, h: b.h - 12, rug: HALLRUG }, b.f, seeded(b.x + 7)); if (b.ad === 'E') { const m = baseOf(b.an); floorLook(g, { x: m.x + 6, y: m.y + 6, w: m.w - 12 + m.ew, h: m.h - 12, rug: HALLRUG }, b.an, seeded(m.x + 7)); } for (const h of b.blds || []) h.f && HOMELOOK[h.f] && h.k === 'hq' ? floorLook(g, { x: h.x, y: h.y, w: h.w, h: h.h, rug: h.rooms[0].rug }, h.f, seeded(h.x + 5)) : floorOf(g, h, h.st === 'works' ? '#55504d' : h.st === 'glass' || h.st === 'store' ? '#67625c' : '#64503f', rr);
   if (b.f) { g.save(); g.globalAlpha = .5; stampEmblem(g, b.f, b.x + b.w / 2, b.y + b.h / 2 + 8, 118, 1); g.globalAlpha = .5; g.fillStyle = '#5b4740'; for (let i = 0; i < 60; i++) g.fillRect(b.x + b.w / 2 + r2(-62, 58), b.y + b.h / 2 + r2(-54, 66), r2(2, 13), r2(1, 5)); g.restore(); }
   for (const s of b.sol || []) { const { x, y, w, h } = s;
     if (s.t === 'water') { const a = g.createLinearGradient(0, y, 0, y + h); a.addColorStop(0, '#1f4246'); a.addColorStop(.5, '#315d61'); a.addColorStop(1, '#1f4246'); g.fillStyle = '#4a4334'; g.fillRect(x, y - 8, w, h + 16); g.fillStyle = a; g.fillRect(x, y, w, h); g.fillStyle = '#ffffff2a'; for (let i = 0; i < 16; i++) g.fillRect(x + r2(0, w - 40), y + r2(6, h - 8), r2(14, 40), 1.5); }

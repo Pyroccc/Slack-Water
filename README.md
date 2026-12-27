@@ -63,6 +63,10 @@ The scripts are classic (not modules), share globals, and load in the order list
 | `hand.js`, `stand.js`, `bench.js` | Ammo switching and item cards; running to cover and volume; repair kits, junk and crafting |
 | `tips.js`, `fit.js` | Pop-up tips, full map, patch number; loot screen sizing |
 | `show.js` | Chest, bag and altar art, lead tins, the splash hymn and the credits |
+| `decor.js`, `rooms.js` | Faction looks, furniture, base layouts and stairs |
+| `grip.js` | Loot strip, selling cursor, dodge tip |
+| `marks.js` | Side-of-screen markers, portal map, money notices, controller stance (laser, crosshair, picking cover) |
+| `temper.js` | Faction patience, the stance icon, the target crosshair |
 | `boot.js` | Start-up |
 
 ## Worth a look
@@ -74,5 +78,5 @@ The scripts are classic (not modules), share globals, and load in the order list
 
 ## Known limits
 
-- Tested with simulated touch in Chromium. Real phones, Safari and Firefox have had little testing.
+- Tested with simulated touch and a simulated controller in Chromium. Real phones, Safari and Firefox have had little automated testing.
 - There are no accounts and no server. Saves live in the browser's local storage (ten slots), with a second copy in IndexedDB.

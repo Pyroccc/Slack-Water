@@ -37,4 +37,4 @@ $('#tipok').addEventListener('click', () => { $('#tip').hidden = true; audioOn()
 const EVERY = [0, 2, 4, 6, 10]; // white, green, blue, purple
 const dueTiers = n => [4, 3, 2, 1].filter(t => n > 0 && n % EVERY[t] === 0), nextStash = () => [1, 2, 3, 4].map(t => { const n = EVERY[t] - G.done % EVERY[t]; return `<span style="--k:${TIER[t].c}">${TIER[t].n} in ${n}</span>`; }).join('');
 const stashBar = () => `<div class="nst"><small>Next stashes, in finished jobs</small><div>${nextStash()}</div></div>`;
-function payStash() { let out = ''; for (const t of dueTiers(G.done)) { const m = markStash(t); if (!m) continue; out += ` <span style="color:${{ 1: '#5d5548', 2: '#1f6b2a', 3: '#1c5a94', 4: '#6a35a0' }[t]}">A ${TIER[t].n.toLowerCase()} stash is marked on your map.</span>`; if (!G.way) G.way = { x: m.x, y: m.y, mark: m.id }; } return out; }
+function payStash() { let out = ''; for (const t of dueTiers(G.done)) { const m = markStash(t); if (!m) continue; out += ` <span style="color:${{ 1: '#5d5548', 2: '#1f6b2a', 3: '#1c5a94', 4: '#6a35a0' }[t]}">A ${TIER[t].n.toLowerCase()} stash is marked on your map.</span>`; if (!markOf()) G.smark = m.id; } return out; }

@@ -16,7 +16,7 @@ function stashLoot(t) {
   if (rnd() < [0, .34, .28, .24, .2][t]) L.push(newPack(['', 'satchel', 'ruck', 'frame', 'hauler'][t]));
   return L;
 }
-function openMark(m) { G.marks = G.marks.filter(q => q !== m); const c = { x: m.x, y: m.y, ang: 0, man: 1, f: 'pick', l: 400, bag: 1, name: TIER[m.tier].n + ' stash', tier: m.tier, inv: stashLoot(m.tier) }; if (G.way?.mark === m.id) G.way = null; corpses.push(c); foley('can', 1); foley('drift', .5 + m.tier * .15, .15); openPanel({ t: 'loot', c }); }
+function openMark(m) { G.marks = G.marks.filter(q => q !== m); const c = { x: m.x, y: m.y, ang: 0, man: 1, f: 'pick', l: 400, bag: 1, name: TIER[m.tier].n + ' stash', tier: m.tier, inv: stashLoot(m.tier) }; if (G.smark === m.id) G.smark = null; corpses.push(c); foley('can', 1); foley('drift', .5 + m.tier * .15, .15); openPanel({ t: 'loot', c }); }
 function guardStashes() { // better stashes are watched
   for (const m of G.marks || []) if (m.guard) { const d = hyp(m.x - G.x, m.y - G.y); if (d < 560 && d > 260) { m.guard = 0; const foes = FK.filter(hostile), n = m.tier; if (foes.length && rnd() < .65) { const f = pick(foes), sq = uid++; for (let i = 0; i < n; i++) { const e = mkMan(f, m.x + R(-45, 45), m.y + R(-45, 45), { sq, guard: 1, home: { x: m.x, y: m.y } }); if (blockedAt(e.x, e.y)) { e.x = m.x; e.y = m.y; } collide(e, 12); ents.push(e); } } else for (let i = 0; i < n; i++) ents.push(mkBeast(pick([['lark'], ['lark', 'wader', 'spindle'], ['wader', 'toll', 'gullet'], ['fitter', 'toll', 'mule', 'stoker']][m.tier - 1]), m.x + R(-45, 45), m.y + R(-45, 45))); } }
 }

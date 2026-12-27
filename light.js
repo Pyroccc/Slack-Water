@@ -3,19 +3,21 @@
 // reach (rays cast to wall corners), added together, then multiplied over the painted world.
 const SET = { gfx: 0, bright: 1, grain: 1, shake: 1, flash: 1, blood: 1, lefty: 0, ...(() => { try { return JSON.parse(localStorage.getItem('slackwater-set')) || {}; } catch { return {}; } })() };
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches; if (calm) { SET.flash = 0; SET.shake = 0; }
-const LC = document.createElement('canvas'), LX = LC.getContext('2d', { willReadFrequently: true }); const LS = 4; // one light pixel per 4 screen pixels
+const LC = document.createElement('canvas'); let LX = LC.getContext('2d', { willReadFrequently: true }); const LS = 4; // one light pixel per 4 screen pixels
 function lowOn() { return lowQ; }
 const LBL = []; let slow = 0, lowQ = false, bolt = 0, hits = [];
 
 /* ---------- ray casting ---------- */
 function nearRects(x, y, r) { const S_ = new Set(); for (let i = Math.floor((x - r) / GC); i <= Math.floor((x + r) / GC); i++) for (let j = Math.floor((y - r) / GC); j <= Math.floor((y + r) / GC); j++) { const L = grid.get(gk(i, j)); if (L) for (const s of L) if (opaque(s) && s.x < x + r && s.x + s.w > x - r && s.y < y + r && s.y + s.h > y - r && !(x > s.x && x < s.x + s.w && y > s.y && y < s.y + s.h)) S_.add(s); } return [...S_]; }
+const near2 = (s, x, y) => { const a = x < s.x ? s.x - x : x > s.x + s.w ? x - s.x - s.w : 0, b = y < s.y ? s.y - y : y > s.y + s.h ? y - s.y - s.h : 0; return a * a + b * b; };
 function castPoly(x, y, r, a0, a1, edges) { // returns [angle, x, y] points in order
   const rs = nearRects(x, y, r), full = a0 === undefined, A = [], m = full ? 0 : (a0 + a1) / 2, hw = full ? Math.PI : (a1 - a0) / 2, push = a => { let d = a - m; d = Math.atan2(Math.sin(d), Math.cos(d)); if (Math.abs(d) <= hw + 1e-6) A.push(d); };
   const n = full ? 28 : 12; for (let i = 0; i <= n; i++) A.push(-hw + 2 * hw * i / n); if (edges) A.push(...edges);
   for (const s of rs) for (const [cx, cy] of [[s.x, s.y], [s.x + s.w, s.y], [s.x, s.y + s.h], [s.x + s.w, s.y + s.h]]) { const dx = cx - x, dy = cy - y; if (dx * dx + dy * dy > r * r * 1.1) continue; const a = Math.atan2(dy, dx); push(a - .0007); push(a + .0007); }
   A.sort((a, b) => a - b); const P = [];
+  const N = rs.length, X0 = new Float64Array(N), X1 = new Float64Array(N), Y0 = new Float64Array(N), Y1 = new Float64Array(N), Z = new Float64Array(N); rs.sort((p, q) => near2(p, x, y) - near2(q, x, y)); for (let i = 0; i < N; i++) { const q = rs[i]; X0[i] = q.x - x; X1[i] = q.x + q.w - x; Y0[i] = q.y - y; Y1[i] = q.y + q.h - y; Z[i] = Math.sqrt(near2(q, x, y)); } // nearest first, so a ray can stop at its first wall
   for (const d of A) { const a = d + m, ux = Math.cos(a) || 1e-9, uy = Math.sin(a) || 1e-9; let t = r, hit = 0;
-    for (const s of rs) { const ax = (s.x - x) / ux, bx = (s.x + s.w - x) / ux, ay = (s.y - y) / uy, by = (s.y + s.h - y) / uy, lo = Math.max(Math.min(ax, bx), Math.min(ay, by)), hi = Math.min(Math.max(ax, bx), Math.max(ay, by)); if (hi >= lo && lo > 0 && lo < t) { t = lo; hit = 1; } }
+    const iu = 1 / ux, iv = 1 / uy; for (let i = 0; i < N; i++) { if (Z[i] >= t) break; let ax = X0[i] * iu, bx = X1[i] * iu, ay = Y0[i] * iv, by = Y1[i] * iv, q; if (ax > bx) { q = ax; ax = bx; bx = q; } if (ay > by) { q = ay; ay = by; by = q; } const lo = ax > ay ? ax : ay, hi = bx < by ? bx : by; if (hi >= lo && lo > 0 && lo < t) { t = lo; hit = 1; } }
     if (hit) t = Math.min(r, t + 11); P.push([d, x + ux * t, y + uy * t]); }
   return P;
 }
@@ -28,13 +30,13 @@ const FIXED = []; const FIRE = [255, 138, 62], OILC = [255, 196, 122], SODIUM = 
 for (const b of blocks) {
   const q = Math.abs(Math.sin(b.c * 12.9 + b.r * 78.2) * 43758.5) % 1;
   if (b.an) { const h = BLD.find(h => h.f === b.an && Math.abs(h.x - b.x) < 60 && Math.abs(h.y - b.y) < 60); if (b.ad === 'Y') FIXED.push({ x: b.x + 150, y: b.y + 150, r: 250, c: FIRE, a: .95, k: 'fire' }); FIXED.push({ x: b.ad === 'E' ? b.x + b.w - 26 : b.x - 14, y: b.ad === 'E' ? b.y + b.h - 26 : b.y + 60, r: 200, c: SODIUM, a: .7, k: 'lamp' }); }
-  else if (b.f) { FIXED.push({ x: b.x + 75, y: b.y + 42, r: 165, c: OILC, a: .8, k: 'oil' }, { x: b.x + b.w - 75, y: b.y + 42, r: 165, c: OILC, a: .8, k: 'oil' }, { x: b.x + b.w - 98, y: b.y + b.h - 112, r: 230, c: FIRE, a: .95, k: 'fire' }, { x: b.x - 14, y: b.y + b.h / 2 - 50, r: 190, c: b.f === 'surv' ? COLD : SODIUM, a: .7, k: 'lamp' }); }
+  else if (b.f) { FIXED.push(...HALLAT.lamps.map(([x, y]) => ({ x: b.x + x, y: b.y + y, r: 185, c: HOMELOOK[b.f].light, a: .85, k: 'oil' })), { x: b.x + HALLAT.fire[0], y: b.y + HALLAT.fire[1], r: 215, c: FIRE, a: .8, k: 'fire' }, { x: b.x - 14, y: b.y + b.h / 2 - 50, r: 190, c: b.f === 'surv' ? COLD : SODIUM, a: .7, k: 'lamp' }); }
   if (b.dn && b.dd) FIXED.push({ x: b.x + 90, y: b.y + 236, r: 270, c: [255, 92, 48], a: .95, k: 'fire' });
   
   if (!b.f && q > .5) FIXED.push({ x: b.x - 14, y: b.y - 14, r: 235, c: q > .8 ? COLD : SODIUM, a: .8, k: 'lamp', bad: q > .72 && q < .86 });
 }
-for (const q of ROOMS) { const n = Math.abs(Math.sin(q.id * 7.13 + 2) * 43758.5) % 1; if (q.fl || q.b.f || (q.b.k !== 'none' && n < .45)) { const s = q.keep.find(s => s.pr === 'table' || s.pr === 'bench'); FIXED.push(s ? { x: s.x + s.w / 2, y: s.y + s.h / 2 + 2, r: 210, c: OILC, a: q.fl ? .95 : .8, k: 'oil' } : { x: q.x + q.w * .6, y: q.y + q.h * .62, r: 215, c: FIRE, a: .85, k: 'fire' }); } }
-for (const f of FK) for (const q of HQ[f].rooms) if (q.fl) for (const [a, b] of [[.22, .3], [.8, .34], [.5, .8]]) FIXED.push({ x: q.x + q.w * a, y: q.y + q.h * b, r: 230, c: OILC, a: .85, k: 'oil' });
+for (const q of ROOMS) { const n = Math.abs(Math.sin(q.id * 7.13 + 2) * 43758.5) % 1; if (q.b.k === 'hq' && HOMELOOK[q.b.f]) { if (!q.fl) FIXED.push({ x: q.x + q.w / 2, y: q.y + q.h * .4, r: 260, c: HOMELOOK[q.b.f].light, a: .9, k: 'oil' }); continue; } if (q.fl || q.b.f || (q.b.k !== 'none' && n < .45)) { const s = q.keep.find(s => s.pr === 'table' || s.pr === 'bench'); FIXED.push(s ? { x: s.x + s.w / 2, y: s.y + s.h / 2 + 2, r: 210, c: OILC, a: q.fl ? .95 : .8, k: 'oil' } : { x: q.x + q.w * .6, y: q.y + q.h * .62, r: 215, c: FIRE, a: .85, k: 'fire' }); } }
+for (const f of FK) for (const q of HQ[f].rooms) if (q.fl) for (const [a, b] of [[.1, .3], [.3, .1], [.5, .36], [.72, .1], [.88, .46], [.3, .74], [.68, .76]]) FIXED.push({ x: q.x + q.w * a, y: q.y + q.h * b, r: 250, c: HOMELOOK[f].light, a: .85, k: 'oil' });
 FIXED.forEach((l, i) => { l.s = i * 1.7; });
 function power(l) { // flicker
   if (l.k === 'fire') return .86 + Math.sin(tick * 11 + l.s) * .06 + Math.sin(tick * 23 + l.s * 3) * .05; if (l.k === 'oil') return .95 + Math.sin(tick * 6 + l.s) * .04;
@@ -61,17 +63,21 @@ const VC = {}; let tone = null, LB = null, LZ = [1, 0, 0, 1e9, 1e9], LG = [], li
 function lit(x, y) { // light reaching a point on the ground, from the finished light map
   if (LITO) return LITO; const p = iso(x, y), i = clamp(p[0] * LZ[0] + LZ[1] | 0, 0, LC.width - 1), j = clamp(p[1] * LZ[0] + LZ[2] | 0, 0, LC.height - 1), k = (j * LC.width + i) * 4; return LB ? [LB[k] / 255, LB[k + 1] / 255, LB[k + 2] / 255] : [.6, .6, .6];
 }
+const LAMPS = new Map(); function lampOn(l, a, z) { // a lamp's pool of light, cut by the walls around it: worked out once per zoom
+  const k = z.toFixed(4); let o = LAMPS.get(l); if (!o || o.k !== k) { const w = Math.ceil(l.r * K * 2.84 * z) + 4, h = Math.ceil(l.r * K * 1.42 * z) + 4, c = o?.c || document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d', { willReadFrequently: true }), p = iso(l.x, l.y); g.setTransform(z * K, z * K / 2, -z * K, z * K / 2, w / 2 - p[0] * z, h / 2 - p[1] * z); const oX = LX; LX = g; shine(l.poly, l.x, l.y, l.r, l.c, 1); LX = oX; o = { k, c, w, h }; if (LAMPS.size > 60) LAMPS.delete(LAMPS.keys().next().value); LAMPS.set(l, o); }
+  const p = iso(l.x, l.y); LX.save(); LX.setTransform(1, 0, 0, 1, 0, 0); LX.globalAlpha = Math.min(1, a); LX.drawImage(o.c, p[0] * z + LZ[1] - o.w / 2, p[1] * z + LZ[2] - o.h / 2); LX.restore(); }
+const GLOWS = {}; const glowOf = c => GLOWS[c] ??= (() => { const o = document.createElement('canvas'); o.width = o.height = 96; const g = o.getContext('2d'), q = g.createRadialGradient(48, 48, 0, 48, 48, 48); q.addColorStop(0, rgba(c, .75)); q.addColorStop(.3, rgba(c, .2)); q.addColorStop(1, rgba(c, 0)); g.fillStyle = q; g.fillRect(0, 0, 96, 96); return o; })();
 function lightPass(sx, sy, vis) {
   const flash = fx.some(f => f.t === 'fl'), moved = Math.abs(sx - LZ[3]) + Math.abs(sy - LZ[4]) > 14; if (LB && !flash && !moved && lightN++ % (lowQ ? 3 : 2)) { blitLight(sx, sy); return LG; }
   const w = Math.ceil(vw / LS) + 10, h = Math.ceil(vh / LS) + 10; if (LC.width !== w || LC.height !== h) { LC.width = w; LC.height = h; }
   const z = zoom / LS, hw = vw / zoom / 2, hh = vh / zoom / 2, A = ambient(), base = A.map(v => v * .55), add = A.map(v => v * .45), dim = (A[0] + A[1] + A[2]) / 765, need_ = clamp(1 - dim * 1.15, 0, 1); AMBN = A.map(v => v * .92 + 5); NEED = need_; LZ = [z, w / 2 - sx * z, h / 2 - sy * z, sx, sy];
   LX.setTransform(1, 0, 0, 1, 0, 0); LX.globalCompositeOperation = 'source-over'; LX.fillStyle = rgba(base, 1); LX.fillRect(0, 0, w, h); LX.setTransform(z * K, z * K / 2, -z * K, z * K / 2, LZ[1], LZ[2]);
   // what you can see gets the sky's light; what walls hide from you stays murky
-  LX.globalCompositeOperation = 'lighter'; const R0 = Math.min(1600, Math.min(860, hyp(hw / K, 2 * hh / K) / 1.41 + 50) + hyp(camx - G.x, camy - G.y)), vk = `${G.x | 0},${G.y | 0},${Math.ceil(R0 / 120)}`; if (VC.k !== vk) { VC.k = vk; VC.p = castPoly(G.x, G.y, Math.ceil(R0 / 120) * 120); } const V = VC.p; LX.fillStyle = rgba(add, 1); trace(LX, V, G.x, G.y); LX.fill();
+  LX.globalCompositeOperation = 'lighter'; const R0 = Math.min(1600, Math.min(860, hyp(hw / K, 2 * hh / K) / 1.41 + 50) + hyp(camx - G.x, camy - G.y)), vk = `${Math.round(G.x / 3)},${Math.round(G.y / 3)},${Math.ceil(R0 / 120)}`; if (VC.k !== vk) { VC.k = vk; VC.p = castPoly(G.x, G.y, Math.ceil(R0 / 120) * 120); } const V = VC.p; LX.fillStyle = rgba(add, 1); trace(LX, V, G.x, G.y); LX.fill();
   LX.globalCompositeOperation = 'multiply'; LX.fillStyle = 'rgb(128,122,124)'; for (const s of shelters) if (vis(s.x + s.w / 2, s.y + s.h / 2, 200) && !shutAt(s.x + s.w / 2, s.y + s.h / 2)) LX.fillRect(s.x + 12, s.y + 12, s.w - 24, s.h - 24);
   LX.globalCompositeOperation = 'lighter'; shine(null, G.x, G.y, 110, [150, 140, 128], .2 + need_ * .16);
   const glows = [];
-  for (const l of FIXED) if (vis(l.x, l.y, l.r) && !shutAt(l.x, l.y)) { const street = l.k === 'lamp'; if (street && dim > .6) { l.on = 0; continue; } l.on = power(l); const p = l.on * l.a * (.45 + need_ * .6); l.poly ??= castPoly(l.x, l.y, l.r); shine(l.poly, l.x, l.y, l.r, l.c, p); if (!masked(l, l.k === 'lamp' ? 80 : 20)) glows.push([l.x, l.y, l.k === 'fire' ? 62 : 44, l.c, p * .5, l.k === 'fire' ? 34 : street ? 88 : 24]); }
+  for (const l of FIXED) if (vis(l.x, l.y, l.r) && !shutAt(l.x, l.y)) { const street = l.k === 'lamp'; if (street && dim > .6) { l.on = 0; continue; } l.on = power(l); const p = l.on * l.a * (.45 + need_ * .6); l.poly ??= castPoly(l.x, l.y, l.r); lampOn(l, p, z); if (!masked(l, l.k === 'lamp' ? 80 : 20)) glows.push([l.x, l.y, l.k === 'fire' ? 62 : 44, l.c, p * .5, l.k === 'fire' ? 34 : street ? 88 : 24]); }
   if (G.lamp) { const e = [-.46, .46, -.32, .32, -.19, .19], r = 470, P = castPoly(G.x, G.y, r, G.ang - .46, G.ang + .46, e), c = [255, 238, 206], k = .25 + need_ * .3; for (const q of [.46, .32, .19]) shine(P, G.x, G.y, r, c, k, q); }
   if (!lowQ && dim < .3) { let n = 0; for (const e of ents) if (e.man && !e.fix && vis(e.x, e.y, 120) && n++ < 3) { const P = castPoly(e.x, e.y, 240, e.ang - .36, e.ang + .36, [-.2, .2]); shine(P, e.x, e.y, 240, [255, 224, 180], .34, .36); shine(P, e.x, e.y, 240, [255, 224, 180], .3, .2); } }
   for (const s of nearSnags()) if (live(s) && vis(s.x, s.y, 170)) { const c = SNAGC[s.k], lampy = s.k === 'lamp', r = SNAGS[s.k].r * 1.6; shine(null, s.x, s.y, lampy ? 230 : r, c, lampy ? .9 : .2 + .1 * Math.sin(tick * 2 + s.ph)); if (lampy && !masked(s, 70)) glows.push([s.x, s.y, 70, c, .6, 80]); if (s.dr && S.sound && hyp(s.x - G.x, s.y - G.y) < S.sound) { shine(null, s.x, s.y, 95, [190, 255, 236], .75); if (!masked(s, 70)) glows.push([s.x, s.y, 46, [170, 255, 230], .5, 18]); } }
@@ -83,7 +89,7 @@ function lightPass(sx, sy, vis) {
 function blitLight(sx, sy) { const k = LS * dpr; X.setTransform(1, 0, 0, 1, 0, 0); X.globalCompositeOperation = 'multiply'; X.imageSmoothingEnabled = true; X.drawImage(LC, cv.width / 2 - LC.width * k / 2 + (LZ[3] - sx) * zoom * dpr, cv.height / 2 - LC.height * k / 2 + (LZ[4] - sy) * zoom * dpr, LC.width * k, LC.height * k); X.globalCompositeOperation = 'source-over'; }
 function drawGlows(glows, sx, sy) { X.setTransform(1, 0, 0, 1, 0, 0);
   // bloom around sources, wider in fog
-  X.globalCompositeOperation = 'lighter'; const q = zoom * dpr, ff = 1 + (G.wx?.fog || 0) * .9; for (const [x, y, r, c, a, up] of glows) { const p = iso(x, y, up), px = cv.width / 2 + (p[0] - sx) * q, py = cv.height / 2 + (p[1] - sy) * q, pr = r * q * ff, g = X.createRadialGradient(px, py, 0, px, py, pr); g.addColorStop(0, rgba(c, Math.min(.8, a * .75))); g.addColorStop(.3, rgba(c, a * .2)); g.addColorStop(1, rgba(c, 0)); X.fillStyle = g; X.fillRect(px - pr, py - pr, pr * 2, pr * 2); }
+  X.globalCompositeOperation = 'lighter'; const q = zoom * dpr, ff = 1 + (G.wx?.fog || 0) * .9; for (const [x, y, r, c, a, up] of glows) { const p = iso(x, y, up), px = cv.width / 2 + (p[0] - sx) * q, py = cv.height / 2 + (p[1] - sy) * q, pr = r * q * ff; X.globalAlpha = clamp(a, 0, 1); X.drawImage(glowOf(c), px - pr, py - pr, pr * 2, pr * 2); } X.globalAlpha = 1;
   X.globalCompositeOperation = 'source-over';
 }
 const SNAGC = { under: [60, 150, 160], press: [190, 70, 50], jar: [190, 210, 225], loom: [220, 196, 130], shift: [150, 120, 220], high: [60, 170, 160], lamp: [255, 178, 92], gyre: [150, 135, 215], volt: [120, 190, 255], gust: [190, 205, 200], ember: [255, 140, 60], hollow: [150, 150, 190], quiet: [90, 90, 120] };
