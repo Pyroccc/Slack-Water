@@ -28,6 +28,8 @@ If you play a downloaded copy, back up before switching to a newer one.
 
 Plain JavaScript and canvas 2D. No framework, no image files and no recordings: the art is drawn in code and the sounds are synthesized with WebAudio. The only outside request is for two Google Fonts, with system fallbacks.
 
+`modes.js`, `keys.js` and `sites.js` load before `game.js`, and most files added later load near the end.
+
 The scripts are classic (not modules), share globals, and load in the order listed at the bottom of `index.html`. Later files wrap or replace functions from earlier ones, so call through the name rather than saving a reference early.
 
 | File | What it does |
@@ -53,7 +55,8 @@ The scripts are classic (not modules), share globals, and load in the order list
 | `crew.js` | Ranks, talking, barter, hired crew |
 | `yard.js` | Searchable cars, scrap, stash looks, sleep, medic stock |
 | `grit.js` | Difficulty curve, fairness rules, creature habits, pose caches |
-| `pad.js` | Gear menu and Xbox controller |
+| `pad.js` | Xbox controller |
+| `keys.js`, `desk.js` | Key bindings and their on-screen names; mouse and keyboard play, sensitivity, the settings page |
 | `keep.js` | Save backups, the help window behind each "i", the studio splash |
 | `places.js`, `folk.js` | Three-floor bases, leaders, buildings to buy, landmarks, outcast camps; what people do all day |
 | `wound.js`, `brawl.js`, `forage.js` | Injuries and concussion; parries and knives; medicines, herbs and the scrap bag |
@@ -66,6 +69,14 @@ The scripts are classic (not modules), share globals, and load in the order list
 | `decor.js`, `rooms.js` | Faction looks, furniture, base layouts and stairs |
 | `grip.js` | Loot strip, selling cursor, dodge tip |
 | `marks.js` | Side-of-screen markers, portal map, money notices, controller stance (laser, crosshair, picking cover) |
+| `armory.js`, `smith.js` | More guns and the tiers; the smith at each base |
+| `suits.js` | Armor layers, exosuits, power armor, kits and batteries |
+| `modes.js`, `ways.js` | Difficulty settings; choosing one, Hardcore saves and death messages |
+| `hard.js` | Enemy aim, flanking, grenades, alarms and wounds |
+| `silt.js`, `sites.js` | The Siltlands and the eastern map; the newer landmarks |
+| `wild.js`, `turf.js` | Silt crabs, boars, job targets and turn-ins; hostile territory warnings |
+| `claims.js`, `cues.js`, `lamp.js` | Whose loot a body is and the ammo kit; jam and reload prompts; the Lamplighter |
+| `school.js`, `glide.js` | The playable tutorial; menu movement |
 | `temper.js` | Faction patience, the stance icon, the target crosshair |
 | `boot.js` | Start-up |
 
@@ -78,5 +89,5 @@ The scripts are classic (not modules), share globals, and load in the order list
 
 ## Known limits
 
-- Tested with simulated touch and a simulated controller in Chromium. Real phones, Safari and Firefox have had little automated testing.
+- Tested with simulated touch, mouse, keyboard and controller input in Chromium. Real phones, Safari and Firefox have had little automated testing.
 - There are no accounts and no server. Saves live in the browser's local storage (ten slots), with a second copy in IndexedDB.

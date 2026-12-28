@@ -35,8 +35,8 @@ for (const b of blocks) {
   
   if (!b.f && q > .5) FIXED.push({ x: b.x - 14, y: b.y - 14, r: 235, c: q > .8 ? COLD : SODIUM, a: .8, k: 'lamp', bad: q > .72 && q < .86 });
 }
-for (const q of ROOMS) { const n = Math.abs(Math.sin(q.id * 7.13 + 2) * 43758.5) % 1; if (q.b.k === 'hq' && HOMELOOK[q.b.f]) { if (!q.fl) FIXED.push({ x: q.x + q.w / 2, y: q.y + q.h * .4, r: 260, c: HOMELOOK[q.b.f].light, a: .9, k: 'oil' }); continue; } if (q.fl || q.b.f || (q.b.k !== 'none' && n < .45)) { const s = q.keep.find(s => s.pr === 'table' || s.pr === 'bench'); FIXED.push(s ? { x: s.x + s.w / 2, y: s.y + s.h / 2 + 2, r: 210, c: OILC, a: q.fl ? .95 : .8, k: 'oil' } : { x: q.x + q.w * .6, y: q.y + q.h * .62, r: 215, c: FIRE, a: .85, k: 'fire' }); } }
-for (const f of FK) for (const q of HQ[f].rooms) if (q.fl) for (const [a, b] of [[.1, .3], [.3, .1], [.5, .36], [.72, .1], [.88, .46], [.3, .74], [.68, .76]]) FIXED.push({ x: q.x + q.w * a, y: q.y + q.h * b, r: 250, c: HOMELOOK[f].light, a: .85, k: 'oil' });
+for (const q of ROOMS) { const n = Math.abs(Math.sin(q.id * 7.13 + 2) * 43758.5) % 1; if (q.b.k === 'hq' && HOMELOOK[q.b.f]) { if (!q.fl) FIXED.push({ x: q.x + q.w / 2, y: q.y + q.h * .4, r: 260, c: HOMELOOK[q.b.f].light, a: .9, k: 'oil' }); continue; } if (q.b.k === 'smith') { FIXED.push({ x: q.x + q.b.at.smith[0] + 26, y: q.y + 80, r: 240, c: HOMELOOK[q.b.f].light, a: .85, k: 'oil' }, { x: q.x + q.b.at.forge[0], y: q.y + q.b.at.forge[1] + 24, r: 190, c: FIRE, a: .8, k: 'glow' }, { x: q.x + q.b.at.exo[0], y: q.y + q.b.at.exo[1] - 26, r: 130, c: COLD, a: .55, k: 'glow' }); continue; } if (q.fl || q.b.f || (q.b.k !== 'none' && n < .45)) { const s = q.keep.find(s => s.pr === 'table' || s.pr === 'bench'); FIXED.push(s ? { x: s.x + s.w / 2, y: s.y + s.h / 2 + 2, r: 210, c: OILC, a: q.fl ? .95 : .8, k: 'oil' } : { x: q.x + q.w * .6, y: q.y + q.h * .62, r: 215, c: FIRE, a: .85, k: 'fire' }); } }
+for (const f of FK) for (const q of HQ[f].rooms) if (q.fl) for (const [a, b] of [[.2, .42], [.62, .2], [.78, .62], [.36, .84]]) FIXED.push({ x: q.x + q.w * a, y: q.y + q.h * b, r: 250, c: HOMELOOK[f].light, a: .85, k: 'oil' });
 FIXED.forEach((l, i) => { l.s = i * 1.7; });
 function power(l) { // flicker
   if (l.k === 'fire') return .86 + Math.sin(tick * 11 + l.s) * .06 + Math.sin(tick * 23 + l.s * 3) * .05; if (l.k === 'oil') return .95 + Math.sin(tick * 6 + l.s) * .04;
@@ -106,8 +106,8 @@ function finish(sx, sy) { // screen space, css pixels
 }
 function labels(sx, sy) { X.textAlign = 'center'; X.font = '600 13px Barlow, sans-serif'; X.lineWidth = 3; X.strokeStyle = '#0b090ac0'; for (const [t, x, y, c, up] of LBL) { const p = iso(x, y, up || 0), px = vw / 2 + (p[0] - sx) * zoom, py = vh / 2 + (p[1] - sy) * zoom; X.strokeText(t, px, py); X.fillStyle = c || '#efe6d6'; X.fillText(t, px, py); } LBL.length = 0; }
 // resolution follows the phone: drop a step when frames run long, climb back once if there is room to spare
-let resI = matchMedia('(pointer:coarse)').matches ? 1 : 0, fastT = 0, climbed = 0; const RES = [1.6, 1.3, 1.05, .85]; function resOf() { return SET.gfx === 1 ? .95 : SET.gfx === 2 ? 1.6 : RES[resI]; }
-function watchSpeed(ms) { if (SET.gfx) { lowQ = SET.gfx === 1; return; } if (ms > 120) return; slow = slow ? slow * .96 + ms * .04 : ms; if (tick < 2) return; if (slow > 21 && resI < 3) { resI++; lowQ = resI > 1; slow = 16; fastT = 0; size(); } else if (slow < 17.500 && resI > 0 && !climbed) { fastT += ms; if (fastT > 15000) { climbed = 1; resI--; lowQ = resI > 1; slow = 16; size(); } } else fastT = 0; }
+let resI = matchMedia('(pointer:coarse)').matches ? 1 : 0, fastT = 0, climbed = 0; const RES = [resI ? 1.6 : 2, 1.3, 1.05, .85]; function resOf() { return SCR.res ? SCR.res / Math.min(vw, vh) : SET.gfx === 1 ? .95 : SET.gfx === 2 ? 1.6 : RES[resI]; }
+function watchSpeed(ms) { if (SCR.res) { lowQ = SET.gfx === 1; return; } if (SET.gfx) { lowQ = SET.gfx === 1; return; } if (ms > 120) return; slow = slow ? slow * .96 + ms * .04 : ms; if (tick < 2) return; if (slow > 21 && resI < 3) { resI++; lowQ = resI > 1; slow = 16; fastT = 0; size(); } else if (slow < 17.500 && resI > 0 && !climbed) { fastT += ms; if (fastT > 15000) { climbed = 1; resI--; lowQ = resI > 1; slow = 16; size(); } } else fastT = 0; }
 
 /* ---------- ambience ---------- */
 let AMB = null;

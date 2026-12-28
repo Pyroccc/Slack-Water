@@ -37,7 +37,7 @@ function beastMove(e, dt, d, dx, dy, pd) { // extra habits; nothing returned mea
   }
   return null;
 }
-function beastDied(e, c, by) { if (rnd() < .15) { give(UNIQUE[e.k], 1, c.inv); } if (e.k === 'stoker') booms.push({ x: e.x, y: e.y, t: 1.2 }); }
+function beastDied(e, c, by) { if (UNIQUE[e.k] && rnd() < .15) { give(UNIQUE[e.k], 1, c.inv); } if (e.k === 'stoker') booms.push({ x: e.x, y: e.y, t: 1.2 }); }
 function credit(e, by) { // a job's quarry counts whoever or whatever puts it down, so it is never replaced for ever
   for (const t of G.tasks) if (!t.ok && t.need > t.got && (((t.t === 'hunt' || t.t === 'war') && e.hunt === t.id) || ((by === P0 || by?.crew) && t.t === 'raid' && e.man && t.k === e.f))) { t.got++; if (by !== P0 && !by?.crew) note('Something else got to it first. It still counts.', 4); if (t.got >= t.need) { t.ok = 1; note('Task ready to turn in: ' + t.name); } }
 }
@@ -49,7 +49,7 @@ function haulTick(dt) {
   for (const b of booms) { b.t -= dt; if (rnd() < dt * 40) fx.push({ t: 'em', x: b.x + R(-12, 12), y: b.y + R(-12, 12), z: R(4, 20), vx: R(-20, 20), vy: R(-20, 20), l: R(.4, .9) }); if (b.t <= 0) { b.done = 1; blast(b); if (G.dead) return; } } if (booms.length) booms = booms.filter(b => !b.done);
 }
 function haulAir() {
-  for (const b of globs) if (b.x !== undefined) { const p = iso(b.x, b.y, b.z), g = iso(b.x, b.y), e = iso(b.x1, b.y1), q = b.t / b.T; X.strokeStyle = `rgba(190,205,130,${.25 + q * .5})`; X.lineWidth = 2; X.beginPath(); X.ellipse(e[0], e[1], 44 * .82, 44 * .5, 0, 0, 7); X.stroke(); X.fillStyle = '#0006'; X.beginPath(); X.ellipse(g[0], g[1], 7, 4, 0, 0, 7); X.fill(); X.fillStyle = '#4b5630'; X.beginPath(); X.arc(p[0], p[1], 8, 0, 7); X.fill(); X.fillStyle = '#a7b07a'; X.beginPath(); X.arc(p[0] - 2, p[1] - 2.5, 4, 0, 7); X.fill(); }
+  for (const b of globs) if (b.x !== undefined) { const p = iso(b.x, b.y, b.z), g = iso(b.x, b.y), e = iso(b.x1, b.y1), q = b.t / b.T; X.strokeStyle = `rgba(190,205,130,${.25 + q * .5})`; X.lineWidth = 2; X.beginPath(); X.ellipse(e[0], e[1], (b.r || 44) * .82, (b.r || 44) * .5, 0, 0, 7); X.stroke(); X.fillStyle = '#0006'; X.beginPath(); X.ellipse(g[0], g[1], 7, 4, 0, 0, 7); X.fill(); X.fillStyle = '#4b5630'; X.beginPath(); X.arc(p[0], p[1], 8, 0, 7); X.fill(); X.fillStyle = '#a7b07a'; X.beginPath(); X.arc(p[0] - 2, p[1] - 2.5, 4, 0, 7); X.fill(); }
   for (const b of booms) { const e = iso(b.x, b.y), k = 1 - b.t / 1.2, f = calm ? .7 : .5 + .5 * Math.sin(tick * (10 + k * 30)); X.strokeStyle = `rgba(255,140,60,${.35 + .5 * f})`; X.lineWidth = 2.5; X.beginPath(); X.ellipse(e[0], e[1], 108 * .82, 108 * .5, 0, 0, 7); X.stroke(); X.fillStyle = `rgba(255,120,40,${.1 + .16 * f})`; X.fill(); }
 }
 { const a0 = extraAir; extraAir = () => { a0(); haulAir(); }; const c0 = creature; creature = (e, L) => ['gullet', 'spindle', 'stoker'].includes(e.k) ? creature3(e, L) : c0(e, L); }

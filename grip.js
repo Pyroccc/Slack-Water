@@ -4,7 +4,9 @@
 { const u0 = update; update = dt => { if (G.dead) { running = false; return; } u0(dt); if (G.dead) running = false; }; const s0 = sysInit; sysInit = () => { s0(); red = 0; shake = 0; hits = []; scr = []; snapTo = null; riding = null; $('#ride').hidden = true; $('#tcard').hidden = true; }; const o0 = onDeath; onDeath = (...a) => { riding = null; $('#ride').hidden = true; $('#tcard').hidden = true; $('#panel').hidden = true; red = 0; if (stance) setStance(false); o0(...a); }; }
 
 /* ---------- take the lot, in pieces ---------- */
-ACT.lootstrip = () => { const c = view.c, L = c.inv; let n = 0; const m0 = msg; c.inv = []; for (const i of L) if (stripsWell(i)) { G.inv.push(i); ACT.strip(i.id); if (G.inv.includes(i)) rm(i); n++; } else i.id ? G.inv.push(i) : give(i.k, i.n); msg = m0; stats(); foley('tools', 1); closePanel(); note(`Took apart ${n} and took everything else.`, 4); };
+function apartIn(c, i) { // the pieces go back where the thing was lying
+  const keep = G.inv, m0 = msg; G.inv = [i]; ACT.strip(i.id); if (G.inv.includes(i)) rm(i); const L = G.inv; G.inv = keep; msg = m0; for (const o of L) o.id ? c.inv.push(o) : give(o.k, o.n, c.inv); }
+ACT.lootstrip = () => { const c = view.c, L = c.inv.filter(stripsWell); if (!L.length) return; c.inv = c.inv.filter(i => !stripsWell(i)); for (const i of L) apartIn(c, i); foley('tools', 1); stats(); msg = `Took apart ${L.length} thing${L.length > 1 ? 's' : ''}. The parts are here.`; };
 
 /* ---------- selling leaves the ring where it was ---------- */
 let CELL = null; function cellAt(e) { const r = REG[e.dataset.n], g = e.closest('.grid'); CELL = r && g && view?.mode === 'sell' && r.src === 'inv' ? { k: r.i.id || r.i.k, g: g.dataset.g, l: e.style.left, t: e.style.top, w: e.offsetWidth, h: e.offsetHeight } : null; }

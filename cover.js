@@ -6,7 +6,7 @@ const toWorld = (sx, sy, z = 38) => { const c = iso(camx, camy, 12), [a, b] = un
 const toScreen = (x, y, z = 38) => { const p = iso(x, y, z), c = iso(camx, camy, 12); return [vw / 2 + (p[0] - c[0]) * zoom, vh / 2 + (p[1] - c[1]) * zoom]; };
 function coverOf(x, y, fx_, fy, low) { // chance that a shot from (fx_, fy) is caught by something low in front of (x, y)
   const d = hyp(fx_ - x, fy - y); if (d < 55) return 0; const ux = (fx_ - x) / d, uy = (fy - y) / d;
-  for (let t = 10; t <= 40; t += 5) { const px = x + ux * t, py = y + uy * t, L = grid.get(gk(Math.floor(px / GC), Math.floor(py / GC))); if (L) for (const s of L) if (!opaque(s) && s.t !== 'water' && px > s.x - 3 && px < s.x + s.w + 3 && py > s.y - 3 && py < s.y + s.h + 3) return s.t === 'tree' ? .3 : low ? .68 : .34; } return 0;
+  for (let t = 10; t <= 40; t += 5) { const px = x + ux * t, py = y + uy * t, L = grid.get(gk(Math.floor(px / GC), Math.floor(py / GC))); if (L) for (const s of L) if (!opaque(s) && s.t !== 'water' && px > s.x - 3 && px < s.x + s.w + 3 && py > s.y - 3 && py < s.y + s.h + 3) return s.t === 'tree' ? .3 : low ? .8 : .4; } return 0;
 }
 function findCover(x, y, tx, ty, reach, min = 90, max = 420, who) { // the best spot behind something low, away from a threat
   let best = null, bs = reach; for (const s of LOWS) { if (s.t === 'tree') continue; const cx = s.x + s.w / 2, cy = s.y + s.h / 2; if (Math.abs(cx - x) > reach + 60 || Math.abs(cy - y) > reach + 60) continue; const dx = cx - tx, dy = cy - ty, d = hyp(dx, dy) || 1, ux = dx / d, uy = dy / d, t = Math.min(s.w / 2 / (Math.abs(ux) || 1e-6), s.h / 2 / (Math.abs(uy) || 1e-6)) + 15, px = cx + ux * t, py = cy + uy * t, q = hyp(px - x, py - y), far = hyp(px - tx, py - ty);

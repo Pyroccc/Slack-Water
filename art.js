@@ -1,7 +1,7 @@
 // Slack Water: item sizes and item drawings. 40 units per grid cell. Fills named st/wd/br/cl/gl are gradients in index.html.
 const SIZE = { tender: [2, 1], kestrel: [2, 1], stoop: [4, 1], taconic: [4, 1], shuttle: [3, 2], sexton: [4, 1], ninth: [4, 2], ridge: [5, 1], adair: [4, 2], flywheel: [5, 2],
   coat: [2, 3], wax: [2, 3], vest: [2, 3], dive: [3, 3], trauma: [2, 1], water: [1, 2], coffee: [1, 2], knife: [2, 1], sound1: [1, 2], sound2: [1, 2], sound3: [2, 2], tool1: [2, 1], tool2: [2, 2], tool3: [3, 2],
-  gk1: [2, 1], gk2: [2, 1], gk3: [2, 1], gk4: [2, 1], sk2: [2, 1], uarm: [1, 2], ulin: [1, 2], uhar: [2, 1], uopt: [2, 1], wood: [2, 1], rib: [1, 2], plate: [2, 1], fork: [1, 2] };
+  gk1: [2, 1], gk2: [2, 1], gk3: [2, 1], gk4: [2, 1], sk2: [2, 1], uarm: [1, 2], ulin: [1, 2], uhar: [2, 1], upch: [2, 1], uopt: [2, 1], wood: [2, 1], rib: [1, 2], plate: [2, 1], fork: [1, 2] };
 const sizeOf = i => i.part ? (i.part === 'barrel' ? [2, 1] : [1, 1]) : SIZE[i.k] || [1, 1];
 const pa = (d, f = 'url(#st)', x = '') => `<path d="${d}" fill="${f}" ${x}/>`, ln = (d, c = '#0008', w = 1.5) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`, ci = (x, y, r, f = 'url(#st)', e = '') => `<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" ${e}/>`;
 const WD = 'url(#wd)', BR_ = 'url(#br)', CL = 'url(#cl)', GL = 'url(#gl)', DK = '#1b191a';
@@ -57,10 +57,11 @@ const ART = {
   uopt: () => pa('M12 14h52v11H12zM5 10h12v19H5zM60 11h14v17H60z', '#2a2727') + ci(10, 19.500, 5, GL) + pa('M34 8h10v7H34z') + ln('M14 15h48', HI),
   uarm: () => pa('M8 12q12-10 24 0v46q-12 16-24 0z') + ln('M12 16q8-6 16 0', HI, 2) + ln('M9 34h22', '#0006') + [[12, 26], [28, 26], [12, 48], [28, 48]].map(([x, y]) => ci(x, y, 1.600, '#111')).join(''),
   ulin: () => pa('M8 8h24v64H8z', '#4f5254') + ln('M8 20h24M8 32h24M8 44h24M8 56h24M16 8v64M24 8v64', '#0006', 1.500) + pa('M8 8h24v5H8z', '#767a7c'),
+  upch: () => ln('M4 9h72', '#6b533c', 6) + pa('M8 11h18v24H8zM31 11h18v24H31zM54 11h18v24H54z', '#5f5a3e') + pa('M7 9h20v11H7zM30 9h20v11H30zM53 9h20v11H53z', '#7a7450') + ci(17, 19, 2, BR_) + ci(40, 19, 2, BR_) + ci(63, 19, 2, BR_) + ln('M5 7h70', '#a5875f', 1),
   uhar: () => ln('M8 8c12 26 50 26 64 0M20 34V22M60 34V22M8 32h64', '#6b533c', 6) + pa('M35 26h11v12H35z', BR_) + ln('M9 10c14 22 46 22 60 0', '#a5875f', 1),
   plate: () => pa('M5 7h70v27H5z', BR_) + pa('M9 11h62v19H9z', '#5e4a26') + ln('M14 26c8-14 16 6 24-6s16 2 28-8', '#e2c581', 2) + ci(8, 10, 1.300, '#111') + ci(72, 31, 1.300, '#111')
 };
-const gkArt = (n, c) => pa('M5 10h70v24H5z', c) + pa('M5 10h70v8H5z', '#fff2') + ln('M14 28h22', '#b3ada5', 3) + ln('M42 22l12 9M54 22l-12 9', '#b98a4a', 2.500) + `<text x="67" y="31" font-size="13" font-weight="700" text-anchor="middle" fill="#efe6d6" font-family="Barlow,sans-serif">${n}</text>`;
+const gkArt = (n, c) => pa('M5 10h70v24H5z', c) + pa('M5 10h70v8H5z', '#fff2') + ln('M14 28h22', '#b3ada5', 3) + ln('M42 22l12 9M54 22l-12 9', '#b98a4a', 2.500) + `<text x="67" y="31" font-size="13" font-weight="700" text-anchor="middle" fill="#efe6d6" font-family="Barlow,sans-serif">${['', 'I', 'II', 'III', 'IV'][n]}</text>`;
 ['#5a5346', '#4d5a50', '#5b4536', '#4b3032'].forEach((c, i) => { ART['gk' + (i + 1)] = () => gkArt(i + 1, c); });
 const suitArt = (c, c2, w = 80, k = 0) => { const m = w / 2; return pa(`M${m - 16} 14L${m - 32} 26 ${m - 38} 84l12 3 5-34v58h42V53l5 34 12-3-6-58-16-12z`, c) + pa(`M${m - 16} 14L${m} 32l16-18-6-6H${m - 10}z`, c2) + ln(`M${m} 32v79`, '#0008', 2) + pa(`M${m - 21} 74h15v18h-15zM${m + 6} 74h15v18H${m + 6}z`, c2) + pa(`M${m - 21} 62h42v6h-42z`, '#2b2320') + pa(`M${m - 4} 61h8v8h-8z`, BR_) + ln(`M${m - 32} 28l-5 52`, '#fff2', 1.500) + (k === 1 ? pa(`M${m - 22} 12h44l-6-9h-32z`, c2) : k === 2 ? pa(`M${m - 18} 30h36v30h-36z`, 'url(#st2)') + ln(`M${m - 18} 45h36M${m} 30v30`, '#0007') : k === 3 ? pa(`M${m - 20} 12Q${m} 2 ${m + 20} 12V26Q${m} 34 ${m - 20} 26Z`, BR_) + ln(`M${m - 14} 14Q${m} 8 ${m + 14} 14`, '#3a2c14', 3) + pa(`M${m - 26} 34h52v7h-52z`, BR_) : ''); };
 ART.coat = () => suitArt('#6d5440', '#52402f'); ART.wax = () => suitArt('#4f5a3e', '#39432e', 80, 1); ART.vest = () => suitArt('#484d47', '#353a36', 80, 2); ART.dive = () => suitArt('#927242', '#6b532f', 120, 3);

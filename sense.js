@@ -1,11 +1,11 @@
 // Slack Water: long-range stance aiming, threat glow and sound ripples at the screen edge, timed item use, backpacks on the body.
 const PACKS = {
-  satchel: { name: 'Mail satchel', g: 1, carry: 6, rows: 2, kg: .6, val: 260, d: 'Canvas, one strap, somebody else\'s name.' },
-  ruck: { name: 'Canvas rucksack', g: 2, carry: 13, rows: 4, kg: 1.3, val: 1300, d: 'Two straps, side pockets and a bedroll.' },
-  frame: { name: 'Frame pack', g: 3, carry: 21, rows: 6, kg: 2.4, val: 4600, d: 'Ash frame and hip belt. Made for lock crews.' },
-  hauler: { name: 'Tidewright hauler', g: 4, carry: 32, rows: 9, kg: 3.6, val: 13500, d: 'Sealed drums on a sprung frame. It feels lighter than it is.' }
+  satchel: { name: 'Mail satchel', g: 1, carry: 11, rows: 2, kg: .6, val: 260, d: 'Canvas, one strap, somebody else\'s name.' },
+  ruck: { name: 'Canvas rucksack', g: 2, carry: 18, rows: 4, kg: 1.3, val: 1300, d: 'Two straps, side pockets and a bedroll.' },
+  frame: { name: 'Frame pack', g: 3, carry: 26, rows: 6, kg: 2.4, val: 4600, d: 'Ash frame and hip belt. Made for lock crews.' },
+  hauler: { name: 'Tidewright hauler', g: 4, carry: 37, rows: 9, kg: 3.6, val: 13500, d: 'Sealed drums on a sprung frame. It feels lighter than it is.' }
 };
-const newPack = k => ({ k, pack: 1, id: uid++ }), BASEROWS = 4, packRows = () => BASEROWS + (G?.back ? PACKS[G.back.k].rows : 0);
+const newPack = k => ({ k, pack: 1, id: uid++ }), BASEROWS = 5, packRows = () => BASEROWS + (G?.back ? PACKS[G.back.k].rows : 0) + (G?.suit?.up?.rows || 0);
 HATS.brass = { name: 'Brass diving helmet', g: 4, armor: 60, env: 30, kg: 5.5, val: 8800, d: 'Three portholes. The city sounds far away in here.' }; HATLOOK.brass = { gear: 'dive', gc: '#b98a45', face: '' }; MATK.brass = 'bell'; SIZE.brass = [2, 2];
 ART.brass = () => pa('M12 62C10 66 70 66 68 62L64 54H16Z', BR_) + ci(40, 34, 25, BR_) + ci(40, 35, 13, '#5e4a26') + ci(40, 35, 10, GL) + ln('M30 35h20M40 25v20', '#5e4a26', 2.500) + ci(14, 34, 5.500, '#5e4a26') + ci(14, 34, 3.500, GL) + ci(66, 34, 5.500, '#5e4a26') + ci(66, 34, 3.500, GL) + ln('M24 18C30 12 38 11 44 12', '#ffffff66', 3) + [22, 34, 46, 58].map(x => ci(x, 60, 1.700, '#3a2c14')).join('');
 Object.assign(SIZE, { satchel: [2, 2], ruck: [2, 3], frame: [3, 3], hauler: [3, 3] }); Object.assign(MATK, { satchel: 'leather', ruck: 'cloth', frame: 'wood', hauler: 'metal' });

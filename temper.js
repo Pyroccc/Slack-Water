@@ -14,7 +14,7 @@ function wronged(e, dmg) { // true if they let it go
   const s0 = sysInit; sysInit = () => { s0(); fought = tempT = -99; }; }
 
 /* ---------- controller: which stance you are in, bottom right ---------- */
-{ const s0 = stanceIcon; stanceIcon = () => { s0(); const e = $('#stico'); e.innerHTML = STICO[stance ? 'down' : 'up'] + '<b>LT</b>'; e.classList.toggle('on', !!stance); e.setAttribute('aria-label', stance ? 'In shooting stance' : 'Standing'); }; stanceIcon(); }
+{ const s0 = stanceIcon; stanceIcon = () => { s0(); const e = $('#stico'); e.innerHTML = STICO[stance ? 'down' : 'up'] + `<b>LT</b><small class="${strafe && !stance ? 'on' : ''}"><i>LB</i> Strafe${strafe && !stance ? ' on' : ''}</small>`; e.classList.toggle('on', !!stance); e.setAttribute('aria-label', stance ? 'In shooting stance' : 'Standing'); }; stanceIcon(); const f0 = setStrafe; setStrafe = on => { f0(on); stanceIcon(); }; }
 function lockCross() { // a light crosshair on whoever you will shoot at when you are not in stance
   if (!target || !running || stance) return; const [x, y] = toScreen(target.x, target.y, target.k === 'lark' ? 8 : 30), t = Math.min(1, target.lockT || 0), s = 7 + (1 - t) * 9; X.save(); X.globalAlpha = (inp.fire ? .95 : .7) * (.35 + .65 * t); X.lineCap = 'round'; for (const [c, w] of [['#0b090a', 3.6], [inp.fire ? '#ff7450' : '#f0e3c8', 1.5]]) { X.strokeStyle = c; X.lineWidth = w; X.beginPath(); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { X.moveTo(x + a * s, y + b * s); X.lineTo(x + a * (s + 8), y + b * (s + 8)); } X.stroke(); } X.fillStyle = inp.fire ? '#ff7450' : '#f0e3c8'; X.beginPath(); X.arc(x, y, 1.5, 0, 7); X.fill(); X.restore();
 }

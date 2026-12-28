@@ -1,8 +1,8 @@
 // Slack Water: medicine by the dose, herbs and bushes, the scrap bag, building from your base chest, and jobs you can only take indoors.
 
 /* ---------- medicine ---------- */
-const DOSES = { aspirin: 20, antib: 10, alcohol: 10, perox: 15 }; // a stack counts doses, so a full bottle is this many
-Object.assign(ITEMS.aspirin, { name: 'Ibuprofen', kg: .004, val: 15, after: undefined, white: .4, d: 'One dose makes every injured part at 70 or better sound again, at 40. Eases pain. 20 doses to a bottle.' });
+const DOSES = { aspirin: 10, antib: 10, alcohol: 10, perox: 15 }; // a stack counts doses, so a full bottle is this many
+Object.assign(ITEMS.aspirin, { name: 'Ibuprofen', kg: .004, val: 34, after: undefined, white: .4, d: 'One dose makes every injured part at 70 or better sound again, at 40. Eases pain. 10 doses to a bottle.' });
 Object.assign(ITEMS.antib, { kg: .005, val: 40, after: undefined, white: 1, d: 'One dose makes every injured part at 70 or better fully sound. 10 doses to a packet.' });
 Object.assign(ITEMS.bandage, { stop: 3, d: 'Stops bleeding. Heals 15 on one injured part.' }); ITEMS.kit.d = 'Heals 45 on one injured part and slows bleeding.'; ITEMS.trauma.d = 'Heals 40 on every injured part.';
 Object.assign(ITEMS, {
@@ -23,8 +23,8 @@ for (const k of ['herb', 'alcohol', 'perox']) RECIPES.splice(1, 0, { out: 'dband
 Object.assign(ITEMS.chalk, { name: 'Scrap bag', d: 'Odd bits of metal for throwing. Shows any snag it lands near. Gathering sticks or scrap adds one.' });
 { const r = RECIPES.find(r => r.out === 'chalk'); r.need = { scrap: 1 }; const w = RECIPES.find(r => r.out === 'whet'); w.need = { scrap: 4 }; }
 { const e0 = eat; eat = k => k === 'herb' ? (foley('cloth'), foley('wet', .4, .2)) : k === 'dband' ? (foley('glass', .5), foley('tear', 1, .15), foley('cloth', 1, .35)) : e0(k); }
-const looseMed = inv => { for (const [k, p, a, b] of [['aspirin', .13, 2, 6], ['antib', .05, 1, 3], ['alcohol', .06, 1, 4], ['perox', .06, 2, 5]]) if (rnd() < p) give(k, RI(a, b), inv); };
-{ const s0 = stockOf; stockOf = f => { const fresh = !view?.e && !view?.med && G.stockDay[f] !== G.day, L = s0(f); if (fresh && !L._x) { L.push({ k: 'aspirin', n: 20, lot: 20 }); if (rnd() < .4) L.push({ k: 'antib', n: 10, lot: 10 }); if (rnd() < .5) L.push({ k: 'alcohol', n: 10, lot: 10 }); if (rnd() < .45) { const k = rareBlade(); L.push({ k, id: uid++, n: 1, cond: RI(60, 95) }); } L.sort((a, b) => (a.gun || a.suit || a.hat || a.pack ? 1 : 0) - (b.gun || b.suit || b.hat || b.pack ? 1 : 0)); } return L; }; }
+const looseMed = inv => { for (const [k, p, a, b] of [['aspirin', .12, 1, 3], ['antib', .05, 1, 3], ['alcohol', .06, 1, 4], ['perox', .06, 2, 5]]) if (rnd() < p) give(k, RI(a, b), inv); };
+{ const s0 = stockOf; stockOf = f => { const fresh = !view?.e && !view?.med && staleAt(f), L = s0(f); if (fresh && !L._x) { L.push({ k: 'aspirin', n: 10, lot: 10 }); if (rnd() < .4) L.push({ k: 'antib', n: 10, lot: 10 }); if (rnd() < .5) L.push({ k: 'alcohol', n: 10, lot: 10 }); if (rnd() < .45) { const k = rareBlade(); L.push({ k, id: uid++, n: 1, cond: RI(60, 95) }); } L.sort((a, b) => (a.gun || a.suit || a.hat || a.pack ? 1 : 0) - (b.gun || b.suit || b.hat || b.pack ? 1 : 0)); } return L; }; }
 
 /* ---------- bushes ---------- */
 { const s0 = scatter; scatter = seed => { s0(seed); const q = seeded(seed % 2147483000 + 311); q(); q(); for (const s of STICKS) s.b = q() < .4 ? 1 : 0; }; }
@@ -38,12 +38,12 @@ function drawBush(t) { const got = G.sticks[t.id] !== undefined; if (!LITO) retu
 $('#toss').addEventListener('pointerdown', () => { audioOn(); if (running) throwChalk(); });
 
 /* ---------- at a base ---------- */
-const baseHere = () => { if (G.in) { const f = ROOMS[G.in.r].b.f; if (f && FK.includes(f) && !hostile(f)) return f; } const hf = houseHere(); if (hf) return hf; const o = here(); return FK.find(f => { const b = baseOf(f); return !hostile(f) && o.x > b.x - 60 && o.x < b.x + b.w + 60 && o.y > b.y - 60 && o.y < b.y + b.h + 60; }) || null; };
+const baseHere = () => { if (G.in) { const f = ROOMS[G.in.r].b.f; if (f && FK.includes(f) && !hostile(f)) return f; } const hf = houseHere(); if (hf) return hf; const o = here(); return FK.find(f => !hostile(f) && inCamp(f, o.x, o.y)) || null; };
 function atHand(f) { const b = baseHere(); CR = b ? [chestOf(b)] : null; try { return f(); } finally { CR = null; } } // crafting reaches into your chest
 { const m0 = PAGE.make; PAGE.make = () => atHand(() => (baseHere() ? '<p class="ok">You are at a base, so recipes also use what is in your chest.</p>' : '') + m0()); const c0 = ACT.craft; ACT.craft = v => atHand(() => c0(v)); }
 
 /* ---------- taking things apart straight out of a container ---------- */
-let LSTRIP = 0; ACT.lstrip = () => { LSTRIP = LSTRIP ? 0 : 1; }; ACT.loot1 = n => { const c = view.c, i = c.inv[n]; if (!i) return; if (!LSTRIP || !canStrip(i)) return LSTRIP ? (msg = 'That one does not come apart.') : ACT.loot(n); c.inv.splice(n, 1); G.inv.push(i); ACT.strip(i.id); if (G.inv.includes(i)) rm(i); foley('tools', .8); stats(); if (!c.inv.length) closePanel(); };
+let LSTRIP = 0; ACT.lstrip = () => { LSTRIP = LSTRIP ? 0 : 1; }; ACT.loot1 = n => { const c = view.c, i = c.inv[n]; if (!i) return; if (!LSTRIP || !canStrip(i)) return LSTRIP ? (msg = 'That one does not come apart.') : ACT.loot(n); c.inv.splice(n, 1); apartIn(c, i); foley('tools', .8); stats(); if (!c.inv.length) closePanel(); };
 { const o0 = openPanel; openPanel = (v, t) => { LSTRIP = 0; o0(v, t); }; }
 
 /* ---------- supply jobs know what you have ---------- */
@@ -55,8 +55,8 @@ function needRing(x, y) { const p = iso(x, y, 1), k = 1 + Math.sin(tick * 2) * .
 /* ---------- jobs: only inside a base, from the board or the map ---------- */
 const jobSeg = on => `<div class="seg jseg">${btn('jlist', 'List', '', '', 0, on === 'list' ? 'on' : '')}${btn('jmap', 'Map', '', '', 0, on === 'map' ? 'on' : '')}</div>`;
 const jset = v => { SET.bmap = v; try { localStorage.setItem('slackwater-set', JSON.stringify(SET)); } catch { } };
-ACT.jlist = () => { const f = baseHere(); if (!f) return; jset(0); JOBSEL = null; view = { t: 'board', f }; }; ACT.jmap = () => { const f = view?.f || baseHere(); jset(1); view = null; tab = 'map'; MV = null; JOBSEL = null; JOBF = f; };
+ACT.jlist = () => { const f = baseHere(); if (!f) return; jset(0); JOBSEL = null; view = { t: 'board', f, all: 1 }; }; ACT.jmap = () => { const f = view?.f || baseHere(); jset(1); view = null; tab = 'map'; MV = null; JOBSEL = null; JOBF = f; };
 { const b0 = VIEW.board; VIEW.board = () => jobSeg('list') + b0(); const m0 = PAGE.map; PAGE.map = () => (baseHere() ? jobSeg('map') : '') + m0();
-  const o0 = openPanel; openPanel = (v, t) => { if (v?.t === 'board' && SET.bmap) { G.hint = 0; o0(null, 'map'); JOBF = v.f; return render(); } if (t === 'map' && baseHere()) G.hint = 0; o0(v, t); };
+  const o0 = openPanel; openPanel = (v, t) => { if (v?.t === 'board' && SET.bmap) { hintSeen(v.sup ? 2 : 1); o0(null, 'map'); JOBF = v.f; return render(); } if (t === 'map' && baseHere()) hintSeen(1); o0(v, t); };
   const a0 = ACT.accept; ACT.accept = v => { if (!baseHere()) { msg = 'New jobs are only handed out inside a base.'; return; } a0(v); }; const k0 = ACT.mtake; ACT.mtake = v => { const q = jobBy(v); if (q && baseHere() !== q.t.f) { msg = 'New jobs are only handed out inside a base.'; return; } k0(v); }; }
 { const h0 = hudMore; hudMore = () => { h0(); $('#mapb').classList.toggle('hinted', !!(G.hint && running && baseHere())); const n = count('chalk'), b = $('#toss'); if (b._n !== n) { b._n = n; b.querySelector('b').textContent = n; b.classList.toggle('out', !n); } }; }

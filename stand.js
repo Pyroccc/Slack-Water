@@ -18,7 +18,7 @@ function wayTo(tx, ty, most = 420) { // a short search over the ground nearby: r
 const wayLen = W_ => { let d = 0, a = G; for (const p of W_) { d += hyp(p.x - a.x, p.y - a.y); a = p; } return d; };
 function slideTo(x, y) { const W_ = wayTo(x, y); if (!W_) return false; const L = W_.map((p, i) => { const a = i ? W_[i - 1] : G; return { x: p.x, y: p.y, v: 235, l: hyp(p.x - a.x, p.y - a.y) / 235 + .45 }; }); snapTo = L.shift(); snapTo.next = L; return true; }
 goCover = c => { if (!c) return; if (!slideTo(c.x, c.y)) return note('No way through to there.'); COVS = []; covSel = -1; steady = 0; foley('cloth', 1); buzz(18); };
-{ const f0 = findSpots; findSpots = () => TOUCH && !padLive ? [] : f0(); const s0 = setStance; setStance = on => { const was = stance; s0(on); if (stance && !was && snapTo) { const c = snapTo; snapTo = null; slideTo(c.x, c.y); } stanceIcon(); if (stance) { dirT = 0; if (TOUCH && !padLive && !G.compT) { G.compT = G.covT = 1; note('Tap the ring to move between cover. Bright means there is cover that way.', 6); } } }; }
+{ const f0 = findSpots; findSpots = () => TOUCH && !padLive ? [] : f0(); const s0 = setStance; setStance = on => { const was = stance; s0(on); if (stance && !was && snapTo) { const c = snapTo; snapTo = null; slideTo(c.x, c.y); } stanceIcon(); if (stance) { dirT = 0; if (TOUCH && !padLive && !G.compT) { G.compT = G.covT = 1; hint('Tap the ring to move between cover.', 5); } } }; }
 
 /* ---------- the compass ---------- */
 const DIRS = { up: [0, -1], right: [1, 0], down: [0, 1], left: [-1, 0] }; let dirT = 0;

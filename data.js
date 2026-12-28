@@ -59,7 +59,7 @@ const SNAGS = {
     text: 'A copy of you clocks in and repeats your steps a couple of seconds late. It burns to touch. Never double back.' },
   high: { name: 'High Water', col: '#3f8a86', r: 105, drift: ['cork', 'gauge'],
     text: 'A memory of flood that rises and falls by the clock. Safe when it is out, heavy with silt when it is in.' },
-  lamp: { name: 'Lamplighter', col: '#f0b45c', r: 60, drift: ['wick', 'pane'],
+  lamp: { name: 'Lamplighter', col: '#6fb6ff', r: 60, drift: ['wick', 'pane'],
     text: 'A gas lamp that was removed in 1920. Step under it and it sets you down at the edge of the nearest other snag, scorched. Throw scrap at it and it goes out for three seconds.' },
   gyre: { name: 'The Gyre', col: '#9a8fc4', r: 118, drift: ['plumb', 'whistle'],
     text: 'A whirl of rubbish with nothing in the middle. It pulls harder the longer you stay, then crushes and throws you. Scrap makes it spit out its catch and go slack for fourteen seconds.' },
@@ -97,7 +97,7 @@ const GUNS = { // g: repair grade 1-4
   tender: { name: 'Lock-tender revolver', cal: '38', g: 1, dmg: 26, rate: .38, mag: 6, spread: .05, range: 430, kg: 1.1, val: 380, len: 12 },
   kestrel: { name: 'Kestrel 9 pistol', cal: '9', g: 1, dmg: 19, rate: .2, mag: 15, spread: .06, range: 420, kg: .9, val: 520, len: 11 },
   stoop: { name: 'Stoop shotgun', cal: '12', g: 1, dmg: 12, pel: 8, rate: .8, mag: 2, spread: .17, range: 300, kg: 2.9, val: 600, len: 18 },
-  taconic: { name: 'Taconic lever rifle', cal: '30', g: 2, dmg: 48, rate: .75, mag: 7, spread: .02, range: 620, kg: 3.2, val: 1500, len: 24 },
+  taconic: { name: 'Taconic lever rifle', cal: '30', g: 2, dmg: 68, rate: .85, mag: 7, spread: .02, range: 720, kg: 3.2, val: 1500, len: 24 },
   shuttle: { name: 'Shuttle submachine gun', cal: '9', g: 2, dmg: 17, rate: .085, mag: 30, spread: .09, range: 400, kg: 2.8, val: 1700, auto: 1, len: 17 },
   sexton: { name: 'Sexton pump gun', cal: '12', g: 2, dmg: 13, pel: 9, rate: .62, mag: 6, spread: .13, range: 340, kg: 3.4, val: 1900, len: 22 },
   ninth: { name: 'Ninth-issue carbine', cal: '556', g: 3, dmg: 29, rate: .11, mag: 30, spread: .045, range: 580, kg: 3.1, val: 4200, auto: 1, len: 22 },
@@ -161,6 +161,7 @@ const ITEMS = {
   uopt: { name: 'Sight kit', kg: .3, val: 900, t: 'up', up: 'opt', on: 'gun', d: 'Gun upgrade: tighter, longer shots.' },
   uarm: { name: 'Plate insert', kg: .8, val: 1000, t: 'up', up: 'arm', on: 'suit', d: 'Suit upgrade: +6 armor.' },
   ulin: { name: 'Lead lining', kg: .6, val: 1000, t: 'up', up: 'lin', on: 'suit', d: 'Suit upgrade: +8 snag resist.' },
+  upch: { name: 'Pouch set', kg: .4, val: 950, t: 'up', up: 'utl', on: 'suit', d: '' },
   uhar: { name: 'Load harness', kg: .5, val: 1000, t: 'up', up: 'har', on: 'suit', d: 'Suit upgrade: +5 kg carry.' },
   plate: { name: 'Gauge plate', kg: .5, val: 0, t: 'quest', d: 'One of three brass plates that unlock the dam wheelhouse.' }
 };
@@ -168,12 +169,12 @@ const ITEMS = {
 const AM = {
   o: { n: 'Salvaged', d: .8, ap: 0, jam: .035, sp: 1.1, rg: 1, v: .4, tool: 0, w: 'salvaged: weak, and they jam more', t: 'Damp, reloaded stock. Weaker, and jams more.' },
   s: { n: 'Ball', d: 1, ap: 0, jam: 0, sp: 1, rg: 1, v: 1, tool: 1, w: 'ball: clean and reliable', t: 'Clean factory rounds. Normal damage.' },
-  h: { n: 'Hard', d: 1.05, ap: .65, jam: 0, sp: 1, rg: 1, v: 3, tool: 2, w: 'hard: they go through armor', t: 'Steel core. Goes through most armor.' },
+  h: { n: 'Hard', d: 1.05, ap: .65, jam: 0, sp: 1, rg: 1, v: 3.6, tool: 2, w: 'hard: they go through armor', t: 'Steel core. Goes through most armor.' },
   m: { n: 'Match', d: 1.2, ap: .35, jam: -.01, sp: .7, rg: 1.15, v: 7, tool: 3, tier: 3, need: 3, w: 'match: hits harder, tighter and further', t: 'Weighed by hand. Hits harder, flies straighter and reaches further.' },
   t: { n: 'Tidewright', d: 1.35, ap: .85, jam: -.04, sp: .7, rg: 1.15, v: 16, tool: 4, tier: 4, need: 5, w: 'Tidewright: the best there is', t: 'Nobody admits to making them. The best damage, through nearly any armor, and they rarely jam.' }
 }, AMK = Object.keys(AM);
 for (const c in CAL) {
-  const v = { 38: 5, 9: 5, 12: 11, 30: 13, 556: 14, 308: 22 }[c];
+  const v = { 38: 5, 9: 5, 12: 11, 30: 15, 556: 17, 308: 26 }[c];
   for (const t in AM) ITEMS['a' + c + t] = { name: CAL[c] + ' ' + (t === 't' ? AM[t].n : AM[t].n.toLowerCase()), kg: AM[t].ap ? .014 : .012, val: Math.ceil(v * AM[t].v), t: 'ammo', cal: c, d: AM[t].t, ...(AM[t].tier ? { tier: AM[t].tier } : {}) };
 }
 const RECIPES = [
@@ -192,6 +193,7 @@ const RECIPES = [
   { out: 'uopt', n: 1, tool: 2, need: { scrap: 10, wire: 6, roe: 2 } },
   { out: 'uarm', n: 1, tool: 2, need: { scrap: 24, cloth: 8, shoe: 1 } },
   { out: 'ulin', n: 1, tool: 2, need: { tin: 2, cloth: 10, clapper: 1 } },
+  { out: 'upch', n: 1, tool: 2, need: { cloth: 14, wire: 4 } },
   { out: 'uhar', n: 1, tool: 2, need: { cloth: 16, rib: 3 } },
   { out: 'gk3', n: 1, tool: 2, need: { gk2: 2, scrap: 16, oil: 2 } },
   { out: 'sound2', n: 1, tool: 2, need: { sound1: 1, wire: 10, clapper: 1 } },

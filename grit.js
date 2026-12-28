@@ -16,12 +16,12 @@ function lieStill(o) { // someone who has finished falling
 }
 
 /* ---------- how hard the zone pushes back ---------- */
-// 0 on the first morning, 1 for a well-worked survivor about two weeks in. It never locks a door; it only sharpens teeth.
-const threat = () => clamp(((G.day - 1) * .09 + G.done * .035 + (G.lvl || 0) * .012) * 1, 0, 1);
+// 0 on the first morning, 1 for a well-worked survivor about three weeks in. It never locks a door; it only sharpens teeth.
+const threat = () => clamp((G.day - 1) * .034 + Math.min(.3, G.done * .011) + Math.min(.14, (G.lvl || 0) * .007), 0, 1); // full by about day 20, however you got there
 Object.assign(BEASTS.lark, { hp: 52, sp: 182, dmg: 13 }); Object.assign(BEASTS.wader, { hp: 145, sp: 140, dmg: 23 }); Object.assign(BEASTS.toll, { hp: 260, sp: 96, dmg: 28 }); Object.assign(BEASTS.fitter, { hp: 175, sp: 235, dmg: 34 });
 Object.assign(BEASTS.mule, { hp: 560, sp: 104, dmg: 42 }); Object.assign(BEASTS.gullet, { hp: 190, sp: 104, dmg: 15 }); Object.assign(BEASTS.spindle, { hp: 100, sp: 150, dmg: 18 }); Object.assign(BEASTS.stoker, { hp: 380, sp: 96, dmg: 32 });
-const beastHp = k => Math.round(BEASTS[k].hp * (1 + threat() * 2.6)), beastDmg = e => BEASTS[e.k].dmg * 2.15 * (1 + threat() * 1.15);
-const manGrit = e => { if (e.fix) return e; const t = threat(); e.hp = Math.round(e.hp * (1 + t * .55)); e.max = Math.round(e.max * (1 + t * .55)); e.arm = Math.min(62, e.arm + Math.round(t * 14)); return e; };
+const beastHp = k => Math.round(BEASTS[k].hp * (1 + threat() * 1.9) * mkH()), beastDmg = e => BEASTS[e.k].dmg * 2.15 * (1 + threat() * 1.35);
+const manGrit = e => { if (e.fix) return e; const t = threat(); e.hp = Math.round(e.hp * (1 + t * .4) * mkH()); e.max = Math.round(e.max * (1 + t * .4) * mkH()); e.arm = Math.min(66, e.arm + Math.round(t * 10)); return e; };
 
 /* ---------- the rules that keep it fair ---------- */
 // 1. Nobody shoots the instant they see you. 2. Only a few shoot at once; the rest move. 3. Teeth take turns.
@@ -29,7 +29,7 @@ const manGrit = e => { if (e.fix) return e; const t = threat(); e.hp = Math.roun
 let biteT = 0; const shooters = new Map();
 const spotted = e => { if (e.man) { e.cd = Math.max(e.cd, .75 - e.rk * .06); e.bst = 0; } };
 function mayShoot(e) { if (e.crew || e.tgt !== P0) return 1; for (const [q, t] of shooters) if (tick - t > 1.1 || tick < t || q.hp <= 0) shooters.delete(q); if (shooters.has(e) || shooters.size < 2 + Math.floor(threat() * 2)) { shooters.set(e, tick); return 1; } e.cd = R(.25, .5); return 0; }
-const shaky = e => { if (e.tgt !== P0) return 1; const p = toScreen(e.x, e.y, 30), off = p[0] < 0 || p[1] < 0 || p[0] > vw || p[1] > vh; return (off ? 1.7 : 1) * (G.day < 3 ? 1.25 : 1) * (moving > 170 ? 1.25 : 1) * (1 - threat() * .45); };
+const shaky = e => { if (e.tgt !== P0) return 1; const p = toScreen(e.x, e.y, 30), off = p[0] < 0 || p[1] < 0 || p[0] > vw || p[1] > vh; return (off ? 1.7 : 1) * (1 + .7 * clamp((7 - G.day) / 6, 0, 1)) * (moving > 170 ? 1.12 : 1) * (1 - threat() * .4) * (e.brk > 0 ? 2 : 1) / mkA(); };
 const fairHit = (limb, d) => { const L = G.limb[limb], m = LIMB[limb][1], have = L.hp; if (L.w > 0) return d; return have > m * .6 ? Math.min(d, have - m * .15) : d; };
 const mayBite = () => { if (biteT > 0) return 0; biteT = .6 - threat() * .22 - (ents.reduce((n, e) => n + (!e.man && e.hp > 0 && hyp(e.x - G.x, e.y - G.y) < 170 ? 1 : 0), 0) > 2 ? .15 : 0); return 1; };
 
@@ -56,7 +56,7 @@ const mayBite = () => { if (biteT > 0) return 0; biteT = .6 - threat() * .22 - (
   if (e.k === 'fitter') { e.stare = Math.max(0, (e.stare || 0) + dt * (e.still ? 1 : -2)); if (e.still && e.stare > 3) return { x: e.lx, y: e.ly, sp: 120 }; } // you cannot hold it for ever
   return b0(e, dt, d, dx, dy, pd); }; }
 const stiff = (e, by) => e.k === 'fitter' && e.still && by === P0; // rounds skip off it while it holds still
-function regroup(e, dt) { // a hurt veteran who breaks away gets one bandage
-  if (e.rk < 3 || e.mended || e.solo || e.hp > e.max * .4 || e.see) { e.hide = 0; return; } e.hide = (e.hide || 0) + dt; if (e.hide > 2.4) { e.mended = 1; e.hide = 0; e.hp = Math.min(e.max, e.hp + e.max * .35); puff(e.x, e.y, '#d8cfba', 5); }
+function regroup(e, dt) { // anyone past their first week who breaks away gets one bandage. Hit them again and it starts over
+  if (!fallsBack(e)) { e.hide = 0; return; } e.mem = Math.max(e.mem || 0, 2); if (e.see || e.hurt > 0) { e.hide = 0; return; } e.hide = (e.hide || 0) + dt; if (e.hide > 3) { e.mended = 1; e.hide = 0; e.hp = Math.min(e.max, e.hp + e.max * .4); puff(e.x, e.y, '#d8cfba', 5); if (hyp(e.x - G.x, e.y - G.y) < 520) foley('tear', .5); }
 }
 let lx_ = 0, ly_ = 0; function gritTick(dt) { if (dt > 0) { const k = Math.min(1, dt * 6), a = clamp((G.x - lx_) / dt, -300, 300), b = clamp((G.y - ly_) / dt, -300, 300); G.vx_ = (G.vx_ || 0) + (a - (G.vx_ || 0)) * k; G.vy_ = (G.vy_ || 0) + (b - (G.vy_ || 0)) * k; lx_ = G.x; ly_ = G.y; } biteT = Math.max(0, biteT - dt); for (const e of ents) if (e.k === 'stoker' && running && rnd() < dt * 7 && Math.abs(e.x - G.x) < 700 && Math.abs(e.y - G.y) < 700) fx.push({ t: 'sm', x: e.x - Math.cos(e.ang) * 14, y: e.y - Math.sin(e.ang) * 14, z: 72, vx: R(-6, 6), vy: R(-6, 6), l: R(.5, .9) }); }

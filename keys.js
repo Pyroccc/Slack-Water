@@ -1,0 +1,15 @@
+// Slack Water: every keyboard and mouse control, what it is bound to, and how to say its name.
+const KSTORE = 'slackwater-keys', KACT = [
+  ['Moving', [['up', 'Up', ['KeyW', 'ArrowUp']], ['down', 'Down', ['KeyS', 'ArrowDown']], ['left', 'Left', ['KeyA', 'ArrowLeft']], ['right', 'Right', ['KeyD', 'ArrowRight']], ['run', 'Run (hold)', ['ShiftLeft', 'ShiftRight']], ['walk', 'Walk quietly (hold)', ['KeyZ', '']]]],
+  ['Fighting', [['fire', 'Fire (hold)', ['Mouse0', '']], ['aim', 'Shooting stance (hold)', ['Mouse2', '']], ['stance', 'Shooting stance (on, off)', ['KeyC', '']], ['dash', 'Parry, or run to cover in stance', ['Space', '']], ['reload', 'Reload or clear a jam', ['KeyR', '']], ['ammo', 'Swap ammo type', ['KeyB', '']], ['swap', 'Swap guns', ['KeyF', 'Wheel']], ['melee', 'Melee (twice to parry)', ['KeyV', 'Mouse3']], ['strafe', 'Strafe', ['KeyX', '']], ['scrap', 'Throw scrap', ['KeyQ', 'Mouse1']]]],
+  ['Doing things', [['use', 'Use, open, talk, take all', ['KeyE', '']], ['lamp', 'Flashlight', ['KeyL', '']], ['heal', 'Quick heal', ['KeyH', '']], ['q1', 'Quick slot 1', ['Digit1', '']], ['q2', 'Quick slot 2', ['Digit2', '']], ['q3', 'Quick slot 3', ['Digit3', '']], ['q4', 'Quick slot 4', ['Digit4', '']]]],
+  ['Screens', [['pack', 'Pack', ['Tab', 'KeyI']], ['map', 'Map', ['KeyM', '']], ['jobs', 'Tasks', ['KeyJ', '']], ['make', 'Crafting', ['KeyK', '']], ['body', 'Body and skills', ['KeyP', '']], ['folk', 'Factions', ['KeyO', '']]]]];
+const KDEF = Object.fromEntries(KACT.flatMap(g => g[1]).map(([a, , d]) => [a, d]));
+let KB = {}; { let s = {}; try { s = JSON.parse(localStorage.getItem(KSTORE)) || {}; } catch { } for (const a in KDEF) KB[a] = Array.isArray(s[a]) ? [0, 1].map(i => typeof s[a][i] === 'string' ? s[a][i] : '') : [...KDEF[a]]; }
+const keepKeys = () => { try { localStorage.setItem(KSTORE, JSON.stringify(KB)); } catch { } };
+const KNAME = { Mouse0: 'Left mouse', Mouse1: 'Middle mouse', Mouse2: 'Right mouse', Mouse3: 'Mouse 4', Mouse4: 'Mouse 5', Wheel: 'Mouse wheel', ShiftLeft: 'Shift', ShiftRight: 'Right Shift', ControlLeft: 'Ctrl', ControlRight: 'Right Ctrl', AltLeft: 'Alt', AltRight: 'Right Alt', ArrowUp: 'Up arrow', ArrowDown: 'Down arrow', ArrowLeft: 'Left arrow', ArrowRight: 'Right arrow', Backquote: '`', Minus: '-', Equal: '=', BracketLeft: '[', BracketRight: ']', Semicolon: ';', Quote: "'", Comma: ',', Period: '.', Slash: '/', Backslash: '\\', CapsLock: 'Caps Lock', PageUp: 'Page Up', PageDown: 'Page Down' };
+const codeName = c => !c ? '' : KNAME[c] || c.replace(/^Key|^Digit/, '').replace(/^Numpad/, 'Num ');
+const kn = a => codeName(KB[a]?.[0] || KB[a]?.[1]) || 'no key set'; // what to call the key for something
+const kx = s => s.replace(/\{(\w+)\}/g, (_, a) => kn(a)); // "Press {use}" reads with whatever it is bound to
+const actsOf = c => c ? Object.keys(KB).filter(a => KB[a].includes(c)) : [];
+const keyCode = e => e.code || (/^[a-z]$/i.test(e.key) ? 'Key' + e.key.toUpperCase() : /^\d$/.test(e.key) ? 'Digit' + e.key : e.key === ' ' ? 'Space' : e.key);
