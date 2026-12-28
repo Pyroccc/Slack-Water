@@ -65,6 +65,7 @@ const IB = '<button class="ibt" data-keep aria-label="How to keep your saves saf
 { const p0 = TP.play; TP.play = () => p0().replace('Every faction keeps a fire burning in its yard.</p>', 'Every faction keeps a fire burning in its yard.</p><p>Saves stay in this browser on this device. Tap the <b class="ib_">i</b> on the title screen or in the bonfire window to back them up or move them.</p>'); }
 
 /* ---------- the studio card ---------- */
-let splT = 0; function endSplash() { const s = $('#splash'); if (!s || s.dataset.end) return; s.dataset.end = 1; clearTimeout(splT); s.classList.add('bye'); setTimeout(() => { s.remove(); PF = null; }, calm ? 0 : 420); }
-{ const s = $('#splash'); s.addEventListener('click', endSplash); addEventListener('keydown', e => { if ($('#splash') && !$('#splash').dataset.end) { e.preventDefault(); e.stopImmediatePropagation(); endSplash(); } }, true); splT = setTimeout(endSplash, calm ? 2200 : 4300); }
+let splT = 0; function endSplash() { endCover(1); const s = $('#splash'); if (!s || s.dataset.end) return; s.dataset.end = 1; clearTimeout(splT); s.classList.add('bye'); setTimeout(() => { s.remove(); PF = null; }, calm ? 0 : 420); }
+let musLive = 0; for (const e of ['pointerdown', 'pointerup', 'keydown', 'touchend']) addEventListener(e, () => { if (e === 'pointerdown') musLive = !!MU; if (SET.music !== 0 && AC?.state !== 'running' && document.body.className !== 'play') audioOn(); }, true); // sound can only wake on a real press, so the first one of any kind does it
+{ const s = $('#splash'); s.addEventListener('click', endSplash); addEventListener('keydown', e => { if ($('#splash') && !$('#splash').dataset.end) { e.preventDefault(); e.stopImmediatePropagation(); endSplash(); } }, true); endCover.then(() => { splT = setTimeout(endSplash, calm ? 2200 : 4300); }); }
 mend();

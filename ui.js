@@ -7,7 +7,7 @@ function note(t, s = 3) { if (!running) { msg = t; if (view) render(); return; }
 
 /* ---------- saving ---------- */
 const packState = () => { G.crew = crewPack(); return { G, uid, staffless: 1 }; };
-function load(o) { try { if (!o?.G?.limb) return false; G = o.G; G.quick ??= ['bandage', 'kit', 'chalk', 'aspirin']; G.lamp ??= 1; G.head ??= null; sysInit(); G.marks ??= []; G.back ??= null; using = null; stance = strafe = false; cross = null; crouch = 0; document.body.classList.remove('stance'); uid = Math.max(uid, o.uid || 1); ents = []; bullets = []; fx = []; corpses = []; jammed = false; reload = 0; spawnStaff(); stats(); camx = G.x; camy = G.y; return true; } catch { return false; } }
+function load(o) { try { if (!o?.G?.limb) return false; G = o.G; G.quick ??= ['bandage', 'kit', 'chalk', 'aspirin']; while (G.quick.length < 5) G.quick.push(''); G.lamp ??= 1; G.head ??= null; sysInit(); G.marks ??= []; G.back ??= null; using = null; stance = strafe = false; cross = null; crouch = 0; document.body.classList.remove('stance'); uid = Math.max(uid, o.uid || 1); ents = []; bullets = []; fx = []; corpses = []; jammed = false; reload = 0; spawnStaff(); stats(); camx = G.x; camy = G.y; return true; } catch { return false; } }
 
 /* ---------- tasks and story ---------- */
 function offers(f) { // three offers a day per base

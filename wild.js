@@ -44,9 +44,7 @@ function dizzy(e, T) { e.run_ = 0; e.px = undefined; e.dz = T; const d = hyp(e.x
 let siltHit = 0;
 
 /* ---------- how they look ---------- */
-{ const c0 = creature; creature = (e, L) => e.k === 'crab' ? crabArt(e, L) : e.k === 'boar' ? boarArt(e, L) : c0(e, L); }
-{ // the cached version sits on top, so these go through it as well
-  const cached = creature; creature = (e, L) => cached(e, L); }
+ART3.crab = (e, L) => crabArt(e, L); ART3.boar = (e, L) => boarArt(e, L); // kept by pose with the others
 function crabArt(e, L) {
   const s = (e.step || 0) / 7, fall = e.fall || 0, Q = rig(e.x, e.y, e.ang, 0), q = (f, r, z) => Q(f, r + fall * 4, Math.max(1.5, z * (1 - fall * .75))), sw = a => Math.sin(s + a) * (1 - fall), LL = L.map(v => v * (e.hurt > 0 ? 1.7 : 1)), gas = e.vent > 0 ? 1 - e.vent / .55 : 0, w = e.wind > 0 && !(e.vent > 0) ? 1 - e.wind / .5 : 0, br = Math.sin(tick * 2.6 + (e.id || 0)) * .6 * (1 - fall), up_ = w * 5 + gas * 3 + br, C = '#5f574b', C2 = '#7d7360';
   for (const r of [-1, 1]) for (let i = 0; i < 3; i++) { const f = 5 - i * 7, k = sw(i * 2.1 + (r > 0 ? 0 : 3.1)) * 5; tube([q(f, r * 10, 9 + up_ * .5), q(f * 1.4 + k * .3, r * 19, 15 + up_ * .5), q(f * 1.7 + k, r * 25, 1)], [2.6, 2.2, .7], C, LL, r * .5); ball(q(f * 1.4 + k * .3, r * 19, 15 + up_ * .5), 2, C2, LL, r * .6); }

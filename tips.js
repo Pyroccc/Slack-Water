@@ -1,5 +1,5 @@
 // Slack Water: the full-screen map with a controller pointer, first-time pop-ups, quick-slot arrows, and the patch number.
-const PATCH = 'Patch 0.419';
+const PATCH = 'Patch 0.461';
 
 /* ---------- the full map ---------- */
 let FLIST = 0, MX = 0, MY = 0, mcSet = 0; const fullMap = () => !$('#panel').hidden && (!view && tab === 'map' || view?.t === 'gate'), mz = () => $('#mapc');
@@ -41,4 +41,4 @@ const sees = (x, y) => !solids.length || typeof los !== 'function' || los(x, y, 
 $('#ver').textContent = PATCH;
 
 /* ---------- silt on the HUD, arrows on the quick slots ---------- */
-{ const h0 = hudMore; let ql = ''; hudMore = () => { h0(); const e = $('#b-silt'), v = clamp(G.silt, 0, 100); e.firstChild.style.width = v + '%'; e.className = 'bar silt' + (v >= 90 ? ' crit' : ''); put('#siltn', Math.round(v) + '%'); const q = $('#quick'), s = (padLive ? 'p' : TOUCH ? 't' : 'k') + hud.q; if (ql === s && (q.querySelector('.dp') || TOUCH && !padLive)) return; ql = s; q.querySelectorAll('.dp').forEach(o => o.remove()); if (TOUCH && !padLive) return; [...q.children].forEach((b, i) => b.insertAdjacentHTML('beforeend', padLive ? `<i class="dp"><svg viewBox="0 0 24 24" aria-hidden="true" style="transform:rotate(${i * 90}deg)"><path d="M12 3l8 10h-5v8H9v-8H4z"/></svg></i>` : `<i class="dp n">${kn('q' + (i + 1))}</i>`)); }; }
+{ const h0 = hudMore; let ql = ''; hudMore = () => { h0(); const e = $('#b-silt'), v = clamp(G.silt, 0, 100); e.firstChild.style.width = v + '%'; e.className = 'bar silt' + (v >= 90 ? ' crit' : ''); put('#siltn', Math.round(v) + '%'); const q = $('#quick'), s = (padLive ? 'p' : TOUCH ? 't' : 'k') + hud.q; if (ql === s && (q.querySelector('.dp') || TOUCH && !padLive)) return; ql = s; q.querySelectorAll('.dp').forEach(o => o.remove()); if (TOUCH && !padLive) return; [...q.children].forEach((b, i) => b.insertAdjacentHTML('beforeend', padLive ? `<i class="dp${i > 3 ? ' long' : ''}"><svg viewBox="0 0 24 24" aria-hidden="true" style="transform:rotate(${i * 90}deg)"><path d="M12 3l8 10h-5v8H9v-8H4z"/></svg>${i > 3 ? '<b>LNG</b>' : ''}</i>` : `<i class="dp n">${kn('q' + (i + 1))}</i>`)); }; }

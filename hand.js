@@ -1,5 +1,5 @@
 // Slack Water: controller by default, stick clicks on release, one-tap ammo, weight on the HUD, and a card that says what an item does.
-SET.music ??= 1;
+SET.music ??= 1; if (!SET.mus2) { SET.music = 1; SET.mus2 = 1; } // the old button read backwards, so anyone it switched off starts with music again
 
 /* ---------- swapping what is in the magazine ---------- */
 

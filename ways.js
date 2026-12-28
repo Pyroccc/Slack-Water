@@ -1,7 +1,7 @@
 // Slack Water: choosing how hard it is, what each choice does to saving, and what it says when you die.
 function drawModes() { $('#modes').innerHTML = Object.keys(MODES).map(m => `<button data-md="${m}" class="${m === MODE0 ? 'on ' + m + '_' : ''}" aria-pressed="${m === MODE0}">${modeArt(m)}<b>${MODES[m].n}</b></button>`).join(''); $('#modem').textContent = MODES[MODE0].d; }
 $('#modes').addEventListener('click', e => { const b = e.target.closest('[data-md]'); if (!b) return; audioOn(); const m = b.dataset.md, was = MODE0; MODE0 = m; try { localStorage.setItem('slackwater-mode', m); } catch { } drawModes(); if (padLive) { const n = $(`#modes [data-md="${m}"]`); if (n) setPF(n, true); } if (AC?.state !== 'running') { AC?.resume?.().then(() => modeSound(m)); } else modeSound(m); });
-function modeSound(m) { if (AC?.state !== 'running') return; const t = AC.currentTime; if (m === 'baby') return cry(.55, 3); if (m === 'hard') { layerN(t, 900, .5, .3, 'bandpass', 2); layerN(t + .65, 620, .7, .26, 'bandpass', 2); return; } strike(t, m === 'core' ? 55 : 73, 3, .4, [1, 2, 2.95, 4.1]); layerT(t, 110, 1.4, .24, 'sawtooth', 38); if (m === 'core') { layerN(t + .1, 420, 1.8, .5, 'lowpass'); layerN(t + .1, 2600, 1.3, .14, 'bandpass'); } }
+function modeSound(m) { if (AC?.state !== 'running') return; const t = AC.currentTime; if (m === 'baby') return cry(.55, 2); if (m === 'hard') { layerN(t, 900, .5, .3, 'bandpass', 2); layerN(t + .65, 620, .7, .26, 'bandpass', 2); return; } strike(t, m === 'core' ? 55 : 73, 3, .4, [1, 2, 2.95, 4.1]); layerT(t, 110, 1.4, .24, 'sawtooth', 38); if (m === 'core') { layerN(t + .1, 420, 1.8, .5, 'lowpass'); layerN(t + .1, 2600, 1.3, .14, 'bandpass'); } }
 drawModes();
 
 /* ---------- one life, one save ---------- */

@@ -26,7 +26,7 @@ If you play a downloaded copy, back up before switching to a newer one.
 
 ## How it is built
 
-Plain JavaScript and canvas 2D. No framework, no image files and no recordings: the art is drawn in code and the sounds are synthesized with WebAudio. The only outside request is for two Google Fonts, with system fallbacks.
+Plain JavaScript and canvas 2D. No framework and no recordings: sounds and music are synthesized with WebAudio. Streets, buildings, people and creatures are drawn in code as you play. Item pictures, cars, statues, fires and faction badges were also made with code, then baked to small images stored inside the scripts, so there are no separate image files. The only outside request is for two Google Fonts, with system fallbacks.
 
 `modes.js`, `keys.js` and `sites.js` load before `game.js`, and most files added later load near the end.
 
@@ -78,6 +78,12 @@ The scripts are classic (not modules), share globals, and load in the order list
 | `claims.js`, `cues.js`, `lamp.js` | Whose loot a body is and the ammo kit; jam and reload prompts; the Lamplighter |
 | `school.js`, `glide.js` | The playable tutorial; menu movement |
 | `temper.js` | Faction patience, the stance icon, the target crosshair |
+| `patina.js` | Weathering and relief for the whole world, flames, trees |
+| `prints.js`, `gloss.js`, `badges.js` | Baked item pictures, how they are shown, faction badges |
+| `casts.js` | Baked cars, fires, stick piles, statues, trolley and ambulance |
+| `river.js` | River, ponds, falls, bridges and the roads under them |
+| `songs.js` | Two ambient songs that play once or twice a day |
+| `apart.js`, `ease.js` | Take-apart animation; menu fades, the backpack swing, loot flying to you |
 | `boot.js` | Start-up |
 
 ## Worth a look
@@ -85,7 +91,12 @@ The scripts are classic (not modules), share globals, and load in the order list
 - **Upper floors** are real rooms kept far off the street map. Stairs move the player between them (`goStairs` in `works.js`).
 - **The map is fixed**, generated from a seed. Only breakables and sticks are reshuffled for each new game (`scatter` in `works.js`).
 - **Lit buildings are cached** as sprites and repainted only when their light changes (`drawBox` in `iso.js`).
+- **Bullets have height.** They stop at walls, trunks, tall landmarks and the Approach stairs (`stopsAt` in `game.js`).
 - **Gunshots** are generated sample by sample in slices between frames (`shotMaker` in `works.js`).
+
+## Art tools
+
+`tools/art` holds the scripts that made the baked pictures: a small C ray marcher (`sc.c`) for vehicles, statues and fires, and canvas scripts for items, badges and the cover. They are kept for reference. Their paths point at the original workspace, and the game does not need them.
 
 ## Known limits
 

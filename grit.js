@@ -1,17 +1,17 @@
 // Slack Water: grit. How hard the zone pushes back, the rules that keep it fair, and creatures painted once and reused.
 
 /* ---------- creatures and the dead are painted once per pose ---------- */
-const BST = new Map(), BSP = []; // pose cache for living creatures
-const BSZ = { lark: [96, .66], wader: [140, .7], toll: [120, .76], fitter: [120, .74], mule: [168, .7], gullet: [120, .66], spindle: [130, .66], stoker: [140, .76] };
+const ART3 = {}; const BST = new Map(), BSP = []; // pose cache for living creatures
+const BSZ = { crab: [104, .66], boar: [124, .7], lark: [96, .66], wader: [140, .7], toll: [120, .76], fitter: [120, .74], mule: [168, .7], gullet: [120, .66], spindle: [130, .66], stoker: [140, .76] };
 { const c0 = creature; creature = (e, L) => {
   e.id ??= 0; // the dead carry no number
-  if (e.fall || e.hurt > 0 || e.wind > 0 || e.leap > 0) return c0(e, L);
-  const [S_, dn] = BSZ[e.k], z = M0[0], big = e.k === 'stoker' || e.k === 'gullet', q = L.map(v => Math.min(9, Math.round(v * 7))), go = (e.go || 0) > .06, ph = go ? ((Math.round((e.step || 0) / 9 / 6.2832 * 8) % 8) + 8) % 8 : 0, an = ((Math.round(e.ang / 6.2832 * 16) % 16) + 16) % 16, id = e.k === 'stoker' ? (tick * 8 | 0) % 4 : (tick * 2.1 + e.id * .37 | 0) % 4, k = `${e.k},${go | 0},${ph},${an},${id},${q.join('.')},${z.toFixed(2)}`;
-  let c = BST.get(k); if (!c) { if (BST.size >= (lowQ ? 90 : 130)) { const f = BST.keys().next().value; BSP.push(BST.get(f)); BST.delete(f); } c = BSP.pop() || document.createElement('canvas'); c.width = c.height = Math.ceil(S_ * z); const oX = X, oT = tick; X = c.getContext('2d'); X.setTransform(z, 0, 0, z, S_ / 2 * z, S_ * dn * z); tick = big ? id * .8 : id * .714; try { c0({ k: e.k, id: 0, x: 0, y: 0, ang: an / 16 * 6.2832, step: go ? ph / 8 * 6.2832 * 9 : 0 }, q.map(v => v / 7)); } finally { X = oX; tick = oT; } BST.set(k, c); }
+  if (e.fall || e.hurt > 0 || e.wind > 0 || e.leap > 0 || e.vent > 0 || e.run_ > 0 || e.dz > 0 || e.qw > 0) return LITO ? (ART3[e.k] || c0)(e, L) : worn(e.x, e.y, e.k === 'mule' || e.k === 'wader' ? 200 : 170, () => (ART3[e.k] || c0)(e, L), e);
+  const [S_, dn] = BSZ[e.k], z = M0[0], big = e.k === 'stoker' || e.k === 'gullet', q = calmL(e, L, 7, 9), go = (e.go || 0) > .06, ph = go ? ((Math.round((e.step || 0) / 9 / 6.2832 * 8) % 8) + 8) % 8 : 0, an = ((Math.round(e.ang / 6.2832 * 16) % 16) + 16) % 16, id = e.k === 'stoker' ? (tick * 8 | 0) % 4 : (tick * 2.1 + e.id * .37 | 0) % 4, k = `${e.k},${go | 0},${ph},${an},${id},${q.join('.')},${z.toFixed(2)}`;
+  let c = BST.get(k); if (!c && PNT > 2 && e._f && e._f[1] === z && BST.get(e._f[0])) c = BST.get(e._f[0]); else Object.defineProperty(e, '_f', { value: [k, z], writable: true, configurable: true }); if (!c) { PNT++; if (BST.size >= (lowQ ? 90 : 130)) { const f = BST.keys().next().value; BSP.push(BST.get(f)); BST.delete(f); } c = BSP.pop() || document.createElement('canvas'); c.width = c.height = Math.ceil(S_ * z); const oX = X, oT = tick; X = c.getContext('2d'); X.setTransform(z, 0, 0, z, S_ / 2 * z, S_ * dn * z); tick = big ? id * .8 : id * .714; try { (ART3[e.k] || c0)({ k: e.k, id: 0, x: 0, y: 0, ang: an / 16 * 6.2832, step: go ? ph / 8 * 6.2832 * 9 : 0 }, q.map(v => v / 7)); } finally { X = oX; tick = oT; } patina(c, { e: .62, n: .55, d: Math.max(1, z * .8 | 0), s: z * .42, t: 'cloth', shade: .3 }); BST.set(k, c); }
   const p = iso(e.x, e.y); X.drawImage(c, p[0] - S_ / 2, p[1] - S_ * dn, S_, S_);
 }; }
 function lieStill(o) { // someone who has finished falling
-  const f = () => { const L = lit(o.x, o.y).map(v => v * 1.2 + .05); o.man ? person(o.x, o.y, { ang: o.ang, step: 0, f: o.f, suit: o.suit, hat: o.hat, fall: o.fall ?? 1, back: o.back ?? 1, L, wound: 1, seed: o.seed || 1 }) : creature({ ...o, fall: o.fall ?? 1, step: 0, hurt: 0 }, L); };
+  const f = () => { const L = lit(o.x, o.y).map(v => v * 1.2 + .05); o.man ? (LITO ? person : person1)(o.x, o.y, { ang: o.ang, step: 0, f: o.f, suit: o.suit, hat: o.hat, fall: o.fall ?? 1, back: o.back ?? 1, L, wound: 1, seed: o.seed || 1 }) : creature({ ...o, fall: o.fall ?? 1, step: 0, hurt: 0 }, L); };
   if ((o.fall ?? 1) < 1 || (o.age ?? 9) < 1.5) return f(); o.cn ??= ++stN; still('dead' + o.cn, o.x, o.y, 78, 66, 52, f);
 }
 
