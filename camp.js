@@ -39,3 +39,8 @@ const EVERY = [0, 2, 4, 6, 10]; // white, green, blue, purple
 const dueTiers = n => [4, 3, 2, 1].filter(t => n > 0 && n % EVERY[t] === 0), nextStash = () => [1, 2, 3, 4].map(t => { const n = EVERY[t] - G.done % EVERY[t]; return `<span style="--k:${TIER[t].c}">${TIER[t].n} in ${n}</span>`; }).join('');
 const stashBar = () => `<div class="nst"><small>Next stashes, in finished jobs</small><div>${nextStash()}</div></div>`;
 function payStash() { let out = ''; for (const t of dueTiers(G.done)) { const m = markStash(t); if (!m) continue; out += ` <span style="color:${{ 1: '#5d5548', 2: '#1f6b2a', 3: '#1c5a94', 4: '#6a35a0' }[t]}">A ${TIER[t].n.toLowerCase()} stash is marked on your map.</span>`; if (!markOf()) G.smark = m.id; } return out; }
+
+/* ---------- the supply crate stands out by the campfire, where you can see it ---------- */
+const SUPAT = {}; function supSpot(f) { if (SUPAT[f]) return SUPAT[f]; const p = campFire(f), g = GATE[f], open = (x, y) => { for (let d = 0; d < 190; d += 14) { const b = blockAt(x + d, y + d); if (b && inBld(b, x + d, y + d)) return false; } return true; };
+  let best = null, bs = 1e9; for (let r = 104; r < 200; r += 14) for (let i = 0; i < 24; i++) { const a = i * .2618, x = p.x + Math.cos(a) * r, y = p.y + Math.sin(a) * r; if (!freeAt(x, y, 24) || !openAt(x, y, 24)) continue; if (g && (hyp(x - g.x, y - g.y) < 78 || hyp(x - g.mx, y - g.my) < 40) || PYRES.some(q => hyp(q.x - x, q.y - y) < 60) || !open(x, y)) continue; const s = r - Math.cos(a + .72) * 150; if (s < bs) { bs = s; best = [Math.round(x), Math.round(y)]; } }
+  return SUPAT[f] = best || [baseOf(f).x + HALLAT.supply[0], baseOf(f).y + HALLAT.supply[1]]; }

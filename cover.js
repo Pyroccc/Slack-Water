@@ -14,8 +14,9 @@ function findCover(x, y, tx, ty, reach, min = 90, max = 420, who) { // the best 
 }
 function setStance(on) {
   if (!G || !running) return; stance = on ?? !stance; document.body.classList.toggle('stance', stance); $('#stance').setAttribute('aria-pressed', stance); foley('cloth', .7); buzz(15); snapTo = null; steady = 0;
-  if (stance) { const t = target || aimAt(), a = t ? Math.atan2(t.y - G.y, t.x - G.x) : G.ang; cross = t ? { x: t.x, y: t.y, e: t } : { x: G.x + Math.cos(a) * 190, y: G.y + Math.sin(a) * 190 }; const c = findCover(G.x, G.y, G.x + Math.cos(a) * 230, G.y + Math.sin(a) * 230, 85, 60, 999); if (c) snapTo = { ...c, l: .7 }; runOn = false; } else cross = null;
+  if (stance) { const t = target || aimAt(), a = t ? Math.atan2(t.y - G.y, t.x - G.x) : G.ang; cross = t ? { x: t.x, y: t.y, e: t } : { x: G.x + Math.cos(a) * 190, y: G.y + Math.sin(a) * 190 }; const c = findCover(G.x, G.y, G.x + Math.cos(a) * 230, G.y + Math.sin(a) * 230, 85, 60, 999); if (c && !clawsNear()) snapTo = { ...c, l: .7 }; runOn = false; } else cross = null;
 }
+const clawsNear = () => ents.some(e => !e.man && e.hp > 0 && !e.pet && hyp(e.x - G.x, e.y - G.y) < 260 && (e.tgt || e.see || e.mem > 0 || hyp(e.x - G.x, e.y - G.y) < 130)); // cover is no use against teeth: you hold your ground
 function setStrafe(on) { strafe = on ?? !strafe; $('#strafe').setAttribute('aria-pressed', strafe); buzz(10); sfx('click'); }
 function aimCross(sx, sy) { // a tap puts the cross hair there; tapping someone keeps it on them
   let e = null, bd = 34; for (const t of ents) { if (t.fix || t.hp <= 0) continue; const p = toScreen(t.x, t.y, t.k === 'lark' ? 8 : 30), d = hyp(p[0] - sx, (p[1] - sy) * .75); if (d < bd && los(G.x, G.y, t.x, t.y)) { bd = d; e = t; } } const w = toWorld(sx, sy); cross = e ? { x: e.x, y: e.y, e } : w;

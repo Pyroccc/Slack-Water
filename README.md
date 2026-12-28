@@ -26,7 +26,7 @@ If you play a downloaded copy, back up before switching to a newer one.
 
 ## How it is built
 
-Plain JavaScript and canvas 2D. No framework and no recordings: sounds and music are synthesized with WebAudio. Streets, buildings, people and creatures are drawn in code as you play. Item pictures, cars, statues, fires and faction badges were also made with code, then baked to small images stored inside the scripts, so there are no separate image files. The only outside request is for two Google Fonts, with system fallbacks.
+Plain JavaScript and canvas 2D, plus one WebGL shader for the portal ride. No framework and no recordings: sounds and music are synthesized with WebAudio. Streets, buildings, people and creatures are drawn in code as you play. Item pictures, cars, statues, fires and faction badges were also made with code, then baked to small images stored inside the scripts, so there are no separate image files. The only outside request is for two Google Fonts, with system fallbacks.
 
 `modes.js`, `keys.js` and `sites.js` load before `game.js`, and most files added later load near the end.
 
@@ -80,10 +80,18 @@ The scripts are classic (not modules), share globals, and load in the order list
 | `temper.js` | Faction patience, the stance icon, the target crosshair |
 | `patina.js` | Weathering and relief for the whole world, flames, trees |
 | `prints.js`, `gloss.js`, `badges.js` | Baked item pictures, how they are shown, faction badges |
-| `casts.js` | Baked cars, fires, stick piles, statues, trolley and ambulance |
+| `casts.js`, `robe.js` | Baked cars, fires, stick piles, statues, trolley, ambulance and bags; the tutorial guide, the supply crate and your chest |
 | `river.js` | River, ponds, falls, bridges and the roads under them |
 | `songs.js` | Two ambient songs that play once or twice a day |
-| `apart.js`, `ease.js` | Take-apart animation; menu fades, the backpack swing, loot flying to you |
+| `apart.js`, `ease.js` | Take-apart and sorting animation, parts flying to their stack; menu fades, the backpack swing, the map pop-out, loot flying to you |
+| `belt.js`, `finer.js` | Gear, belt and chest items gliding to their new place; menus that resize smoothly, bush leaves, the knife icon |
+| `plates.js`, `till.js` | Baked button plates; money effects for buying, selling and job pay |
+| `kits.js`, `mkeys.js` | What a kit offers when you choose it, double-click to buy; keyboard shortcuts in menus |
+| `smack.js`, `fell.js` | Hitting with the gun; the death scenes |
+| `paths.js` | Finding a way round buildings and anomalies |
+| `shade.js` | Shadows cast in the shape of the body, and filling empty quick slots |
+| `shacks.js` | The Detachables' camp in Frear Park |
+| `ride.js` | The portal ride, a WebGL shader. `gates.js` keeps a canvas version for devices without WebGL or with reduced motion |
 | `boot.js` | Start-up |
 
 ## Worth a look
@@ -96,7 +104,7 @@ The scripts are classic (not modules), share globals, and load in the order list
 
 ## Art tools
 
-`tools/art` holds the scripts that made the baked pictures: a small C ray marcher (`sc.c`) for vehicles, statues and fires, and canvas scripts for items, badges and the cover. They are kept for reference. Their paths point at the original workspace, and the game does not need them.
+`tools/art` holds the scripts that made the baked pictures: a small C ray marcher (`sc.c`) for vehicles, statues, fires, bags, the guide, the crate and the chest, a Python script for the button plates (`plates`), and canvas scripts for items, badges and the cover. They are kept for reference. Their paths point at the original workspace, and the game does not need them.
 
 ## Known limits
 
