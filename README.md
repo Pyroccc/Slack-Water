@@ -84,7 +84,8 @@ Anything caught on purpose goes through `oops(error, where)`, which counts it fo
 | `cover.js` | Stance, strafing, cover |
 | `ui.js`, `inv.js`, `map.js` | Panels, trading, HUD, input, grid inventory, zoomable map |
 | `start.js`, `menu.js` | New-game menu, title screen, music, tutorial |
-| `systems.js`, `works.js` | Melee, skinning, jobs, levels, stairs, shelves, breakables, gunfire |
+| `systems.js`, `works.js` | Melee, skinning, jobs, levels, shelves, breakables, gunfire |
+| `floors.js` | Walking between floors: the camera on the stairs, drawing the street and two storeys at once, followers |
 | `haul.js` | Trophies, trinkets, three creatures, the base chest, quick strip and sell |
 | `vital.js`, `camp.js` | Body figure and death screen; bonfires, ten save slots, stash schedule |
 | `crew.js` | Ranks, talking, barter, hired crew |
@@ -138,7 +139,7 @@ Anything caught on purpose goes through `oops(error, where)`, which counts it fo
 | `net.js`, `emote.js` | Co-op for up to four over WebRTC with no server (invite and reply codes); the gesture wheel |
 | `feats.js`, `engrave.js` | Achievements and the engraver who sells cosmetics |
 | `carved.js` | Furniture and monuments carved in 3D and baked |
-| `portrait.js`, `mirror.js` | The character screen: a portrait raymarched on the graphics chip, and the picture drop-downs |
+| `mirror.js` | The character screen, drawn with the same `person()` the street uses |
 | `flymap.js`, `fair.js`, `dress.js` | The map gliding to a job; kill jobs that wait for you; the bandage button |
 | `seats.js`, `strays.js` | People sitting, reading, eating and smoking; outcasts abroad and hunting parties |
 | `beasts.js`, `vermin.js` | Creatures carved in 3D and baked as pictures from every side; rats, mice and squirrels |
@@ -148,7 +149,7 @@ Anything caught on purpose goes through `oops(error, where)`, which counts it fo
 
 ## Worth a look
 
-- **Upper floors** are real rooms kept far off the street map. Stairs move the player between them (`goStairs` in `works.js`).
+- **Upper floors** are real rooms kept far off the street map, with the same footprint as the ground floor. `floors.js` hides that: `drawFloors` draws the street, your floor and (mid-climb) the next one as separate scenes, each with its own light map, and `shiftFloor` swaps coordinates at the top step, where both views are identical.
 - **The map is fixed**, generated from a seed. Only breakables and sticks are reshuffled for each new game (`scatter` in `works.js`).
 - **Lit buildings are cached** as sprites and repainted only when their light changes (`drawBox` in `iso.js`).
 - **Bullets have height.** They stop at walls, trunks, tall landmarks and the Approach stairs (`stopsAt` in `game.js`).

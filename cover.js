@@ -8,13 +8,13 @@ let stance = false,
   crouch = 0,
   coverNow = 0;
 const toWorld = (sx, sy, z = 38) => {
-  const c = iso(camx, camy, 12),
+  const c = camIso(),
     [a, b] = unvec((sx - vw / 2) / zoom + c[0], (sy - vh / 2) / zoom + c[1] + z * ZS);
   return { x: a, y: b };
 };
 const toScreen = (x, y, z = 38) => {
   const p = iso(x, y, z),
-    c = iso(camx, camy, 12);
+    c = camIso();
   return [vw / 2 + (p[0] - c[0]) * zoom, vh / 2 + (p[1] - c[1]) * zoom];
 };
 function coverOf(x, y, fx_, fy, low) {

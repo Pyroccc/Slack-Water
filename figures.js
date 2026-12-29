@@ -2,10 +2,11 @@
 // shaded limbs, so it can turn, walk, aim, flinch and fall in any direction.
 const K = 0.82,
   ZS = 0.98; // ground scale, height scale
-let LIFTON = true;
+let LIFTON = true,
+  RAISE = 0; // whoever is being drawn stands this far up a flight of stairs
 const iso = (x, y, z = 0) => {
   if (LIFTON && x > APPR.x && y >= APPR.y && y <= APPR.y + APPR.h && x < APPR.x + APPR.w + 20) z += LIFT(x, y);
-  return [(x - y) * K, ((x + y) * K) / 2 - z * ZS];
+  return [(x - y) * K, ((x + y) * K) / 2 - (z + RAISE) * ZS];
 }; // people on the RPI stairs really are higher up
 const unvec = (a, b) => [(a / K + (2 * b) / K) / 2, ((2 * b) / K - a / K) / 2]; // screen direction to ground direction
 const RGB = {},
@@ -1073,6 +1074,192 @@ function crKnee(h, a, l1, l2) {
     v = dy / (d || 1);
   return [h[0] + u * t - v * k, Math.max(2.4, h[1] + v * t + u * k)];
 }
+// the features, each from its own row of numbers, so a choice at the mirror is the face on the street
+const poly_ = (pts, c) => {
+  X.fillStyle = c;
+  X.beginPath();
+  pts.forEach((p, i) => (i ? X.lineTo(p[0], p[1]) : X.moveTo(p[0], p[1])));
+  X.closePath();
+  X.fill();
+};
+function noseArt(P, hd, K_, skn, L, width, long) {
+  const [, , , hump, tip, round] = noseOf(K_),
+    f = K_.fem,
+    nz = -0.9 * long - (long - 1) * 0.3,
+    w = 0.78 * width * (f ? 0.84 : 1),
+    a = P(3.95, 0, 1.1),
+    m = P(4.2 + hump * 0.42, 0, 0.1),
+    b = P(4.75 + (long - 1) * 0.8 + hump * 0.12, 0, nz + tip * 0.32),
+    c = P(3.95, w, nz - 0.22),
+    d = P(3.95, -w, nz - 0.22),
+    under = P(4.2, 0, nz - 0.42);
+  PT.push([
+    a[2] + 2.6,
+    () => {
+      if (b[2] < hd[2] - 1.5) return;
+      const ga = X.globalAlpha,
+        far = c[0] > d[0] ? c : d,
+        near = far === c ? d : c,
+        ball_ = (p, r, k, al) => {
+          X.globalAlpha = ga * al;
+          X.fillStyle = tint(skn, L, k);
+          X.beginPath();
+          X.arc(p[0], p[1], r, 0, 7);
+          X.fill();
+        };
+      X.globalAlpha = ga * (f ? 0.42 : 0.55);
+      poly_([a, m, b, under, far], tint(skn, L, 0.5));
+      X.globalAlpha = ga * 0.35;
+      poly_([a, m, b, under, near], tint(skn, L, 1.12));
+      ball_(far, 0.4 + round * 0.08, 0.62, 0.75);
+      ball_(near, 0.4 + round * 0.08, 0.86, 0.85);
+      ball_(b, 0.46 + Math.max(0, round) * 0.17, 1.05, 0.95);
+      ball_([b[0] - 0.12, b[1] - 0.16], 0.2, 1.5, 0.55);
+      X.globalAlpha = ga;
+      if (tip > -0.5)
+        for (const s of [far, near]) {
+          X.fillStyle = tint(skn, L, 0.22);
+          X.beginPath();
+          X.ellipse(
+            (s[0] * 2 + under[0]) / 3,
+            (s[1] * 2 + under[1]) / 3 + 0.12,
+            0.24,
+            0.13 + Math.max(0, tip) * 0.07,
+            0,
+            0,
+            7
+          );
+          X.fill();
+        }
+      X.globalAlpha = ga * 0.5;
+      X.strokeStyle = tint(skn, L, 1.28);
+      X.lineCap = 'round';
+      X.lineWidth = 0.3 * width;
+      X.beginPath();
+      X.moveTo(a[0], a[1]);
+      X.quadraticCurveTo(m[0], m[1], b[0], b[1] - 0.2);
+      X.stroke();
+      X.globalAlpha = ga;
+    }
+  ]);
+}
+function mouthArt(P, hd, K_, skn, L, mz, years) {
+  const [, wide, up, low, smile] = mouOf(K_),
+    f = K_.fem,
+    mw = (f ? 0.98 : 1.08) * wide,
+    fat = f ? 1 : 0.62,
+    a = P(3.6, -mw, mz + smile * 0.34),
+    b = P(3.6, mw, mz + smile * (smile > 0.9 ? 0.6 : 0.34)),
+    m = P(4, 0, mz - smile * 0.08);
+  PT.push([
+    a[2] + 2.8,
+    () => {
+      if (P(4, 0, -2.6)[2] <= hd[2] - 1) return;
+      const lip = blend(skn, '#a63f3d', (f ? 0.42 : 0.24) - years * 0.12),
+        u = 0.18 + up * 0.62 * fat,
+        d = 0.2 + low * 0.78 * fat,
+        w = (b[0] - a[0]) / 2;
+      X.fillStyle = tint(lip, L, 0.74);
+      X.beginPath();
+      X.moveTo(a[0], a[1]);
+      X.quadraticCurveTo(m[0] - w * 0.45, m[1] - u * 1.35, m[0], m[1] - u * 0.72);
+      X.quadraticCurveTo(m[0] + w * 0.45, m[1] - u * 1.35, b[0], b[1]);
+      X.quadraticCurveTo(m[0], m[1], a[0], a[1]);
+      X.fill();
+      X.fillStyle = tint(lip, L, 1.02);
+      X.beginPath();
+      X.moveTo(a[0], a[1]);
+      X.quadraticCurveTo(m[0], m[1] + d * 2, b[0], b[1]);
+      X.quadraticCurveTo(m[0], m[1], a[0], a[1]);
+      X.fill();
+      X.fillStyle = tint(lip, L, 1.4);
+      X.globalAlpha *= 0.6;
+      X.beginPath();
+      X.ellipse(m[0], m[1] + d * 0.55, Math.max(0.1, w * 0.4), 0.13 + low * 0.05, 0, 0, 7);
+      X.fill();
+      X.globalAlpha /= 0.6;
+      X.lineCap = 'round';
+      X.strokeStyle = tint(skn, L, 0.2);
+      X.lineWidth = 0.24;
+      X.beginPath();
+      X.moveTo(a[0], a[1]);
+      X.quadraticCurveTo(m[0], m[1], b[0], b[1]);
+      X.stroke();
+    }
+  ]);
+}
+function eyeArt(P, hd, K_, skn, hair, L, q, { fT, fY, fB, fA, mild }) {
+  const [, open, wide, tilt, lid, apart] = eyeOf(K_),
+    f = K_.fem,
+    at = 1.52 * apart,
+    half = 0.86 * wide * (f ? 1.06 : 0.98),
+    t = tilt * 0.55 + fT * 0.25,
+    a = P(3.72, q * at, 0.76),
+    ic = P(3.98, q * (at - half), 0.66 - t * 0.3),
+    oc = P(3.3, q * (at + half), 0.8 + t),
+    br = P(3.5, q * (at + 1.12), (f ? 2.12 : 1.86) + fT * 0.4 - fY * 0.18 + tilt * 0.3),
+    bi = P(3.95, q * (at - 0.78), (f ? 1.98 : 1.62) + mild * 0.16);
+  PT.push([
+    a[2] + 2.9,
+    () => {
+      if (a[2] < hd[2] - 0.4) return;
+      const h = (f ? 0.62 : 0.5) * open * (1 - fY * 0.14),
+        eye = () => {
+          X.beginPath();
+          X.moveTo(ic[0], ic[1]);
+          X.quadraticCurveTo(a[0], a[1] - h * 2.1, oc[0], oc[1]);
+          X.quadraticCurveTo(a[0], a[1] + h * 1.5, ic[0], ic[1]);
+        },
+        ir = f ? 0.52 : 0.46;
+      // the socket, then the eye inside its lids
+      X.strokeStyle = tint(skn, L, 0.42);
+      X.lineCap = 'round';
+      X.globalAlpha *= 0.55;
+      X.lineWidth = 0.3 + lid * 0.22;
+      X.beginPath();
+      X.moveTo(ic[0], ic[1] - 0.3);
+      X.quadraticCurveTo(a[0], a[1] - h * 2.1 - 0.75 + lid * 0.42, oc[0], oc[1] - 0.35);
+      X.stroke();
+      X.globalAlpha /= 0.55;
+      X.save();
+      eye();
+      X.fillStyle = tint('#d9d0c2', L, 0.8);
+      X.fill();
+      X.clip();
+      X.fillStyle = tint(EYES_[irisOf(K_)], L, 1.05);
+      X.beginPath();
+      X.arc(a[0], a[1] - 0.05, ir, 0, 7);
+      X.fill();
+      X.fillStyle = tint('#0c0908', L);
+      X.beginPath();
+      X.arc(a[0], a[1] - 0.05, ir * 0.5, 0, 7);
+      X.fill();
+      X.fillStyle = '#0a070766';
+      X.fillRect(a[0] - 2, a[1] - h * 1.1 - 0.6, 4, 0.6 + h * (0.25 + lid * 0.4));
+      X.fillStyle = '#efe9dfcc';
+      X.fillRect(a[0] - 0.3, a[1] - 0.32, 0.2, 0.2);
+      X.restore();
+      X.strokeStyle = tint('#0f0a08', L);
+      X.lineWidth = (f ? 0.32 : 0.25) + lid * 0.12;
+      X.beginPath();
+      X.moveTo(ic[0], ic[1]);
+      X.quadraticCurveTo(a[0], a[1] - h * 2.1, oc[0], oc[1] - (f ? 0.14 : 0));
+      X.stroke();
+      X.strokeStyle = tint(skn, L, 0.45);
+      X.lineWidth = 0.14;
+      X.beginPath();
+      X.moveTo(ic[0], ic[1]);
+      X.quadraticCurveTo(a[0], a[1] + h * 1.5, oc[0], oc[1]);
+      X.stroke();
+      X.strokeStyle = tint(blend(hair, '#1a110c', 0.35), L, 0.85);
+      X.lineWidth = (f ? 0.4 : 0.62) * fB;
+      X.beginPath();
+      X.moveTo(bi[0], bi[1]);
+      X.quadraticCurveTo((br[0] + bi[0]) / 2, (br[1] + bi[1]) / 2 - (f ? 0.4 : 0.14) - fA * 0.9, br[0], br[1]);
+      X.stroke();
+    }
+  ]);
+}
 // Your own coat may have been dyed. The title screen draws you before engrave.js, which knows the dyes, has loaded.
 const tinted = (o, look) => (o.me && typeof dyeLook === 'function' ? Object.assign(look, dyeLook(look)) : look);
 function person(x, y, o) {
@@ -1647,7 +1834,7 @@ function person(x, y, o) {
     cov = ['scarf', 'cloth', 'mask', 'full', 'veil'].includes(l.face),
     dim = (a, k) => a.map(v => v * k);
   // the skull: chin, jaw, cheekbones, brow. What shows of it is shaded, not outlined
-  const [, fJ, fC, fH, fE, fT, fB, fA, fN, fL_, fP, fY] = faceKd(K_),
+  const [, fJ, fC, fH, fE, fT, fB, fA, fN, fL_, , fY] = faceKd(K_),
     mild = (1 - fY) * (fE > 1 ? 1 : 0.6);
   skin(
     [
@@ -1671,10 +1858,26 @@ function person(x, y, o) {
     0.96,
     () => {
       const ga = X.globalAlpha,
+        close = M0[0] > 7,
         dab = (p, rx, ry, c, a) => {
           X.globalAlpha = ga * a;
           X.fillStyle = c;
           X.beginPath();
+          if (close) {
+            // near enough to see an edge, so it has none
+            X.save();
+            X.translate(p[0], p[1]);
+            X.scale(rx * 1.45, ry * 1.45);
+            const g = X.createRadialGradient(0, 0, 0.1, 0, 0, 1);
+            g.addColorStop(0, c);
+            g.addColorStop(0.45, c.replace(')', ',.72)').replace('rgb(', 'rgba('));
+            g.addColorStop(1, c.replace(')', ',0)').replace('rgb(', 'rgba('));
+            X.fillStyle = g;
+            X.arc(0, 0, 1, 0, 7);
+            X.fill();
+            X.restore();
+            return;
+          }
           X.ellipse(p[0], p[1], rx, ry, 0, 0, 7);
           X.fill();
         };
@@ -1691,6 +1894,11 @@ function person(x, y, o) {
           dab(P(3.2, q * 2.1, -0.7), 1, 0.7, tint(blend(skn, '#b0473d', 0.4), L, 0.95), 0.3);
         }
         dab(P(3.4, q * 1.9, 0.1), 0.8, 0.4, tint(skn, L, 1.3), 0.3);
+      }
+      if (!cov) {
+        // light reaches the front of the jaw too
+        dab(P(3.3, 0, -3), 2.2 * fJ, 2.2, tint(skn, L, 1.05), K_.beard ? 0.6 : 0.8);
+        dab(P(3.1, 0, -4.2 - fC), 0.95 * fJ, 0.6, tint(skn, L, 1.22), 0.4);
       }
       dab(P(2, 0, 4), 4, 1, tint(skn, L, 0.45), 0.22);
       X.globalAlpha = ga;
@@ -1727,8 +1935,8 @@ function person(x, y, o) {
       [
         hoop(P, 2.6, 3.6, -2.6, -1.9),
         hoop(P, 3.4, 4.2, 0.8, -1.5),
-        hoop(P, 3.9, 4.2, 3.8, -0.7),
-        hoop(P, 1.9, 2.1, 5.7, -0.7)
+        hoop(P, 4.1, 4.2, 3.7, -0.3),
+        hoop(P, 2, 2.1, 5.7, -0.6)
       ],
       K_.hair === 2 ? skn : [1, 12, 13].includes(K_.hair) ? blend(skn, hair, 0.55) : hair,
       L,
@@ -1739,109 +1947,9 @@ function person(x, y, o) {
       tube([P(-1.2, q * 4.2, -5), P(-1, q * 4.7, 0), P(-1, q * 3.6, 4.6)], [3, 3.1, 2.4], l.gc, L, 2.2);
   if (!hooded)
     for (const q of [-1, 1]) tube([P(-0.5, q * 3.8, 1), P(-0.3, q * 3.9, -0.7)], [0.62, 0.5], skn, dim(L, 0.56), 0.9);
-  {
-    const nz = -0.9 * fL_ - (fL_ - 1) * 0.3,
-      a = P(3.9, 0, 1),
-      b = P(4.5 + (fL_ - 1) * 0.8, 0, nz),
-      c = P(4.1, 0.7 * fN, nz - 0.3),
-      d = P(4.1, -0.7 * fN, nz - 0.3);
-    PT.push([
-      a[2] + 2.6,
-      () => {
-        if (b[2] < hd[2] - 1.5) return;
-        crease(c, d, 0, skn, L, 0.46, K_.fem ? 0.45 : 0.7);
-        crease(a, b, 0, skn, L, K_.fem ? 1.02 : 0.96, K_.fem ? 0.3 : 0.42);
-      }
-    ]);
-  } // a nose is a light edge and a little shadow, no more
-  if (!cov && l.face !== 'beard') {
-    const mz = -2.6 - fC * 0.5 - (fL_ - 1) * 0.5,
-      mw = K_.fem ? 0.82 + fP * 0.16 : 0.95,
-      a = P(3.7, -mw, mz),
-      b = P(3.7, mw, mz);
-    PT.push([
-      a[2] + 2.8,
-      () => {
-        if (P(4, 0, -2.6)[2] > hd[2] - 1) {
-          if (K_.fem) {
-            const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2],
-              w = Math.hypot(b[0] - a[0], b[1] - a[1]) / 2,
-              lip = blend(skn, '#a83a3c', 0.3 + fP * 0.24 - fY * 0.15);
-            X.fillStyle = tint(lip, L, 0.82);
-            X.beginPath();
-            X.moveTo(a[0], a[1]);
-            X.quadraticCurveTo(m[0] - w * 0.4, m[1] - 0.55, m[0], m[1] - 0.3);
-            X.quadraticCurveTo(m[0] + w * 0.4, m[1] - 0.55, b[0], b[1]);
-            X.quadraticCurveTo(m[0], m[1] + 0.3 + fP * 0.72, a[0], a[1]);
-            X.fill();
-            X.fillStyle = tint(lip, L, 1.25);
-            X.beginPath();
-            X.ellipse(m[0], m[1] + 0.34, w * 0.45, 0.17, 0, 0, 7);
-            X.fill();
-            crease(a, b, 0, skn, L, 0.26, 0.2);
-          } else {
-            if (fP > 0.3) {
-              const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2],
-                lp = blend(skn, '#9a4540', 0.34);
-              X.fillStyle = tint(lp, L, 0.88);
-              X.beginPath();
-              X.moveTo(a[0], a[1]);
-              X.quadraticCurveTo(m[0], m[1] - 0.55 * fP, b[0], b[1]);
-              X.quadraticCurveTo(m[0], m[1] + 1.5 * fP, a[0], a[1]);
-              X.fill();
-            }
-            crease(a, b, 0, skn, L, 0.34, 0.42);
-            crease([a[0] + 0.3, a[1] + 0.62], [b[0] - 0.3, b[1] + 0.62], 0, skn, L, 1.12, 0.3);
-          }
-        }
-      }
-    ]);
-  }
-  for (const q of [-1, 1]) {
-    const a = P(3.7, q * 1.5, 0.75),
-      br = P(3.5, q * 2.55, (K_.fem ? 2.05 : 1.82) + fT * 0.4 - fY * 0.18),
-      bi = P(3.95, q * 0.78, (K_.fem ? 1.95 : 1.62) + mild * 0.16),
-      oc = P(3.35, q * 2.35, (K_.fem ? 1.05 : 0.84) + fT * 0.7),
-      ic = P(3.95, q * 0.85, 0.7);
-    PT.push([
-      a[2] + 2.9,
-      () => {
-        if (a[2] < hd[2] - 0.4) return;
-        const f = K_.fem,
-          rx = (f ? 0.9 : 0.78) * (0.6 + fE * 0.4),
-          ry = (f ? 0.54 : 0.42) * fE * (1 - fY * 0.14);
-        X.fillStyle = tint('#d9d0c2', L, 0.78);
-        X.beginPath();
-        X.ellipse(a[0], a[1], rx, ry, 0, 0, 7);
-        X.fill();
-        X.fillStyle = tint(EYES_[irisOf(K_)], L, 1.05);
-        X.beginPath();
-        X.arc(a[0], a[1] - 0.04, (f ? 0.5 : 0.43) * (0.5 + fE * 0.5), 0, 7);
-        X.fill();
-        X.fillStyle = tint('#0c0908', L);
-        X.beginPath();
-        X.arc(a[0], a[1] - 0.04, f ? 0.27 : 0.23, 0, 7);
-        X.fill();
-        X.fillStyle = '#efe9df';
-        X.globalAlpha *= 0.8;
-        X.fillRect(a[0] - 0.3, a[1] - 0.36, 0.2, 0.2);
-        X.globalAlpha /= 0.8;
-        X.strokeStyle = tint('#0f0a08', L);
-        X.lineCap = 'round';
-        X.lineWidth = f ? 0.34 : 0.3;
-        X.beginPath();
-        X.moveTo(ic[0], ic[1]);
-        X.quadraticCurveTo(a[0], a[1] - ry * 1.75, oc[0], oc[1] - (f ? 0.1 : 0));
-        X.stroke();
-        X.strokeStyle = tint(blend(hair, '#1a110c', 0.35), L, 0.85);
-        X.lineWidth = (f ? 0.42 : 0.72) * fB;
-        X.beginPath();
-        X.moveTo(bi[0], bi[1]);
-        X.quadraticCurveTo((br[0] + bi[0]) / 2, (br[1] + bi[1]) / 2 - (f ? 0.4 : 0.14) - fA * 0.9, br[0], br[1]);
-        X.stroke();
-      }
-    ]);
-  }
+  noseArt(P, hd, K_, skn, L, fN, fL_);
+  if (!cov && l.face !== 'beard') mouthArt(P, hd, K_, skn, L, -2.6 - fC * 0.5 - (fL_ - 1) * 0.5, fY);
+  for (const q of [-1, 1]) eyeArt(P, hd, K_, skn, hair, L, q, { fT, fY, fB, fA, mild });
   if (l.face === 'scarf' || l.face === 'cloth') {
     const lo = l.face === 'scarf';
     skin(

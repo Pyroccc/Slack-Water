@@ -9,53 +9,140 @@ const swat = c => {
   const q = i => Math.min(255, Math.round(parseInt(c.slice(i, i + 2), 16) * 1.16 + 10));
   return `rgb(${q(1)},${q(3)},${q(5)})`;
 };
-function drawLook(cvs, k, ang, face) {
-  // the same figure the street draws, larger
-  const W_ = cvs.clientWidth || 150,
-    H_ = cvs.clientHeight || 200,
-    d = Math.min(3, dpr || 2),
-    n = Math.round(W_ * d),
-    m = Math.round(H_ * d);
+// What the mirror shows is the figure the street draws, in the same coat, hat and pack, only larger. It takes a few
+// thousandths of a second, so there is nothing to wait for.
+const wearing = () => {
+    // on the start page, what is in the kit; in the game, what you have on
+    const page = $('#title');
+    if (typeof G !== 'undefined' && G && (!page || page.hidden))
+      return { f: G.f, suit: G.suit?.k, hat: G.head?.k, pk: G.back?.k, guns: G.guns.filter(Boolean).map(g => g.k) };
+    const kit = typeof bag === 'object' && bag ? Object.keys(bag).filter(k => bag[k] > 0) : [],
+      dearest = (L, D) => L.sort((a, b) => (D[b].val || 0) - (D[a].val || 0))[0];
+    return {
+      f: chosen || 'pick',
+      suit:
+        dearest(
+          kit.filter(k => SUITS[k]),
+          SUITS
+        ) || 'coat',
+      hat: dearest(
+        kit.filter(k => HATS[k]),
+        HATS
+      ),
+      pk: dearest(
+        kit.filter(k => PACKS[k]),
+        PACKS
+      ),
+      guns: kit.filter(k => GUNS[k])
+    };
+  },
+  bestGun = L => L.filter(k => GUNS[k]).sort((a, b) => GUNS[b].val - GUNS[a].val)[0];
+// how close to stand and how high to look: units across, then where the head sits
+const FRAMES = {
+  body: [66, 0.9],
+  head: [15.5, 0.52],
+  fc_: [17.5, 0.55],
+  hair: [21, 0.58],
+  beard: [13, 0.38],
+  ns: [8.5, 0.42],
+  ey: [8.5, 0.6],
+  mo: [8.5, 0.25]
+};
+const HEADZ = 47.7;
+function drawLook(cvs, k, ang, z, key) {
+  // z: 0 the whole figure, 1 the face; or a key for one of the small pictures
+  const d = Math.min(key ? 2 : 2.5, dpr || 2),
+    n = Math.max(24, Math.round((cvs.clientWidth || 40) * d)),
+    m = Math.max(24, Math.round((cvs.clientHeight || 40) * d)),
+    [across, up] = key ? FRAMES[key] : FRAMES.body.map((v, i) => v + (FRAMES.head[i] - v) * z),
+    fit = key ? n / across : Math.min(m / across, n / (across * (0.62 + 0.28 * z))),
+    oX = X,
+    oM = M0,
+    oL = LITO,
+    w = wearing(),
+    face = key || z > 0.35;
   if (cvs.width !== n || cvs.height !== m) {
     cvs.width = n;
     cvs.height = m;
   }
-  const g = cvs.getContext('2d'),
-    oX = X,
-    oM = M0,
-    z = (H_ / 43) * d;
-  g.setTransform(1, 0, 0, 1, 0, 0);
-  g.clearRect(0, 0, n, m);
-  X = g;
-  M0 = face ? [m / 17.5, n / 2, m * 0.53 + (47.7 * m) / 17.5] : [z, n / 2, m * 1.46];
-  upright();
+  const foot = key ? m * up + HEADZ * fit : m * (0.94 + (up - 0.9) * z) + HEADZ * fit * z;
   try {
-    const s = X.createRadialGradient(0, 0, 0, 0, 0, 17);
-    s.addColorStop(0, 'rgba(0,0,0,.55)');
-    s.addColorStop(1, 'rgba(0,0,0,0)');
-    X.save();
-    X.scale(1, 0.5);
-    X.fillStyle = s;
-    X.beginPath();
-    X.arc(0, 0, 17, 0, 7);
-    X.fill();
-    X.restore();
-    person(0, 0, {
-      f: chosen || 'pick',
-      me: 1,
-      look: k,
-      ang,
-      step: 0,
-      mv: 0,
-      seed: 3,
-      wound: 0,
-      L: [1.24, 1.17, 1.06],
-      suit: 'coat'
-    });
+    bake(
+      cvs,
+      n,
+      m,
+      { e: 0.42, n: 0.3, d: Math.max(1, (fit * 0.5) | 0), s: fit * 0.4, t: 'cloth', shade: 0.2, rim: 1 },
+      () => {
+        M0 = [fit, n / 2, foot];
+        upright();
+        LITO = [1, 1, 1];
+        if (!face) {
+          X.fillStyle = '#0006';
+          X.beginPath();
+          X.ellipse(0, 0, 15, 7, 0, 0, 7);
+          X.fill();
+        }
+        person(0, 0, {
+          f: w.f,
+          me: 1,
+          look: k,
+          ang,
+          step: 0,
+          mv: 0,
+          seed: 3,
+          wound: 0,
+          aim: 0,
+          L: [1.5, 1.42, 1.32],
+          suit: w.suit,
+          hat: face ? undefined : w.hat,
+          pk: face ? undefined : w.pk,
+          gun: face ? undefined : bestGun(w.guns)
+        });
+      }
+    );
   } finally {
     X = oX;
     M0 = oM;
+    LITO = oL;
   }
+}
+// the small pictures: kept once made, and made a few at a time so a list opens at once
+const THUMBS = new Map();
+let thumbQ = [];
+function thumb(cv, k, key) {
+  const look = { ...k };
+  if (key === 'ns' || key === 'ey' || key === 'mo') look.beard = key === 'mo' ? 0 : look.beard;
+  const id = [key, JSON.stringify(look), wearing().f, wearing().suit, cv.clientWidth, cv.clientHeight, dpr].join();
+  if (cv.dataset.id === id) return;
+  cv.dataset.id = id;
+  const put = c => {
+    cv.width = c.width;
+    cv.height = c.height;
+    cv.getContext('2d').drawImage(c, 0, 0);
+  };
+  const had = THUMBS.get(id);
+  if (had) return put(had);
+  if (!thumbQ.length) requestAnimationFrame(thumbRun);
+  thumbQ.push(() => {
+    if (!cv.isConnected || cv.dataset.id !== id) return;
+    const c = document.createElement('canvas');
+    Object.defineProperty(c, 'clientWidth', { value: cv.clientWidth });
+    Object.defineProperty(c, 'clientHeight', { value: cv.clientHeight });
+    drawLook(c, look, key === 'ns' ? 0.62 : key === 'hair' ? 0.42 : 0.72, 1, key);
+    if (THUMBS.size > 160) THUMBS.delete(THUMBS.keys().next().value);
+    THUMBS.set(id, c);
+    put(c);
+  });
+}
+function thumbRun() {
+  const t = performance.now();
+  while (thumbQ.length && performance.now() - t < 9)
+    try {
+      thumbQ.shift()();
+    } catch (e_) {
+      oops(e_, 'mirror');
+    }
+  if (thumbQ.length) requestAnimationFrame(thumbRun);
 }
 const DARKN = [
   'Porcelain',
@@ -123,13 +210,18 @@ const pkSet = (k, key, v) => {
   },
   pkPic = (key, i) =>
     SWA[key] ? `<i style="background:${pkCol(key, i)}"></i>` : `<canvas data-pk="${key}" data-pi="${i}"></canvas>`;
-const mirHtml = k => {
+// fold: on the start page everything sits behind one button. 0 closed, 1 open, undefined where there is room for it all
+const mirHtml = (k, fold) => {
   const dd = key => {
     const v = pkVal(k, key),
       off = key === 'beard' && k.fem;
     return `<button class="mdd m_${key}" data-mk="open" data-key="${key}" aria-haspopup="listbox" aria-label="${PKS[key]}: ${pkList(k, key).find(q => q[0] === v)?.[1]}"${off ? ' disabled' : ''}>${off ? '<i class="mno"></i>' : pkPic(key, v)}<span><small>${PKS[key]}</small><b>${pkList(k, key).find(q => q[0] === v)?.[1] || ''}</b></span><svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.500l5 5 5-5"/></svg></button>`;
   };
-  return `<div class="mpv"><canvas aria-label="How you look. Drag to turn."></canvas><button class="mzo" data-mk="zoom"></button></div><div class="mop"><div class="mbd" role="group" aria-label="Body">${['Male', 'Female'].map((l, i) => `<button class="mtx ${(k.fem || 0) === i ? 'on' : ''}" data-mk="fem" data-mv="${i}" aria-pressed="${(k.fem || 0) === i}">${l}</button>`).join('')}<button class="mtx" data-mk="rand">Random</button></div>${['fc_', 'ey', 'ns', 'mo', 'hair', 'col', 'beard', 'skin', 'ec'].map(dd).join('')}<button class="mtx mmore" data-mk="more">Everything else</button></div>`;
+  const sex = `<div class="mbd" role="group" aria-label="Body">${['Male', 'Female'].map((l, i) => `<button class="mtx ${(k.fem || 0) === i ? 'on' : ''}" data-mk="fem" data-mv="${i}" aria-pressed="${(k.fem || 0) === i}">${l}</button>`).join('')}<button class="mtx" data-mk="rand">Random</button></div>`,
+    all = sex + ['fc_', 'ey', 'ns', 'mo', 'hair', 'col', 'beard', 'skin', 'ec'].map(dd).join(''),
+    said = [k.fem ? 'Female' : 'Male', ...['fc_', 'hair'].map(q => pkList(k, q).find(v => v[0] === pkVal(k, q))?.[1])],
+    head = `<button class="mall" data-mk="all" aria-expanded="${!!fold}"><span><b>Customize your look</b><small>${said.filter(Boolean).join(', ')}</small></span><svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.500l5 5 5-5"/></svg></button>`;
+  return `<div class="mpv"><canvas aria-label="How you look. Drag to turn."></canvas><button class="mzo" data-mk="zoom"></button></div><div class="mop">${fold === undefined ? all : head + (fold ? all : '')}</div>`;
 };
 const HEADY = { fc_: 1, ey: 1, ns: 1, mo: 1, beard: 1, ec: 1, hair: 1, col: 1, skin: 1 };
 let PKO = null;
@@ -182,7 +274,7 @@ function pkOpen(at, k, key, pick, end, live) {
     for (const c of el.querySelectorAll('canvas[data-pk]')) {
       const r = { ...k };
       pkSet(r, key, +c.dataset.pi);
-      ptThumb(c, r, key);
+      thumb(c, r, key);
     }
   };
   el.addEventListener('pointerdown', e => {
@@ -215,14 +307,13 @@ addEventListener(
   },
   true
 );
-function lookEd(el, k, done) {
+function lookEd(el, k, done, fold) {
   // fills el with the editor for look k
   let ang = 0.785,
     down = null,
     zoom = 0,
     zt = 0,
     anim = 0,
-    fine = 0,
     sig = '';
   let pv = null;
   const cv = () => (pv ||= el.querySelector('.mpv canvas')),
@@ -230,74 +321,21 @@ function lookEd(el, k, done) {
       const c = cv();
       return !!c && c.isConnected && c.offsetParent !== null && c.clientWidth > 0;
     };
-  const shot = full => {
-    const c = cv();
-    if (!seen()) return;
-    if (PTR.st !== 2) {
-      ptStart();
-      if (PTR.st < 0)
-        try {
-          drawLook(c, k, ang);
-        } catch (e) {
-          console.warn(e);
-        }
-      else if (!c.dataset.w) {
-        c.dataset.w = 1;
-        try {
-          drawLook(c, k, ang);
-        } catch (e_) {
-          oops(e_, 'mirror');
-        }
-      }
-      return;
-    }
-    const g = bestGun();
-    if (g) ptGun(g);
-    const w = c.clientWidth,
-      h = c.clientHeight,
-      d = Math.min(2.5, dpr || 2),
-      W0 = Math.round(w * d),
-      H0 = Math.round(h * d),
-      z = zoom * zoom * (3 - 2 * zoom),
-      wide = Math.max(1, 0.74 / (w / h)),
-      hold = g && PTR.gk === g,
-      r = PTR.rate || 300,
-      sc = full ? Math.min(1, Math.sqrt((r * 1400) / (W0 * H0))) : clamp(Math.sqrt((r * 15) / (W0 * H0)), 0.2, 1),
-      n = Math.max(24, Math.round(W0 * sc)),
-      m = Math.max(24, Math.round(H0 * sc));
-    const u = {
-      ...ptLook(k, ptCoat()),
-      uCam: [ang - 0.785 + 0.3, -2.95 + z * 2.75, (9.6 * (1 - z) + 3.25 * z) * (1 + (wide - 1) * (1 - z * 0.4))],
-      uAA: full && r > (W0 * H0 * 4) / 1600 ? 2 : 1,
-      uPose: hold ? 1 : 0,
-      ...(hold ? PTR.gun : {})
-    };
-    sig = [g, PTR.gk, ptCoat(), w, h].join();
-    ptJob({
-      u,
-      w: n,
-      h: m,
-      pri: 5,
-      tag: el.id || (el.id = 'mir' + Math.random().toString(36).slice(2, 7)),
-      live: seen,
-      done: im => {
-        const q = cv();
-        if (!q) return;
-        if (q.width !== W0 || q.height !== H0) {
-          q.width = W0;
-          q.height = H0;
-        }
-        const x = q.getContext('2d');
-        x.clearRect(0, 0, W0, H0);
-        x.imageSmoothingQuality = 'high';
-        x.drawImage(im, 0, 0, n, m, 0, 0, W0, H0);
-        if (!full && !anim && !down) {
-          clearTimeout(fine);
-          fine = setTimeout(() => shot(1), 60);
-        }
+  let due = 0;
+  const shot = () => {
+    // once a frame at most, however fast the finger moves
+    due ||= requestAnimationFrame(() => {
+      due = 0;
+      if (!seen()) return;
+      sig = worn_();
+      try {
+        drawLook(cv(), k, ang, zoom * zoom * (3 - 2 * zoom));
+      } catch (e_) {
+        oops(e_, 'mirror');
       }
     });
   };
+  const worn_ = () => JSON.stringify([wearing(), cv()?.clientWidth, cv()?.clientHeight]);
   const glideZ = () => {
       cancelAnimationFrame(anim);
       let l = performance.now();
@@ -323,7 +361,7 @@ function lookEd(el, k, done) {
       if (b) b.textContent = zt ? 'Full figure' : 'Face';
     };
   const pics = () => {
-      for (const c of el.querySelectorAll('canvas[data-pk]')) if (c.offsetParent) ptThumb(c, k, c.dataset.pk);
+      for (const c of el.querySelectorAll('canvas[data-pk]')) if (c.offsetParent) thumb(c, k, c.dataset.pk);
     },
     all = () => {
       shot();
@@ -351,7 +389,8 @@ function lookEd(el, k, done) {
   const fill = () => {
     const old = pv,
       t = el.querySelector('.mop')?.scrollTop || 0;
-    el.innerHTML = mirHtml(k);
+    el.innerHTML = mirHtml(k, fold);
+    el.classList.toggle('mshut', fold === 0);
     {
       const n = el.querySelector('.mpv canvas');
       if (!old) {
@@ -376,11 +415,19 @@ function lookEd(el, k, done) {
       foley('dial', 0.3);
       return;
     }
-    if (key === 'more') {
-      openMirr(k, () => {
+    if (key === 'all') {
+      foley('dial', 0.4);
+      // a computer's start page is one screen with nowhere to unfold to, so there it opens over the top
+      if (el.closest('.desk'))
+        openMirr(k, () => {
+          fill();
+          done(k);
+        });
+      else {
+        fold = fold ? 0 : 1;
         fill();
-        done(k);
-      });
+        el.querySelector('.mall').focus({ preventScroll: true });
+      }
       return;
     }
     if (key === 'open') {
@@ -440,12 +487,8 @@ function lookEd(el, k, done) {
       el.querySelector(`[data-mk="${key}"][data-mv="${b.dataset.mv}"]`)?.focus({ preventScroll: true });
     done(k);
   });
-  PTW.add(all);
   const iv = setInterval(() => {
-    if (seen() && PTR.st === 2) {
-      const c = cv();
-      if (sig && sig !== [bestGun(), PTR.gk, ptCoat(), c.clientWidth, c.clientHeight].join()) shot();
-    }
+    if (seen() && sig !== worn_()) shot();
   }, 500);
   fill();
   return {
@@ -453,7 +496,6 @@ function lookEd(el, k, done) {
     paint: all,
     stop: () => {
       clearInterval(iv);
-      PTW.delete(all);
       pkClose();
     }
   };
@@ -477,9 +519,14 @@ function placeMirror() {
       ? $('#slo')
       : at
     ).append(d);
-    const m = lookEd(d.querySelector('.mir'), LOOK0, k => {
-      store.set('slackwater-face', k);
-    });
+    const m = lookEd(
+      d.querySelector('.mir'),
+      LOOK0,
+      k => {
+        store.set('slackwater-face', k);
+      },
+      0
+    );
     let t = 0;
     addEventListener('resize', () => {
       clearTimeout(t);
@@ -542,5 +589,8 @@ document.head.insertAdjacentHTML(
 .mpv{position:relative}.mzo{position:absolute;right:6px;bottom:6px;min-height:34px!important;padding:4px 10px!important;font-size:13px;border-radius:6px;background:#14110fd9!important;color:#efe4cf!important;border:1px solid #5b4d42}.mdd{display:flex!important;align-items:center;gap:9px;text-align:left;min-height:50px;padding:4px 10px 4px 5px!important;border-radius:7px;background:#1b1715!important;border:1px solid #4a3f39;color:#efe4cf!important;min-width:0}.mdd canvas,.mdd i{flex:none;width:40px;height:40px;border-radius:5px;background:#3a322b;box-sizing:border-box}.mdd i{border-radius:50%;width:32px;height:32px;margin:0 4px;border:2px solid #0008}.mdd .mno{background:#2a2420}.mdd span{flex:1;min-width:0;display:grid;line-height:1.15}.mdd small{font-size:12.500px;color:#b9aa93}.mdd b{font:600 15px/1.2 Barlow,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mdd svg{flex:none;width:12px;fill:none;stroke:#b9aa93;stroke-width:2}.mdd:disabled{opacity:.4}.m_fc_{display:flex!important}
 #pkm{position:fixed;inset:0;z-index:34;background:#0004}#pkm .pkb{position:absolute;display:flex;flex-direction:column;background:#191512;border:1px solid #5b4d42;border-radius:9px;box-shadow:0 12px 40px #000b;overflow:hidden}#pkm.side .pkb{right:0;top:0;bottom:0;width:min(58%,460px);border-radius:9px 0 0 9px}#pkm header{display:flex;align-items:center;justify-content:space-between;padding:8px 10px 8px 14px;border-bottom:1px solid #3a312b}#pkm header b{font:600 17px Barlow,sans-serif;color:#efe4cf}#pkm header button{min-height:38px;padding:5px 16px}.pkg{flex:1;min-height:0;overflow-y:auto;padding:10px;display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;align-content:start;overscroll-behavior:contain}.pkg button{display:grid;gap:4px;justify-items:center;padding:4px 4px 6px!important;min-height:0;border-radius:7px;background:#241e1a!important;border:2px solid #3a312b;color:#d8cab3!important}.pkg button[aria-selected=true]{border-color:#e9b75c;background:#33281b!important;color:#f7e6c4!important}.pkg canvas{width:100%;aspect-ratio:1;border-radius:5px;background:#3a322b;pointer-events:none}.pkg.wd canvas{aspect-ratio:1.45}.pkg.wd{grid-template-columns:repeat(auto-fill,minmax(112px,1fr))}.pkg{grid-auto-rows:max-content}.pkg button{height:auto!important;max-height:none!important;align-content:start}#mlk{grid-column:1/-1}html:not(.desk) #mlk{display:block!important}#pkm.side{background:#120f0e}.pkv{position:absolute;left:0;top:0;bottom:0;right:min(58%,460px)}.pkv canvas{width:100%;height:100%;display:block;touch-action:none;cursor:grab;background:radial-gradient(ellipse at 50% 42%,#4a4036,#1a1512 78%)}.upr #pkm.side .pkb{left:0;right:0;width:auto;top:46%;border-radius:9px 9px 0 0}.upr .pkv{right:0;bottom:54%}.pkg i{width:46px;height:46px;border-radius:50%;border:2px solid #0008;margin-top:4px}.pkg.sw{grid-template-columns:repeat(auto-fill,minmax(80px,1fr))}.pkg span{font:600 13px/1.15 Barlow,sans-serif;text-align:center}
 .desk #mlk .mdd{min-height:40px;font-size:13px;gap:7px;display:none!important}.desk #mlk .m_fc_,.desk #mlk .m_hair,.xwide #mlk .mdd{display:flex!important}.desk #mlk .mdd canvas{width:32px;height:32px}.desk #mlk .mdd i{width:26px;height:26px}.desk #mlk .mdd b{font-size:14px}.desk:not(.xwide) #mlk .mdd{gap:5px;padding-right:4px!important}.desk:not(.xwide) #mlk .mdd svg{display:none}.desk:not(.xwide) #mlk .mdd canvas{width:28px;height:28px}.xwide #mlk .mir{grid-template-rows:auto!important;align-items:start}.xwide #mlk .mop{display:grid!important;grid-template-columns:1fr!important;gap:5px!important;grid-column:2;grid-row:1}.xwide #mlk .mpv{grid-row:1!important;position:sticky;top:0}.xwide #mlk .mpv canvas{aspect-ratio:3/5;height:auto!important}.xwide #mlk .mbd{grid-row:auto!important;grid-column:auto!important}.xwide #mlk .mdd{grid-column:auto!important}
-#mirr .mpv{width:min(42%,430px)}@media(max-width:520px){.mdd{min-height:46px}}</style>`
+#mirr .mpv{width:min(42%,430px)}@media(max-width:520px){.mdd{min-height:46px}}
+.mir .mpv{align-self:flex-start}.mall{display:flex;align-items:center;gap:12px;grid-column:1/-1;text-align:left;min-height:54px;padding:7px 14px!important;border-radius:7px;background:#1b1715!important;border:1px solid #6b573f;color:#efe4cf!important;align-self:center}.mall span{flex:1;min-width:0;display:grid;gap:1px}.mall b{font:600 16px/1.2 Barlow,sans-serif}.mall small{font-size:13px;color:#b9aa93;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mall svg{flex:none;width:14px;fill:none;stroke:#e3c17e;stroke-width:2;transition:transform .2s}.mall[aria-expanded=true] svg{transform:rotate(180deg)}
+.mshut .mop{align-content:center}html:not(.desk) .mshut .mpv,html:not(.desk) .mshut .mpv canvas{width:92px;height:118px}.mshut .mzo{display:none}.desk #mlk .mall{min-height:40px;padding:4px 10px!important}.desk #mlk .mall small{display:none}.desk #mlk .mop{grid-template-columns:1fr!important}.xwide #mlk .mall small{display:block}
+@media(prefers-reduced-motion:reduce){.mall svg{transition:none}}</style>`
 );

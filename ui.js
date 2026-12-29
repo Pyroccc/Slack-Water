@@ -1417,7 +1417,7 @@ cv.addEventListener('pointerdown', e => {
   let bd = 60;
   for (const t of ents) {
     const p = iso(t.x, t.y, 28),
-      c = iso(camx, camy, 12),
+      c = camIso(),
       d = hyp(vw / 2 + (p[0] - c[0]) * zoom - lx(e), vh / 2 + (p[1] - c[1]) * zoom - ly(e));
     if (d < bd) {
       bd = d;

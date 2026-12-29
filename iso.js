@@ -250,13 +250,13 @@ const AHEAD = [];
 let ahN = 0;
 function warmAhead() {
   // cars, trees and litter a little way past the edge, one at a time, on frames with time to spare
-  if (G.in || moving < 6 || BKT > 2 || LOADING) return;
+  if (((G.in || moving < 6) && !AHEAD.length) || BKT > 2 || LOADING) return;
   if (!AHEAD.length) {
     if (ahN++ % 6) return;
     const z = M0[0],
       hw = vw / zoom / 2,
       hh = vh / zoom / 2,
-      c = iso(camx, camy, 12),
+      c = camIso(),
       v = iso(Math.cos(G.ang), Math.sin(G.ang)),
       o0 = iso(0, 0),
       ux = (v[0] - o0[0]) * 130,
@@ -375,10 +375,10 @@ const inBld = (b, x, y) => b?.blds.find(h => x > h.x && x < h.x + h.w && y > h.y
   shutAt = (x, y) => {
     if (x > W) return false;
     const h = inBld(blockAt(x, y), x, y);
-    return h ? (h.fa ?? 1) > 0.5 : false;
+    return h ? (h.fa ?? 1) > 0.5 || h === CUT : false;
   };
 for (const s of solids) {
-  if (s.river) continue;
+  if (s.river || s.pr === 'strail') continue;
   const up = s.x > W + 900,
     b = up ? roomAt(s.x, s.y) : blockAt(s.x + 1, s.y + 1);
   if (!b) continue;
@@ -1676,7 +1676,7 @@ function drawLow(o) {
     's' + s.n + ((s.pr === 'shelf' && G.shelf?.[s.sid] !== undefined) || (o.k === 'car' && carOpen(s)) ? 'd' : ''),
     x + w / 2,
     y + h / 2,
-    u / 2 + (s.pr === 'stup' ? 46 : 16),
+    u / 2 + 16,
     u / 4 + z + 8,
     u / 4 + 18,
     () => drawLow0(o)
@@ -1885,51 +1885,6 @@ function drawProp(o, L) {
             );
       }
     }
-    return;
-  }
-  if (s.pr === 'stup') {
-    for (let i = 6; i >= 0; i--)
-      prism(x + 2, y + h - (i + 1) * 7.7, w - 4, 7.7, 0, (i + 1) * 6.6, i % 2 ? '#7d5f43' : '#72563c', L);
-    X.strokeStyle = tint('#3f2c20', L);
-    X.lineWidth = 2.6;
-    X.lineCap = 'round';
-    X.beginPath();
-    X.moveTo(...P(w, h, 22));
-    X.lineTo(...P(w, 2, 70));
-    X.moveTo(...P(w, h, 0));
-    X.lineTo(...P(w, h, 22));
-    X.moveTo(...P(w, h * 0.5, 26));
-    X.lineTo(...P(w, h * 0.5, 46));
-    X.stroke();
-    return;
-  }
-  if (s.pr === 'stdn') {
-    flatQuad([P(0, 0, 0), P(w, 0, 0), P(w, h, 0), P(0, h, 0)], '#070506', [1, 1, 1]);
-    for (let i = 0; i < 5; i++)
-      flatQuad(
-        [P(4, h - 4 - i * 9, 0), P(w - 4, h - 4 - i * 9, 0), P(w - 4, h - 10 - i * 9, 0), P(4, h - 10 - i * 9, 0)],
-        '#7d5f43',
-        L,
-        0.9 - i * 0.17
-      );
-    X.strokeStyle = tint('#6a4c36', L);
-    X.lineWidth = 2.6;
-    X.lineCap = 'round';
-    X.beginPath();
-    for (const [a, b] of [
-      [0, h],
-      [0, 0],
-      [w, 0],
-      [w, h]
-    ]) {
-      X.moveTo(...P(a, b, 0));
-      X.lineTo(...P(a, b, 24));
-    }
-    X.moveTo(...P(0, h, 24));
-    X.lineTo(...P(0, 0, 24));
-    X.lineTo(...P(w, 0, 24));
-    X.lineTo(...P(w, h, 24));
-    X.stroke();
     return;
   }
   if (s.pr === 'bed') {
@@ -2592,13 +2547,12 @@ let GS = document.createElement('canvas'),
   GSX = GS.getContext('2d', { alpha: false }),
   GS2 = document.createElement('canvas'),
   GSX2 = GS2.getContext('2d', { alpha: false });
-const FLOORC = { r: -1, c: document.createElement('canvas') };
 let GSK = null;
 const PAD = 130;
 function groundSheet(cx, cy, z, hw, hh) {
   const cx0 = cx,
     cy0 = cy;
-  const k = [z, cv.width, cv.height, G.in?.r ?? ''].join();
+  const k = [z, cv.width, cv.height].join();
   const far = GSK && GSK.k === k ? Math.max(Math.abs(cx - GSK.x), Math.abs(cy - GSK.y)) : 1e9;
   if (far > 30) {
     const w = Math.ceil(cv.width + PAD * 2 * z),
@@ -2643,112 +2597,7 @@ function groundSheet(cx, cy, z, hw, hh) {
       const p = iso(x, y);
       return Math.abs(p[0] - cx) < hw + PAD + m && Math.abs(p[1] - cy) < hh + PAD + m;
     };
-    if (G.in) {
-      const q = ROOMS[G.in.r];
-      X.fillStyle = '#08070a';
-      X.fillRect(0, 0, w, h);
-      flat();
-      {
-        const D = q.fl * 46 + 52,
-          o = { hs: q.b, ds: q.b.doors.includes('s'), de: q.b.doors.includes('e') },
-          m = M0[0],
-          bg = [M0[0], M0[1], M0[2]],
-          c0 = iso(q.x + q.w / 2, q.y + q.h / 2);
-        X.setTransform(1, 0, 0, 1, 0, 0);
-        {
-          const gx = bg[1] + c0[0] * m,
-            gy = bg[2] + c0[1] * m,
-            R1 = Math.max(w, h) * 0.62,
-            gr = X.createRadialGradient(gx, gy, 0, gx, gy, R1);
-          gr.addColorStop(0, '#2b3036');
-          gr.addColorStop(0.55, '#171a1f');
-          gr.addColorStop(1, '#08070a');
-          X.fillStyle = gr;
-          X.fillRect(0, 0, w, h);
-          let n = q.id * 77 + 5;
-          const rr = () => (n = (n * 16807) % 2147483647) / 2147483647;
-          upright();
-          for (let i = 0; i < 34; i++) {
-            const px = q.x + (rr() - 0.5) * 1700 + q.w / 2,
-              py = q.y + (rr() - 0.5) * 1700 + q.h / 2,
-              z = -D - 20 - rr() * 40,
-              a = 70 + rr() * 70;
-            if (Math.abs(px - q.x - q.w / 2) < q.w * 0.8 + a && Math.abs(py - q.y - q.h / 2) < q.h * 0.8 + a) continue;
-            const P = [
-              [px, py],
-              [px + a, py],
-              [px + a, py + a],
-              [px, py + a]
-            ].map(e => iso(e[0], e[1], z));
-            X.fillStyle = '#1d2026aa';
-            X.beginPath();
-            P.forEach((p, k) => (k ? X.lineTo(...p) : X.moveTo(...p)));
-            X.fill();
-            for (const [u, v, c] of [
-              [3, 2, '#14161bcc'],
-              [2, 1, '#0e1014cc']
-            ]) {
-              X.fillStyle = c;
-              X.beginPath();
-              X.moveTo(...P[u]);
-              X.lineTo(...P[v]);
-              X.lineTo(P[v][0], P[v][1] + 60);
-              X.lineTo(P[u][0], P[u][1] + 60);
-              X.fill();
-            }
-            if (rr() < 0.4) {
-              X.fillStyle = '#d9985066';
-              X.fillRect((P[3][0] + P[2][0]) / 2, (P[3][1] + P[2][1]) / 2 + 14, 4, 6);
-            }
-          }
-        }
-        for (const [p, len, side, f] of [
-          [iso(q.x, q.y + q.h), q.w, 1, 0],
-          [iso(q.x + q.w, q.y + q.h), q.h, -1, 1]
-        ]) {
-          X.setTransform(m * K, ((m * K) / 2) * side, 0, m * ZS, bg[1] + p[0] * m, bg[2] + p[1] * m);
-          X.drawImage(houseFace(o, Math.round(len), D, f).c, 0, 0, len + 0.6, D);
-          X.fillStyle = 'rgba(8,7,10,.5)';
-          X.fillRect(0, 0, len + 0.6, D);
-        }
-        flat();
-      }
-      X.fillStyle = '#0d0b0e';
-      X.fillRect(q.x, q.y, q.w, q.h);
-      let n = q.id * 131 + 17;
-      {
-        if (FLOORC.r !== q.id) {
-          FLOORC.r = q.id;
-          const c = FLOORC.c,
-            s_ = 1.6;
-          c.width = q.w * s_;
-          c.height = q.h * s_;
-          const g = c.getContext('2d');
-          g.scale(s_, s_);
-          if (q.b.f && HOMELOOK[q.b.f] && ['hq', 'smith'].includes(q.b.k))
-            floorLook(g, { x: 0, y: 0, w: q.w, h: q.h, rug: q.rug }, q.b.f, seeded(q.id * 131 + 17));
-          else
-            floorOf(
-              g,
-              { x: 0, y: 0, w: q.w, h: q.h, v: q.b.v },
-              q.b.st === 'glass' ? '#7a5a3e' : q.b.st === 'works' ? '#5a5048' : '#67513f',
-              () => (n = (n * 16807) % 2147483647) / 2147483647
-            );
-          patina(c, { e: 0.55, n: 0.5, d: 1, s: s_ * 0.8, t: 'soil', solid: 1, ox: (q.id * 31) % 256 });
-        }
-        X.drawImage(FLOORC.c, q.x, q.y, q.w, q.h);
-      }
-      if (q.b.f) {
-        X.globalAlpha = 0.4;
-        stampEmblem(X, q.b.f, q.x + q.w / 2, q.y + q.h / 2, 90, 1);
-        X.globalAlpha = 1;
-      }
-      for (const s of q.keep)
-        if (s.pr) {
-          X.fillStyle = '#0a070a40';
-          X.fillRect(s.x - 4, s.y - 4, s.w + 12, s.h + 12);
-        }
-    } else {
+    {
       flat();
       const r0 = Math.max(0, Math.floor((camy - 1500) / CH)),
         r1 = Math.min(ROWS - 1, Math.ceil((camy + 1500) / CH));
@@ -3307,10 +3156,11 @@ function draw() {
     camx = G.x;
     camy = G.y;
   }
+  camClimb();
   const z = zoom * dpr,
     hw = vw / zoom / 2,
     hh = vh / zoom / 2,
-    c0 = iso(camx, camy, 12),
+    c0 = camIso(),
     sh = shake * 0.5 * SET.shake,
     sn = performance.now() / 1000,
     cx = c0[0] + (Math.sin(sn * 61) + Math.sin(sn * 37 + 2) * 0.6) * 0.7 * sh + kick[0] * SET.shake,
@@ -3320,19 +3170,26 @@ function draw() {
   BKT = 0;
   M0 = [z, Math.round(cv.width / 2 - cx * z), Math.round(cv.height / 2 - cy * z)];
   subPixel(cv.width / 2 - cx * z - M0[1], cv.height / 2 - cy * z - M0[2]);
-  X.setTransform(1, 0, 0, 1, 0, 0);
-  if (G.in) {
-    X.fillStyle = '#08070a';
-    X.fillRect(0, 0, cv.width, cv.height);
+  drawFloors({ cx, cy, z, hw, hh });
+  drawOverlays(cx, cy);
+}
+// one scene: the street, or one floor of a building (rm)
+function drawScene({ cx, cy, z, hw, hh }, rm) {
+  setM0({ cx, cy, z });
+  if (rm) {
+    // a floor ends at its walls: nothing it does to the ground may touch the street below
+    X.save();
+    upright();
+    path4([iso(rm.x, rm.y), iso(rm.x + rm.w, rm.y), iso(rm.x + rm.w, rm.y + rm.h), iso(rm.x, rm.y + rm.h)]);
+    X.clip();
   }
   const vis = (x, y, m = 60) => {
     const p = iso(x, y);
     return Math.abs(p[0] - cx) < hw + m && p[1] - cy > -hh - m && p[1] - cy < hh + m + 90;
   };
   // ground plane
-  const rm_ = G.in && ROOMS[G.in.r],
-    near = rm_ ? [rm_] : blocks.filter(b => vis(b.x + b.w / 2 - 50, b.y + b.h / 2 - 50, 350));
-  groundSheet(cx, cy, z, hw, hh);
+  const near = rm ? [rm] : blocks.filter(b => vis(b.x + b.w / 2 - 50, b.y + b.h / 2 - 50, 350));
+  rm ? drawFloor(rm) : groundSheet(cx, cy, z, hw, hh);
   flat();
   drawDecals(vis);
   for (const c of corpses)
@@ -3395,21 +3252,22 @@ function draw() {
       X.stroke();
     }
   }
-  const see = e => hyp(e.x - G.x, e.y - G.y) < 90 || los(G.x, G.y, e.x, e.y),
+  const see = e => OVER || hyp(e.x - G.x, e.y - G.y) < 90 || los(G.x, G.y, e.x, e.y),
     seen = ents.filter(e => vis(e.x, e.y) && see(e) && !shutAt(e.x, e.y)),
     FL = FIXED.filter(l => vis(l.x, l.y, 90) && !shutAt(l.x, l.y));
   for (const e of seen) e.sn_ = tick;
   // bodies throw shadows away from the nearest light
-  castShadows(DIE ? seen : [...seen, G], FL);
+  castShadows(DIE || OVER ? seen : [...seen, G], FL);
   if (!G.in && !lowQ) fogPass(hw, hh, cx, cy);
   const glows = lightPass(cx, cy, vis),
     nd = NEED;
+  if (rm) X.restore();
   // standing things, back to front
   const Q = [];
   for (const f of faders) f.cov = 0;
   for (const h of BIN) h.in = 0;
   BIN.length = 0;
-  if (!G.in) {
+  if (!G.in && !OVER) {
     const h = inBld(blockAt(G.x, G.y), G.x, G.y);
     if (h) {
       h.in = 1;
@@ -3424,13 +3282,14 @@ function draw() {
       if (Math.abs(p[0] - cx) > hw + 120 || p[1] - cy < -hh - 90 || p[1] - cy > hh + (o.s.z > 150 ? 300 : 190))
         continue;
       const H_ = o.ib;
-      if (H_ && (H_.fa ?? 1) > 0.9) continue;
+      if (H_ && ((H_.fa ?? 1) > 0.9 || H_ === CUT)) continue;
+      if (o.hs && o.hs === CUT) continue;
       if (o.hs) {
         if ((o.hs.fa ?? 1) < 0.03) continue;
       }
       if ((o.z || o.k === 'tree') && !o.hs?.in) {
         if (
-          covers(o, G.x, G.y) ||
+          (OVER ? hidesFloor(o) : covers(o, G.x, G.y)) ||
           (target && covers(o, target.x, target.y)) ||
           (stance && cross && covers(o, cross.x, cross.y))
         ) {
@@ -3448,7 +3307,8 @@ function draw() {
     }
   }
   for (const e of seen) Q.push([e.x + e.y, 1, e]);
-  Q.push([G.x + G.y, 2, G]);
+  if (!OVER) Q.push([G.x + G.y, 2, G]);
+  if (SKIRT && !G.in && SKIRT.a > 0.01) Q.push(...skirtFaces(SKIRT));
   for (const c of corpses) if (vis(c.x, c.y) && !shutAt(c.x, c.y)) Q.push([c.x + c.y - 14, 3, c]);
   for (const c of chests)
     if (!G.used[c.id] && vis(c.x, c.y) && !G.marks.some(m => m.id === c.id) && !shutAt(c.x, c.y))
@@ -3475,8 +3335,14 @@ function draw() {
     } else if (t === 2 && DIE) dieDraw();
     else if (t === 1 || t === 2) {
       const me = t === 2,
+        lift = stairLift(o.x, o.y),
         L = lit(o.x, o.y).map(v => v * 1.32 + (me ? 0.13 : 0.06)),
         hot = o.hurt > 0 ? L.map((v, i) => v * 1.25 + [0.35, 0.1, 0.08][i]) : L;
+      if (lift < -1) {
+        X.save();
+        wellClip(o);
+      }
+      RAISE = lift;
       if (!me && !o.man) {
         creature(o, L);
       } else
@@ -3536,10 +3402,11 @@ function draw() {
                 ...(o.co ? coArgs(o) : {})
               }
         );
+      RAISE = 0;
+      if (lift < -1) X.restore();
       if (me) continue;
-      const top = o.man
-        ? 72
-        : { lark: 24, mule: 78, wader: 66, gullet: 44, spindle: 40, crab: 34, boar: 52 }[o.k] || 72;
+      const top =
+        lift + (o.man ? 72 : { lark: 24, mule: 78, wader: 66, gullet: 44, spindle: 40, crab: 34, boar: 52 }[o.k] || 72);
       if (questFoe(o)) QM.push(o);
       if (o.solo) LBL.push([o.solo[0].toUpperCase() + o.solo.slice(1), o.x, o.y, '#ffb38f', top + 4]);
       if (o.man) {
@@ -3714,6 +3581,8 @@ function draw() {
     X.fill();
   }
   drawGlows(glows, cx, cy);
+}
+function drawOverlays(cx, cy) {
   X.setTransform(dpr, 0, 0, dpr, 0, 0);
   if (G.turn) turnSky();
   if (red > 0) {

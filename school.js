@@ -1374,7 +1374,7 @@ chap(
     },
     {
       t: 'Upstairs',
-      d: () => `Take the <b>stairs</b> in the main building to the second floor.`,
+      d: () => `Walk up the <b>stairs</b> in the main building to the second floor.`,
       at: () => HQ[SF].rooms[0].up,
       ok: () => G.in?.r === HQ[SF].rooms[1].id
     },

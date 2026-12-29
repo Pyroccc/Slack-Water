@@ -893,7 +893,7 @@ TP.pad = () =>
         'In stance',
         'Hold the left stick to face that way with a laser that stops where your shot would. Let go and the crosshair takes over there; the right stick moves it. The nearest cover the laser crosses shows an A: press it to run there. Push the right stick to pick other cover.'
       ],
-      ['A', 'Loot, talk, climb stairs, save'],
+      ['A', 'Loot, talk, save'],
       ['B', 'Stop what you are doing, or throw scrap'],
       ['RB', 'Reload. Hold it to swap ammo type.'],
       ['Y', 'Swap guns'],

@@ -1389,7 +1389,7 @@ doUse = () => {
   if (!o) return;
   if (o.t === 'loot' && o.c.skin)
     return !bestKnife() && o.c.inv.length ? openPanel({ t: 'loot', c: o.c }) : skinIt(o.c);
-  if (['stair', 'shelf', 'tree', 'stick', 'rag'].includes(o.t)) return workUse(o);
+  if (['shelf', 'tree', 'stick', 'rag'].includes(o.t)) return workUse(o);
   if (o.t === 'chest5') return openPanel({ t: 'chest', f: o.f });
   if (o.t === 'save') return openPanel({ t: 'saves' });
   if (o.t === 'board') return openPanel({ t: 'board', f: o.f, sup: o.sup, sec: o.sup ? 1 : 0 });
@@ -1648,7 +1648,7 @@ function drawBase(f, Q) {
   }
 }
 // only what is near you gets looked at each frame
-const NEAR = { t: -9, c: [], f: [], s: [], g: [], m: [], v: [] };
+let NEAR = { t: -9, c: [], f: [], s: [], g: [], m: [], v: [] };
 function closeBy() {
   if (
     Math.abs(tick - NEAR.t) > 1.5 ||

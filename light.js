@@ -22,7 +22,7 @@ if (calm) {
   SET.flash = 0;
   SET.shake = 0;
 }
-const LC = document.createElement('canvas');
+let LC = document.createElement('canvas');
 let LX = LC.getContext('2d', { willReadFrequently: true });
 const LS = 4; // one light pixel per 4 screen pixels
 
@@ -343,7 +343,7 @@ function fogPass(hw, hh, cx, cy) {
 }
 
 /* ---------- the light pass ---------- */
-const VC = {};
+let VC = {};
 let LB = null,
   LZ = [1, 0, 0, 1e9, 1e9],
   LG = [],
@@ -405,7 +405,7 @@ const glowOf = c =>
 function lightPass(sx, sy, vis) {
   const flash = fx.some(f => f.t === 'fl'),
     moved = Math.abs(sx - LZ[3]) + Math.abs(sy - LZ[4]) > 14;
-  if (LB && !flash && !moved && lightN++ % [4, 3, 2][LV]) {
+  if (LB && !flash && !moved && lightN++ % ([4, 3, 2][LV] * (CLIMBING ? 2 : 1))) {
     blitLight(sx, sy);
     return LG;
   }
@@ -435,21 +435,28 @@ function lightPass(sx, sy, vis) {
   LX.globalCompositeOperation = 'lighter';
   const R0 = Math.min(1600, Math.min(860, hyp(hw / K, (2 * hh) / K) / 1.41 + 50) + hyp(camx - G.x, camy - G.y)),
     vk = `${Math.round(G.x / 3)},${Math.round(G.y / 3)},${Math.ceil(R0 / 120)}`;
-  if (VC.k !== vk) {
+  if (!OVER && VC.k !== vk) {
     VC.k = vk;
     VC.p = castPoly(G.x, G.y, Math.ceil(R0 / 120) * 120);
   }
   const V = VC.p;
   LX.fillStyle = rgba(add, 1);
-  trace(LX, V, G.x, G.y);
-  LX.fill();
+  if (OVER) {
+    // from a window there is nothing between you and the street
+    LX.setTransform(1, 0, 0, 1, 0, 0);
+    LX.fillRect(0, 0, w, h);
+    LX.setTransform(z * K, (z * K) / 2, -z * K, (z * K) / 2, LZ[1], LZ[2]);
+  } else {
+    trace(LX, V, G.x, G.y);
+    LX.fill();
+  }
   LX.globalCompositeOperation = 'multiply';
   LX.fillStyle = 'rgb(128,122,124)';
   for (const s of shelters)
     if (vis(s.x + s.w / 2, s.y + s.h / 2, 200) && !shutAt(s.x + s.w / 2, s.y + s.h / 2))
       LX.fillRect(s.x + 12, s.y + 12, s.w - 24, s.h - 24);
   LX.globalCompositeOperation = 'lighter';
-  shine(null, G.x, G.y, 110, [150, 140, 128], 0.2 + need_ * 0.16);
+  if (!OVER) shine(null, G.x, G.y, 110, [150, 140, 128], 0.2 + need_ * 0.16);
   const glows = [];
   for (const l of FIXED)
     if (vis(l.x, l.y, l.r) && !shutAt(l.x, l.y)) {
@@ -597,7 +604,7 @@ const finish = hookable(function finish(sx, sy) {
   if (reload > 0 && running) {
     const g = gun(),
       full = jammed ? 1.1 : reloadT(g),
-      o = iso(G.x, G.y, 28),
+      o = iso(G.x, G.y, 28 + stairLift(G.x, G.y)),
       px = vw / 2 + (o[0] - sx) * zoom,
       py = vh / 2 + (o[1] - sy) * zoom;
     X.lineWidth = 4;

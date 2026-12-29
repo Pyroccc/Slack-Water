@@ -1,4 +1,4 @@
-// Slack Water: stairs and upper floors, shelves, dead trees and sticks, breakables, sharpening, the technician's
+// Slack Water: shelves, dead trees and sticks, breakables, sharpening, the technician's
 // tree, gunfire, and the arrows that point new players the right way.
 
 /* ---------- what can be broken: placed afresh every new game ---------- */
@@ -108,9 +108,9 @@ const scatter = hookable(function scatter(seed) {
               ? 3
               : 4;
   };
-  const near_ = (x, y) => {
+  const near_ = (x, y, d = 40) => {
     for (let i = CRATES.length - 1, n = 0; i >= 0 && n < 14; i--, n++)
-      if (hyp(CRATES[i].x - x, CRATES[i].y - y) < 40) return true;
+      if (hyp(CRATES[i].x - x, CRATES[i].y - y) < d) return true;
     return false;
   };
   for (const b of blocks) {
@@ -143,7 +143,8 @@ const scatter = hookable(function scatter(seed) {
     for (let i = 0, t = 0; i < n && t < 14; t++) {
       const x = q.x + 34 + r() * (q.w - 68),
         y = q.y + 34 + r() * (q.h - 68);
-      if (!inRoom(q.keep, x - 13, y - 13, 26, 26, 4) || !freeAt(x, y, 15) || near_(x, y)) continue;
+      // room to walk around it on every side
+      if (!inRoom(q.keep, x - 13, y - 13, 26, 26, 25) || !freeAt(x, y, 15) || near_(x, y, 54)) continue;
       CRATES.push({ id: CRATES.length, x: Math.round(x), y: Math.round(y), v: kinds('in') });
       i++;
     }
@@ -256,63 +257,8 @@ function hitCrate(c, pow) {
   }
 }
 
-/* ---------- stairs ---------- */
-let trailing = [];
+/* ---------- which floor you are on ---------- */
 const roomNow = () => (G.in ? ROOMS[G.in.r] : inBld(blockAt(G.x, G.y), G.x, G.y)?.rooms[0]);
-function goStairs(to, up) {
-  if (using) stopUse();
-  const P = up ? to.down : to.up;
-  trailing = ents
-    .filter(e => !e.fix && e.tgt === P0 && e.see && hyp(e.x - G.x, e.y - G.y) < 200)
-    .slice(0, 4)
-    .map((e, i) => ({ e, t: 1.1 + i * 0.5, x: P.x, y: P.y, r: to.id }));
-  G.in = to.fl ? { r: to.id, gate: { x: to.b.rooms[0].up.x, y: to.b.rooms[0].up.y } } : null;
-  G.x = P.x;
-  G.y = P.y;
-  camx = G.x;
-  camy = G.y;
-  zoom = zoomFor();
-  target = null;
-  trail = [];
-  LB = null;
-  GSK = null;
-  if (stance) setStance(false);
-  for (let i = 0; i < 4; i++) foley('wood', 0.55, i * 0.15);
-  const f = document.createElement('div');
-  f.className = 'stf';
-  f.textContent = `Floor ${to.fl + 1}`;
-  document.body.append(f);
-  setTimeout(() => f.remove(), 620);
-  const want = G.tasks.find(t => t.t === 'find' && !t.ok && t.watch && t.spot.room === to.id);
-  if (want) {
-    want.watch = 0;
-    G.rooms[to.id] = -9;
-  }
-  if (to.fl && !ents.some(e => e.room === to.id)) {
-    const spot = () => {
-        for (let i = 0; i < 20; i++) {
-          const x = to.x + R(50, to.w - 50),
-            y = to.y + R(70, to.h - 40);
-          if (hyp(x - P.x, y - P.y) > 90 && freeAt(x, y, 13)) return [x, y];
-        }
-        return [to.x + to.w / 2, to.y + to.h - 50];
-      },
-      add = e => {
-        e.guard = 1;
-        e.room = to.id;
-        e.home = { x: e.x, y: e.y };
-        ents.push(e);
-      };
-    if (to.b.f) {
-      if (!hostile(to.b.f) || G.rooms[to.id] !== G.day) for (let i = 0; i < 2; i++) add(mkMan(to.b.f, ...spot()));
-    } else if (!(G.day - G.rooms[to.id] < 2) && (want || rnd() < 0.46)) {
-      const F = FK.filter(hostile);
-      if (F.length && rnd() < 0.5) for (let i = 0, f_ = pick(F); i < RI(1, 2); i++) add(mkMan(f_, ...spot()));
-      else for (let i = 0; i < 2; i++) add(mkBeast(G.day > 3 && rnd() < 0.3 ? 'fitter' : 'lark', ...spot()));
-    }
-    G.rooms[to.id] = G.day;
-  }
-}
 
 /* ---------- shelves, trees, sticks ---------- */
 const SHLOOT = [
@@ -424,9 +370,6 @@ function chopTree(t) {
 function workInteract(tryIt) {
   const q = roomNow();
   if (q) {
-    if (q.up) tryIt(q.up.x, q.up.y, { t: 'stair', to: q.b.rooms[q.fl + 1], up: 1, l: `Go up to floor ${q.fl + 2}` }, 6);
-    if (q.down)
-      tryIt(q.down.x, q.down.y, { t: 'stair', to: q.b.rooms[q.fl - 1], up: 0, l: `Go down to floor ${q.fl}` }, 6);
     if (!FK.includes(q.b.f))
       for (const s of q.keep)
         if (s.pr === 'shelf' && G.shelf[s.sid] === undefined)
@@ -453,7 +396,6 @@ function workInteract(tryIt) {
       tryIt(t.x, t.y, { t: 'rag', q: t, l: 'Gather cloth' });
 }
 function workUse(o) {
-  if (o.t === 'stair') return goStairs(o.to, o.up);
   if (o.t === 'shelf') return searchShelf(o.h);
   if (o.t === 'tree') return chopTree(o.q);
   const cl = o.t === 'rag';
@@ -493,7 +435,6 @@ function workInit() {
   G.rooms ??= {};
   G.found ??= {};
   G.in ??= null;
-  trailing = [];
   scatter(G.cs);
   for (const h of BLD) h.fa = 1;
   faders.clear();
@@ -501,22 +442,6 @@ function workInit() {
   for (const i of [...G.inv, ...G.stash, ...G.guns, G.suit, G.head]) if (i && (i.gun || i.suit || i.hat)) tally(i);
 }
 function workTick(dt) {
-  for (const q of trailing) {
-    q.t -= dt;
-    if (q.t < 0 && !q.done) {
-      q.done = 1;
-      if ((G.in?.r ?? -1) === (ROOMS[q.r].fl ? q.r : -1) && q.e.hp > 0) {
-        q.e.x = q.x + R(-6, 6);
-        q.e.y = q.y + R(-6, 6);
-        q.e.room = ROOMS[q.r].fl ? q.r : undefined;
-        q.e.lx = G.x;
-        q.e.ly = G.y;
-        q.e.to = null;
-        foley('wood', 0.7);
-      }
-    }
-  }
-  if (trailing.length) trailing = trailing.filter(q => !q.done);
   if (!G.in)
     for (const t of closeBy().f) {
       if (t.wob > 0) t.wob -= dt;

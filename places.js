@@ -1079,12 +1079,12 @@ const denStaff = hookable(function denStaff(f) {
 /* ---------- old saves in a changed city ---------- */
 function worldMoved(was = 6) {
   // the Detachables went up the hill, and every stash, car and tree after them has a new number: find each marked one again by where it lay
-  G.wv = 8;
+  G.wv = 9;
   if (G.neu) {
     delete G.neu;
     return;
   }
-  if (was < 9)
+  if (was < 8)
     for (const k in OWN0) if (G.own[k] === 'pick' || (OWN0[k] === 'pick' && G.own[k] !== G.f)) G.own[k] = OWN0[k];
   for (const k of ['used', 'cars', 'metal', 'felled', 'shelf', 'sticks', 'rags', 'broken']) if (G[k]) G[k] = {};
   const L = chests.filter(c => !c.room && c.plate === undefined),
@@ -1135,17 +1135,19 @@ function worldMoved(was = 6) {
   setTimeout(
     () =>
       note(
-        `${was < 7 ? 'The Detachables live in Frear Park now. ' : ''}The Pickers have moved the Arcade up to Albia, and the Rawbone have gone east to the Gap. Stashes have been refilled.`,
+        was < 8
+          ? `${was < 7 ? 'The Detachables live in Frear Park now. ' : ''}The Pickers have moved the Arcade up to Albia, and the Rawbone have gone east to the Gap. Stashes have been refilled.`
+          : 'Buildings have grown, and you can walk up their stairs now. Stashes have been refilled.',
         9
       ),
     1600
   );
 }
 function worldFix() {
-  if (G.wv === 8) return;
-  if (G.wv === 6 || G.wv === 7) return worldMoved(G.wv);
+  if (G.wv === 9) return;
+  if (G.wv >= 6) return worldMoved(G.wv);
   if (G.wv > 1) {
-    G.wv = 8;
+    G.wv = 9;
     const has = id => chests.some(c => c.id === id);
     G.marks = (G.marks || []).filter(m => has(m.id));
     G.smark = G.marks.some(m => m.id === G.smark) ? G.smark : null;
@@ -1181,7 +1183,7 @@ function worldFix() {
     }
     return;
   }
-  G.wv = 8;
+  G.wv = 9;
   G.houses ??= {};
   if (G.neu) {
     delete G.neu;

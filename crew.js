@@ -427,7 +427,7 @@ function crewTick(dt) {
       note(`${e.nm} walks away. Their people want you dead.`, 5);
       continue;
     }
-    if (c.order === 'wait') continue;
+    if (c.order === 'wait' || e.climb) continue;
     const d = hyp(e.x - G.x, e.y - G.y);
     c.lost = d > (c.order === 'near' ? 380 : 620) && !(e.tgt && e.see) ? (c.lost || 0) + dt : 0;
     if (c.lost > 7 || d > 1100) {
@@ -444,21 +444,6 @@ function crewTick(dt) {
   }
 }
 {
-  const s0 = goStairs;
-  goStairs = (to, up) => {
-    const C = crew().filter(e => e.crew.order !== 'wait' && hyp(e.x - G.x, e.y - G.y) < 420);
-    s0(to, up);
-    trailing = trailing.filter(q => !C.includes(q.e));
-    crumbs = [{ x: G.x, y: G.y }];
-    C.forEach((e, i) => {
-      e.x = G.x + (i % 2 ? 22 : -22);
-      e.y = G.y + 26 + i * 8;
-      e.room = to.fl ? to.id : undefined;
-      e.tgt = null;
-      e.mem = 0;
-      collide(e, e.r);
-    });
-  };
   newGame.before((f, at) => {
     crumbs = [];
   });

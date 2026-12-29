@@ -986,7 +986,7 @@ function netBg(dt) {
       if (e.co !== undefined && !e.room) {
         const hw = vw / zoom / 2 - 34,
           hh = vh / zoom / 2 - 62,
-          c = iso(camx, camy, 12),
+          c = camIso(),
           p = iso(e.x, e.y, 40),
           dx = p[0] - c[0],
           dy = p[1] - c[1];

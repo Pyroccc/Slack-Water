@@ -211,7 +211,7 @@ const MATS = {
   shelf: 'wood',
   table: 'wood',
   seat: 'wood',
-  stup: 'wood'
+  strail: 'wood'
 };
 const stuffOf = (s, x, y) =>
   s.car !== undefined

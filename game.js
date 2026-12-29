@@ -74,6 +74,31 @@ function furnish(R_, n, kind) {
   for (const [pr, pw, ph, z] of kind)
     for (let i = 0; i < 8; i++) if (put(x + SR(t + 18, w - pw - 30), y + SR(t + 18, h - ph - 30), pw, ph, pr, z)) break;
 }
+// Stairs are ground you walk on. A flight stands in a back corner: the foot to the south, then the run, then a landing
+// against the north wall. The floor above has the same footprint, so the hole it needs is in the same place.
+const STAIR = { w: 34, run: 72, land: 34, rise: 52, wall: 17 };
+function stairwell(r, east, up) {
+  const { w, run, land, wall } = STAIR,
+    x = east ? r.x + r.w - wall - w : r.x + wall,
+    y = r.y + wall + land,
+    inner = east ? x - 4 : x + w,
+    rail = (rx, ry, rw, rh) => solids.push({ x: rx, y: ry, w: rw, h: rh, t: 'low', pr: 'strail', z: 26 }),
+    f = { x, y, w, h: run, east, r };
+  if (up) {
+    rail(inner, r.y + wall, 4, land + run);
+    rail(x, r.y + wall, w, land - 14); // the cupboard under the landing
+    r.keep.push({ stair: 1, x: x - 8, y: r.y, w: w + 16, h: wall + land + run + 46 });
+    r.fu = f;
+    r.up = { x: x + w / 2, y: y + run + 15 };
+  } else {
+    rail(inner, y + 2, 4, run);
+    rail(x, y + run, w, 4);
+    r.keep.push({ stair: 1, x: x - 8, y: r.y, w: w + 16, h: wall + land + run + 10 });
+    r.keep.push({ stair: 1, x: east ? x - 44 : x, y: r.y, w: w + 44, h: wall + land + 8 });
+    r.fd = f;
+    r.down = { x: x + w / 2 + (east ? -34 : 34), y: r.y + wall + land / 2 };
+  }
+}
 function roomOf(x, y, w, h, doors, col, fl, b, dw) {
   shell(x, y, w, h, doors, col, dw);
   const r = { id: ROOMS.length, x, y, w, h, fl, b, segs: [], keep: [], up: null, down: null };
@@ -117,7 +142,6 @@ function building(x, y, w, h, doors, col, o = {}) {
   h = Math.round(h);
   const q = srnd(),
     floors = o.floors || (q < 0.6 ? 1 : q < 0.88 ? 2 : 3),
-    U = o.up || [w, h],
     b = {
       id: bid(),
       x,
@@ -134,40 +158,18 @@ function building(x, y, w, h, doors, col, o = {}) {
       rooms: []
     };
   BLD.push(b);
-  let first = solids.length;
+  const first = solids.length,
+    side = doors.includes('w') ? 1 : 0; // never across a door
   for (let i = 0; i < floors; i++) {
     const n = ROOMS.length,
       px = i ? PX0 + (n % 24) * PGAP : x,
       py = i ? 1000 + Math.floor(n / 24) * PGAP : y,
-      rw = i ? U[0] : w,
-      rh = i ? U[1] : h,
+      rw = w,
+      rh = h,
       r = roomOf(px, py, rw, rh, i ? '' : doors, col, i, b, o.dw);
     b.rooms.push(r);
-    const st = (cx, cy, up) => {
-      const s = {
-        x: Math.round(cx),
-        y: Math.round(cy),
-        w: 34,
-        h: 54,
-        t: 'low',
-        pr: up ? 'stup' : 'stdn',
-        z: up ? 78 : 5,
-        sd: cx < px + rw / 2 ? 1 : -1
-      };
-      solids.push(s);
-      r.keep.push({ x: s.x - 4, y: s.y, w: 42, h: 92 });
-      return { x: s.x + 17, y: s.y + 74 };
-    }; // the clear floor at the foot of the stairs
-    const A = [px + 17, py + 17],
-      B = [px + rw - 17 - 34, py + 17];
-    if (i) {
-      const p = i % 2 ? A : B;
-      r.down = st(...p, 0);
-    }
-    if (i < floors - 1) {
-      const p = i % 2 ? B : A;
-      r.up = st(...p, 1);
-    }
+    if (i) stairwell(r, (i - 1 + side) % 2, false);
+    if (i < floors - 1) stairwell(r, (i + side) % 2, true);
     if (o.fit) o.fit(r, i);
     furnish(
       r,
@@ -287,17 +289,17 @@ function landmark(k, x, y, w, h, chest, tree, car, b) {
     },
     cluett() {
       M(0, 0, w, 120, undefined, 0.8);
-      building(x + 40, y + 150, 240, 164, 'nw', '#8c4a3e', { st: 'works', k: 'work', floors: 3 });
+      building(x + 28, y + 130, 262, 196, 'nw', '#8c4a3e', { st: 'works', k: 'work', floors: 3 });
     },
     melville() {
-      building(x + 70, y + 60, 200, 190, 'se', '#8a7a5a', { st: 'brick', k: 'home', floors: 2 });
+      building(x + 58, y + 34, 226, 226, 'se', '#8a7a5a', { st: 'brick', k: 'home', floors: 2 });
       P(26, 270, 44, 30, 'anchor', 34);
       T([20, 30], [290, 280]);
       chest(x + 34, y + 140);
     },
     arsenal() {
       M(10, 8, 300, 96, undefined, 0.6);
-      building(x + 14, y + 140, 180, 170, 'es', '#6f6a5c', { st: 'works', k: 'work' });
+      building(x + 14, y + 114, 206, 206, 'es', '#6f6a5c', { st: 'works', k: 'work' });
       for (const e of [130, 190, 250]) P(236, e, 60, 26, 'cannon', 28);
       chest(x + 216, y + h - 24);
     },
@@ -426,7 +428,7 @@ function mkBlock(c, r) {
       wl(x, y + T, T, h - T);
       wl(x + T, y + h - T, w - T, T);
       DEN[f] = b;
-      building(x + 40, y + 44, 232, 206, 'es', col, {
+      building(x + 34, y + 36, 244, 226, 'es', col, {
         floors: 2,
         st: f === 'under' ? 'brick' : 'works',
         f,
@@ -467,26 +469,26 @@ function mkBlock(c, r) {
     const v = srnd() < 0.5,
       d = srnd() < 0.5 ? 'sw' : 'es';
     if (v) {
-      building(x + 8, y + 14, 168, 196, d, '#8a5a48');
+      building(x + 8, y + 14, 194, 244, d, '#8a5a48');
       solids.push({ x: x + 206, y: y + 8, w: 104, h: 120, t: 'bld', s: srnd() });
       tree(x + 250, y + 240);
       chest(x + 70, y + h - 44);
     } else {
-      building(x + w - 178, y + 100, 168, 206, d, '#8a5a48');
+      building(x + w - 208, y + 76, 200, 240, d, '#8a5a48');
       solids.push({ x: x + 8, y: y + 8, w: 100, h: 130, t: 'bld', s: srnd() });
       tree(x + 40, y + 250);
       car(x + 180, y + 40);
       if (srnd() < 0.5) chest(x + 90, y + h - 60);
     }
   } else if (k === 'store') {
-    building(x + 10, y + 120, 200, 196, 'se', '#7a4a3c', { st: 'store', k: 'shop', shelves: 4 });
+    building(x + 8, y + 100, 222, 222, 'se', '#7a4a3c', { st: 'store', k: 'shop', shelves: 4 });
     for (let i = 0; i < 3; i++)
       if (srnd() > 0.2) solids.push({ x: x + 1 + i * 76, y, w: 74, h: SR(76, 88), t: 'bld', s: srnd() });
     solids.push({ x: x + 236, y, w: 82, h: 150, t: 'bld', s: srnd() });
     car(x + 240, y + 260);
   } else if (k === 'factory') {
     solids.push({ x, y, w, h: 105, t: 'mill', s: srnd() }, { x, y: y + 105, w: 95, h: h - 105, t: 'mill', s: srnd() });
-    building(x + 135, y + 145, w - 135, h - 145, 'nw', '#8c4a3e', { st: 'works', k: 'work' });
+    building(x + 102, y + 112, w - 102, h - 112, 'nw', '#8c4a3e', { st: 'works', k: 'work' });
   } else if (k === 'shell') {
     building(x + 20, y + 20, w - 40, h - 40, srnd() > 0.5 ? 'ne' : 'sw', '#8c4a3e', {
       st: srnd() < 0.5 ? 'works' : 'brick',
@@ -560,7 +562,7 @@ function mkBlock(c, r) {
     chest(x + w - 50, y + h - 50);
   } else if (k === 'campus') {
     solids.push({ x: x + 10, y: y + 10, w: w - 20, h: 100, t: 'mill', s: 0.1, sty: 'rpi' });
-    if (srnd() < 0.55) building(x + 100, y + 146, 190, 168, 'ws', '#8a5a48', { st: 'rpi', k: 'study', shelves: 3 });
+    if (srnd() < 0.55) building(x + 72, y + 118, 234, 204, 'ws', '#8a5a48', { st: 'rpi', k: 'study', shelves: 3 });
     else for (let i = 0; i < 4; i++) tree(x + 40 + i * 66, y + h - 70 + (i % 2) * 20);
     chest(x + 40, y + h / 2 + 30);
   } else if (k === 'grave') {
@@ -573,7 +575,7 @@ function mkBlock(c, r) {
     for (let i = 0; i < 4; i++) car(x + SR(10, w - 80), y + SR(10, h - 50));
     chest(x + SR(30, w - 30), y + SR(30, h - 30));
   } else if (k === 'barn') {
-    building(x + 52, y + 46, 218, 196, srnd() < 0.5 ? 'se' : 'es', '#7a2f26', {
+    building(x + 46, y + 32, 236, 230, srnd() < 0.5 ? 'se' : 'es', '#7a2f26', {
       st: 'works',
       k: 'work',
       floors: srnd() < 0.5 ? 2 : 1,
@@ -587,11 +589,11 @@ function mkBlock(c, r) {
     if (srnd() < 0.6) car(x + 170, y + 280);
     chest(x + 20, y + 180);
   } else if (k === 'farm') {
-    building(x + 24, y + 30, 172, 196, srnd() < 0.5 ? 'es' : 'se', '#8a7a5a', { st: 'brick', k: 'home' });
+    building(x + 18, y + 24, 212, 232, srnd() < 0.5 ? 'es' : 'se', '#8a7a5a', { st: 'brick', k: 'home' });
     solids.push({ x: x + 238, y: y + 20, w: 74, h: 88, t: 'bld', s: srnd() });
     tree(x + 250, y + 170);
     tree(x + 20, y + 290);
-    car(x + 220, y + 250);
+    car(x + 246, y + 262);
     P_(120, 278, 46, 30, 'pile', 26);
     chest(x + 286, y + 150);
   } else if (k === 'orchard') {
@@ -799,7 +801,7 @@ const SHEL = {};
         ['table', 44, 26, 17],
         ['lock', 40, 16, 38]
       ];
-    const s = (SHEL[f] = building(x + 50, y + (down ? 74 : 52), 220, 206, down ? 'ne' : 'sw', col, {
+    const s = (SHEL[f] = building(x + 44, y + (down ? 62 : 44), 236, 226, down ? 'ne' : 'sw', col, {
       floors: 2,
       st: f === 'coll' ? 'shack' : 'hq',
       f,
@@ -946,6 +948,9 @@ const inCamp = (f, x, y, m = 60) => {
 };
 const denMid = f => ({ x: DEN[f].x + DEN[f].w + 50, y: DEN[f].y + DEN[f].h / 2 });
 const here = () => (G.in ? G.in.gate : G); // where you are on the street map, even upstairs
+// someone on an upper floor, as a point on the street map
+const streetX = e => (e.room ? e.x - ROOMS[e.room].x + ROOMS[e.room].b.x : e.x),
+  streetY = e => (e.room ? e.y - ROOMS[e.room].y + ROOMS[e.room].b.y : e.y);
 // housekeeping: no staircase or shelf may end up walled in by furniture, and no doorway by street clutter
 {
   const cut = new Set(),
@@ -1043,7 +1048,11 @@ const here = () => (G.in ? G.in.gate : G); // where you are on the street map, e
           s.y < q.y + q.h
       )
       .sort((a, b) => (b.pr === 'shelf') - (a.pr === 'shelf'));
-    while (bulky.length && ((q.up && !f(q.up.x, q.up.y, 16)) || !f(q.x + q.w / 2, q.y + q.h / 2, 60))) {
+    const C = chests.filter(c => c.room === q.id);
+    while (
+      bulky.length &&
+      ((q.up && !f(q.up.x, q.up.y, 16)) || !f(q.x + q.w / 2, q.y + q.h / 2, 60) || C.some(c => !f(c.x, c.y, 30)))
+    ) {
       cut.add(bulky.pop());
       f = reach();
     }
@@ -1148,7 +1157,7 @@ const TALLP = {
   };
 const hill = (x, y) =>
   typeof APPR === 'undefined' || x < APPR.x || x > APPR.x + APPR.w || y < APPR.y || y > APPR.y + APPR.h
-    ? 0
+    ? stairLift(x, y)
     : LIFT(x, y); // the granite stairs are real ground
 function stopsAt(x, y, z) {
   // what is in the way of something flying at height z: '' for nothing
@@ -1612,7 +1621,7 @@ function populate(dt) {
       e.crew ||
       e.boss ||
       hyp(e.x - G.x, e.y - G.y) < 1750 ||
-      hyp(e.x - O.x, e.y - O.y) < 1750
+      hyp(streetX(e) - O.x, streetY(e) - O.y) < 1750
   );
   for (const f of FK)
     if (hyp(campOf(f).x - O.x, campOf(f).y - O.y) > 1700) {
@@ -1626,15 +1635,15 @@ function populate(dt) {
         ents = keep.concat(ents.filter(e => e.f === f));
       }
     }
-  const near = ents.filter(e => !e.fix && !e.guard && hyp(e.x - G.x, e.y - G.y) < 1750).length;
+  const near = ents.filter(e => !e.fix && !e.guard && hyp(e.x - O.x, e.y - O.y) < 1750).length;
   if (near > (G.done < 3 && G.day < 3 ? 8 : isNight() ? 17 : 13)) return;
-  if (G.in) return;
-  const nq = nearNode(G.x, G.y),
+  if (G.in && !ROOMS[G.in.r].fl) return;
+  const nq = nearNode(O.x, O.y),
     nc = nq.c + RI(-4, 4),
     nr = nq.r + RI(-4, 4);
   if (!okN(nc, nr)) return;
   const n = node(nc, nr),
-    d = hyp(n.x - G.x, n.y - G.y);
+    d = hyp(n.x - O.x, n.y - O.y);
   if (d < 700 || d > 1500) return;
   const night = isNight();
   if (siltAt(n.x, n.y)) return siltSpawn(n, night);
@@ -1698,8 +1707,9 @@ function think(e, dt) {
   e.cd -= dt;
   if (e.mad > 0) e.mad -= dt;
   if (e.hurt > 0) e.hurt -= dt;
-  const pd = hyp(e.x - G.x, e.y - G.y);
-  if (pd > 1300) {
+  const pd = hyp(e.x - G.x, e.y - G.y),
+    eye = e.room === undefined ? here() : G; // the street stays awake while you look down on it
+  if (hyp(e.x - eye.x, e.y - eye.y) > 1300) {
     e.go = 0;
     return;
   }
@@ -2546,8 +2556,8 @@ function update(dt) {
   stanceTick(dt);
   if (stance && cross) turnTo(Math.atan2(cross.y - G.y, cross.x - G.x));
   else if (inp.mouse) {
-    const p = iso(G.x, G.y, 36),
-      c = iso(camx, camy, 12),
+    const p = iso(G.x, G.y, 36 + stairLift(G.x, G.y)),
+      c = camIso(),
       [a, b] = unvec((inp.ax - vw / 2) / zoom + c[0] - p[0], (inp.ay - vh / 2) / zoom + c[1] - p[1]);
     G.ang = Math.atan2(b, a);
   } else if (hyp(inp.ax, inp.ay) > 0.15) {
@@ -2995,9 +3005,10 @@ const zoomFor = () => {
     w = vw * s,
     h = vh * s;
   return (
-    ((h < 560 && w > h ? clamp(w / 800, 0.98, 1.3) : clamp(Math.max(w, h) / 640, 1.22, 1.85)) / s) * (G?.in ? 1.28 : 1)
+    ((h < 560 && w > h ? clamp(w / 800, 0.98, 1.3) : clamp(Math.max(w, h) / 640, 1.22, 1.85)) / s) *
+    (G?.in && !ROOMS[G.in.r].fl ? 1.28 : 1)
   );
-}; // the city stays the same size whatever the interface does; // closer in when upstairs
+}; // the city stays the same size whatever the interface does; closer in for the tutorial hall
 addEventListener('resize', () => size());
 const cache = new Map(),
   CS = matchMedia('(pointer:coarse)').matches ? 1.15 : 1.35;

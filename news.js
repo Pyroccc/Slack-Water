@@ -1,6 +1,28 @@
 // Slack Water: what changed, newest first. The newest is the patch you are playing; the forty before it stay readable.
 const NEWS = [
   [
+    '0.656',
+    'Same Person',
+    [
+      'The character screen draws the figure you play, in the coat, hat, pack and gun you picked. It used to be a different style of art',
+      'It appears at once. The old portrait could take seconds the first time',
+      'Noses, eyes and mouths now show on the street too: whatever you choose at the mirror is the face people see',
+      'All the look options sit behind one Customize button on the start page'
+    ]
+  ],
+  [
+    '0.655',
+    'One More Flight',
+    [
+      'Stairs are walked now. No button, no black screen: you climb, the floor above fades in around you, and the camera climbs with you',
+      'From upstairs you look down on the street, and it keeps going without you: people, fires, weather and all',
+      'Anyone chasing you takes the stairs too, and so does your crew. You see them come up through the floor',
+      'Most buildings with an upstairs are bigger, some by almost half, and nothing is boxed in: every stash can be walked to',
+      'Upper floors no longer zoom in. Whoever is up there is still there if you step out and come back',
+      'If your save is from an older patch, stashes are refilled once, because the buildings have moved around them'
+    ]
+  ],
+  [
     '0.645',
     'Under the Floorboards',
     [
@@ -509,6 +531,6 @@ $('#nwx').addEventListener('click', () => {
   if (c)
     c.insertAdjacentHTML(
       'beforeend',
-      '<p class="cvn"><b>Notice:</b> This game was created by Claude Code, and by somebody with no programming knowledge or prior game development experience. Haters gonna hate.</p>'
+      '<p class="cvn"><b>Notice:</b> This game was created by Claude Code, and by somebody with no programming knowledge or prior game development experience.</p>'
     );
 }

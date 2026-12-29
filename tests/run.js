@@ -77,6 +77,77 @@ const tests = {
       return lost / 400;
     });
     if (share < 0.1 || share > 0.28) throw new Error(`others finished ${Math.round(share * 100)}%`);
+  },
+
+  'stairs are walked, both ways, without a jump': async page => {
+    const report = await page.evaluate(() => {
+      running = false;
+      hurtMe = () => {};
+      const house = BLD.find(b => b.floors === 3 && !b.f), [ground, first] = house.rooms, { fu } = ground, middle = fu.x + fu.w / 2;
+      for (const r of house.rooms) G.rooms[r.id] = G.day; // nobody home
+      const eye = () => { // where the camera is, measured from the building
+        const r = roomNow(), o = originOf(r), c = iso(camx - o.x, camy - o.y);
+        return [c[0], c[1] - CZ * ZS];
+      };
+      let worst = 0, floors = [];
+      const walk = (x, y) => {
+        for (let i = 0; i < 200 && hyp(x() - G.x, y() - G.y) > 4; i++) {
+          const before = eye(), d = hyp(x() - G.x, y() - G.y), fl = roomNow().fl;
+          G.x += ((x() - G.x) / d) * 3;
+          G.y += ((y() - G.y) / d) * 3;
+          collide(G, 11);
+          running = true;
+          last += 33;
+          update(1 / 30);
+          draw();
+          const after = eye();
+          worst = Math.max(worst, Math.hypot(after[0] - before[0], after[1] - before[1]));
+          if (roomNow().fl !== fl) return floors.push(roomNow().fl);
+        }
+      };
+      G.in = null;
+      G.x = middle;
+      G.y = fu.y + fu.h + 30;
+      for (let i = 0; i < 40; i++) { last += 33; draw(); }
+      walk(() => middle, () => fu.y - 10);
+      const up = { x: first.fd.x + first.fd.w / 2, y: first.fd.y };
+      G.y = up.y - 17;
+      walk(() => up.x, () => up.y + 60);
+      running = false;
+      return { floors: floors.join(), worst };
+    });
+    if (report.floors !== '1,0') throw new Error(`floors reached: ${report.floors}`);
+    if (report.worst > 14) throw new Error(`the view jumped ${report.worst.toFixed(1)} units`);
+  },
+
+  'every stairwell and upstairs stash can be reached': async page => {
+    const blocked = await page.evaluate(() => {
+      const STEP = 4, bad = [];
+      const flood = (r, from) => {
+        const o = originOf(r), seen = new Set(), next = [[Math.round((from.x - o.x) / STEP), Math.round((from.y - o.y) / STEP)]];
+        while (next.length) {
+          const [i, j] = next.pop(), key = `${i},${j}`, x = o.x + i * STEP, y = o.y + j * STEP;
+          if (seen.has(key) || x < o.x || y < o.y || x > o.x + r.w || y > o.y + r.h) continue;
+          const p = { x, y };
+          collide(p, 11.5);
+          if (hyp(p.x - x, p.y - y) > 1.6) continue;
+          seen.add(key);
+          next.push([i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1]);
+        }
+        return (x, y, within) => [...seen].some(k => {
+          const [i, j] = k.split(',');
+          return hyp(o.x + i * STEP - x, o.y + j * STEP - y) < within;
+        });
+      };
+      for (const b of BLD)
+        for (const r of b.floors > 1 ? b.rooms : []) {
+          const near = flood(r, r.fl ? r.down : r.up);
+          if (r.up && !near(r.up.x, r.up.y, 9)) bad.push(`stairs up, building ${b.id} floor ${r.fl + 1}`);
+          for (const c of chests) if (c.room === r.id && !near(c.x, c.y, 34)) bad.push(`stash ${c.id}`);
+        }
+      return bad;
+    });
+    if (blocked.length) throw new Error(blocked.slice(0, 5).join('; '));
   }
 };
 

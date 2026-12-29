@@ -1,4 +1,4 @@
-// Slack Water: what stands in the faction rooms, and stairs that lead somewhere.
+// Slack Water: what stands in the faction rooms, and room left around the stairs.
 {
   const F = (x, y, w, h, L) => ({
     s: (a0, a1, z0, z1, c, k = 1) =>
@@ -67,126 +67,7 @@
   });
   const mk = fn => (x, y, w, h, s, L) => fn(F(x, y, w, h, L), w, h, s, L, x, y);
   Object.assign(PROPS, {
-    // up: a flight that meets a landing. down: a shaft you can see into
-    stup: mk((q, w, h, s, L, x, y) => {
-      const N = 8,
-        d = (h - 9) / N,
-        r = 7,
-        top = N * r,
-        a0 = s.sd > 0 ? 0 : -34,
-        a1 = s.sd > 0 ? w + 34 : w;
-      q.b(a0, -4, a1 - a0, 13, top - 6, top, '#6d5238');
-      for (let i = 1; i < 6; i++) {
-        const a = a0 + ((a1 - a0) * i) / 6;
-        q.l('#3a281c', 0.9, [
-          [a, -4, top + 0.2],
-          [a, 9, top + 0.2]
-        ]);
-      }
-      q.l('#3a281c', 2.2, [
-        [s.sd > 0 ? w + 30 : -30, 9, top - 6],
-        [s.sd > 0 ? w + 30 : -30, 0, top - 20]
-      ]);
-      for (let i = N - 1; i >= 0; i--) q.b(2, h - (i + 1) * d, w - 4, d, 0, (i + 1) * r, i % 2 ? '#7f6145' : '#73573d');
-      for (let i = 2; i < N; i++)
-        q.t(3, h - (i + 1) * d + 1, w - 3, h - i * d - 1, (i + 1) * r + 0.3, '#ffdca0', 0.35 + i * 0.13); // light from the floor above falls down the steps
-      q.g(w / 2, 6, top + 8, 34, 'rgba(255,206,130,.42)');
-      const R1 = s.sd > 0 ? [w, w + 33] : [-33, 0];
-      q.l('#4a3424', 2.6, [
-        [w, h, 0],
-        [w, h, 24],
-        [w, 8, top + 22]
-      ]);
-      for (let i = 1; i < 4; i++)
-        q.l('#4a3424', 1.6, [
-          [w, h - i * 11, i * 13],
-          [w, h - i * 11, 24 + i * 13]
-        ]);
-      q.l('#4a3424', 2.4, [
-        [R1[0], 9, top + 20],
-        [R1[1], 9, top + 20]
-      ]);
-      for (let i = 0; i < 4; i++) {
-        const a = R1[0] + ((R1[1] - R1[0]) * i) / 3;
-        q.l('#4a3424', 1.8, [
-          [a, 9, top],
-          [a, 9, top + 20]
-        ]);
-      }
-    }),
-    stdn: mk((q, w, h, s, L, x, y) => {
-      const P = [
-        [0, 0],
-        [w, 0],
-        [w, h],
-        [0, h]
-      ].map(([a, b]) => iso(x + a, y + b, 0));
-      X.save();
-      X.beginPath();
-      P.forEach((p, i) => (i ? X.lineTo(...p) : X.moveTo(...p)));
-      X.closePath();
-      X.fillStyle = '#060405';
-      X.fill();
-      X.clip();
-      const D = -64;
-      flatQuad([iso(x, y, 0), iso(x + w, y, 0), iso(x + w, y, D), iso(x, y, D)], '#54402e', L, 0.75);
-      flatQuad([iso(x, y, 0), iso(x, y + h, 0), iso(x, y + h, D), iso(x, y, D)], '#54402e', L, 0.5);
-      for (let z = -9; z > D; z -= 9) {
-        q.l('#20140e', 0.9, [
-          [0, h, z],
-          [0, 0, z],
-          [w, 0, z]
-        ]);
-      }
-      const N = 8,
-        d = h / N;
-      for (let i = N - 1; i >= 0; i--) {
-        const z = -(i + 1) * 6.4,
-          b1 = h - i * d,
-          k = 1.05 - i * 0.07;
-        q.t(2, b1 - d, w, b1, z, i % 2 ? '#8a6a4a' : '#7c5e42', k);
-        q.t(2, b1 - 1.6, w, b1, z + 0.2, '#c79a68', k);
-      }
-      q.g(w / 2, 12, -30, 26, 'rgba(255,196,120,.6)');
-      X.restore();
-      for (const [a, b, c, e] of [
-        [-2, -2, w + 4, 2.5],
-        [-2, 0, 2.5, h],
-        [w, 0, 2.5, h]
-      ])
-        q.t(a, b, a + c, b + e, 0.4, '#8a6643'); // the glow of the floor below
-      q.l('#5a4030', 2.6, [
-        [0, h, 0],
-        [0, h, 24],
-        [0, 0, 24],
-        [w, 0, 24],
-        [w, h, 24],
-        [w, h, 0]
-      ]);
-      for (const [a, b] of [
-        [0, 0],
-        [w, 0],
-        [0, h / 2],
-        [w, h / 2],
-        [w / 2, 0]
-      ])
-        q.l('#5a4030', 1.8, [
-          [a, b, 0],
-          [a, b, 24]
-        ]);
-      q.l(
-        '#d8c48a',
-        2.4,
-        [
-          [w * 0.5, h + 14, 0.4],
-          [w * 0.5, h + 4, 0.4],
-          [w * 0.5 - 5, h + 9, 0.4, 1],
-          [w * 0.5, h + 4, 0.4],
-          [w * 0.5 + 5, h + 9, 0.4]
-        ],
-        0.8
-      );
-    }),
+    strail: () => {}, // drawn with the flight it belongs to, in floors.js
     // the shop
     counter: mk((q, w, h, s) => {
       const C = HOMELOOK[s.f]?.goods || ['#8a6643'];
@@ -891,10 +772,7 @@
 
 /* ---------- keep the stairs clear ---------- */
 const STAIRS = [];
-for (const q of ROOMS)
-  for (const s of q.keep)
-    if (s.pr === undefined && s.w === 42 && s.h === 92)
-      STAIRS.push({ x: s.x - 6, y: s.y - 4, w: 54, h: 110, r: q.id, up: s.x > W });
+for (const q of ROOMS) for (const s of q.keep) if (s.stair) STAIRS.push({ x: s.x, y: s.y, w: s.w, h: s.h, r: q.id });
 const onStair = (x, y, m = 0) => STAIRS.find(s => x > s.x - m && x < s.x + s.w + m && y > s.y - m && y < s.y + s.h + m);
 const offStair = o => {
   const s = onStair(o.x, o.y, 8);
