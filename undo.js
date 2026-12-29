@@ -224,7 +224,10 @@ const VNEED = 10,
   VDAYS = 3,
   vNow = () => G.day * 1440 + nowMin(),
   purged = f => (G.purge?.[f] || []).filter(t => t > vNow() - VDAYS * 1440).length;
-const vowFoes = f => [...OUT, ...FK.filter(o => o !== f && o !== G.f && relOf(f, o) < 0 && relOf(G.f, o) <= 0)],
+const vowFoes = f => [
+    ...OUT,
+    ...FK.filter(o => o !== f && o !== G.f && relOf(f, o) < 0 && relOf(G.f, o) <= 0 && stands(o))
+  ],
   vowName = f => theFac(f),
   vowPay = () => 700 + Math.min(1700, Math.round(((G.lvl || 1) * 55) / 50) * 50);
 const VSAY = {
@@ -250,8 +253,7 @@ function vowBox(f) {
       h +
       `<p class="say">"You walked into ${vowName(did)}'s place and walked out again. I was going to ask somebody to do that. Seems I owe you instead."</p>${btn('vowgift', `Take ${money(vowPay())}`, f, did, 0, 'go')}`
     );
-  if (V)
-    return h + `<p>"You already promised ${FACTIONS[V.f].lead} something. Finish one war before you start mine."</p>`;
+  if (V) return h + `<p>"You already promised ${leadOf(V.f)} something. Finish one war before you start mine."</p>`;
   if (D['w' + f] > vNow() - 1440 * 2) return h + '<p>"Let the dust settle. Ask me again in a day or two."</p>';
   const L = vowFoes(f),
     foe = L[(G.day + f.length * 3 + (D.n || 0)) % L.length];
@@ -263,8 +265,8 @@ function vowBox(f) {
 const F_LV = n => `Leaders ask this only of people at level ${n} or higher.`,
   cap_ = s => s[0].toUpperCase() + s.slice(1);
 const vowPin = o => {
-  const m = campOf(o);
-  G.pin = { x: m.x, y: m.y, b: o, l: isOut(o) ? FACTIONS[o].name : BN[o] };
+  const m = campOf(homeOf(o));
+  G.pin = { x: m.x, y: m.y, b: homeOf(o), l: isOut(o) ? FACTIONS[o].name : BN[homeOf(o)] };
 };
 Object.assign(ACT, {
   vow: (f, o) => {
@@ -326,7 +328,7 @@ function vowGive(f, o) {
     const mine = by === P0 || by?.crew;
     d0(e, by);
     if (!mine || !e.man || !e.f || SCH_()) return;
-    const m = campOf(e.f);
+    const m = campOf(atOf(e));
     if (!m || (hyp(e.x - m.x, e.y - m.y) > 760 && !e.room)) return;
     const L = ((G.purge ??= {})[e.f] = (G.purge[e.f] || []).filter(t => t > vNow() - VDAYS * 1440));
     L.push(vNow());
@@ -334,10 +336,10 @@ function vowGive(f, o) {
     if (V && V.foe === e.f && V.n < VNEED) {
       V.n++;
       if (V.n >= VNEED) {
-        note(`${cap_(theFac(e.f))} are broken. Go and tell ${FACTIONS[V.f].lead}.`, 7);
+        note(`${cap_(theFac(e.f))} are broken. Go and tell ${leadOf(V.f)}.`, 7);
         foley('bell', 1);
-        const c = campOf(V.f);
-        G.pin = { x: c.x, y: c.y, b: V.f, l: V.f === G.f ? 'Your base' : BN[V.f] };
+        const c = campOf(homeOf(V.f));
+        G.pin = { x: c.x, y: c.y, b: homeOf(V.f), l: V.f === G.f ? 'Your base' : BN[homeOf(V.f)] };
       } else note(`${V.n} of ${VNEED}`, 1.6);
     } else if (L.length === VNEED && G.lvl >= 10)
       note('Their leaders will hear about this. So will the people who hate them.', 5);
@@ -347,7 +349,7 @@ function vowGive(f, o) {
     const V = G.vow;
     return (
       (V
-        ? `<div class="rec vw"><b>Break ${theFac(V.foe)}</b><small>${V.n >= VNEED ? `Done. ${FACTIONS[V.f].lead} is waiting on the third floor at ${BN[V.f]}.` : `${V.n} of ${VNEED} put down where they live. For ${FACTIONS[V.f].lead}.`}</small>${V.n >= VNEED ? '' : btn('vowpin', 'Point the way', V.foe)}</div>`
+        ? `<div class="rec vw"><b>Break ${theFac(V.foe)}</b><small>${V.n >= VNEED ? `Done. ${leadOf(V.f)} is waiting on the third floor at ${BN[homeOf(V.f)]}.` : `${V.n} of ${VNEED} put down where they live. For ${leadOf(V.f)}.`}</small>${V.n >= VNEED ? '' : btn('vowpin', 'Point the way', V.foe)}</div>`
         : '') + j0()
     );
   };

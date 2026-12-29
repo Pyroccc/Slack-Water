@@ -262,7 +262,12 @@ function drawEdge(o) {
     fixSegs(L);
   }
   for (const r of ROOMS) if (r.segs?.length) fixSegs(r.segs);
-  for (const p of [...blocks, ...ROOMS]) if (p.segs?.length) settleBoxes(p.segs);
+  for (const p of [...blocks, ...ROOMS])
+    if (p.segs?.length) {
+      // a flight of stairs takes its place among the walls and furniture round it
+      const F = ROOMS.filter(r => r.fu && (r.fl ? r : blockAt(r.b.x + 1, r.b.y + 1)) === p).map(flightBox);
+      settleBoxes([...p.segs, ...F]);
+    }
   for (const p of [...blocks, ...ROOMS]) for (const o of p.segs || []) o.scr_ = null;
   // and a tree that was planted where a building later went up is simply not there
   for (const b of blocks)

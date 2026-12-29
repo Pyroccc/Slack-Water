@@ -38,6 +38,59 @@ const tests = {
     }
   },
 
+  'the dead are replaced on time, and a base without a leader changes hands': page =>
+    page.evaluate(() => {
+      const p = FK.find(f => f !== G.f && f !== 'coll'),
+        m = campOf(p),
+        ok = (v, why) => { if (!v) throw new Error(why); },
+        pass = min => {
+          for (G.t += min; G.t >= 1440; G.t -= 1440) G.day++;
+          G.raids = { d: G.day, L: [] };
+          [G.x, G.y] = [m.x + (m.x > W / 2 ? -2600 : 2600), m.y];
+          for (let i = 0; i < 4; i++) postTick(1);
+        },
+        slay = e => { e.hp = 1; hurt(e, 9e4, P0); };
+      ents = ents.filter(e => e.at);
+      pass(1);
+      slay(tradeAt(p, 'trader'));
+      garrison(p).slice(0, 5).forEach(slay);
+      ents = ents.filter(e => e.hp > 0);
+      pass(1);
+      ok(garrison(p).length === GARRISON - 5 && !tradeAt(p, 'trader'), 'came back at once');
+      pass(1440);
+      ok(garrison(p).length === GARRISON && !tradeAt(p, 'trader'), 'guards daily, trades later');
+      pass(1440 * 2);
+      ok(tradeAt(p, 'trader'), 'the trader never came back');
+      slay(tradeAt(p, 'leader'));
+      ents = ents.filter(e => e.hp > 0);
+      pass(HALFDAY + 5);
+      ok(holdOf(p) === G.f && !stands(p), 'nobody took the base');
+      ok(TRADES.every(r => !tradeAt(p, r)), 'moved in all at once');
+      for (let i = 1; i <= TRADES.length; i++) {
+        pass(HALFDAY);
+        ok(TRADES.filter(r => tradeAt(p, r)).length === i, 'not one trade every half day');
+      }
+      ok(garrison(p).every(e => e.f === G.f), 'guarded by the wrong people');
+    }),
+
+  'every flight of stairs is painted after the walls behind it': page =>
+    page.evaluate(() => {
+      const touch = (p, q) => p[0] < q[1] && p[1] > q[0] && p[2] < q[3] && p[3] > q[2];
+      for (const r of ROOMS) {
+        if (!r.fu) continue;
+        const b = flightBox(r);
+        for (const o of (r.fl ? r : blockAt(r.b.x + 1, r.b.y + 1)).segs)
+          if (o.k === 'wall' && o.key > b.key && (o.x + o.w <= b.x + 2 || o.y + o.h <= b.y + 2)
+            && touch(boxOnScreen(o, o.z), boxOnScreen(b, b.z)))
+            throw new Error('a wall is painted over the stairs in room ' + r.id);
+      }
+    }),
+
+  'every base has a mooring you can walk round': page =>
+    page.evaluate(() => {
+      for (const f of FK) if (!MOOR[f] || !freeAt(MOOR[f].x + 30, MOOR[f].y, 11)) throw new Error('no mooring for ' + f);
+    }),
+
   'a fight with every creature and faction': async page => {
     await page.evaluate(() => {
       hurtMe = () => {};

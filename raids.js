@@ -13,8 +13,9 @@ function planRaids() {
     n = from > end - 60 ? 0 : RI(0, 3),
     keep = (G.raids?.L || []).filter(r => r.st === 'on' || r.st === 'due'),
     T = Array.from({ length: n }, () => R(from, end - 40)).sort((a, b) => a - b);
-  const P = [...FK],
-    F = T.map(() => P.splice(RI(0, P.length - 1), 1)[0]);
+  const P = FK.filter(f => settled_(f)),
+    F = T.map(() => P.splice(RI(0, P.length - 1), 1)[0]).filter(Boolean);
+  T.length = F.length;
   G.raids = {
     d: G.day,
     L: [...keep, ...T.map((at, i) => ({ id: uid++, at, f: F[i], by: pick(OUT), st: 'due', me: 0 }))]
@@ -36,7 +37,7 @@ function raidSay(by, title, line, ok) {
   foley(ok ? 'bell' : 'wood', 0.6);
 }
 const raidMen = r => ents.filter(e => e.raid === r.id && e.hp > 0),
-  holders = f => ents.filter(e => e.f === f && e.guard && !e.room && !e.hunt && !e.raid && e.hp > 0);
+  holders = f => ents.filter(e => atOf(e) === f && e.guard && !e.room && !e.hunt && !e.raid && e.hp > 0);
 function raidSpawn(r) {
   // they form up out of sight and walk in
   const m = campOf(r.f),
@@ -108,9 +109,11 @@ function raidTick(dt) {
   if (G.raids?.d !== G.day) planRaids();
   const now = nowMin();
   for (const r of G.raids.L) {
+    if (r.st === 'due' && !settled_(r.f)) r.st = 'done'; // nobody marches on an empty yard
     const m = campOf(r.f),
       d = hyp(m.x - here().x, m.y - here().y),
-      mine = r.f === G.f,
+      own = holdOf(r.f),
+      mine = own === G.f,
       nm = SHORT[r.by] || FACTIONS[r.by].name;
     if (r.st === 'due' && now >= r.at) {
       if (G.turn || G.raids.L.some(o => o.st === 'on')) {
@@ -123,7 +126,7 @@ function raidTick(dt) {
       raidSay(
         r.by,
         mine ? 'Your base is under attack' : `${nm} are raiding`,
-        mine ? `${nm} are marching on ${FACTIONS[r.f].hq}.` : `They are marching on ${facN(r.f)}. It is on your map.`
+        mine ? `${nm} are marching on ${FACTIONS[r.f].hq}.` : `They are marching on ${facN(own)}. It is on your map.`
       );
     }
     if (r.st !== 'on') continue;
@@ -141,7 +144,7 @@ function raidTick(dt) {
           for (let n = 0; n < POSTS.length; n++)
             if (rnd() < 0.6) {
               D[n] = now;
-              ents = ents.filter(e => !(e.elite && e.f === r.f && e.slot === n));
+              ents = ents.filter(e => !(e.elite && atOf(e) === r.f && e.slot === n));
             }
         }
         if (mine || !held)
@@ -150,7 +153,7 @@ function raidTick(dt) {
             held ? 'Your base held' : `${BN[r.f]} was overrun`,
             held
               ? `${nm} went home with fewer people.`
-              : 'Some of its elite guards are dead. Their posts stay empty for a day.',
+              : 'Some of its elite guards are dead. Their posts stay empty for two or three days.',
             held
           );
       }
@@ -175,19 +178,19 @@ function raidTick(dt) {
       } /* the last few think better of it */
     if (!L.length) {
       r.st = 'done';
-      const friend = !hostile(r.f),
+      const friend = !hostile(own),
         ok = r.me > 0 && friend;
       let line = `${nm} are dead or running.`;
       if (ok) {
         const pay = Math.round((160 + r.n * 22 + (G.lvl || 1) * 14) / 10) * 10;
         G.cash += pay;
-        rep(r.f, 8);
-        G.rk[r.f] = rkPts(r.f) + 10;
+        rep(own, 8);
+        G.rk[own] = rkPts(own) + 10;
         addXp(60 + (G.lvl || 1) * 8);
         foley('coin', 0.8, 0.2);
-        line = `${FACTIONS[r.f].name} paid you ${money(pay)}, and think better of you.`;
+        line = `${FACTIONS[own].name} paid you ${money(pay)}, and think better of you.`;
       }
-      raidSay(r.f, `${mine ? 'Your base' : BN[r.f]} held`, line, 1);
+      raidSay(own, `${mine ? 'Your base' : BN[r.f]} held`, line, 1);
     } else if (!H_.length || tick - r.out > 420) {
       r.st = 'done';
       for (const e of L) {
@@ -200,7 +203,7 @@ function raidTick(dt) {
         raidSay(
           r.by,
           `${mine ? 'Your base' : BN[r.f]} has fallen`,
-          'Nobody is left standing guard. It will not stay that way for long.'
+          'Nobody is left standing guard. New people come in the morning.'
         );
     }
   }
@@ -274,5 +277,5 @@ function raidTick(dt) {
   const t0 = TP.play;
   TP.play = () =>
     t0() +
-    `<h3>Raids</h3><p>The Undertow and the Rawbone raid somebody's base up to three times a day. You hear about it when it starts, and the map marks it. How many come, and how well armed, depends on your level. Get there within six hours to fight. If you help hold a base that is not hostile to you, they pay you and think better of you. A base that is overrun loses some of its elite guards for a day.</p>`;
+    `<h3>Raids</h3><p>The Undertow and the Rawbone raid somebody's base up to three times a day. You hear about it when it starts, and the map marks it. How many come, and how well armed, depends on your level. Get there within six hours to fight. If you help hold a base that is not hostile to you, they pay you and think better of you. A base that is overrun loses some of its elite guards for two or three days.</p>`;
 }

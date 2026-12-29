@@ -199,8 +199,8 @@ function binHit(c, b) {
 {
   const o0 = openSupply;
   openSupply = f =>
-    f !== G.f && !SCH_()
-      ? note(`This one is for ${FACTIONS[f].name.replace(/^The /, 'the ')}. Yours is at ${BN[G.f]}.`, 4)
+    holdOf(f) !== G.f && !SCH_()
+      ? note(`This one is for ${FACTIONS[holdOf(f)].name.replace(/^The /, 'the ')}. Yours is at ${BN[homeOf(G.f)]}.`, 4)
       : o0(f);
 }
 /* ---------- the Turn ---------- */

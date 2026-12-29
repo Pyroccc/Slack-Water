@@ -145,7 +145,7 @@ function shackFace(o, w, h, face) {
   const s = o.hs,
     door = face ? o.de : o.ds;
   h = Math.round(h);
-  return facades(['shk', o.v, w, h, face, door ? 1 : 0].join(), () => {
+  return facades(['shk', o.v, w, h, face, door ? 1 : 0, s.f ? holdOf(s.f) : ''].join(), () => {
     const r = seeded(o.v * 733 + w * 7 + face * 53 + h * 3 + (door ? 9 : 0)),
       glow = [];
     for (let i = 0; i < 4; i++) r();
@@ -247,10 +247,10 @@ function shackFace(o, w, h, face) {
         }
         if (h > 86) {
           duck(g, w / 2 - 19, h - 96, 38, 38, r);
-          stampEmblem(g, s.f, w / 2, h - 77, 29, 1);
+          stampEmblem(g, holdOf(s.f), w / 2, h - 77, 29, 1);
         } else {
           duck(g, w / 2 + 34, h - 48, 26, 28, r);
-          stampEmblem(g, s.f, w / 2 + 47, h - 34, 21, 1);
+          stampEmblem(g, holdOf(s.f), w / 2 + 47, h - 34, 21, 1);
         }
       }
       if (!door && r() < 0.5) collarRow(g, 8, split && r() < 0.5 ? split + 5 : 12, w - 16, r); // the washing never stops

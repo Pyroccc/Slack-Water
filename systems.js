@@ -850,7 +850,7 @@ const spotDoor = s => {
 const spotGoal = s => spotAt(s) || spotDoor(s) || (G.in ? ROOMS[G.in.r].down : s);
 const packN = (n, k) => (k === 'toll' || k === 'mule' ? n : n + Math.round(n * 0.85 * threat()));
 function genJob(f, type, not = []) {
-  const foes = [...FK.filter(o => relOf(f, o) < 0), ...OUT],
+  const foes = [...FK.filter(o => relOf(f, o) < 0 && stands(o)), ...OUT],
     hard = G.day * 0.7 + G.done * 0.4 + G.lvl * 0.3;
   let t;
   if (type === 'hunt') {
@@ -972,8 +972,8 @@ function genJob(f, type, not = []) {
     };
   }
   if (type === 'run') {
-    const O = FK.filter(o => o !== f && relOf(f, o) >= 0),
-      o = pick(O.filter(q => !not.includes(q))) || pick(O);
+    const O = FK.filter(o => o !== f && relOf(f, o) >= 0 && stands(o)),
+      o = pick(O.filter(q => !not.includes(q))) || pick(O) || pick(FK.filter(o => o !== f && stands(o))) || f;
     t = {
       t: 'run',
       k: o,
@@ -1140,8 +1140,8 @@ function boardTick() {
   if (bdN % 45) return;
   for (const f of FK)
     if (!boardNow(f)) {
-      const m = mid(baseOf(f));
-      if (hyp(m.x - G.x, m.y - G.y) < 2600) {
+      const m = mid(baseOf(homeOf(f)));
+      if (stands(f) && hyp(m.x - G.x, m.y - G.y) < 2600) {
         bdW = { g: G, f, it: boardJobs(f), n: 1 };
         return;
       }
@@ -1180,10 +1180,15 @@ ACT.accept = v => {
 // where a job is, and how far
 const jobPos = t =>
     canTurn(t, t.f)
-      ? mid(baseOf(t.f))
+      ? mid(baseOf(homeOf(t.f)))
       : t.area && (t.t === 'hunt' || t.t === 'war')
         ? t.area
-        : t.spot || (t.t === 'raid' || t.t === 'run' ? mid(baseOf(t.k)) : t.t === 'fetch' ? mid(baseOf(t.f)) : null),
+        : t.spot ||
+          (t.t === 'raid' || t.t === 'run'
+            ? mid(baseOf(homeOf(t.k)))
+            : t.t === 'fetch'
+              ? mid(baseOf(homeOf(t.f)))
+              : null),
   jobM = t => {
     const p = t.t === 'fetch' && !canTurn(t, t.f) ? null : jobPos(t),
       o = here();
@@ -1383,13 +1388,13 @@ const offerActions = hookable(function offerActions(tryIt) {
     } else tryIt(p.x, p.y, { t: 'pyre', p, l: count('matches') ? 'Light bonfire' : 'Bonfire: needs matches' });
   for (const f of FK) {
     const b = baseOf(f);
-    if (Math.abs(b.x + 160 - G.x) > 260 || Math.abs(b.y + 165 - G.y) > 260 || hostile(f)) continue;
-    tryIt(...spotOf(f, 'board'), { t: 'board', f, l: 'Job board' }, 10);
-    tryIt(...spotOf(f, 'sboard'), { t: 'board', f, sup: 1, l: 'Supply board' }, 10);
+    if (Math.abs(b.x + 160 - G.x) > 260 || Math.abs(b.y + 165 - G.y) > 260 || hostileAt(f)) continue;
+    tryIt(...spotOf(f, 'board'), { t: 'board', f: holdOf(f), l: 'Job board' }, 10);
+    tryIt(...spotOf(f, 'sboard'), { t: 'board', f: holdOf(f), sup: 1, l: 'Supply board' }, 10);
   }
   for (const f of FK) {
     const [x, y] = supSpot(f);
-    if (Math.abs(x - G.x) < 90 && Math.abs(y - G.y) < 90 && !hostile(f))
+    if (Math.abs(x - G.x) < 90 && Math.abs(y - G.y) < 90 && !hostileAt(f))
       tryIt(x, y, { t: 'supply', f, l: G.supply[f] === G.day ? 'Supply crate (empty)' : 'Supply crate' }, 16);
   }
 });

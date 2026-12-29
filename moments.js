@@ -424,7 +424,7 @@ let YH = {};
   fire = (s, g, a, o) => {
     f0(s, g, a, o);
     if (o !== P0 || G.in || G.turn || SCH_()) return;
-    const f = FK.find(f => inCamp(f, G.x, G.y));
+    const f = holdOf(FK.find(f => inCamp(f, G.x, G.y)));
     if (!f || hostile(f)) return;
     const M = ents.filter(e => e.man && e.f === f && e.hp > 0 && !e.crew && hyp(e.x - G.x, e.y - G.y) < 520);
     if (
@@ -460,7 +460,7 @@ let YH = {};
   fire = (s, g, a, o) => {
     d0(s, g, a, o);
     if (o !== P0) return;
-    const f = FK.find(f => inCamp(f, G.x, G.y)),
+    const f = holdOf(FK.find(f => inCamp(f, G.x, G.y))),
       h = f && YH[f];
     if (!h?.armed || hostile(f)) return;
     h.armed = 0;

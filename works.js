@@ -766,12 +766,12 @@ function workDraw(Q, vis) {
 let hintB = null,
   hintAt = -9;
 const hintBase = () => {
-    if (hintB && Math.abs(tick - hintAt) < 1 && !hostile(hintB)) return hintB;
+    if (hintB && Math.abs(tick - hintAt) < 1 && !hostileAt(hintB)) return hintB;
     hintAt = tick;
     return (hintB = hintBase0());
   },
   hintBase0 = () =>
-    FK.filter(f => !hostile(f)).sort(
+    FK.filter(f => !hostileAt(f)).sort(
       (a, b) =>
         hyp(mid(baseOf(a)).x - G.x, mid(baseOf(a)).y - G.y) - hyp(mid(baseOf(b)).x - G.x, mid(baseOf(b)).y - G.y)
     )[0];

@@ -15,7 +15,7 @@ const DOING = ['bread', 'water', 'work', 'bread', 'work', 'water', 0],
     e.hp > 0;
 const dropAct = e => {
   if (e.act?.k === 'bed') {
-    const m = ents.find(q => q.role === 'medic' && q.f === e.f && !q.room);
+    const m = ents.find(q => q.role === 'medic' && atOf(q) === atOf(e) && !q.room);
     if (m) m.doing = 0;
   }
   e.act = null;
@@ -73,7 +73,7 @@ const dropAct = e => {
       A.t -= dt;
       A.lie = 1;
       e.hp = Math.min(e.max, e.hp + dt * e.max * 0.012);
-      const m = ents.find(q => q.role === 'medic' && q.f === e.f && !q.room);
+      const m = ents.find(q => q.role === 'medic' && atOf(q) === atOf(e) && !q.room);
       if (m) {
         m.doing = ((A.t * 0.1) | 0) % 3 ? 'work' : 0;
         m.ang = Math.atan2(A.cy - m.y, A.cx - m.x);
@@ -194,7 +194,7 @@ let restT = 6,
         PYRES.filter(p => p.camp && !isOut(p.camp) && G.fires[p.id] > 0 && hyp(p.x - G.x, p.y - G.y) < 1300)
       );
       if (p && (G.wx?.rain || 0) < 0.4) {
-        const e = pick(ents.filter(e => quiet(e) && !e.act && !e.route && !e.hearth && !e.back && e.f === p.camp));
+        const e = pick(ents.filter(e => quiet(e) && !e.act && !e.route && !e.hearth && !e.back && atOf(e) === p.camp));
         if (e) {
           const m = campOf(p.camp);
           for (let i = 0; i < 40; i++) {
@@ -268,10 +268,12 @@ const COTS = [
 let errT = 5,
   bedT = 9;
 function errand(f) {
-  const L = ents.filter(e => quiet(e) && !e.act && !e.route && !e.hearth && !e.back && e.f === f);
+  const L = ents.filter(e => quiet(e) && !e.act && !e.route && !e.hearth && !e.back && atOf(e) === f);
   if (L.length < 4) return;
   const e = pick(L),
-    S = ents.filter(q => q.f === f && !q.room && ['trader', 'smith', 'tech', 'medic', 'gate'].includes(q.role)),
+    S = ents.filter(
+      q => atOf(q) === f && !q.duty && !q.room && ['trader', 'smith', 'tech', 'medic', 'gate'].includes(q.role)
+    ),
     o = rnd() < 0.22 ? null : pick(S),
     at = o ? [o.x, o.y] : spotOf(f, rnd() < 0.6 ? 'board' : 'sboard');
   if (ents.some(q => q.act?.k === 'visit' && hyp(q.act.x - at[0], q.act.y - at[1]) < 20)) return;
@@ -299,9 +301,9 @@ function errand(f) {
 }
 function toBed(f, now) {
   const b = baseOf(f),
-    i = COTS.findIndex(c => !ents.some(q => q.act?.k === 'bed' && q.act.cx === b.x + c[0] && q.f === f));
+    i = COTS.findIndex(c => !ents.some(q => q.act?.k === 'bed' && q.act.cx === b.x + c[0] && atOf(q) === f));
   if (i < 0) return;
-  const L = ents.filter(e => quiet(e) && !e.act && !e.route && !e.hearth && !e.sx && e.f === f),
+  const L = ents.filter(e => quiet(e) && !e.act && !e.route && !e.hearth && !e.sx && atOf(e) === f),
     e = L.sort((a, q) => a.hp / a.max - q.hp / q.max)[0];
   if (!e || L.length < 5) return;
   const c = COTS[i],

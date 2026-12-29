@@ -168,9 +168,9 @@ function goalPos() {
   }
   const t = G.tasks.find(t => t.id === G.track);
   if (t) {
-    if (canTurn(t, t.f)) return mid(baseOf(t.f));
-    if (t.t === 'run') return mid(baseOf(t.k));
-    if (t.t === 'raid') return mid(baseOf(t.k));
+    if (canTurn(t, t.f)) return mid(baseOf(homeOf(t.f)));
+    if (t.t === 'run') return mid(baseOf(homeOf(t.k)));
+    if (t.t === 'raid') return mid(baseOf(homeOf(t.k)));
     if (t.t === 'hunt') {
       const e = ents.find(e => e.k === t.k);
       return e || null;
@@ -179,7 +179,7 @@ function goalPos() {
   }
   const s = storyNow();
   if (s === 0) {
-    return G.inv.some(i => i.drift) ? mid(baseOf(G.f)) : null;
+    return G.inv.some(i => i.drift) ? mid(baseOf(homeOf(G.f))) : null;
   }
   if (s < 4) {
     const c = chests.find(c => c.plate === s - 1);
@@ -554,7 +554,7 @@ const ACT = {
     if (i.drift) {
       if (!G.sold && f === G.f) {
         G.sold = 1;
-        msg2 = ' ' + FACTIONS[f].lead + ' wants to talk: see Tasks.';
+        msg2 = ' ' + leadOf(f) + ' wants to talk: see Tasks.';
       }
       rep(f, 2);
     }
@@ -975,7 +975,7 @@ const PAGE = {
       FK.map(f => {
         const F = FACTIONS[f],
           r = Math.round(G.rep[f]);
-        return `<div class="fac">${emblem(f, 'emb side')}<h3>${F.name}</h3><small>${F.hq}. Led by ${F.lead}. <b class="${r < -30 || G.feud?.[f] > 0 ? 'bad' : r > 25 ? 'ok' : ''}">${G.feud?.[f] > 0 ? 'Out for your blood' : f === G.f ? 'Yours' : r < -30 ? 'Hostile' : r > 25 ? 'Friendly' : 'Wary'} (${r})</b></small><p>${F.lore}</p></div>`;
+        return `<div class="fac">${emblem(f, 'emb side')}<h3>${F.name}</h3><small>${seatOf_(f)} <b class="${r < -30 || G.feud?.[f] > 0 ? 'bad' : r > 25 ? 'ok' : ''}">${G.feud?.[f] > 0 ? 'Out for your blood' : f === G.f ? 'Yours' : r < -30 ? 'Hostile' : r > 25 ? 'Friendly' : 'Wary'} (${r})</b></small><p>${F.lore}</p></div>`;
       }).join('') +
       '<h3>Outcasts</h3>' +
       OUT.map(f => {

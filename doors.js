@@ -160,7 +160,7 @@ function doorsTick(dt) {
     }
     if (o.a < 0.3 && !o.want) {
       for (const e of ents)
-        if (e.hp > 0 && !e.fix && Math.abs(e.x - o.cx) < 60 && Math.abs(e.y - o.cy) < 60) {
+        if (e.hp > 0 && (!e.fix || e.duty) && Math.abs(e.x - o.cx) < 60 && Math.abs(e.y - o.cy) < 60) {
           if (e.man) {
             if ((e.route || e.tgt || e.go > 0.1) && hyp(e.x - o.cx, e.y - o.cy) < 42) {
               doorGo(o, 1, e);

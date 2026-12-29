@@ -122,8 +122,8 @@ VIEW.smith = () => {
     if (G.in) return;
     for (const f of FK) {
       const b = SMITH[f];
-      if (Math.abs(b.x + b.w / 2 - G.x) > 200 || Math.abs(b.y + b.h / 2 - G.y) > 200 || hostile(f)) continue;
-      tryIt(b.x + b.at.exo[0], b.y + b.at.exo[1], { t: 'shroud', f, l: 'Covered stands' }, 14);
+      if (Math.abs(b.x + b.w / 2 - G.x) > 200 || Math.abs(b.y + b.h / 2 - G.y) > 200 || hostileAt(f)) continue;
+      tryIt(b.x + b.at.exo[0], b.y + b.at.exo[1], { t: 'shroud', f: holdOf(f), l: 'Covered stands' }, 14);
     }
   });
   const u0 = doUse;
@@ -247,7 +247,7 @@ ACT.sellm = () => {
       rep(f, 2);
       if (!G.sold && f === G.f) {
         G.sold = 1;
-        msg2 = ' ' + FACTIONS[f].lead + ' wants to talk: see Tasks.';
+        msg2 = ' ' + leadOf(f) + ' wants to talk: see Tasks.';
       }
     }
     rm(i);

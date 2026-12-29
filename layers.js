@@ -66,6 +66,12 @@ function orderScene(Q) {
   Q.sort((a, b) => a[0] - b[0]);
 }
 
+// the ground a flight and its landing cover, as one box
+const flightBox = r => {
+  const f = r.fu,
+    y = r.y + STAIR.wall;
+  return (f.box ??= { x: f.x, y, w: f.w, h: f.y + f.h - y, z: STAIR.rise, k: 'low', key: f.x + f.y - 4 });
+};
 // furniture against furniture, once, when the world is built: each long piece takes its place among its neighbors
 function settleBoxes(L) {
   const low = L.filter(o => !o.hs && o.k !== 'tree');

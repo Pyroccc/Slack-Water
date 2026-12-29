@@ -244,7 +244,7 @@ function paintMap(c, { own, st, me, sel, way, snags, marks, tasks, jobs }) {
   g.globalAlpha = 1;
   for (const f of FK) {
     const m = campOf(f),
-      s = st(f),
+      s = st(me ? holdOf(f) : f),
       x = X1(m.x),
       y = Y1(m.y),
       q = 370 * k;
@@ -403,7 +403,8 @@ function paintMap(c, { own, st, me, sel, way, snags, marks, tasks, jobs }) {
   g.font = '600 13px Barlow, sans-serif';
   for (const f of [...FK].sort((a, b) => (st(a) === 'you') - (st(b) === 'you'))) {
     const m = campOf(f),
-      s = st(f),
+      own_ = me ? holdOf(f) : f,
+      s = st(own_),
       [x, y] = XY(m.x, m.y),
       c = ST_[s][1],
       q = 370 * k,
@@ -429,11 +430,11 @@ function paintMap(c, { own, st, me, sel, way, snags, marks, tasks, jobs }) {
       g.fill();
       g.font = '700 17px Barlow, sans-serif';
     }
-    g.fillStyle = you ? FACTIONS[f].col : c;
+    g.fillStyle = you ? FACTIONS[own_].col : c;
     g.beginPath();
     g.arc(x, y, R1, 0, 7);
     g.fill();
-    stampEmblem(g, f, x, y, (you ? 36 : 24) * Math.max(0.55, Z));
+    stampEmblem(g, own_, x, y, (you ? 36 : 24) * Math.max(0.55, Z));
     if (you || k > 0.04)
       lab((s === 'enemy' ? '\u2715 ' : you ? '\u2605 ' : '') + BN[f], x, y - R1 - (you ? 9 : 5), you ? '#ffe3a4' : c);
     g.font = '600 13px Barlow, sans-serif';

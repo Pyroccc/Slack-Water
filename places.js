@@ -363,7 +363,7 @@ const PROPS = {
     X.save();
     X.transform(1, 0.5, 0, 1, p[0], p[1]);
     X.globalAlpha = 0.92;
-    stampEmblem(X, s.f, 0, 0, 20);
+    stampEmblem(X, holdOf(s.f), 0, 0, 20);
     X.restore();
   },
   candle(x, y, w, h, s, L) {
@@ -550,17 +550,19 @@ const HCOST = 9000,
 VIEW.leader = () => {
   const f = view.f,
     F = FACTIONS[f],
-    q = view.q;
-  return `<div class="ldr"><div class="lface">${emblem(f, 'emb')}</div><div><div class="ph"><h2>${F.lead}</h2><span class="held">${money(G.cash)}</span></div><small>${F.name}. ${RANKS[rankOf(f)]} standing with them.</small><p class="say">"${q ? LEAD[f][q] : { 1: 'You again. Good. Sit, if you can find somewhere.', 0: 'Mind the rug. What do you need?' }[rankOf(f) > 1 ? 1 : 0]}"</p></div></div>
-  <div class="asks">${ASK.map(([k, l]) => btn('ask', l, k, '', 0, q === k ? 'on' : '')).join('')}</div>
-  <h3>A place of your own</h3>${houseOwned(f) ? '<p class="ok">You own the building in the northeast corner of the yard. It has a bed, a workbench, a stove, a radio, a big chest and a fire you can save beside.</p>' : `<p>The two-floor building in the northeast corner of the yard stands empty and boarded up. For ${money(HCOST)} it is yours for good, with a bed, a workbench, a stove, a radio, twice the chest space at this base, and a fire you can save beside.</p>${btn('house', `Buy it for ${money(HCOST)}`, f, '', G.cash < HCOST, 'go')}${purse()}${short(HCOST)}`}`;
+    at = view.at || f, // the base, which is not always the faction's own
+    heir = heirAt(at),
+    q = heir ? '' : view.q;
+  return `<div class="ldr"><div class="lface">${emblem(f, 'emb')}</div><div><div class="ph"><h2>${heir || F.lead}</h2><span class="held">${money(G.cash)}</span></div><small>${F.name}. ${RANKS[rankOf(f)]} standing with them.</small><p class="say">"${heir ? HEIRSAY[rankOf(f) > 1 ? 1 : 0] : q ? LEAD[f][q] : { 1: 'You again. Good. Sit, if you can find somewhere.', 0: 'Mind the rug. What do you need?' }[rankOf(f) > 1 ? 1 : 0]}"</p></div></div>
+  ${heir ? '' : `<div class="asks">${ASK.map(([k, l]) => btn('ask', l, k, '', 0, q === k ? 'on' : '')).join('')}</div>`}
+  <h3>A place of your own</h3>${houseOwned(at) ? '<p class="ok">You own the building in the northeast corner of the yard. It has a bed, a workbench, a stove, a radio, a big chest and a fire you can save beside.</p>' : `<p>The two-floor building in the northeast corner of the yard stands empty and boarded up. For ${money(HCOST)} it is yours for good, with a bed, a workbench, a stove, a radio, twice the chest space at this base, and a fire you can save beside.</p>${btn('house', `Buy it for ${money(HCOST)}`, at, '', G.cash < HCOST, 'go')}${purse()}${short(HCOST)}`}`;
 };
 ACT.ask = k => {
   view.q = k;
   foley('cloth', 0.3);
 };
 ACT.house = f => {
-  if (houseOwned(f) || G.cash < HCOST || hostile(f)) return;
+  if (houseOwned(f) || G.cash < HCOST || hostileAt(f)) return;
   G.cash -= HCOST;
   (G.houses ??= {})[f] = 1;
   msg = 'It is yours. They hand you a key that has been cut twice.';
@@ -651,7 +653,7 @@ function drawHouse(Q, vis) {
   for (const f of FK) {
     const b = HOUSE[f];
     if (!vis(b.x + 113, b.y + 107, 220) || shutAt(b.x + 113, b.y + 107)) {
-      if (!houseOwned(f) && !hostile(f) && vis(b.x + 60, b.y + b.h + 20))
+      if (!houseOwned(f) && !hostileAt(f) && vis(b.x + 60, b.y + b.h + 20))
         (Q.push([b.x + 40 + b.y + b.h + 4, 7, () => forSale(b), { x: b.x + 6, y: b.y + b.h, w: 74, h: 2, z: 70 }]),
           Q.push([
             b.x + b.w / 2 + b.y + b.h + 14,
@@ -662,7 +664,7 @@ function drawHouse(Q, vis) {
       continue;
     }
     if (!houseOwned(f)) {
-      if (!hostile(f))
+      if (!hostileAt(f))
         (Q.push([b.x + 40 + b.y + b.h + 4, 7, () => forSale(b), { x: b.x + 6, y: b.y + b.h, w: 74, h: 2, z: 70 }]),
           Q.push([
             b.x + b.w / 2 + b.y + b.h + 14,
@@ -691,7 +693,7 @@ function drawHouse(Q, vis) {
     put(84, 50, [-16, -28, 32, 60], (x, y, L) => {
       prism(x - 16, y - 28, 32, 60, 0, 9, '#5a4030', L);
       prism(x - 15, y - 27, 30, 58, 9, 14, '#a59a80', L);
-      prism(x - 15, y - 4, 30, 35, 14, 16, FACTIONS[f].col, L);
+      prism(x - 15, y - 4, 30, 35, 14, 16, FACTIONS[holdOf(f)].col, L);
       prism(x - 11, y - 24, 22, 13, 14, 18, '#e0d8c4', L);
     });
     put(136, 40, [-34, -14, 68, 28], (x, y, L) => {
@@ -869,7 +871,7 @@ function forSale(b) {
 {
   offerActions.after(t => {
     const r = G.in && ROOMS[G.in.r];
-    if (r?.spots && r.b.f && !isOut(r.b.f) && !hostile(r.b.f)) {
+    if (r?.spots && r.b.f && !isOut(r.b.f) && !hostileAt(r.b.f)) {
       const f = r.b.f;
       if (r.spots.beds) {
         for (const [x, y] of r.spots.beds) t(x, y, { t: 'bed', f, l: 'Sleep' }, 8);
@@ -895,7 +897,7 @@ function forSale(b) {
     const o = interact();
     if (o?.t === 'hbench') return openPanel(null, 'make');
     if (o?.t === 'hradio') return openPanel({ t: 'trade', f: o.f, role: 'trader', remote: 1, mode: 'buy' });
-    if (o?.t === 'talk' && o.e.role === 'leader') return openPanel({ t: 'leader', f: o.e.f });
+    if (o?.t === 'talk' && o.e.role === 'leader') return openPanel({ t: 'leader', f: o.e.f, at: atOf(o.e) });
     u0();
   };
 }
@@ -1006,11 +1008,14 @@ const denStaff = hookable(function denStaff(f) {
     for (const f of OUT) {
       const m = denMid(f),
         d = hyp(m.x - G.x, m.y - G.y);
-      if (d > 1800 && ents.filter(e => e.f === f && e.guard && !e.hunt && !e.elite && !e.raid).length < 6) {
+      const D = postOf(f);
+      if (d > 1800 && D.day !== G.day) {
+        D.day = G.day;
+        D.lost = 0;
         ents = ents.filter(e => !(e.f === f && e.guard && !e.hunt && !e.elite && !e.raid));
         denStaff(f);
       }
-    } // they rebuild while you are away
+    } // they rebuild once a day, while you are away
     if (ents.filter(e => !e.fix && !e.guard && hyp(e.x - G.x, e.y - G.y) < 1750).length > 11) return;
     const f =
       OUT.find(f => {

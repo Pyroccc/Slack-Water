@@ -335,7 +335,7 @@ function floorPic(q) {
   g.globalCompositeOperation = 'source-over';
   if (q.b.f) {
     g.globalAlpha = 0.4;
-    stampEmblem(g, q.b.f, q.w / 2, q.h / 2, 90, 1);
+    stampEmblem(g, holdOf(q.b.f), q.w / 2, q.h / 2, 90, 1);
     g.globalAlpha = 1;
   }
   g.fillStyle = '#0a070a40';
@@ -410,7 +410,7 @@ function queueStairs(r, Q) {
     const ox = f.x + f.w / 2,
       oy = f.y + f.h / 2;
     Q.push([
-      f.x + f.y - 4,
+      flightBox(r).key,
       7,
       () => still('fl' + r.id, ox, oy, 110, 150, 90, () => flightPic(f, 0, lit(ox, oy))),
       { x: f.x, y: f.r.y + STAIR.wall, w: f.w, h: f.y + f.h - f.r.y - STAIR.wall, z: STOREY }
@@ -420,7 +420,7 @@ function queueStairs(r, Q) {
         y2 = y + f.h / N,
         x = side(f);
       Q.push([
-        x + y + 11,
+        Math.max(x + y + 11, flightBox(r).key + 0.01),
         7,
         () => railing(x, y, flightZ(f, y), x, y2, flightZ(f, y2), lampAt(x, y + 20)),
         { x: x - 2, y, w: 4, h: y2 - y, z: 80 }
@@ -538,6 +538,12 @@ function climbStep(e, dt) {
       return;
     }
     e.climb = null;
+    if (e.come) {
+      // on the way down to start work, not after anybody
+      e.come = 0;
+      e.back = 1;
+      return;
+    }
     if (!e.crew) {
       e.home = { x: e.x, y: e.y };
       if (roomOver(e.x, e.y) === roomNow()) Object.assign(e, { tgt: P0, mem: 5, lx: G.x, ly: G.y, look: 0 });
@@ -557,7 +563,7 @@ function climbStep(e, dt) {
     e.x = p[0];
     e.y = p[1];
     c.i++;
-    if (c.i < 3) foley('wood', 0.5);
+    if (c.i < 3 && !e.come) foley('wood', 0.5);
   } else {
     e.x += (dx / d) * s;
     e.y += (dy / d) * s;
@@ -603,7 +609,9 @@ function stockRoom(to) {
       ents.push(e);
     };
   if (to.b.f) {
-    if (!hostile(to.b.f) || G.rooms[to.id] !== G.day) for (let i = 0; i < 2; i++) add(mkMan(to.b.f, ...spot()));
+    const f = holdOf(to.b.f);
+    if (!fallen(to.b.f) && (!hostile(f) || G.rooms[to.id] !== G.day))
+      for (let i = 0; i < 2; i++) add(mkMan(f, ...spot()));
   } else if (!(G.day - G.rooms[to.id] < 2) && (want || rnd() < 0.46)) {
     const F = FK.filter(hostile);
     if (F.length && rnd() < 0.5) for (let i = 0, f_ = pick(F), n = RI(1, 2); i < n; i++) add(mkMan(f_, ...spot()));

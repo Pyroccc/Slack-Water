@@ -48,11 +48,11 @@ for (const f of FK) {
 }
 const gateOpen = f => G?.gate && G.gate.f === f && G.gate.t > 0 && G.turn !== 2,
   GRANK = 3;
-const gateAllied = f => f === G.f || G.rep[f] > 25,
+const gateAllied = p => holdOf(p) === G.f || G.rep[holdOf(p)] > 25,
   gateM = (a, b) => Math.round(hyp(GATE[a].x - GATE[b].x, GATE[a].y - GATE[b].y) / 12),
   gatePrice = (a, b) => Math.round(((90 + gateM(a, b) * 0.8) * (gateAllied(b) ? 1 : 2.5)) / 10) * 10;
 const gateShut = f =>
-  hostile(f) || G.rep[f] < -30
+  hostileAt(f) || G.rep[holdOf(f)] < -30
     ? 'Closed. They would shoot you on the slab.'
     : !gateAllied(f) && rankOf(G.f) < GRANK
       ? `Opens when you are a ${RANKS[GRANK]} with your own people.`
@@ -124,7 +124,7 @@ function gateRoar(v) {
   doUse = () => {
     const o = interact();
     if (o?.t === 'ride') return ride();
-    if (o?.t === 'talk' && o.e.role === 'gate') return openPanel({ t: 'gate', f: o.e.f });
+    if (o?.t === 'talk' && o.e.role === 'gate') return openPanel({ t: 'gate', f: atOf(o.e) });
     u0();
   };
 }

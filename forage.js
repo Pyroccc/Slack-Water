@@ -254,12 +254,12 @@ $('#toss').addEventListener('pointerdown', () => {
 const baseHere = () => {
   if (G.in) {
     const f = ROOMS[G.in.r].b.f;
-    if (f && FK.includes(f) && !hostile(f)) return f;
+    if (f && FK.includes(f) && !hostileAt(f)) return f;
   }
   const hf = houseHere();
   if (hf) return hf;
   const o = here();
-  return FK.find(f => !hostile(f) && inCamp(f, o.x, o.y)) || null;
+  return FK.find(f => !hostileAt(f) && inCamp(f, o.x, o.y)) || null;
 };
 function atHand(f) {
   const b = baseHere();

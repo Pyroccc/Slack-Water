@@ -782,7 +782,7 @@ function houseFace(o, w, h, face) {
   const s = o.hs,
     door = face ? o.de : o.ds,
     st = s.st;
-  return facades(['hs', st, s.v, w, h, face, door ? 1 : 0, s.f || ''].join(), () => {
+  return facades(['hs', st, s.v, w, h, face, door ? 1 : 0, s.f ? holdOf(s.f) : ''].join(), () => {
     const r = seeded(s.v * 733 + w * 7 + face * 53 + h + (door ? 9 : 0)),
       glow = [];
     for (let i = 0; i < 4; i++) r();
@@ -974,16 +974,16 @@ function houseFace(o, w, h, face) {
       }
       if (door) doorway(g, w, h, ['#5b3a2a', '#2f4a48', '#5e5030'][s.v % 3]);
       if (s.f) {
-        g.fillStyle = deepCol(FACTIONS[s.f].col, 0.5);
+        g.fillStyle = deepCol(FACTIONS[holdOf(s.f)].col, 0.5);
         g.globalAlpha = 0.8;
         g.fillRect(0, 13, w, 5);
         g.globalAlpha = 1;
         if (door && EMB[s.f]) {
           g.beginPath();
           const y = h > 90 ? h - 98 : h - 60;
-          g.fillStyle = deepCol(FACTIONS[s.f].col, 0.5);
+          g.fillStyle = deepCol(FACTIONS[holdOf(s.f)].col, 0.5);
           g.fillRect(w / 2 - 17, y, 34, 40);
-          stampEmblem(g, s.f, w / 2, y + 19, 30, 1);
+          stampEmblem(g, holdOf(s.f), w / 2, y + 19, 30, 1);
         }
       } else if (r() < 0.3) {
         g.fillStyle = '#3f4a2c';

@@ -141,11 +141,12 @@ const HANDSOFF = [
 /* ---------- where to get paid ---------- */
 const GOLD = '#ffcf4a',
   LIME = '#6fe08f',
-  traderAt = f =>
-    ents.find(e => e.role === 'trader' && e.f === f && e.hp > 0 && !e.room) || {
-      x: baseOf(f).x + HALLAT.trader[0],
-      y: baseOf(f).y + HALLAT.trader[1]
+  traderOf = p =>
+    ents.find(e => e.role === 'trader' && atOf(e) === p && e.hp > 0 && !e.room) || {
+      x: baseOf(p).x + HALLAT.trader[0],
+      y: baseOf(p).y + HALLAT.trader[1]
     },
+  traderAt = f => traderOf(homeOf(f)),
   dueAt = f => G.tasks.some(t => canTurn(t, f)),
   dueKind = f => {
     let k = 0;
@@ -166,10 +167,11 @@ const GOLD = '#ffcf4a',
 const drawDueArrows = hookable(function drawDueArrows() {
   // a gold arrow over any trader who owes you
   if (!running || G.in) return;
-  for (const f of FK) {
-    const b = baseOf(f);
+  for (const at of FK) {
+    const b = baseOf(at),
+      f = holdOf(at);
     if (Math.abs(b.x - G.x) > 1500 || Math.abs(b.y - G.y) > 1500 || hostile(f) || !dueAt(f)) continue;
-    const p = traderAt(f),
+    const p = traderOf(at),
       [x, y0] = toScreen(p.x, p.y, 92),
       y = y0 + Math.sin(tick * 4) * 4;
     if (x < 30 || x > vw - 30 || y < 30 || y > vh - 30) continue;

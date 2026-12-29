@@ -188,7 +188,7 @@ function gather() {
           ents.filter(
             e =>
               e.guard &&
-              e.f === p.camp &&
+              atOf(e) === p.camp &&
               !e.hearth &&
               !e.back &&
               !e.tgt &&

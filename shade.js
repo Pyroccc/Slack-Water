@@ -26,7 +26,15 @@ function outline(e, a) {
     wk = me ? moving > 8 : (e.go || 0) > 0.06 || (!man && (e.rl || 0) > 8),
     ph = wk ? ((((Math.round(((e.step || 0) / 12 / 6.2832) * 6) % 6) + 6) % 6) * 8) / 6 : 0,
     cr = man ? Math.round((me ? Math.max(crouch, POSE.d) : e.sit ? 1 : e.cr || 0) * 2) : 0,
-    gk = me ? (POSE.k || (mel && mel.kind !== 'bash') ? 0 : gun()?.k) : man ? (e.role || e.warm ? 0 : e.g?.k) : 0,
+    gk = me
+      ? POSE.k || (mel && mel.kind !== 'bash')
+        ? 0
+        : gun()?.k
+      : man
+        ? (e.role && e.fix) || e.warm
+          ? 0
+          : e.g?.k
+        : 0,
     aim = me ? stance || !!target : !!e.tgt;
   const k = man
     ? [

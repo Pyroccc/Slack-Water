@@ -168,7 +168,7 @@ let millS = 0,
 }
 
 /* ---------- where they stand ---------- */
-const ELH = 24 * 60,
+const ELH = t => (2 + (Math.abs(Math.sin(t * 12.9898) * 43758.5453) % 1)) * 1440, // two to three days, the same every time you ask
   POSTS = [
     [45, -225],
     [20, 70],
@@ -209,11 +209,11 @@ function mkElite(f, n) {
       y = p.y;
     }
   }
-  const e = mkMan(f, x, y, { rk: 6, elite: 1, slot: n, guard: 1, home: { x, y } });
+  const e = mkMan(holdOf(f), x, y, { rk: 6, elite: 1, slot: n, guard: 1, at: f, home: { x, y } });
   wearFrame(e, o ? 5 : 6);
   e.rk = 7;
   e.hat = o ? 'riot' : null;
-  const k = o ? ['breaker', 'poesten', 'murmur', 'gavel', 'poesten'][n] : n < 2 ? 'mill' : pick(TOPS[f]);
+  const k = o ? ['breaker', 'poesten', 'murmur', 'gavel', 'poesten'][n] : n < 2 ? 'mill' : pick(TOPS[holdOf(f)]);
   e.g = newGun(k, 40, 60);
   e.g.am = k === 'mill' ? 's' : 'h';
   e.g.mag = GUNS[k].mag;
@@ -297,7 +297,7 @@ function patrol(e, dt) {
   }
   if (e.back) return;
   e.plan ??= [];
-  const L = beat(e.f);
+  const L = beat(atOf(e));
   if (!L.length) return;
   let p = e.plan.shift();
   if (p === 'rest') {
@@ -310,8 +310,8 @@ function patrol(e, dt) {
   }
   if (!p) {
     const at = L[e.bi];
-    if (at?.g && rnd() < 0.2 && !ents.some(o => o !== e && o.elite && o.f === e.f && o.in_ && o.hp > 0)) {
-      const W_ = wayIn(e.f);
+    if (at?.g && rnd() < 0.2 && !ents.some(o => o !== e && o.elite && atOf(o) === atOf(e) && o.in_ && o.hp > 0)) {
+      const W_ = wayIn(atOf(e));
       if (W_.length) {
         e.in_ = 1;
         e.plan = [...W_, 'rest', ...W_.slice(0, -1).reverse(), at, 'out'];
@@ -321,7 +321,7 @@ function patrol(e, dt) {
     if (rnd() < 0.25 && !e.paused) {
       e.paused = 1;
       e.rest = R(2, 6);
-      const m = eliteMid(e.f);
+      const m = eliteMid(atOf(e));
       e.ang = Math.atan2(e.y - m.y, e.x - m.x);
       return;
     }
@@ -336,7 +336,7 @@ function patrol(e, dt) {
 let eliteT = 0,
   eliteNew = 1;
 function eliteTick(dt) {
-  // each post fills again a day after whoever held it went down, and never while you are looking
+  // each post fills again two or three days after whoever held it went down, and never while you are looking
   eliteT -= dt;
   if (eliteT > 0 || G.in || SCH_()) return;
   eliteT = 1.5;
@@ -348,9 +348,9 @@ function eliteTick(dt) {
       D = (G.eg[f] ??= {}),
       N = (isOut(f) ? DPOSTS : POSTS).length;
     for (let n = 0; n < N; n++) {
-      if (ents.some(e => e.elite && e.f === f && e.slot === n && e.hp > 0)) continue;
+      if (fallen(f) || ents.some(e => e.elite && atOf(e) === f && e.slot === n && e.hp > 0)) continue;
       if (D[n] !== undefined) {
-        if (now - D[n] < ELH || d < 900) continue;
+        if (now - D[n] < ELH(D[n]) || d < 900) continue;
         delete D[n];
       } else if (!eliteNew && d < 900) continue;
       ents.push(mkElite(f, n));
@@ -374,8 +374,8 @@ function eliteTick(dt) {
     if (!e.elite) return t0(e, dt);
     const ox = e.x,
       oy = e.y,
-      m = eliteMid(e.f),
-      B = eliteBox(e.f),
+      m = eliteMid(atOf(e)),
+      B = eliteBox(atOf(e)),
       w = !!GUNS[e.g.k].wind,
       d = hyp(e.x - G.x, e.y - G.y);
     if (e.tgt === P0 && !G.dead && !G.in && d < 600 && e.mem > 0 && los(e.x, e.y, G.x, G.y)) {
@@ -440,8 +440,8 @@ function eliteTick(dt) {
     const last = corpses.at(-1);
     x0(e, by);
     if (!e.elite) return;
-    (G.eg ??= {})[e.f] ??= {};
-    G.eg[e.f][e.slot] = nowMin();
+    (G.eg ??= {})[atOf(e)] ??= {};
+    G.eg[atOf(e)][e.slot] = nowMin();
     if (by === P0) addXp(150);
     const c = corpses.at(-1);
     if (!c || c === last) return;

@@ -449,7 +449,7 @@ function radSet(f, on, who) {
   }
   if (who === P0) {
     const e = ents
-      .filter(e => e.man && e.f === f && !e.fix && !e.tgt && e.hp > 0 && hyp(e.x - p[0], e.y - p[1]) < 150)
+      .filter(e => e.man && atOf(e) === f && !e.fix && !e.tgt && e.hp > 0 && hyp(e.x - p[0], e.y - p[1]) < 150)
       .sort((a, b) => hyp(a.x - p[0], a.y - p[1]) - hyp(b.x - p[0], b.y - p[1]))[0];
     if (e && rnd() < 0.6) {
       r.say = { e, s: pick(on ? STO : STQ), t: 3.4 };
@@ -546,7 +546,7 @@ function radTick(dt) {
     if (G.in || SCH_()) return;
     for (const f of FK) {
       const p = radAt(f);
-      if (p && Math.abs(p[0] - G.x) < 70 && Math.abs(p[1] - G.y) < 70 && !hostile(f))
+      if (p && Math.abs(p[0] - G.x) < 70 && Math.abs(p[1] - G.y) < 70 && !hostileAt(f))
         t(p[0], p[1], { t: 'radio', f, l: radState(f).on ? 'Turn it off' : 'Turn it on' }, 15);
     }
   });

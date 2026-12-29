@@ -736,6 +736,12 @@ clutter(blocks, 90210);
 const BASES = {};
 for (const b of blocks) if (b.f) BASES[b.f] ??= b;
 const baseOf = f => BASES[f] || DEN[f]; // an outcast camp counts as their base
+// who holds a base now. A base keeps its key for good; whoever wiped it out holds it (posts.js)
+const holdOf = p => G?.post?.[p]?.h || p,
+  atOf = e => e.at ?? e.f, // the base somebody is posted to, which may once have been another faction's
+  homeOf = f => (holdOf(f) === f ? f : FK.find(p => holdOf(p) === f) || f), // where to find a faction's people
+  stands = f => isOut(f) || FK.some(p => holdOf(p) === f), // still has a base of its own
+  hostileAt = p => hostile(holdOf(p));
 const mid = b => ({ x: b.x + b.w / 2, y: b.y + b.h / 2 }),
   campOf = f => {
     const b = baseOf(f);
@@ -1181,7 +1187,7 @@ function stopsAt(x, y, z) {
           v = y - s.y - 8;
         if (u * u + v * v < 13) return 'wood';
       } else if ((s.pr || s.mon) && tallIn(s, x, y, z))
-        return s.pr === 'trolly' || s.pr === 'silo'
+        return s.pr === 'trolly' || s.pr === 'silo' || s.pr === 'moor'
           ? 'steel'
           : s.pr === 'totem' || s.pr === 'goods' || s.pr === 'wboard' || s.pr === 'hutch'
             ? 'wood'
@@ -1626,24 +1632,13 @@ function populate(dt) {
   ents = ents.filter(
     e =>
       e.fix ||
+      e.role ||
       (e.guard && !e.room) ||
       e.crew ||
       e.boss ||
       hyp(e.x - G.x, e.y - G.y) < 1750 ||
       hyp(streetX(e) - O.x, streetY(e) - O.y) < 1750
   );
-  for (const f of FK)
-    if (hyp(campOf(f).x - O.x, campOf(f).y - O.y) > 1700) {
-      // garrisons refill out of sight
-      const g = ents.filter(e => e.f === f && !e.hunt && !e.esc && !e.elite && (e.guard || e.fix));
-      if (g.length < 11) {
-        ents = ents.filter(e => !(e.f === f && !e.hunt && !e.esc && !e.elite && (e.guard || e.fix)));
-        const keep = ents;
-        ents = [];
-        spawnStaff();
-        ents = keep.concat(ents.filter(e => e.f === f));
-      }
-    }
   const near = ents.filter(e => !e.fix && !e.guard && hyp(e.x - O.x, e.y - O.y) < 1750).length;
   if (near > (G.done < 3 && G.day < 3 ? 8 : isNight() ? 17 : 13)) return;
   if (G.in && !ROOMS[G.in.r].fl) return;
@@ -1678,8 +1673,7 @@ function populate(dt) {
     const nn = nearNode(n.x, n.y),
       f =
         G.own[clamp(nn.c, 0, COLS - 1) + ',' + clamp(nn.r, 0, ROWS - 1)] ||
-        pick(FK.filter(o => hyp(FACTIONS[o].base[0] - nc, FACTIONS[o].base[1] - nr) < 9)) ||
-        pick(FK),
+        holdOf(pick(FK.filter(o => hyp(FACTIONS[o].base[0] - nc, FACTIONS[o].base[1] - nr) < 9)) || pick(FK)),
       sq = uid++;
     for (let i = 0, m = squadSize(); i < m; i++) ents.push(mkMan(f, n.x + R(-35, 35), n.y + R(-35, 35), { sq }));
     lead1(sq);
@@ -3360,7 +3354,7 @@ function chunk(b) {
   if (b.f) {
     g.save();
     g.globalAlpha = 0.5;
-    stampEmblem(g, b.f, b.x + b.w / 2, b.y + b.h / 2 + 8, 118, 1);
+    stampEmblem(g, holdOf(b.f), b.x + b.w / 2, b.y + b.h / 2 + 8, 118, 1);
     g.globalAlpha = 0.5;
     g.fillStyle = '#5b4740';
     for (let i = 0; i < 60; i++)
