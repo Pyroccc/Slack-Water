@@ -1070,6 +1070,15 @@ for (const q of ROOMS)
       solids.splice(solids.indexOf(d), 1);
     }
   } // small rooms with a chest need the floor
+// a yard wall built right along the side of a building is that building's wall twice over, and the two showed through each other
+{
+  const beside = (s, b) =>
+    s.x >= b.x - 18 && s.y >= b.y - 18 && s.x + s.w <= b.x + b.w + 18 && s.y + s.h <= b.y + b.h + 18;
+  for (let i = solids.length - 1; i >= 0; i--) {
+    const s = solids[i];
+    if (s.t === 'wall' && !s.b && BLD.some(b => beside(s, b))) solids.splice(i, 1);
+  }
+}
 // nothing to loot or break inside a base: no cars, no street stashes
 const atBase = (x, y, m = 30) => FK.find(f => inCamp(f, x, y, m)) || null;
 for (let i = solids.length - 1; i >= 0; i--)

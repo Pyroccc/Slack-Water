@@ -184,6 +184,31 @@ const tests = {
     if (!r.order || !r.idle || !r.marked || r.tracked) throw new Error(JSON.stringify(r));
   },
 
+  'on the map, a claimed supply job goes to the end of the row and cannot be picked': async page => {
+    const r = await page.evaluate(async () => {
+      const [x, y] = spotOf(G.f, 'sboard');
+      G.x = x + 30;
+      G.y = y + 10;
+      openPanel(null, 'map');
+      const c = $('#mapc'), base = mid(baseOf(G.f));
+      MV = viewOn(base.x, base.y, c.clientWidth, c.clientHeight, 0.36);
+      drawMap();
+      const job = boardOf(G.f).filter(t => t.t === 'fetch')[1];
+      Object.assign(job, { k: 'oil', need: 90 });
+      const pin = () => $('#mapc')._jobs.find(q => q.id === job.id);
+      const row = () => $('#mapc')._jobs.filter(q => jobBy(q.id)?.t.t === 'fetch').map(q => q.x);
+      const tap = () => mapTap($('#mapc'), pin().x, pin().y);
+      const wide = row().length;
+      tap();
+      $('.jcard [data-a=mtake]').click();
+      await new Promise(done => setTimeout(done, 1200));
+      const last = pin().x === Math.max(...row());
+      tap();
+      return { wide, still: row().length, last, picked: !!JOBSEL, tracked: G.track === job.id };
+    });
+    if (r.wide !== 5 || r.still !== 5 || !r.last || r.picked || r.tracked) throw new Error(JSON.stringify(r));
+  },
+
   'the title music takes turns': async page => {
     const names = await page.evaluate(() => {
       const L = [];

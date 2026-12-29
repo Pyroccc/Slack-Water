@@ -1,6 +1,17 @@
 // Slack Water: what changed, newest first. The newest is the patch you are playing; the forty before it stay readable.
 const NEWS = [
   [
+    '0.677',
+    'Green Row',
+    [
+      'Supply jobs on the map work like the supply board: claim one and it is lifted to the right-hand end of the row while the others close up',
+      'Claimed supply jobs stay green on the map and cannot be picked or turned white. When you have enough, tap the green one to hand it over',
+      'The main building of every base had two walls standing in the same place at the front. The spare one is gone',
+      'Stairs no longer poke over the top of the walls behind them',
+      'Scrawls no longer repeat along the outside of a building'
+    ]
+  ],
+  [
     '0.676',
     'Firefly in a Jar',
     [

@@ -541,21 +541,14 @@ function paintMap(c, { own, st, me, sel, way, snags, marks, tasks, jobs }) {
   };
   if (way) pin(way, '#6fe08f');
   c._jobs = [];
+  if (jobs) c._jobs.push(...supplyRow(c, g, jobs, { XY, Z, k, close: k >= closeK(w), inV, lab, near }));
   if (jobs)
     for (const { t, has } of jobs) {
-      // jobs: hollow on the board, gold once taken, green where the arrow points
+      // jobs: hollow on the board, gold once taken, white where the arrow points
       const p = jobPos(t);
-      if (
-        !p ||
-        (t.t === 'fetch' &&
-          !canTurn(t, t.f) &&
-          k < closeK(w) &&
-          JOBSEL !== t.id &&
-          !(has && G.track === t.id && !G.way))
-      )
-        continue;
+      if (!p || t.t === 'fetch') continue;
       let [x, y] = XY(p.x, p.y);
-      y -= ['raid', 'run', 'fetch'].includes(t.t) || canTurn(t, t.f) ? 34 * Z : 0;
+      y -= ['raid', 'run'].includes(t.t) || canTurn(t, t.f) ? 34 * Z : 0;
       for (let n = 1, x1 = x, y1 = y; n < 30 && c._jobs.some(q => hyp(q.x - x, q.y - y) < 24 * Z); n++) {
         x = x1 + (n % 5) * 31 * Z;
         y = y1 - Math.floor(n / 5) * (near ? 42 : 30) * Z;
@@ -643,6 +636,118 @@ function paintMap(c, { own, st, me, sel, way, snags, marks, tasks, jobs }) {
     g.fill();
     g.restore();
   }
+}
+/* ---------- supply jobs on the map: one row over the base, what you have claimed in green at the right-hand end ---------- */
+const SUPROW = { f: '', at: new Map(), from: null, t0: 0, raf: 0, run: 0 },
+  SUPMS = 720;
+// a claimed supply job is not something to pick: it is simply on, until there is enough to hand over
+const settled = t => t.t === 'fetch' && G.tasks.includes(t) && !canTurn(t, t.f);
+function supplyRow(c, g, jobs, { XY, Z, close, inV, lab }) {
+  const rows = new Map();
+  for (const q of jobs)
+    if (q.t.t === 'fetch' && jobPos(q.t) && (close || JOBSEL === q.t.id || canTurn(q.t, q.t.f)))
+      rows.get(q.t.f)?.push(q) || rows.set(q.t.f, [q]);
+  const out = [],
+    draw = [];
+  cancelAnimationFrame(SUPROW.raf);
+  const run = ++SUPROW.run; // painted twice in one go, only the last one moves
+  for (const [f, L] of rows) {
+    const p = XY(...Object.values(mid(baseOf(f)))),
+      row = [...L.filter(q => !q.has), ...L.filter(q => q.has)],
+      at = new Map(row.map((q, i) => [q.t.id, i])),
+      place = i => p[0] + (i - (row.length - 1) / 2) * 33 * Z,
+      y = p[1] - 38 * Z;
+    if (f === baseHere()) {
+      const old = SUPROW.at,
+        moved = SUPROW.f === f && [...at].some(([id, i]) => old.has(id) && old.get(id) !== i);
+      if (moved && !calm) {
+        SUPROW.from = new Map([...at].map(([id, i]) => [id, (old.get(id) ?? i) - (old.size - 1) / 2]));
+        SUPROW.t0 = performance.now();
+      }
+      SUPROW.f = f;
+      SUPROW.at = at;
+    }
+    for (const q of row) {
+      const x = place(at.get(q.t.id));
+      if (!inV(x, y, 12)) continue;
+      out.push({ id: q.t.id, x, y });
+      draw.push([q, x, y, f === SUPROW.f && SUPROW.from?.has(q.t.id) ? p[0] + SUPROW.from.get(q.t.id) * 33 * Z : x]);
+    }
+  }
+  const paint = u => {
+    // whoever is carried goes on top
+    for (const [q, x, y, x0] of draw.toSorted((a, b) => a[0].has - b[0].has)) {
+      const far = q.has && x - x0 > 1,
+        s = far ? clamp(u * 1.05, 0, 1) : clamp((u - 0.22) / 0.62, 0, 1),
+        e = s * s * (3 - 2 * s),
+        up = far ? Math.sin(Math.PI * e) : 0;
+      supplyPin(g, q, x0 + (x - x0) * e, y - up * 20 * Z, Z * (1 + up * 0.22), lab);
+    }
+  };
+  if (!SUPROW.from || performance.now() - SUPROW.t0 > SUPMS) {
+    SUPROW.from = null;
+    paint(1);
+    return out;
+  }
+  // the map underneath is painted once; only the row moves over it
+  const M = g.getTransform(),
+    v = JSON.stringify(c._v);
+  queueMicrotask(() => {
+    if (run !== SUPROW.run) return;
+    const under = document.createElement('canvas');
+    under.width = c.width;
+    under.height = c.height;
+    under.getContext('2d').drawImage(c, 0, 0);
+    const go = () => {
+      if (!c.isConnected || JSON.stringify(c._v) !== v) return (SUPROW.from = null);
+      const u = clamp((performance.now() - SUPROW.t0) / SUPMS, 0, 1);
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.drawImage(under, 0, 0);
+      g.setTransform(M);
+      paint(u);
+      if (u < 1) SUPROW.raf = requestAnimationFrame(go);
+      else SUPROW.from = null;
+    };
+    go();
+  });
+  return out;
+}
+function supplyPin(g, { t, has }, x, y, Z, lab) {
+  const on = JOBSEL === t.id,
+    q = (on && !has ? 15 : 13) * (on && !has ? 1 : Z),
+    col = has ? '#6fe08f' : on ? '#ffffff' : '#c9bfae';
+  if (has) {
+    const h = g.createRadialGradient(x, y, q * 0.6, x, y, q * 2);
+    h.addColorStop(0, 'rgba(111,224,143,.6)');
+    h.addColorStop(1, 'rgba(111,224,143,0)');
+    g.fillStyle = h;
+    g.beginPath();
+    g.arc(x, y, q * 2, 0, 7);
+    g.fill();
+  }
+  g.beginPath();
+  g.arc(x, y, q, 0, 7);
+  g.strokeStyle = '#0d0a0b';
+  g.lineWidth = 6 * Math.max(0.7, Z);
+  g.stroke();
+  g.fillStyle = has ? '#6fe08f' : '#2a2624';
+  g.fill();
+  g.strokeStyle = has ? '#c8f7d5' : col;
+  g.lineWidth = has || on ? 2.5 : 1.5;
+  g.stroke();
+  g.save();
+  g.translate(x - q * 0.62, y - q * 0.62);
+  g.scale((q * 1.24) / 24, (q * 1.24) / 24);
+  g.fillStyle = has ? '#0f2115' : col;
+  g.fill(new Path2D(JSEC[1][2]), 'evenodd');
+  g.restore();
+  g.font = '700 12px Barlow, sans-serif';
+  lab(
+    gotAll(t) ? 'Ready' : `${Math.min(count(t.k), t.need)}/${t.need}`,
+    x,
+    y + q + 13,
+    has || gotAll(t) ? '#8ff0aa' : col
+  );
 }
 const lab0 = (g, t) => {
   g.fillStyle = '#8fb0ae';
@@ -869,11 +974,11 @@ const mapJobs = () => {
   jobBy = id => mapJobs().find(q => q.t.id === +id);
 function pickJob(id) {
   const q = jobBy(id);
-  if (!q) return;
+  if (!q || settled(q.t)) return;
   JOBSEL = q.t.id;
   msg = '';
   mapShot(q.t.id);
-  if (q.has) {
+  if (q.has && q.t.t !== 'fetch') {
     G.track = q.t.id;
     G.way = null;
   }
@@ -905,7 +1010,9 @@ const jobCard = () => {
 const jobList = () => {
   const J = mapJobs().sort((a, b) => b.has - a.has || (jobM(a.t) ?? 1e9) - (jobM(b.t) ?? 1e9)),
     row = ({ t, has }) =>
-      `<button class="jl ${JOBSEL === t.id ? 'on' : ''}" data-a="mpick" data-v="${t.id}"><i class="${has ? (G.track === t.id && !G.way ? 'trk' : t.t === 'fetch' ? 'sup' : 'has') : ''}"></i><span>${skulls(t)}${t.name}</span><em>${jobM(t) === null ? '' : jobM(t).toLocaleString('en-US') + ' m'}</em></button>`,
+      has && settled(t)
+        ? `<div class="jl jsup"><i class="sup"></i><span>${t.name}</span><em>${Math.min(count(t.k), t.need)}/${t.need}</em></div>`
+        : `<button class="jl ${JOBSEL === t.id ? 'on' : ''}" data-a="mpick" data-v="${t.id}"><i class="${has ? (G.track === t.id && !G.way ? 'trk' : t.t === 'fetch' ? 'sup' : 'has') : ''}"></i><span>${skulls(t)}${t.name}</span><em>${jobM(t) === null ? '' : jobM(t).toLocaleString('en-US') + ' m'}</em></button>`,
     mine = J.filter(q => q.has),
     free = J.filter(q => !q.has);
   return `<h3>Your jobs</h3>${mine.map(row).join('') || (baseHere() ? '<p>None yet. Tap one below, or a pale circle on the map.</p>' : '<p>None yet.</p>')}${baseHere() ? '' : '<p>New jobs are only handed out inside a base.</p>'}${free.length ? `<h3>On the board</h3>${free.map(row).join('')}` : ''}`;
@@ -935,8 +1042,11 @@ ACT.mtake = v => {
   if (i < 0) return;
   const t = L.splice(i, 1)[0];
   G.tasks.push(t);
-  if (t.t === 'fetch') needT = -9;
-  else {
+  if (t.t === 'fetch') {
+    needT = -9;
+    JOBSEL = null; // it takes its place in the green row and that is that
+    msg = `Claimed. ${ITEMS[t.k].name} now shows in green when you come across it.`;
+  } else {
     G.track = t.id;
     G.way = null;
   }
@@ -965,6 +1075,7 @@ function mapTap(c, px, py) {
     p = mapAt(c, px, py),
     jb = (c._jobs || []).map(q => [hyp(q.x - px, q.y - py), q.id]).sort((a, b) => a[0] - b[0])[0];
   if (jb && jb[0] < 30) {
+    if (settled(jobBy(jb[1])?.t || {})) return; // claimed: nothing to pick
     pickJob(jb[1]);
     render();
     return;

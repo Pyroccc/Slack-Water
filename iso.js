@@ -434,7 +434,13 @@ for (const s of solids) {
         h: s.h / ny,
         z: s.rd ? 78 : z,
         k: s.rd ? 'gas' : s.t,
-        v: up ? (b.b.v + i + j) % 5 : (b.f || b.an) === 'coll' ? (v + i * 3 + j * 5 + ((s.x + s.y) | 0)) % 23 : v,
+        v: up
+          ? (b.b.v + i + j) % 5
+          : (b.f || b.an) === 'coll'
+            ? (v + i * 3 + j * 5 + ((s.x + s.y) | 0)) % 23
+            : s.b
+              ? v + i * 7 + j * 11
+              : v,
         col: !up && s.t === 'wall' && (b.f || b.an) === 'coll' ? FACTIONS.coll.col : s.col,
         ex: i === nx - 1,
         ey: j === ny - 1,

@@ -373,10 +373,12 @@ function drawFloor(q) {
 const TREADS = 12;
 function flightPic(f, base, L) {
   const s = f.h / TREADS;
-  prism(f.x, f.r.y + 13, f.w, STAIR.land + 4, base, base + STOREY, '#5d4531', L);
+  // the picture stops just short of the ceiling, or the top of the flight would hide the walls it stands against
+  const top = STOREY - 8;
+  prism(f.x, f.r.y + 13, f.w, STAIR.land + 4, base, base + top, '#5d4531', L);
   for (let i = 0; i < TREADS; i++) {
     const y = f.y + i * s,
-      z = Math.max(4, flightZ(f, y + s * 0.4));
+      z = clamp(flightZ(f, y + s * 0.4), 4, top);
     prism(f.x, y, f.w, s + 0.3, base, base + z, i & 1 ? '#7a5a3c' : '#735438', L);
   }
 }

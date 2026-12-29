@@ -1,5 +1,5 @@
 // Slack Water: the full-screen map with a controller pointer, first-time pop-ups, quick-slot arrows, and the patch number.
-const PATCH = 'Patch 0.676';
+const PATCH = 'Patch 0.677';
 
 /* ---------- the full map ---------- */
 let FLIST = 0,
@@ -170,7 +170,12 @@ function mapPad(hit, down, x, y, m, rx, ry, rm, dt) {
   }
   if (hit.lb || hit.rb) {
     const J = mapJobs()
-      .filter(q => jobPos(q.t) && (q.t.t !== 'fetch' || MV.k >= closeK(w) || canTurn(q.t, q.t.f) || q.t.id === JOBSEL))
+      .filter(
+        q =>
+          jobPos(q.t) &&
+          !settled(q.t) &&
+          (q.t.t !== 'fetch' || MV.k >= closeK(w) || canTurn(q.t, q.t.f) || q.t.id === JOBSEL)
+      )
       .sort((a, b) => b.has - a.has || (jobM(a.t) ?? 1e9) - (jobM(b.t) ?? 1e9));
     if (!J.length) {
       msg = 'No jobs to show. Take some at a base.';
