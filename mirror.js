@@ -49,6 +49,7 @@ const FRAMES = {
   mo: [8.5, 0.25]
 };
 const HEADZ = 47.7;
+let noGear = false;
 function drawLook(cvs, k, ang, z, key) {
   // z: 0 the whole figure, 1 the face; or a key for one of the small pictures
   const d = Math.min(key ? 2 : 2.5, dpr || 2),
@@ -93,10 +94,11 @@ function drawLook(cvs, k, ang, z, key) {
           wound: 0,
           aim: 0,
           L: [1.5, 1.42, 1.32],
+          plain: noGear,
           suit: w.suit,
-          hat: face ? undefined : w.hat,
-          pk: face ? undefined : w.pk,
-          gun: face ? undefined : bestGun(w.guns)
+          hat: face || noGear ? undefined : w.hat,
+          pk: face || noGear ? undefined : w.pk,
+          gun: face || noGear ? undefined : bestGun(w.guns)
         });
       }
     );
@@ -112,7 +114,16 @@ let thumbQ = [];
 function thumb(cv, k, key) {
   const look = { ...k };
   if (key === 'ns' || key === 'ey' || key === 'mo') look.beard = key === 'mo' ? 0 : look.beard;
-  const id = [key, JSON.stringify(look), wearing().f, wearing().suit, cv.clientWidth, cv.clientHeight, dpr].join();
+  const id = [
+    key,
+    JSON.stringify(look),
+    noGear,
+    wearing().f,
+    wearing().suit,
+    cv.clientWidth,
+    cv.clientHeight,
+    dpr
+  ].join();
   if (cv.dataset.id === id) return;
   cv.dataset.id = id;
   const put = c => {
@@ -217,7 +228,7 @@ const mirHtml = (k, fold) => {
       off = key === 'beard' && k.fem;
     return `<button class="mdd m_${key}" data-mk="open" data-key="${key}" aria-haspopup="listbox" aria-label="${PKS[key]}: ${pkList(k, key).find(q => q[0] === v)?.[1]}"${off ? ' disabled' : ''}>${off ? '<i class="mno"></i>' : pkPic(key, v)}<span><small>${PKS[key]}</small><b>${pkList(k, key).find(q => q[0] === v)?.[1] || ''}</b></span><svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.500l5 5 5-5"/></svg></button>`;
   };
-  const sex = `<div class="mbd" role="group" aria-label="Body">${['Male', 'Female'].map((l, i) => `<button class="mtx ${(k.fem || 0) === i ? 'on' : ''}" data-mk="fem" data-mv="${i}" aria-pressed="${(k.fem || 0) === i}">${l}</button>`).join('')}<button class="mtx" data-mk="rand">Random</button></div>`,
+  const sex = `<div class="mbd" role="group" aria-label="Body">${['Male', 'Female'].map((l, i) => `<button class="mtx ${(k.fem || 0) === i ? 'on' : ''}" data-mk="fem" data-mv="${i}" aria-pressed="${(k.fem || 0) === i}">${l}</button>`).join('')}<button class="mtx" data-mk="rand">Random</button><button class="mtx mgr" data-mk="gear" aria-pressed="${noGear}">${noGear ? 'With gear' : 'Without gear'}</button></div>`,
     all = sex + ['fc_', 'ey', 'ns', 'mo', 'hair', 'col', 'beard', 'skin', 'ec'].map(dd).join(''),
     said = [k.fem ? 'Female' : 'Male', ...['fc_', 'hair'].map(q => pkList(k, q).find(v => v[0] === pkVal(k, q))?.[1])],
     head = `<button class="mall" data-mk="all" aria-expanded="${!!fold}"><span><b>Customize your look</b><small>${said.filter(Boolean).join(', ')}</small></span><svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.500l5 5 5-5"/></svg></button>`;
@@ -335,7 +346,7 @@ function lookEd(el, k, done, fold) {
       }
     });
   };
-  const worn_ = () => JSON.stringify([wearing(), cv()?.clientWidth, cv()?.clientHeight]);
+  const worn_ = () => JSON.stringify([noGear, wearing(), cv()?.clientWidth, cv()?.clientHeight]);
   const glideZ = () => {
       cancelAnimationFrame(anim);
       let l = performance.now();
@@ -409,6 +420,17 @@ function lookEd(el, k, done, fold) {
     if (!b) return;
     e.stopPropagation();
     const key = b.dataset.mk;
+    if (key === 'gear') {
+      noGear = !noGear;
+      foley('cloth', 0.6);
+      if (zt) {
+        zt = 0;
+        glideZ();
+      }
+      fill();
+      el.querySelector('.mgr').focus({ preventScroll: true });
+      return;
+    }
     if (key === 'zoom') {
       zt = zt ? 0 : 1;
       glideZ();
@@ -580,7 +602,7 @@ $('#mirx').addEventListener('click', () => {
 }
 document.head.insertAdjacentHTML(
   'beforeend',
-  `<style>#mirr{position:fixed;inset:0;z-index:31;background:#141110;opacity:.999;display:flex;flex-direction:column}#mirr[hidden]{display:none}#mirr .mir{flex:1;min-height:0;overflow-y:auto;padding:14px 18px 30px}.mir{display:flex;gap:16px;align-items:stretch}.mpv{flex:none;width:158px}.mpv canvas{display:block;width:158px;height:212px;border-radius:6px;background:radial-gradient(ellipse at 50% 42%,#4a4036,#211b18 72%);touch-action:pan-y;cursor:grab}.mop{flex:1;min-width:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px 12px;align-content:start;max-width:640px}.mbd{grid-column:1/-1;display:flex;gap:7px}.mtx{padding:8px 14px!important;min-height:42px;border-radius:6px}.mtx.on{background:#ece4d4!important;color:#1a1411!important}.mdd{display:grid;gap:3px;font-size:13.5px;color:#c4b69f}.mds{display:flex;align-items:center;gap:8px}.mds i{flex:none;width:26px;height:26px;border-radius:50%;border:2px solid #0008}.mds select{flex:1;min-width:0;min-height:42px;padding:6px 8px;font:600 15px Barlow,sans-serif;color:#efe4cf;background:#1b1715;border:1px solid #4a3f39;border-radius:5px;cursor:pointer}.mds select:focus-visible{outline:3px solid #e3c17e;outline-offset:1px}#mlk{margin:18px 0}#mlk h2{margin-bottom:8px}@media(max-width:520px){.mpv{width:120px}.mpv canvas{width:120px;height:170px}.mir{gap:12px}.mop{grid-template-columns:1fr}.mtx{padding:8px 10px!important}}
+  `<style>#mirr{position:fixed;inset:0;z-index:31;background:#141110;opacity:.999;display:flex;flex-direction:column}#mirr[hidden]{display:none}#mirr .mir{flex:1;min-height:0;overflow-y:auto;padding:14px 18px 30px}.mir{display:flex;gap:16px;align-items:stretch}.mpv{flex:none;width:158px}.mpv canvas{display:block;width:158px;height:212px;border-radius:6px;background:radial-gradient(ellipse at 50% 42%,#4a4036,#211b18 72%);touch-action:pan-y;cursor:grab}.mop{flex:1;min-width:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px 12px;align-content:start;max-width:640px}.mbd{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:7px}.mtx{padding:8px 14px!important;min-height:42px;border-radius:6px}.mtx.on{background:#ece4d4!important;color:#1a1411!important}.mdd{display:grid;gap:3px;font-size:13.5px;color:#c4b69f}.mds{display:flex;align-items:center;gap:8px}.mds i{flex:none;width:26px;height:26px;border-radius:50%;border:2px solid #0008}.mds select{flex:1;min-width:0;min-height:42px;padding:6px 8px;font:600 15px Barlow,sans-serif;color:#efe4cf;background:#1b1715;border:1px solid #4a3f39;border-radius:5px;cursor:pointer}.mds select:focus-visible{outline:3px solid #e3c17e;outline-offset:1px}#mlk{margin:18px 0}#mlk h2{margin-bottom:8px}@media(max-width:520px){.mpv{width:120px}.mpv canvas{width:120px;height:170px}.mir{gap:12px}.mop{grid-template-columns:1fr}.mtx{padding:8px 10px!important}}
 .mmore{display:none}.mfc{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fill,minmax(66px,1fr));gap:6px}.mth{padding:3px 3px 4px!important;border-radius:7px;background:#1d1916;border:1px solid #3a312b;display:grid;gap:2px;justify-items:center;color:#cdbfa6;min-height:0}.mth.on{border-color:#e9b75c;box-shadow:0 0 0 1px #e9b75c;background:#33281b!important;color:#f7e6c4!important}.mth canvas{width:100%;max-width:92px;aspect-ratio:1;height:auto;border-radius:5px;background:radial-gradient(circle at 50% 40%,#5a4d40,#241d19 80%);pointer-events:none}.mth span{font:600 11.500px/1.1 Barlow,sans-serif}.m_fc_{display:none}.moff{opacity:.4}
 #mirr .mir{align-items:flex-start;gap:clamp(14px,3vw,46px);max-width:1200px;width:100%;box-sizing:border-box;margin-inline:auto}#mirr .mpv{width:min(38%,430px);position:sticky;top:0}#mirr .mpv canvas{width:100%;height:auto;aspect-ratio:3/4;max-height:calc(var(--lh,100vh) - 130px)}#mirr .mfc{grid-template-columns:repeat(4,1fr);max-width:480px}
 .desk #title{overflow:hidden auto!important}.desk #tin>p:first-child{right:860px!important;font-size:13px!important;line-height:1.3!important}.desk #kwarn{margin:4px 0 0;font-size:13px}.desk #fcard{flex:1 1 0;max-height:none}.desk #plans button{padding:5px 10px;min-height:34px;font-size:13.5px}.desk #plans{gap:5px}

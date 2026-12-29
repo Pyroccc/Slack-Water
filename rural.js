@@ -582,7 +582,14 @@ function greenOver(o, b) {
                     X.strokeStyle = tint('#7b6248', L);
                     X.lineWidth = 2.6;
                     X.stroke();
-                  })
+                  }),
+                {
+                  x: Math.min(A[0], B[0]),
+                  y: Math.min(A[1], B[1]),
+                  w: Math.abs(A[0] - B[0]),
+                  h: Math.abs(A[1] - B[1]),
+                  z: 26
+                }
               ]);
             }
           }

@@ -75,6 +75,7 @@ function useView(i, id = '') {
   }
 }
 let CLIMBING = false, // two storeys on screen at once: both light maps are refreshed half as often
+  ABOVE = false, // drawing the storey you are climbing to
   OVER = 0, // drawing the street from a window: how high up you are
   CUT = null, // the building you are upstairs in, sliced open at your floor
   OVERP = [];
@@ -189,7 +190,12 @@ function drawFloors(v) {
       asOn(r, up, () => {
         useView(viewOf(up), up.id);
         setM0(top);
-        drawScene(top, up);
+        ABOVE = true;
+        try {
+          drawScene(top, up);
+        } finally {
+          ABOVE = false;
+        }
       });
     } finally {
       X = oX;
@@ -203,9 +209,36 @@ function drawFloors(v) {
     flushLabels(top);
     r.fl ? useView(viewOf(r), r.id) : useView(0);
     setM0(v);
+    climberOnTop(r, up, v, top, a);
   }
   SKIRT = null;
   return v;
+}
+// You are never hidden by the floor you are coming up through: once it is in place you are drawn again over it, whole,
+// and then whichever banisters really are between you and the camera
+function climberOnTop(r, up, v, top, a) {
+  const rails = (room, alpha) => {
+    const Q = [];
+    queueStairs(room, Q);
+    for (const [, , draw, box] of Q)
+      if (box.z !== STOREY && Math.abs(box.x - G.x) < 40 && sideOf(box, G.x, G.y) < 0) {
+        X.globalAlpha = alpha;
+        draw();
+      }
+    X.globalAlpha = 1;
+  };
+  upright();
+  drawQueue([[0, 2, G]], NEED);
+  upright();
+  if (a < 0.995) rails(r, 1 - a);
+  asOn(r, up, () => {
+    useView(viewOf(up), up.id);
+    setM0(top);
+    upright();
+    rails(up, a);
+  });
+  r.fl ? useView(viewOf(r), r.id) : useView(0);
+  setM0(v);
 }
 function hallBack() {
   X.setTransform(1, 0, 0, 1, 0, 0);
@@ -377,20 +410,19 @@ function queueStairs(r, Q) {
     Q.push([
       f.x + f.y - 4,
       7,
-      () =>
-        still('fl' + r.id, ox, oy, 110, 150, 90, () =>
-          flightPic(
-            f,
-            0,
-            lit(ox, oy).map(v => v)
-          )
-        )
+      () => still('fl' + r.id, ox, oy, 110, 150, 90, () => flightPic(f, 0, lit(ox, oy))),
+      { x: f.x, y: f.r.y + STAIR.wall, w: f.w, h: f.y + f.h - f.r.y - STAIR.wall, z: STOREY }
     ]);
     for (let i = 0; i < N; i++) {
       const y = f.y + (f.h * i) / N,
         y2 = y + f.h / N,
         x = side(f);
-      Q.push([x + y + 11, 7, () => railing(x, y, flightZ(f, y), x, y2, flightZ(f, y2), lampAt(x, y + 20))]);
+      Q.push([
+        x + y + 11,
+        7,
+        () => railing(x, y, flightZ(f, y), x, y2, flightZ(f, y2), lampAt(x, y + 20)),
+        { x: x - 2, y, w: 4, h: y2 - y, z: 80 }
+      ]);
     }
   }
   if (d) {
@@ -399,9 +431,19 @@ function queueStairs(r, Q) {
     for (let i = 0; i < N; i++) {
       const y = d.y + (d.h * i) / N,
         y2 = y + d.h / N + (i === N - 1 ? 2 : 0);
-      Q.push([x + y + 11, 7, () => railing(x, y, 0, x, y2, 0, lampAt(x, y + 20))]);
+      Q.push([
+        x + y + 11,
+        7,
+        () => railing(x, y, 0, x, y2, 0, lampAt(x, y + 20)),
+        { x: x - 2, y, w: 4, h: y2 - y, z: 80 }
+      ]);
     }
-    Q.push([d.x + d.w / 2 + y1 + 2, 7, () => railing(d.x, y1, 0, d.x + d.w, y1, 0, lampAt(d.x + 17, y1 + 14))]);
+    Q.push([
+      d.x + d.w / 2 + y1 + 2,
+      7,
+      () => railing(d.x, y1, 0, d.x + d.w, y1, 0, lampAt(d.x + 17, y1 + 14)),
+      { x: d.x, y: y1 - 2, w: d.w, h: 4, z: 30 }
+    ]);
   }
 }
 drawExtras.after(Q => {

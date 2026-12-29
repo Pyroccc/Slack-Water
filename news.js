@@ -1,6 +1,16 @@
 // Slack Water: what changed, newest first. The newest is the patch you are playing; the forty before it stay readable.
 const NEWS = [
   [
+    '0.666',
+    'Order of Things',
+    [
+      'Climbing is steady, up and down. Your feet stay on the steps, you no longer flicker or hang in the air, and the stairs and the floor above no longer cover you',
+      'People, bodies, loot and crates now stand properly in front of or behind whatever is beside them: benches, beds, counters, fences, doors, walls, crates and stairs',
+      'Furniture that stood across other furniture is in the right order too',
+      'The character screen can show you without gear, in a shirt and trousers'
+    ]
+  ],
+  [
     '0.656',
     'Same Person',
     [

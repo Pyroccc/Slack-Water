@@ -730,10 +730,10 @@ function workDraw(Q, vis) {
   if (G.in) return;
   for (const t of closeBy().g)
     if (G.rags[t.id] === undefined && vis(t.x, t.y)) Q.push([t.x + t.y - 8, 7, () => drawRag(t)]);
-  for (const t of closeBy().f) if (vis(t.x, t.y, 130)) Q.push([t.x + t.y, 7, () => drawDead(t)]);
+  for (const t of closeBy().f) if (vis(t.x, t.y, 130)) Q.push([t.x + t.y, 7, () => drawDead(t), standing(t, 150)]);
   for (const t of closeBy().s)
     if ((t.b || G.sticks[t.id] === undefined) && vis(t.x, t.y))
-      Q.push([t.x + t.y - (t.b ? 0 : 8), 7, () => (t.b ? drawBush(t) : drawSticks(t))]);
+      Q.push([t.x + t.y - (t.b ? 0 : 8), 7, () => (t.b ? drawBush(t) : drawSticks(t)), standing(t, 30)]);
   for (const f of fx)
     if (f.t === 'lf' && vis(f.x, f.y, 60))
       Q.push([

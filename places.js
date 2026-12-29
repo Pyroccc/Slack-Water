@@ -652,62 +652,49 @@ function drawHouse(Q, vis) {
     const b = HOUSE[f];
     if (!vis(b.x + 113, b.y + 107, 220) || shutAt(b.x + 113, b.y + 107)) {
       if (!houseOwned(f) && !hostile(f) && vis(b.x + 60, b.y + b.h + 20))
-        (Q.push([
-          flatKey(b.x + 40 + b.y + b.h + 4, b.x + 6, b.y + b.h + 1, b.x + 80, b.y + b.h + 1),
-          7,
-          () => forSale(b)
-        ]),
+        (Q.push([b.x + 40 + b.y + b.h + 4, 7, () => forSale(b), { x: b.x + 6, y: b.y + b.h, w: 74, h: 2, z: 70 }]),
           Q.push([
-            flatKey(
-              b.x + b.w / 2 + b.y + b.h + 14,
-              b.x + b.w / 2 - 38,
-              b.y + b.h + 1,
-              b.x + b.w / 2 + 38,
-              b.y + b.h + 1
-            ),
+            b.x + b.w / 2 + b.y + b.h + 14,
             7,
-            () => boards(b)
+            () => boards(b),
+            { x: b.x + b.w / 2 - 38, y: b.y + b.h, w: 76, h: 2, z: 70 }
           ]));
       continue;
     }
     if (!houseOwned(f)) {
       if (!hostile(f))
-        (Q.push([
-          flatKey(b.x + 40 + b.y + b.h + 4, b.x + 6, b.y + b.h + 1, b.x + 80, b.y + b.h + 1),
-          7,
-          () => forSale(b)
-        ]),
+        (Q.push([b.x + 40 + b.y + b.h + 4, 7, () => forSale(b), { x: b.x + 6, y: b.y + b.h, w: 74, h: 2, z: 70 }]),
           Q.push([
-            flatKey(
-              b.x + b.w / 2 + b.y + b.h + 14,
-              b.x + b.w / 2 - 38,
-              b.y + b.h + 1,
-              b.x + b.w / 2 + 38,
-              b.y + b.h + 1
-            ),
+            b.x + b.w / 2 + b.y + b.h + 14,
             7,
-            () => boards(b)
+            () => boards(b),
+            { x: b.x + b.w / 2 - 38, y: b.y + b.h, w: 76, h: 2, z: 70 }
           ]));
       continue;
     }
-    const put = (dx, dy, fn) =>
+    // each with the ground it covers: x and y from its middle, then width and depth
+    const put = (dx, dy, [x0, y0, w, h], fn) => {
+      const x = b.x + dx,
+        y = b.y + dy;
       Q.push([
-        b.x + dx + b.y + dy,
+        x + y,
         7,
         () =>
           fn(
-            b.x + dx,
-            b.y + dy,
-            lit(b.x + dx, b.y + dy + 20).map(v => v * 1.15 + 0.05)
-          )
+            x,
+            y,
+            lit(x, y + 20).map(v => v * 1.15 + 0.05)
+          ),
+        { x: x + x0, y: y + y0, w, h, z: 40 }
       ]);
-    put(84, 50, (x, y, L) => {
+    };
+    put(84, 50, [-16, -28, 32, 60], (x, y, L) => {
       prism(x - 16, y - 28, 32, 60, 0, 9, '#5a4030', L);
       prism(x - 15, y - 27, 30, 58, 9, 14, '#a59a80', L);
       prism(x - 15, y - 4, 30, 35, 14, 16, FACTIONS[f].col, L);
       prism(x - 11, y - 24, 22, 13, 14, 18, '#e0d8c4', L);
     });
-    put(136, 40, (x, y, L) => {
+    put(136, 40, [-34, -14, 68, 28], (x, y, L) => {
       prism(x - 32, y - 12, 64, 24, 0, 17, '#6b4c30', L);
       prism(x - 34, y - 14, 68, 28, 17, 20, '#93704a', L);
       prism(x - 24, y - 6, 12, 8, 20, 26, '#5c5a58', L);
@@ -716,6 +703,7 @@ function drawHouse(Q, vis) {
     put(
       40,
       160,
+      [-16, -10, 32, 20],
       (x, y, L) =>
         cast(
           'trunk',
@@ -729,7 +717,7 @@ function drawHouse(Q, vis) {
           L.map(v => v + 0.1)
         )
     );
-    put(130, 170, (x, y, L) => {
+    put(130, 170, [-16, -12, 32, 24], (x, y, L) => {
       prism(x - 16, y - 12, 32, 24, 0, 16, '#5b4636', L);
       prism(x - 10, y - 7, 20, 13, 16, 30, '#56707a', L);
     });

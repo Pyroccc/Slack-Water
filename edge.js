@@ -262,6 +262,8 @@ function drawEdge(o) {
     fixSegs(L);
   }
   for (const r of ROOMS) if (r.segs?.length) fixSegs(r.segs);
+  for (const p of [...blocks, ...ROOMS]) if (p.segs?.length) settleBoxes(p.segs);
+  for (const p of [...blocks, ...ROOMS]) for (const o of p.segs || []) o.scr_ = null;
   // and a tree that was planted where a building later went up is simply not there
   for (const b of blocks)
     b.segs = b.segs.filter(o => {

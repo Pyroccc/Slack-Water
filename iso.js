@@ -3173,6 +3173,158 @@ function draw() {
   drawFloors({ cx, cy, z, hw, hh });
   drawOverlays(cx, cy);
 }
+// everything that stands up, in the order it is given. nd: how much the windows glow
+function drawQueue(Q, nd) {
+  upright();
+  const SMK = smackPose();
+  for (const [, t, o] of Q) {
+    if (t === 0) o.z ? drawBox(o, nd) : drawLow(o);
+    else if (t === 5) drawFixture(o);
+    else if (t === 6) standSnag(o);
+    else if (t === 7) o();
+    else if (t === 4 && o.plate === undefined) drawHide(o);
+    else if (t === 4) {
+      const L = lit(o.x, o.y + 10).map(v => v * 1.2 + 0.06),
+        pl = o.plate !== undefined;
+      prism(o.x - 13, o.y - 8, 26, 16, 0, 12, pl ? '#4d5457' : '#5b4a35', L);
+      prism(o.x - 14, o.y - 9, 28, 18, 12, 16, pl ? '#8f7034' : '#7b6547', L);
+    } else if (t === 2 && DIE) dieDraw();
+    else if (t === 1 || t === 2) {
+      const me = t === 2,
+        lift = stairLift(o.x, o.y),
+        L = lit(o.x, o.y).map(v => v * 1.32 + (me ? 0.13 : 0.06)),
+        hot = o.hurt > 0 ? L.map((v, i) => v * 1.25 + [0.35, 0.1, 0.08][i]) : L;
+      if (lift < -1) {
+        X.save();
+        wellClip(o);
+      }
+      // someone on a flight is the same picture, moved up the screen
+      const level = M0;
+      if (lift) {
+        M0 = [M0[0], M0[1], M0[2] - lift * ZS * M0[0]];
+        upright();
+      }
+      if (!me && !o.man) {
+        creature(o, L);
+      } else
+        (me || o.fl > 0.05 || o.hurt > 0 || o.co || o.emo
+          ? (x, y, a) => {
+              if (!me) a.who = o;
+              person1(x, y, a);
+            }
+          : (x, y, a) => stamp(o, a))(
+          me && SMK ? o.x + Math.cos(mel.a) * smackGo(SMK.go) : o.x,
+          me && SMK ? o.y + Math.sin(mel.a) * smackGo(SMK.go) : o.y,
+          me
+            ? {
+                bash: SMK,
+                ang: SMK ? smackAng() + SMK.tw : G.ang,
+                step: G.step || 0,
+                mv: dash ? 1.6 : moving / 110,
+                f: G.f,
+                suit: G.suit?.k,
+                hat: G.head?.k,
+                me: 1,
+                pk: G.back?.k,
+                use: POSE.k,
+                ub: POSE.b,
+                mel,
+                gun: POSE.k || (mel && mel.kind !== 'bash') || HOLS ? 0 : gun()?.k,
+                cr: dash ? 0.45 : Math.max(crouch, POSE.d),
+                aim: dash ? 0 : RDY,
+                rec: mel?.kind === 'bash' ? 0 : clamp(cool * 9, 0, 1) * (gun()?.mag >= 0 && fireT > 0 ? 1 : 0),
+                L,
+                wound: 1 - soundPc('torso'),
+                seed: 3,
+                reload: reload > 0,
+                flinch: red
+              }
+            : {
+                ang: faceOf(o),
+                step: o.step || 0,
+                mv: o.go || 0,
+                hide_: o.act?.lie,
+                cr: o.sit || o.stoop ? 1 : o.cr,
+                sit: o.sit,
+                warm: o.warm || (o.act?.k === 'wood' && (o.act.s === 2 || o.act.n)),
+                use: o.doing || undefined,
+                hat: o.hat,
+                suit: o.suit,
+                band: o.suit && o.suit !== 'coat' ? FACTIONS[o.f].col : 0,
+                f: o.f,
+                gun: o.role || o.warm || o.act || o.doing ? 0 : o.g.k,
+                aim: rdyOf(o),
+                rec: o.cd > 0 && o.bst ? 1 : 0,
+                L: hot,
+                wound: 1 - o.hp / o.max,
+                seed: o.lk ?? o.id,
+                role: o.role,
+                flinch: o.fl || 0,
+                ...(o.co ? coArgs(o) : {})
+              }
+        );
+      M0 = level;
+      if (lift < -1) X.restore();
+      upright();
+      if (me) continue;
+      const top =
+        lift + (o.man ? 72 : { lark: 24, mule: 78, wader: 66, gullet: 44, spindle: 40, crab: 34, boar: 52 }[o.k] || 72);
+      if (questFoe(o)) QM.push(o);
+      if (o.solo) LBL.push([o.solo[0].toUpperCase() + o.solo.slice(1), o.x, o.y, '#ffb38f', top + 4]);
+      if (o.man) {
+        const d_ = hyp(o.x - G.x, o.y - G.y),
+          bad = !o.crew && !o.role && (hostile(o.f) || o.mad > 0),
+          R_ = RANKS[o.rk ?? 0];
+        if (o.role) {
+          if (d_ < 230)
+            LBL.push([
+              o.role === 'leader'
+                ? o.nm
+                : {
+                    trader: 'Trader',
+                    tech: 'Technician',
+                    smith: 'Smith',
+                    medic: 'Medic',
+                    gate: 'Portal master',
+                    engraver: 'Engraver'
+                  }[o.role] + (o.role === 'gate' || o.role === 'engraver' ? '' : ', ' + R_),
+              o.x,
+              o.y,
+              '',
+              top
+            ]);
+        } else if (o.co) LBL.push([o.nm, o.x, o.y, '#9fe8ff', top + 4]);
+        else if (o.crew) LBL.push([o.nm.split(' ')[0] + ', ' + R_, o.x, o.y, '#8fe0a4', top]);
+        else if (bad)
+          LBL.push([d_ < 260 && !o.solo ? '\u25BC ' + R_ : '\u25BC', o.x, o.y, '#e8543a', o.solo ? top - 9 : top]);
+        else if (d_ < 200) LBL.push([R_, o.x, o.y, RKC[o.rk ?? 0], top]);
+      }
+      if (o.hp < o.max && !o.fix && !o.co) {
+        const p = iso(o.x, o.y, top - 6);
+        X.fillStyle = '#000a';
+        X.fillRect(p[0] - 14, p[1], 28, 3.5);
+        X.fillStyle = '#c4452c';
+        X.fillRect(p[0] - 14, p[1], (28 * o.hp) / o.max, 3.5);
+      }
+    } else if (t === 3) {
+      const L = lit(o.x, o.y).map(v => v * 1.2 + 0.05),
+        al = Math.min(1, o.l / 8);
+      X.globalAlpha = al;
+      if (o.bag && !o.hid) drawBag(o, L);
+      else if (!o.hid) lieStill(o);
+      X.globalAlpha = 1;
+      if ((o.inv.length || o.cash || o.skin) && !o.art) {
+        const p = iso(o.x, o.y, (o.bag ? 21 : 20) + Math.sin(tick * 3) * 2);
+        X.fillStyle = '#efe4cf';
+        X.beginPath();
+        X.moveTo(p[0] - 4, p[1] - 5);
+        X.lineTo(p[0] + 4, p[1] - 5);
+        X.lineTo(p[0], p[1]);
+        X.fill();
+      }
+    }
+  }
+}
 // one scene: the street, or one floor of a building (rm)
 function drawScene({ cx, cy, z, hw, hh }, rm) {
   setM0({ cx, cy, z });
@@ -3307,7 +3459,7 @@ function drawScene({ cx, cy, z, hw, hh }, rm) {
     }
   }
   for (const e of seen) Q.push([e.x + e.y, 1, e]);
-  if (!OVER) Q.push([G.x + G.y, 2, G]);
+  if (!OVER && !ABOVE) Q.push([G.x + G.y, 2, G]);
   if (SKIRT && !G.in && SKIRT.a > 0.01) Q.push(...skirtFaces(SKIRT));
   for (const c of corpses) if (vis(c.x, c.y) && !shutAt(c.x, c.y)) Q.push([c.x + c.y - 14, 3, c]);
   for (const c of chests)
@@ -3318,150 +3470,8 @@ function drawScene({ cx, cy, z, hw, hh }, rm) {
   for (const l of FL) Q.push([l.x + l.y + (l.k === 'oil' ? 26 : 0), 5, l]);
   for (const s of nearSnags()) if (vis(s.x, s.y, 130)) Q.push([s.x + s.y + (s.k === 'jar' ? 90 : 0), 6, s]);
   if (!G.in) riverWorks(Q, vis);
-  Q.sort((a, b) => a[0] - b[0]);
-  upright();
-  const SMK = smackPose();
-  for (const [, t, o] of Q) {
-    if (t === 0) o.z ? drawBox(o, nd) : drawLow(o);
-    else if (t === 5) drawFixture(o);
-    else if (t === 6) standSnag(o);
-    else if (t === 7) o();
-    else if (t === 4 && o.plate === undefined) drawHide(o);
-    else if (t === 4) {
-      const L = lit(o.x, o.y + 10).map(v => v * 1.2 + 0.06),
-        pl = o.plate !== undefined;
-      prism(o.x - 13, o.y - 8, 26, 16, 0, 12, pl ? '#4d5457' : '#5b4a35', L);
-      prism(o.x - 14, o.y - 9, 28, 18, 12, 16, pl ? '#8f7034' : '#7b6547', L);
-    } else if (t === 2 && DIE) dieDraw();
-    else if (t === 1 || t === 2) {
-      const me = t === 2,
-        lift = stairLift(o.x, o.y),
-        L = lit(o.x, o.y).map(v => v * 1.32 + (me ? 0.13 : 0.06)),
-        hot = o.hurt > 0 ? L.map((v, i) => v * 1.25 + [0.35, 0.1, 0.08][i]) : L;
-      if (lift < -1) {
-        X.save();
-        wellClip(o);
-      }
-      RAISE = lift;
-      if (!me && !o.man) {
-        creature(o, L);
-      } else
-        (me || o.fl > 0.05 || o.hurt > 0 || o.co || o.emo
-          ? (x, y, a) => {
-              if (!me) a.who = o;
-              person1(x, y, a);
-            }
-          : (x, y, a) => stamp(o, a))(
-          me && SMK ? o.x + Math.cos(mel.a) * smackGo(SMK.go) : o.x,
-          me && SMK ? o.y + Math.sin(mel.a) * smackGo(SMK.go) : o.y,
-          me
-            ? {
-                bash: SMK,
-                ang: SMK ? smackAng() + SMK.tw : G.ang,
-                step: G.step || 0,
-                mv: dash ? 1.6 : moving / 110,
-                f: G.f,
-                suit: G.suit?.k,
-                hat: G.head?.k,
-                me: 1,
-                pk: G.back?.k,
-                use: POSE.k,
-                ub: POSE.b,
-                mel,
-                gun: POSE.k || (mel && mel.kind !== 'bash') || HOLS ? 0 : gun()?.k,
-                cr: dash ? 0.45 : Math.max(crouch, POSE.d),
-                aim: dash ? 0 : RDY,
-                rec: mel?.kind === 'bash' ? 0 : clamp(cool * 9, 0, 1) * (gun()?.mag >= 0 && fireT > 0 ? 1 : 0),
-                L,
-                wound: 1 - soundPc('torso'),
-                seed: 3,
-                reload: reload > 0,
-                flinch: red
-              }
-            : {
-                ang: faceOf(o),
-                step: o.step || 0,
-                mv: o.go || 0,
-                hide_: o.act?.lie,
-                cr: o.sit || o.stoop ? 1 : o.cr,
-                sit: o.sit,
-                warm: o.warm || (o.act?.k === 'wood' && (o.act.s === 2 || o.act.n)),
-                use: o.doing || undefined,
-                hat: o.hat,
-                suit: o.suit,
-                band: o.suit && o.suit !== 'coat' ? FACTIONS[o.f].col : 0,
-                f: o.f,
-                gun: o.role || o.warm || o.act || o.doing ? 0 : o.g.k,
-                aim: rdyOf(o),
-                rec: o.cd > 0 && o.bst ? 1 : 0,
-                L: hot,
-                wound: 1 - o.hp / o.max,
-                seed: o.lk ?? o.id,
-                role: o.role,
-                flinch: o.fl || 0,
-                ...(o.co ? coArgs(o) : {})
-              }
-        );
-      RAISE = 0;
-      if (lift < -1) X.restore();
-      if (me) continue;
-      const top =
-        lift + (o.man ? 72 : { lark: 24, mule: 78, wader: 66, gullet: 44, spindle: 40, crab: 34, boar: 52 }[o.k] || 72);
-      if (questFoe(o)) QM.push(o);
-      if (o.solo) LBL.push([o.solo[0].toUpperCase() + o.solo.slice(1), o.x, o.y, '#ffb38f', top + 4]);
-      if (o.man) {
-        const d_ = hyp(o.x - G.x, o.y - G.y),
-          bad = !o.crew && !o.role && (hostile(o.f) || o.mad > 0),
-          R_ = RANKS[o.rk ?? 0];
-        if (o.role) {
-          if (d_ < 230)
-            LBL.push([
-              o.role === 'leader'
-                ? o.nm
-                : {
-                    trader: 'Trader',
-                    tech: 'Technician',
-                    smith: 'Smith',
-                    medic: 'Medic',
-                    gate: 'Portal master',
-                    engraver: 'Engraver'
-                  }[o.role] + (o.role === 'gate' || o.role === 'engraver' ? '' : ', ' + R_),
-              o.x,
-              o.y,
-              '',
-              top
-            ]);
-        } else if (o.co) LBL.push([o.nm, o.x, o.y, '#9fe8ff', top + 4]);
-        else if (o.crew) LBL.push([o.nm.split(' ')[0] + ', ' + R_, o.x, o.y, '#8fe0a4', top]);
-        else if (bad)
-          LBL.push([d_ < 260 && !o.solo ? '\u25BC ' + R_ : '\u25BC', o.x, o.y, '#e8543a', o.solo ? top - 9 : top]);
-        else if (d_ < 200) LBL.push([R_, o.x, o.y, RKC[o.rk ?? 0], top]);
-      }
-      if (o.hp < o.max && !o.fix && !o.co) {
-        const p = iso(o.x, o.y, top - 6);
-        X.fillStyle = '#000a';
-        X.fillRect(p[0] - 14, p[1], 28, 3.5);
-        X.fillStyle = '#c4452c';
-        X.fillRect(p[0] - 14, p[1], (28 * o.hp) / o.max, 3.5);
-      }
-    } else if (t === 3) {
-      const L = lit(o.x, o.y).map(v => v * 1.2 + 0.05),
-        al = Math.min(1, o.l / 8);
-      X.globalAlpha = al;
-      if (o.bag && !o.hid) drawBag(o, L);
-      else if (!o.hid) lieStill(o);
-      X.globalAlpha = 1;
-      if ((o.inv.length || o.cash || o.skin) && !o.art) {
-        const p = iso(o.x, o.y, (o.bag ? 21 : 20) + Math.sin(tick * 3) * 2);
-        X.fillStyle = '#efe4cf';
-        X.beginPath();
-        X.moveTo(p[0] - 4, p[1] - 5);
-        X.lineTo(p[0] + 4, p[1] - 5);
-        X.lineTo(p[0], p[1]);
-        X.fill();
-      }
-    }
-  }
+  orderScene(Q);
+  drawQueue(Q, nd);
   drawAir();
   drawDrops();
   for (const f of fx) {

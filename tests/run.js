@@ -120,6 +120,45 @@ const tests = {
     if (report.worst > 14) throw new Error(`the view jumped ${report.worst.toFixed(1)} units`);
   },
 
+  'nobody is drawn over what they stand behind, or under what they stand before': async page => {
+    const { wrong, pairs } = await page.evaluate(() => {
+      running = false;
+      let wrong = 0, pairs = 0;
+      const order = orderScene;
+      orderScene = Q => {
+        order(Q);
+        const boxes = Q.filter(q => q[1] === 0 || q[3]?.w !== undefined).map(q => [q[0], q[1] ? q[3] : q[2]]);
+        for (const [depth, kind, who] of Q) {
+          if (kind !== 1 && kind !== 2) continue;
+          const [x, y] = iso(who.x, who.y);
+          for (const [d, b] of boxes) {
+            const s = b.scr_, side = s && s[0] < x + 8 && s[1] > x - 8 && s[2] < y && s[3] > y - 70 && sideOf(b, who.x, who.y);
+            if (!side) continue;
+            pairs++;
+            if (side > 0 !== depth > d) wrong++;
+          }
+        }
+      };
+      for (const f of FK) {
+        const base = baseOf(f), crowd = [];
+        G.x = camx = base.x + 190;
+        G.y = camy = base.y + 200;
+        for (let i = 0; i < 40; i++) {
+          const p = { x: G.x + R(-190, 190), y: G.y + R(-190, 190) };
+          collide(p, 12);
+          if (freeAt(p.x, p.y, 11)) crowd.push(mkMan(f, p.x, p.y, {}));
+        }
+        ents.push(...crowd);
+        for (let i = 0; i < 6; i++) { last += 33; tick += 0.03; draw(); }
+        ents = ents.filter(e => !crowd.includes(e));
+      }
+      orderScene = order;
+      return { wrong, pairs };
+    });
+    if (pairs < 500) throw new Error(`only ${pairs} overlaps looked at`);
+    if (wrong / pairs > 0.005) throw new Error(`${wrong} of ${pairs} in the wrong order`);
+  },
+
   'every stairwell and upstairs stash can be reached': async page => {
     const blocked = await page.evaluate(() => {
       const STEP = 4, bad = [];

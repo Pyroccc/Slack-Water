@@ -187,27 +187,6 @@ function doorsTick(dt) {
     }
   }
 }
-// how deep a flat thing stands, judged against whoever is beside it: in front of the board means in front of the board, wherever its middle is
-function flatKey(K, ax, ay, bx, by) {
-  const ua = ax - ay,
-    ub = bx - by,
-    lo = Math.min(ua, ub) - 9,
-    hi = Math.max(ua, ub) + 9;
-  let a = -1e9,
-    b = 1e9;
-  const test = e => {
-    const u = e.x - e.y;
-    if (u < lo || u > hi || Math.abs(e.x - ax) > 160 || Math.abs(e.y - ay) > 160) return;
-    const t = ub === ua ? 0.5 : clamp((u - ua) / (ub - ua), 0, 1),
-      d = ax + ay + (bx + by - ax - ay) * t,
-      k = e.x + e.y;
-    if (k > d) b = Math.min(b, k);
-    else a = Math.max(a, k);
-  };
-  test(G);
-  for (const e of ents) if (e.sn_ === tick) test(e);
-  return K >= b ? b - 0.5 : K <= a && a < b ? a + 0.5 : K;
-}
 /* seven leaves, painted once each: 176 by 224, hinge on the left */
 const DTILE = {},
   doorTile = n =>
@@ -587,19 +566,20 @@ function drawDoor(o) {
         p0 = E.at(0),
         p1 = E.at(1);
       Q.push([
-        flatKey(
-          front
-            ? near
-              ? Math.max(o.cx + o.cy + 12, segKey(o) + 0.5)
-              : (p0[0] + p1[0] + p0[1] + p1[1]) / 2 + 4
-            : o.cx + o.cy + 3,
-          p0[0],
-          p0[1],
-          p1[0],
-          p1[1]
-        ),
+        front
+          ? near
+            ? Math.max(o.cx + o.cy + 12, segKey(o) + 0.5)
+            : (p0[0] + p1[0] + p0[1] + p1[1]) / 2 + 4
+          : o.cx + o.cy + 3,
         7,
-        () => drawDoor(o)
+        () => drawDoor(o),
+        {
+          x: Math.min(p0[0], p1[0]),
+          y: Math.min(p0[1], p1[1]),
+          w: Math.abs(p0[0] - p1[0]),
+          h: Math.abs(p0[1] - p1[1]),
+          z: 60
+        }
       ]);
     }
   });

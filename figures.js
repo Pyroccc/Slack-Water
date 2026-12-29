@@ -2,11 +2,10 @@
 // shaded limbs, so it can turn, walk, aim, flinch and fall in any direction.
 const K = 0.82,
   ZS = 0.98; // ground scale, height scale
-let LIFTON = true,
-  RAISE = 0; // whoever is being drawn stands this far up a flight of stairs
+let LIFTON = true;
 const iso = (x, y, z = 0) => {
   if (LIFTON && x > APPR.x && y >= APPR.y && y <= APPR.y + APPR.h && x < APPR.x + APPR.w + 20) z += LIFT(x, y);
-  return [(x - y) * K, ((x + y) * K) / 2 - (z + RAISE) * ZS];
+  return [(x - y) * K, ((x + y) * K) / 2 - z * ZS];
 }; // people on the RPI stairs really are higher up
 const unvec = (a, b) => [(a / K + (2 * b) / K) / 2, ((2 * b) / K - a / K) / 2]; // screen direction to ground direction
 const RGB = {},
@@ -1317,6 +1316,9 @@ function person(x, y, o) {
     ['cloth', 'scarf', 'mask', 'veil'].includes(l.face)
   )
     l.face = ''; // you cannot eat through a scarf
+  // no gear: a T-shirt, work trousers and boots
+  if (o.plain) for (const q in l) if (!['gear', 'gc', 'face', 'fc'].includes(q)) delete l[q];
+  if (o.plain) Object.assign(l, { coat: '#77796f', leg: '#3d4550', bare: 1 });
   // legs
   const under = dead ? 0 : (l.long || l.robe ? -14 : -5) * (1 - clamp(cr * 1.6, 0, 1));
   if (o.ride) l.apron = 0;
@@ -1462,7 +1464,7 @@ function person(x, y, o) {
     for (const r of [-4.6, 4.6])
       tube([Q(5, r, H + 14), Q(hunch, r * 1.05, H + 18.5), Q(-3, r, H + 14)], [1.5, 1.6, 1.5], l.vest, L, 3);
     for (const r of [-4, 0, 4]) tube([Q(7, r, H + 3.5), Q(7.2, r, H + 7)], [1.9, 1.8], '#4d4f3d', L, 6);
-  } else if (!l.robe) {
+  } else if (!l.robe && !o.plain) {
     seg(Q(7, -5.5, H + 17), Q(7, 4, H + 2), 1.5, '#2d231d', L, 5);
     seg(Q(6.5, 4.5, H + 1), Q(6.5, 4.5, H - 1), 4.2, '#4c3b2a', L, 5);
   }
@@ -1509,7 +1511,7 @@ function person(x, y, o) {
       ]);
     }
   }
-  if (!l.exo) kitOut(o, l, Q, H, hunch, sw * (1 - sp), L, sp);
+  if (!l.exo && !o.plain) kitOut(o, l, Q, H, hunch, sw * (1 - sp), L, sp);
   // arms
   const aw = l.exo > 5 ? 8.6 : l.bare ? 4.1 : 4.5,
     sho = l.exo > 5 ? 11.5 : K_.fem ? 7.6 : 8.2,
@@ -1823,7 +1825,7 @@ function person(x, y, o) {
     flushParts();
     return;
   }
-  if (!l.robe && l.gear !== 'hood') {
+  if (!l.robe && !o.plain && l.gear !== 'hood') {
     const c0 = hoop(Q, 3.6, 4.4, H + 16, hunch),
       c1 = hoop(Q, 3.7, 4.1, H + 20.6, hunch + 0.3);
     skin([c0, c1], l.collar || l.coat, L, 0.6, 0.9, () => crease(c1[2], c1[10], 0, l.collar || l.coat, L, 0.45, 1));

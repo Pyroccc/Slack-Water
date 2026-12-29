@@ -1575,7 +1575,7 @@ function drawPyre(p) {
   }
 }
 function drawBase(f, Q) {
-  const put = (x, y, fn) => Q.push([x + y, 7, fn]);
+  const put = (x, y, fn, box) => Q.push([x + y, 7, fn, box]);
   {
     const [x, y] = supSpot(f),
       full = G.supply[f] !== G.day,
@@ -1620,30 +1620,34 @@ function drawBase(f, Q) {
       12,
       (running && !boardNow(f) ? BDL[f] || [] : (BDL[f] = boardOf(f))).filter(t => (t.t === 'fetch') === !!sb).length
     );
-    put(x, y, () =>
-      still('bd' + f + sb + nb, x, y, 44, 78, 34, () => {
-        const L = lit(x + 18, y).map(v => v * 1.1 + 0.08);
-        for (const d of [-20, 18]) prism(x - 1, y + d, 3, 3, 0, 48, '#4b3526', L);
-        const P = (a, z) => iso(x + 2.5, y - a, z),
-          box = (a0, z0, a1, z1, c, k = 1) => {
-            X.fillStyle = tint(c, L, k);
-            X.beginPath();
-            X.moveTo(...P(a0, z0));
-            X.lineTo(...P(a1, z0));
-            X.lineTo(...P(a1, z1));
-            X.lineTo(...P(a0, z1));
-            X.fill();
-          };
-        box(-25, 20, 25, 52, sb ? '#33463a' : '#5a3f2b');
-        box(-22, 23, 22, 49, sb ? '#5f7a62' : '#9a7450');
-        const n = nb;
-        for (let i = 0; i < n; i++) {
-          const a = -20.5 + (i % 6) * 6.95,
-            z = i < 6 ? 37 : 25;
-          box(a, z, a + 5.4, z + 9.5, ['#e6dcc2', '#d6c9a6', '#efe8d6'][i % 3], 0.95);
-          box(a + 2, z + 8, a + 3.4, z + 9.2, '#a83a28');
-        }
-      })
+    put(
+      x,
+      y,
+      () =>
+        still('bd' + f + sb + nb, x, y, 44, 78, 34, () => {
+          const L = lit(x + 18, y).map(v => v * 1.1 + 0.08);
+          for (const d of [-20, 18]) prism(x - 1, y + d, 3, 3, 0, 48, '#4b3526', L);
+          const P = (a, z) => iso(x + 2.5, y - a, z),
+            box = (a0, z0, a1, z1, c, k = 1) => {
+              X.fillStyle = tint(c, L, k);
+              X.beginPath();
+              X.moveTo(...P(a0, z0));
+              X.lineTo(...P(a1, z0));
+              X.lineTo(...P(a1, z1));
+              X.lineTo(...P(a0, z1));
+              X.fill();
+            };
+          box(-25, 20, 25, 52, sb ? '#33463a' : '#5a3f2b');
+          box(-22, 23, 22, 49, sb ? '#5f7a62' : '#9a7450');
+          const n = nb;
+          for (let i = 0; i < n; i++) {
+            const a = -20.5 + (i % 6) * 6.95,
+              z = i < 6 ? 37 : 25;
+            box(a, z, a + 5.4, z + 9.5, ['#e6dcc2', '#d6c9a6', '#efe8d6'][i % 3], 0.95);
+            box(a + 2, z + 8, a + 3.4, z + 9.2, '#a83a28');
+          }
+        }),
+      { x: x - 1, y: y - 25, w: 4, h: 50, z: 54 }
     );
   }
 }
@@ -1678,8 +1682,12 @@ const drawExtras = hookable(function drawExtras(Q, vis) {
   workDraw(Q, vis);
   yardDraw(Q, vis);
   for (const c of closeBy().c)
-    if (!G.broken[c.id] && vis(c.x, c.y)) !shutAt(c.x, c.y) && Q.push([c.x + c.y, 7, () => drawBreak(c)]);
-  for (const p of PYRES) if (Math.abs(p.x - camx) < 1300 && vis(p.x, p.y)) Q.push([p.x + p.y, 7, () => drawPyre(p)]);
+    if (!G.broken[c.id] && vis(c.x, c.y))
+      !shutAt(c.x, c.y) &&
+        Q.push([c.x + c.y, 7, () => drawBreak(c), { x: c.x - 12, y: c.y - 10, w: 24, h: 20, z: 34, loose: c }]);
+  for (const p of PYRES)
+    if (Math.abs(p.x - camx) < 1300 && vis(p.x, p.y))
+      Q.push([p.x + p.y, 7, () => drawPyre(p), { x: p.x - 16, y: p.y - 16, w: 32, h: 32, z: 50 }]);
   for (const f of FK) {
     const m = mid(baseOf(f));
     if (vis(m.x, m.y, 280)) drawBase(f, Q);
