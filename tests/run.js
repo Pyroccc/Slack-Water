@@ -88,7 +88,13 @@ const tests = {
 
   'every base has a mooring you can walk round': page =>
     page.evaluate(() => {
-      for (const f of FK) if (!MOOR[f] || !freeAt(MOOR[f].x + 30, MOOR[f].y, 11)) throw new Error('no mooring for ' + f);
+      for (const f of FK) {
+        const g = MOOR[f];
+        let open = 0;
+        for (let a = 0; g && a < 6.28; a += 0.3927) if (freeAt(g.x + Math.cos(a) * 28, g.y + Math.sin(a) * 28, 11)) open++;
+        if (open < 9 || !inCamp(f, g.x, g.y, -20)) throw new Error('no room at the mooring of ' + f);
+        if (hyp(g.x - supSpot(f)[0], g.y - supSpot(f)[1]) < 130) throw new Error('in the way of the crate at ' + f);
+      }
     }),
 
   'a fight with every creature and faction': async page => {

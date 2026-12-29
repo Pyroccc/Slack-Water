@@ -6,12 +6,12 @@
 const MOORAT = {
   pick: [190, 310],
   lock: [160, 260],
-  cord: [280, 350],
+  cord: [170, 280],
   surv: [190, 310],
   whel: [200, 330],
   coll: [210, 290],
   meri: [170, 290],
-  calm: [260, 350]
+  calm: [150, 345]
 };
 const MOOR = {},
   MOORR = 17, // half as wide as it is tall
@@ -48,8 +48,8 @@ for (const f of FK) {
     ];
   const [ax, ay] = MOORAT[f];
   let at = null;
-  for (const room of [34, 30]) {
-    for (let r = 0; r < 330 && !at; r += 12)
+  for (const room of [40, 34]) {
+    for (let r = 0; r < (room > 34 ? 26 : 330) && !at; r += 12)
       for (let i = 0; i < (r ? 20 : 1) && !at; i++) {
         const x = Math.round(m.x + ax + Math.cos(i * 0.31416 + 0.4) * r),
           y = Math.round(m.y + ay + Math.sin(i * 0.31416 + 0.4) * r);
