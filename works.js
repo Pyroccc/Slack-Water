@@ -228,6 +228,9 @@ function hitCrate(c, pow) {
               'pepper',
               'mender',
               'rowhouse',
+              'heddle',
+              'puddler',
+              'cadet',
               'taconic',
               'shuttle',
               'sexton',
@@ -239,7 +242,7 @@ function hitCrate(c, pow) {
             80
           )
         : q < 0.78
-          ? newSuit(pick(['coat', 'apron', 'wax', 'linesman', 'vest']), R(10, 85))
+          ? newSuit(pick(['coat', 'apron', 'turnout', 'steve', 'slick', 'wax', 'linesman', 'vest']), R(10, 85))
           : newHat(pick(['cap', 'oilhood', 'hardhat', 'mask', 'pot']), R(10, 85))
     );
   }

@@ -75,6 +75,112 @@ const tests = {
       ok(ents.filter(e => e.tur && e.at === p && e.f === G.f).length === TPOST[p].length, 'its turrets never went up');
     }),
 
+  'the point store sells tier 1 only, and every kit works for every faction': page =>
+    page.evaluate(() => {
+      const ok = (v, why) => { if (!v) throw new Error(why); };
+      const gear = q => GUNS[q.k] || SUITS[q.k] || HATS[q.k];
+      for (const q of POOL) {
+        ok(!gear(q) || gear(q).g === 1, q.k + ' is not tier 1');
+        ok(GUNS[q.k] || SUITS[q.k] || HATS[q.k] || PACKS[q.k] || ITEMS[q.k], 'no such thing as ' + q.k);
+      }
+      const armed = who => {
+        const g = Object.keys(bag).filter(k => GUNS[k]);
+        ok(g.length && g.every(k => Object.keys(bag).some(a => ITEMS[a]?.cal === GUNS[k].cal)), who + ' has a gun without rounds');
+        ok(left() >= 0, who + ' overspent');
+      };
+      for (const f of FK) {
+        chosen = f;
+        startB = baseOf(f); // the safest place to start, so the fewest points
+        for (const n of Object.keys(PLANS)) {
+          bag = {};
+          for (const e of PLANS[n]) {
+            const [k, c] = e.split('*');
+            for (let i = 0; i < (+c || 1); i++) ok(!addTo(k, true), `${n} for ${f} could not take ${k}`);
+          }
+          armed(n);
+        }
+        for (let i = 0; i < 40; i++) {
+          randomKit(true);
+          armed('a random kit');
+          ok(Object.keys(bag).some(k => SUITS[k]) && Object.keys(bag).some(k => HATS[k]), 'a random kit has no armor or hat');
+        }
+        applyKit();
+      }
+    }),
+
+  'no two files use the same name for a function': async page => {
+    const twice = await page.evaluate(async () => {
+      const seen = {}, bad = [];
+      for (const s of document.querySelectorAll('script[src]')) {
+        const text = await new Promise((ok, no) => {
+          const r = new XMLHttpRequest();
+          r.open('GET', s.src);
+          r.onload = () => ok(r.responseText);
+          r.onerror = () => ok('');
+          r.send();
+        });
+        for (const m of text.matchAll(/^(?:async )?function\*? (\w+)\(/gm)) (seen[m[1]] ??= []).push(s.src);
+      }
+      for (const k in seen) if (seen[k].length > 1) bad.push(k);
+      return bad;
+    });
+    if (twice.length) throw new Error(twice.join(', '));
+  },
+
+  'running to cover gets you there': page =>
+    page.evaluate(() => {
+      running = false;
+      ents = [];
+      hurtMe = () => {};
+      let went = 0;
+      const S_ = LOWS.filter(s => s.t !== 'tree' && s.pr !== 'nil');
+      for (let i = 0; i < 400 && went < 25; i++) {
+        const s = S_[(i * 97) % S_.length], x = s.x - 70, y = s.y + s.h / 2;
+        if (!openAt(x, y, 14)) continue;
+        [G.x, G.y, camx, camy] = [x, y, x, y];
+        running = true;
+        if (stance) setStance(false);
+        setStance(true);
+        ents = [];
+        if (!goDir('right') || !snapTo) continue;
+        went++;
+        for (let k = 0; k < 90 && snapTo; k++) {
+          update(1 / 30);
+          ents = [];
+          if (!Number.isFinite(G.x + G.y)) throw new Error('lost the position');
+        }
+        if (snapTo) throw new Error('never arrived');
+      }
+      running = false;
+      if (went < 10) throw new Error('hardly any cover to run to: ' + went);
+    }),
+
+  'the card for an item in the pack opens on screen, upright and sideways': async page => {
+    const was = page.viewportSize();
+    await page.evaluate(() => document.fullscreenElement && document.exitFullscreen());
+    await page.waitForTimeout(300);
+    for (const [width, height] of [[915, 412], [785, 360], [412, 785]]) {
+      await page.setViewportSize({ width, height });
+      await page.waitForTimeout(400);
+      await page.evaluate(() => {
+        ents = [];
+        closePanel();
+        openPanel(null, 'pack');
+        document.querySelector('#pb .pk .ci').scrollIntoView({ block: 'center' });
+      });
+      await page.waitForTimeout(400);
+      await page.evaluate(() => document.querySelector('#pb .pk .ci').click());
+      await page.waitForTimeout(500);
+      const r = await page.evaluate(() => {
+        const q = document.querySelector('.sheet:not(.none)')?.getBoundingClientRect();
+        return q && [q.left, q.top, q.right, q.bottom];
+      });
+      if (!r) throw new Error(`no card at ${width}x${height}`);
+      if (r[0] < 0 || r[1] < 0 || r[2] > width || r[3] > height) throw new Error(`card off screen at ${width}x${height}: ${r}`);
+    }
+    await page.setViewportSize(was);
+  },
+
   'every flight of stairs is painted after the walls behind it': page =>
     page.evaluate(() => {
       const touch = (p, q) => p[0] < q[1] && p[1] > q[0] && p[2] < q[3] && p[3] > q[2];

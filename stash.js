@@ -37,7 +37,8 @@ function stashLoot(t) {
     add(pick(['a38s', 'a9s', 'a12s']), RI(18, 34));
     add(pick(['kit', 'bandage']), 2);
     if (rnd() < 0.5) L.push(newHat(pick(['cap', 'mask']), R(60, 90)));
-    else if (rnd() < 0.5) g(['pepper', 'mender', 'rowhouse', 'kestrel', 'tender', 'stoop'], 50, 78);
+    else if (rnd() < 0.5)
+      g(['pepper', 'mender', 'rowhouse', 'kestrel', 'tender', 'stoop', 'heddle', 'puddler', 'cadet'], 50, 78);
   }
   if (t === 2) {
     add('scrap', RI(16, 26));

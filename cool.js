@@ -7,6 +7,8 @@ const LGUN = {
   taconic: { b: '#7d4b29', tubeM: 1, lever: 1, m: '#8a6a3a', hg: 0.5 },
   rowhouse: { b: '#6b452a', hg: 0.45 },
   mender: { b: '#6b452a', mg: 1, hg: 0.4 },
+  puddler: { b: '#5a3a26', tubeM: 1, pump: 1, m: '#5a4338', hg: 0.32 },
+  cadet: { b: '#8a5530', mg: 1, hg: 0.85 },
   laureate: { b: '#74492b', mg: 1, hg: 0.6, br: 1 },
   ridge: { b: '#5a4a34', sc: 1, bolt: 1, hg: 0.5 },
   poesten: { b: '#4b4f42', sc: 1, mg: 1, hg: 0.5, br: 1, pod: 1 },

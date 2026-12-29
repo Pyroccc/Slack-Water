@@ -40,6 +40,47 @@ Object.assign(GUNS, {
     val: 580,
     len: 25
   },
+  heddle: {
+    name: 'Heddle machine pistol',
+    cal: '9',
+    g: 1,
+    dmg: 11,
+    rate: 0.1,
+    mag: 16,
+    spread: 0.13,
+    range: 290,
+    kg: 1.7,
+    val: 690,
+    auto: 1,
+    len: 12
+  },
+  puddler: {
+    name: 'Puddler pump gun',
+    cal: '12',
+    g: 1,
+    dmg: 11,
+    pel: 7,
+    rate: 1,
+    mag: 4,
+    spread: 0.16,
+    range: 290,
+    kg: 3.3,
+    val: 720,
+    len: 20
+  },
+  cadet: {
+    name: 'Cadet drill rifle',
+    cal: '556',
+    g: 1,
+    dmg: 25,
+    rate: 0.3,
+    mag: 8,
+    spread: 0.03,
+    range: 600,
+    kg: 3.3,
+    val: 780,
+    len: 25
+  },
   drayman: {
     name: 'Drayman service pistol',
     cal: '38',
@@ -168,6 +209,9 @@ Object.assign(SIZE, {
   pepper: [2, 1],
   mender: [4, 1],
   rowhouse: [4, 1],
+  heddle: [2, 2],
+  puddler: [4, 1],
+  cadet: [4, 1],
   drayman: [2, 1],
   trolley: [2, 2],
   laureate: [5, 1],
@@ -215,6 +259,25 @@ Object.assign(SIZE, {
       ln('M5 15h92', HI, 1) +
       ln('M52 14v11M84 14v11', '#c9973f', 2) +
       pa('M9 10h3v4H9z'),
+    heddle: () =>
+      pa('M4 24h18v5H4z') +
+      pa('M18 20h50v11H18z', S2) +
+      pa('M27 32h22v4H27zM27 58h22v4H27z', BR_) +
+      pa('M31 36h14v22H31z', DK) +
+      pa('M54 31h12l4 20H58z', WD) +
+      ln('M68 22q8 1 8 22', '#77716c', 2.4),
+    puddler: () =>
+      pa('M4 11h78v5H4z') +
+      pa('M8 17h50v5H8z', S2) +
+      pa('M36 15h28v11H38z', WD) +
+      pa('M80 9h30l4 5v12H82z', '#5a3d30') +
+      pa('M114 14c14 1 24 5 42 6v13c-18 0-30-6-43-8z', WD),
+    cadet: () =>
+      pa('M4 13h76v4H4z') +
+      pa('M14 17h84v8H16z', WD) +
+      pa('M84 10h30l4 6v9H86z') +
+      pa('M116 14c14 0 24 5 40 6v14c-18 0-28-8-42-9z', WD) +
+      ln('M24 14v11M56 14v11', BR_, 3),
     drayman: () =>
       pa('M6 10h58l4 3v8H6z') +
       pa('M12 21h46l3 3H14z', S2) +
@@ -355,25 +418,25 @@ const tierOf = i =>
 const ARMS = {
     // light, seasoned, veteran
     pick: [
-      ['pepper', 'mender'],
+      ['pepper', 'mender', 'puddler'],
       ['drayman', 'laureate'],
       ['murmur', 'laureate']
     ],
-    lock: [['rowhouse', 'mender'], ['laureate'], ['poesten', 'breaker']],
+    lock: [['rowhouse', 'mender', 'puddler'], ['laureate'], ['poesten', 'breaker']],
     cord: [
-      ['mender', 'kestrel'],
+      ['mender', 'kestrel', 'cadet'],
       ['drayman', 'shuttle'],
       ['poesten', 'breaker']
     ],
-    surv: [['mender', 'rowhouse'], ['laureate'], ['murmur', 'poesten']],
-    whel: [['rowhouse', 'pepper'], ['laureate', 'sexton'], ['breaker']],
-    coll: [['pepper', 'kestrel'], ['trolley', 'drayman'], ['murmur']],
+    surv: [['mender', 'rowhouse', 'cadet'], ['laureate'], ['murmur', 'poesten']],
+    whel: [['rowhouse', 'pepper', 'puddler'], ['laureate', 'sexton'], ['breaker']],
+    coll: [['pepper', 'kestrel', 'heddle'], ['trolley', 'drayman'], ['murmur']],
     meri: [
-      ['mender', 'kestrel'],
+      ['mender', 'kestrel', 'cadet'],
       ['trolley', 'shuttle'],
       ['murmur', 'poesten']
     ],
-    calm: [['rowhouse', 'pepper'], ['laureate'], ['poesten', 'murmur']],
+    calm: [['rowhouse', 'pepper', 'heddle'], ['laureate'], ['poesten', 'murmur']],
     under: [['pepper'], ['rowhouse'], ['trolley']]
   },
   TOPS = {

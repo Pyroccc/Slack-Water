@@ -136,6 +136,7 @@ const stanceTick = hookable(function stanceTick(dt) {
     }
     crossLimit();
   }
+  if (snapTo && !Number.isFinite(snapTo.x + snapTo.y)) snapTo = null; // never run toward nowhere
   if (snapTo) {
     snapTo.l -= dt;
     const d = hyp(snapTo.x - G.x, snapTo.y - G.y);

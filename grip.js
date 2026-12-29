@@ -3,7 +3,18 @@
 /* ---------- dead means stopped ---------- */
 {
   const u0 = update;
+  let okX = 0,
+    okY = 0;
   update = dt => {
+    // one bad number in your position would stop everything being drawn: go back to the last good one
+    if (Number.isFinite(G.x + G.y)) [okX, okY] = [G.x, G.y];
+    else {
+      oops(new Error('lost your position'), 'grip');
+      [G.x, G.y] = [okX, okY];
+      snapTo = null;
+    }
+    if (!Number.isFinite(G.ang)) G.ang = 0;
+    if (!Number.isFinite(camx + camy)) [camx, camy] = [G.x, G.y];
     if (G.dead) {
       running = false;
       return;

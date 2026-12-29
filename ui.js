@@ -764,7 +764,10 @@ function stockOf(f) {
   }
   L.push(newPack('satchel'));
   if (hi && rnd() < 0.4) L.push(newPack('ruck'));
-  L.push(newHat(pick(['cap', 'oilhood', 'hardhat']), R(50, 85)), newSuit(pick(['coat', 'coat', 'apron']), R(45, 75))); // the good things are at the smith's
+  L.push(
+    newHat(pick(['cap', 'oilhood', 'hardhat']), R(50, 85)),
+    newSuit(pick(['coat', 'coat', 'apron', 'quilt', 'turnout', 'steve', 'slick']), R(45, 75))
+  ); // the good things are at the smith's
   return L;
 }
 
@@ -1208,6 +1211,9 @@ function doUse() {
               'pepper',
               'mender',
               'rowhouse',
+              'heddle',
+              'puddler',
+              'cadet',
               'taconic',
               'shuttle',
               'sexton',

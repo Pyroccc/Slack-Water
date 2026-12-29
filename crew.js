@@ -77,9 +77,9 @@ const npcRank = () => {
   return r < 2 && rnd() < clamp((G.day - 4) / 8, 0, 1) * 0.8 ? RI(2, 4) : r;
 }; // the green ones thin out by day 12, but never quite stop coming
 const SUITR = [
-    ['coat'],
-    ['coat', 'apron'],
-    ['apron', 'linesman'],
+    ['coat', 'coat', 'slick'],
+    ['coat', 'apron', 'steve', 'slick'],
+    ['apron', 'turnout', 'linesman'],
     ['wax', 'linesman'],
     ['wax', 'riotv', '*'],
     ['vest', '*'],

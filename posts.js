@@ -363,7 +363,7 @@ function dangersTo(e) {
   }
   return L;
 }
-function wayTo(e, to) {
+function wayInside(e, to) {
   if (clear_(e, to)) return [to];
   if (Math.abs(e.x - to.x) < 440 && Math.abs(e.y - to.y) < 440) {
     const P = pathFrom(e, to, 11);
@@ -373,7 +373,7 @@ function wayTo(e, to) {
     d = b && doorsOf(b).sort((p, q) => hyp(p.i.x - to.x, p.i.y - to.y) - hyp(q.i.x - to.x, q.i.y - to.y))[0];
   return d ? [d.i, d.o, ...byStreet(d.o, to)] : byStreet(e, to);
 }
-const wayHome = e => [...wayTo(e, e.home), { x: e.home.x, y: e.home.y }];
+const wayHome = e => [...wayInside(e, e.home), { x: e.home.x, y: e.home.y }];
 function takeCover_(e, L) {
   // somewhere inside the camp that nobody dangerous can see
   const T = [];

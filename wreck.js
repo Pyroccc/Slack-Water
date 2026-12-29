@@ -111,7 +111,8 @@ function hitRow(s, pow, a, hx, hy) {
   if (rnd() < 0.035) {
     const [k, n0, n1] = pick(BLOOT[0]);
     give(k, ITEMS[k].cond ? 1 : RI(n0, n1), inv);
-    if (rnd() < 0.05) inv.push(newGun(pick(['kestrel', 'stoop', 'pepper', 'mender', 'sexton']), 20, 80));
+    if (rnd() < 0.05)
+      inv.push(newGun(pick(['kestrel', 'stoop', 'pepper', 'mender', 'heddle', 'cadet', 'sexton']), 20, 80));
   }
   if (inv.length) corpses.push({ x: cx, y: cy, ang: 0, man: 1, f: G.f, inv, l: 240, name: 'Broken boxes', bag: 1 });
 }

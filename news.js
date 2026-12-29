@@ -1,5 +1,18 @@
 // Slack Water: what changed, newest first. The newest is the patch you are playing; the forty before it stay readable.
 const NEWS = [
+  [
+    '0.709',
+    'Humble beginnings',
+    [
+      'Fixed the game freezing when you moved into cover, a bug since 0.687.',
+      'The starting point store sells tier 1 guns, armor and hats only. Anything better has to be found, earned or bought.',
+      'Three new tier 1 guns: the Heddle machine pistol, the Puddler pump gun and the Cadet drill rifle.',
+      "Three new tier 1 suits: the Engine house turnout coat, the Stevedore's harness and the Lock hand's slicker.",
+      'The new gear also turns up on bodies, in stashes and with traders, and the suits can be sewn.',
+      'The Ninth Cordon, Wheelworks and Collar Row have new faction-only items in the store.',
+      'Fixed item cards opening below the screen when a phone is held sideways.'
+    ]
+  ],
   ['0.699', 'Bolted Down', ['Turrets no longer shake and jump when you walk into them']],
   [
     '0.698',

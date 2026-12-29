@@ -7,6 +7,9 @@ const LAY = ['Fabric', 'Plate', 'Ceramic'],
   LAYW = [1, 2.2, 3];
 Object.assign(SUITS, {
   quilt: { name: 'Mill quilt jacket', g: 1, armor: 11, env: 4, carry: 6, belt: 1, kg: 3.4, val: 720 },
+  turnout: { name: 'Engine house turnout coat', g: 1, armor: 12, env: 13, carry: 3, belt: 1, kg: 4.6, val: 820 },
+  steve: { name: "Stevedore's harness", g: 1, armor: 7, env: 3, carry: 12, belt: 2, kg: 3.2, val: 780 },
+  slick: { name: "Lock hand's slicker", g: 1, armor: 6, env: 17, carry: 5, belt: 1, kg: 2.8, val: 680 },
   brig: { name: "Boilermaker's brigandine", g: 2, armor: 25, env: 12, carry: 5, belt: 2, kg: 7, val: 3300 },
   ferry: { name: "Ferryman's long oilskin", g: 3, armor: 21, env: 38, carry: 13, belt: 3, kg: 6, val: 6900 },
   kilnv: { name: 'Kiln-tile carrier', g: 3, armor: 47, env: 12, carry: 4, belt: 2, kg: 11, val: 9200 },
@@ -20,6 +23,9 @@ Object.assign(SUITS, {
 for (const [k, p] of Object.entries({
   coat: [100],
   quilt: [100],
+  turnout: [100],
+  steve: [100],
+  slick: [100],
   apron: [70, 30],
   wax: [100],
   linesman: [100],
@@ -159,6 +165,9 @@ Object.assign(SIZE, {
   wk: [2, 2],
   cell: [1, 2],
   quilt: [2, 3],
+  turnout: [2, 3],
+  steve: [2, 3],
+  slick: [2, 3],
   brig: [2, 3],
   ferry: [2, 3],
   kilnv: [2, 3],
@@ -176,6 +185,9 @@ Object.assign(MATK, {
   wk: 'tools',
   cell: 'metal',
   quilt: 'cloth',
+  turnout: 'cloth',
+  steve: 'leather',
+  slick: 'oilskin',
   brig: 'plate',
   ferry: 'oilskin',
   kilnv: 'plate',
@@ -231,6 +243,9 @@ const frameArt = (c, c2, big) =>
   `<g transform="translate(${big ? 38 : 20} ${big ? 22 : 18}) scale(${big ? 1.06 : 1})">${suitArt(c, c2, 80, 2)}${big ? pa('M4 16l22-10 4 24-24 10zM76 16L54 6l-4 24 24 10z', c) + pa('M22 36h36v26H22z', c2) + ci(40, 48, 7, '#ff5a5a') + pa('M16 96h20v18H16zM44 96h20v18H44z', c) + pa('M28-14h24v20H28z', c) + pa('M31-6h18v6H31z', '#ffb35c') : ln('M8 26L2 60M72 26l6 34M24 74L18 110M56 74l6 36', '#ff9a4a', 4) + ci(8, 26, 5, '#b9b4aa') + ci(72, 26, 5, '#b9b4aa') + ci(24, 76, 4, '#b9b4aa') + ci(56, 76, 4, '#b9b4aa') + pa('M30 34h20v18H30z', '#2b2f33') + ci(40, 43, 4, '#7fd0ff')}</g>`;
 Object.assign(ART, {
   quilt: () => suitArt('#7a5c48', '#5d4536') + [46, 60, 74, 88].map(y => ln(`M20 ${y}h40`, '#0004', 1.6)).join(''),
+  turnout: () => suitArt('#3f372a', '#2c261e', 80, 1) + ln('M20 62h40M18 92h44', '#c2a544', 5),
+  steve: () => suitArt('#5a4c3a', '#3d3429') + ln('M26 20L54 60M54 20L26 60', '#3a2414', 5) + ci(40, 40, 4, BR_),
+  slick: () => suitArt('#8f7836', '#6d5b28', 80, 1) + ln('M40 34v66', '#4a3e1c', 2),
   brig: () =>
     suitArt('#4d4a44', '#38352f', 80, 1) +
     [40, 54, 68].map(y => [26, 38, 50].map(x => ci(x, y, 2.4, BR_)).join('')).join(''),
@@ -253,6 +268,9 @@ Object.assign(ART, {
 });
 Object.assign(SUITLOOK, {
   quilt: { coat: '#75583f', leg: '#4d3b30', long: 0 },
+  turnout: { coat: '#3f372a', leg: '#2c261e', long: 1, belt: '#c2a544', collar: '#c2a544' },
+  steve: { coat: '#6a5a44', leg: '#3a332a', vest: '#4a3422', pads: 1, long: 0 },
+  slick: { coat: '#8f7836', leg: '#3a3424', long: 1, collar: '#6d5b28' },
   brig: { coat: '#4a4238', vest: '#3f3b35', long: 0, belt: '#b08a4c' },
   ferry: { coat: '#33474c', long: 1 },
   kilnv: { coat: '#4a4238', vest: '#cfc5b0', pads: 1, long: 0 },
@@ -658,6 +676,9 @@ RECIPES.push(
   { out: 'tuk', n: 1, tool: 1, need: { cloth: 4, scrap: 4 } },
   { out: 'ck', n: 1, tool: 4, need: { scrap: 44, sk2: 1, clapper: 2, shoe: 2 } },
   { out: 'quilt', n: 1, tool: 1, need: { cloth: 26 } },
+  { out: 'steve', n: 1, tool: 1, need: { cloth: 20, scrap: 6 } },
+  { out: 'slick', n: 1, tool: 1, need: { cloth: 20, oil: 2 } },
+  { out: 'turnout', n: 1, tool: 1, need: { cloth: 28, scrap: 4 } },
   { out: 'brig', n: 1, tool: 2, need: { cloth: 20, scrap: 26, sk1: 1 } },
   { out: 'ferry', n: 1, tool: 3, need: { cloth: 44, oil: 6, ulin: 1 } },
   { out: 'kilnv', n: 1, tool: 3, need: { scrap: 56, cloth: 20, sk2: 1, clapper: 2 } },
