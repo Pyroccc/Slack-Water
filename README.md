@@ -100,6 +100,11 @@ The scripts are classic (not modules), share globals, and load in the order list
 | `clack.js`, `attach.js`, `wreck.js`, `moments.js` | Reload sounds; silencers and scopes; breakable scenery; holstering, job-done and level-up moments |
 | `idle.js`, `undo.js`, `worn.js`, `handy.js`, `guide.js` | What people do at base; taking apart and leader quests; loot screen equipment; menu habits; tutorial highlights |
 | `codex.js`, `mirror.js`, `bits.js`, `load.js`, `news.js` | Lore finds, the look editor, flying parts, loading, patch notes |
+| `net.js`, `emote.js` | Co-op for up to four over WebRTC with no server (invite and reply codes); the gesture wheel |
+| `feats.js`, `engrave.js` | Achievements and the engraver who sells cosmetics |
+| `beasts.js`, `vermin.js` | Creatures carved in 3D and baked as pictures from every side; rats, mice and squirrels |
+| `gore.js`, `fog.js`, `radio.js` | Blood on the glass and the heartbeat; fog; the radio in each base and its songs |
+| `litter.js`, `lead.js` | Crates, opened and unopened; map arrows for the first job |
 | `boot.js` | Start-up |
 
 ## Worth a look
@@ -117,4 +122,4 @@ The scripts are classic (not modules), share globals, and load in the order list
 ## Known limits
 
 - Tested with simulated touch, mouse, keyboard and controller input in Chromium. Real phones, Safari and Firefox have had little automated testing.
-- There are no accounts and no server. Saves live in the browser's local storage (ten slots), with a second copy in IndexedDB.
+- There are no accounts and no server; co-op connects players directly. Saves live in the browser's local storage (ten slots), with a second copy in IndexedDB.

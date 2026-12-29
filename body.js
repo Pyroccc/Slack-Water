@@ -1,6 +1,6 @@
 // Slack Water: weight. Nobody jumps from one place to another, nobody stands inside anybody else, guns stay down until there is a reason, and whatever you hit shows it.
 /* ---------- a push is something that happens over time ---------- */
-function shove(e, dx, dy) { e.kvx = clamp((e.kvx || 0) + dx, -60, 60); e.kvy = clamp((e.kvy || 0) + dy, -60, 60); }
+function shove(e, dx, dy) { if (e?.k === 'dummy') return; e.kvx = clamp((e.kvx || 0) + dx, -60, 60); e.kvy = clamp((e.kvy || 0) + dy, -60, 60); }
 function shoveTick(e, dt, r) { if (!e.kvx && !e.kvy) return; const k = 1 - Math.exp(-dt * 10.5), x = e.kvx * k, y = e.kvy * k; e.x += x; e.y += y; e.kvx -= x; e.kvy -= y; if (Math.abs(e.kvx) + Math.abs(e.kvy) < .4) e.kvx = e.kvy = 0; if (collide(e, r) && Math.abs(e.kvx) + Math.abs(e.kvy) < 6) e.kvx = e.kvy = 0; }
 /* ---------- elbow room ---------- */
 const heft = e => e.fix ? .55 : e.k === 'mule' || e.sx > 5 ? .3 : e.k === 'stoker' || e.k === 'gullet' || e.sx ? .5 : e.k === 'lark' ? 1.5 : 1, ghostly = e => e.k === 'orb' || e.k === 'vacant' || e.k === 'dummy';

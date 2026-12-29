@@ -12,7 +12,7 @@ const boxOf = el => { const r = el.getBoundingClientRect(); if (!ROT) return U =
 const elsAt = (x, y) => ROT ? document.elementsFromPoint(innerWidth - y * U, x * U) : document.elementsFromPoint(x * U, y * U);
 function lay() {
   const pw = innerWidth, ph = innerHeight, now = pw > ph ? 'wide' : 'tall'; ROT = TOUCH && !!WANT && WANT !== now; setU(ROT ? ph : pw, ROT ? pw : ph); LW = (ROT ? ph : pw) / U; LH = (ROT ? pw : ph) / U; const h = document.documentElement, c = (n, v) => h.classList.toggle(n, v);
-  h.style.setProperty('--vw', LW / 100 + 'px'); h.style.setProperty('--vh', LH / 100 + 'px'); h.style.setProperty('--lw', LW + 'px'); h.style.setProperty('--lh', LH + 'px'); h.style.setProperty('--u', U); h.style.setProperty('--pw', pw + 'px'); c('rot', ROT); c('scl', !ROT && Math.abs(U - 1) > .001); c('wide', LW > LH && LH <= 560); c('upr', LH > LW); c('w640', LW >= 640); c('w900', LW >= 900); c('n900', LW < 900); c('desk', LW >= 1080 && LH > 560 && LW > LH);
+  h.style.setProperty('--vw', LW / 100 + 'px'); h.style.setProperty('--vh', LH / 100 + 'px'); h.style.setProperty('--lw', LW + 'px'); h.style.setProperty('--lh', LH + 'px'); h.style.setProperty('--u', U); h.style.setProperty('--pw', pw + 'px'); c('rot', ROT); c('scl', !ROT && Math.abs(U - 1) > .001); c('wide', LW > LH && LH <= 560); c('upr', LH > LW); c('w640', LW >= 640); c('w900', LW >= 900); c('n900', LW < 900); c('desk', LW >= 1080 && LH > 560 && LW > LH); c('xwide', LW >= 1560 && LH > 560 && LW > LH);
   const t = document.getElementById('turnme'); if (t) t.hidden = !(TOUCH && !WANT && now === 'tall');
 }
 const looks = () => LW > LH ? 'wide' : 'tall';
