@@ -47,7 +47,7 @@ const tests = {
           for (G.t += min; G.t >= 1440; G.t -= 1440) G.day++;
           G.raids = { d: G.day, L: [] };
           [G.x, G.y] = [m.x + (m.x > W / 2 ? -2600 : 2600), m.y];
-          for (let i = 0; i < 4; i++) postTick(1);
+          for (let i = 0; i < 4; i++) stepWorld(1.2);
         },
         slay = e => { e.hp = 1; hurt(e, 9e4, P0); };
       ents = ents.filter(e => e.at);
@@ -66,11 +66,13 @@ const tests = {
       pass(HALFDAY + 5);
       ok(holdOf(p) === G.f && !stands(p), 'nobody took the base');
       ok(TRADES.every(r => !tradeAt(p, r)), 'moved in all at once');
+      ok(!ents.some(e => e.tur && e.at === p), 'the turrets came with it');
       for (let i = 1; i <= TRADES.length; i++) {
         pass(HALFDAY);
         ok(TRADES.filter(r => tradeAt(p, r)).length === i, 'not one trade every half day');
       }
       ok(garrison(p).every(e => e.f === G.f), 'guarded by the wrong people');
+      ok(ents.filter(e => e.tur && e.at === p && e.f === G.f).length === TPOST[p].length, 'its turrets never went up');
     }),
 
   'every flight of stairs is painted after the walls behind it': page =>
@@ -84,6 +86,51 @@ const tests = {
             && touch(boxOnScreen(o, o.z), boxOnScreen(b, b.z)))
             throw new Error('a wall is painted over the stairs in room ' + r.id);
       }
+    }),
+
+  'turrets sweep outward, ignore the Turn, and are replaced after a day and a half': page =>
+    page.evaluate(() => {
+      const ok = (v, why) => { if (!v) throw new Error(why); };
+      hurtMe = () => {};
+      for (const f of FK) ok(TPOST[f].length >= 3, 'no turrets at ' + f);
+      const e = mkTurret('surv', 0);
+      ents = [e];
+      G.rep.surv = 60;
+      [G.x, G.y] = [e.x + 60, e.y + 40];
+      let last = e.ang;
+      for (let i = 0; i < 900; i++) {
+        turretThink(e, 1 / 60);
+        ok(Math.abs(wrapA(e.ang - e.out)) < TARC, 'it looked behind itself');
+        ok(Math.abs(wrapA(e.ang - last)) < 0.03, 'the head jumped');
+        last = e.ang;
+      }
+      hurt(e, 999);
+      ok(e.hp === e.max, 'the Turn hurt it');
+      const at = l => { G.lvl = l; e.hp = e.max; hurt(e, 100, P0); return e.max - e.hp; };
+      ok(at(10) > at(3) * 4, 'as easy at level 3 as at 10');
+      e.hp = 1;
+      hurt(e, 500, P0);
+      ents = [];
+      const there = () => { for (let i = 0; i < 4; i++) stepWorld(1.2); return ents.some(q => q.tur && q.at === 'surv' && q.slot === 0); };
+      G.x += 3000;
+      ok(!there(), 'it came straight back');
+      G.day += 2;
+      ok(there(), 'it never came back');
+    }),
+
+  'cars face every way, and none is on top of another or across a doorway': page =>
+    page.evaluate(() => {
+      const ok = (v, why) => { if (!v) throw new Error(why); },
+        way = CARS.map(c => Math.floor((((c.s.yaw % 6.2832) + 6.2832) % 6.2832) / 0.7854)),
+        hit = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+      ok(new Set(way).size === 8, 'not every direction');
+      ok(CARS.filter(c => c.s.parts).length > CARS.length * 0.97, 'too many were left where they were');
+      for (const c of CARS)
+        for (const q of CARS)
+          if (q.id > c.id && Math.abs(q.x - c.x) < 70 && Math.abs(q.y - c.y) < 70)
+            for (const a of c.s.parts || []) for (const b of q.s.parts || []) ok(!hit(a, b), 'two cars in one place');
+      for (const h of BLD) if (!h.dead) for (const d of doorsOf(h))
+        ok(!CARS.some(c => (c.s.parts || []).some(p => hit(p, { x: d.o.x - 10, y: d.o.y - 10, w: 20, h: 20 }))), 'a car across a doorway');
     }),
 
   'every base has a mooring you can walk round': page =>

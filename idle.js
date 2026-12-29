@@ -4,6 +4,7 @@ const DOING = ['bread', 'water', 'work', 'bread', 'work', 'water', 0],
     e.man &&
     e.guard &&
     !e.fix &&
+    !e.role &&
     !e.room &&
     !e.tgt &&
     !e.crew &&

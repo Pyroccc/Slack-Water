@@ -88,23 +88,27 @@ document.head.insertAdjacentHTML(
 /* ---------- a car gives up its insides ---------- */
 let BITS = [];
 const BITMAX = 150,
-  BITLIFE = 300,
-  CARC = ['#6d7a7b', '#84473a', '#97907f', '#46535a'];
+  BITLIFE = 300;
 function carBits(s, n, big) {
-  const col = CARC[Math.floor(s.car * 4)] || '#6d7a7b',
-    cx = s.x + s.w * R(0.25, 0.8),
-    sy = G.y > s.y + s.h / 2 ? 1 : -1,
-    y0 = sy > 0 ? s.y + s.h + 1 : s.y - 1;
+  // out of the side you are standing on, whichever way the car faces
+  const col = carCol(s),
+    c = Math.cos(s.yaw || 0),
+    n_ = Math.sin(s.yaw || 0),
+    ox = s.x + s.w / 2,
+    oy = s.y + s.h / 2,
+    sy = (G.y - oy) * c - (G.x - ox) * n_ >= 0 ? 1 : -1,
+    u0 = s.L * R(-0.5, 0.6);
   for (let i = 0; i < n; i++) {
     const q = rnd(),
       k = q < 0.3 ? 'glass' : q < 0.52 ? 'foam' : q < 0.7 ? 'flake' : q < 0.84 ? 'paper' : 'bolt',
-      v = R(24, big ? 105 : 66);
+      v = R(24, big ? 105 : 66),
+      u = u0 + R(-9, 9);
     BITS.push({
-      x: cx + R(-9, 9),
-      y: y0,
+      x: ox + c * u - n_ * sy * 15,
+      y: oy + n_ * u + c * sy * 15,
       z: R(12, 24),
-      vx: R(-55, 55),
-      vy: sy * v,
+      vx: -n_ * sy * v + R(-40, 40),
+      vy: c * sy * v + R(-40, 40),
       vz: R(30, big ? 130 : 84),
       a: R(0, 6.28),
       w: R(-12, 12),

@@ -78,7 +78,9 @@ function flankTick(dt) {
   flkT -= dt;
   if (flkT > 0 || still_ < 2.2 || G.in) return;
   flkT = 1;
-  const L = ents.filter(e => e.man && !e.fix && !e.crew && e.tgt === P0 && e.hp > 0 && hyp(e.x - G.x, e.y - G.y) < 520);
+  const L = ents.filter(
+    e => e.man && !e.fix && !e.tur && !e.crew && e.tgt === P0 && e.hp > 0 && hyp(e.x - G.x, e.y - G.y) < 520
+  );
   if (L.length < 2 || L.some(e => e.flk)) return;
   const c = L.filter(e => e.rk > 1 && !fallsBack(e) && !(e.brk > 0) && !(e.fkT > tick)).sort((a, b) => b.rk - a.rk)[0];
   if (!c) return;
@@ -131,6 +133,7 @@ function nadeTick(dt) {
           e =>
             e.man &&
             !e.fix &&
+            !e.tur &&
             !e.crew &&
             e.rk >= 3 &&
             e.tgt === P0 &&
@@ -517,6 +520,7 @@ function patchArt(p) {
         e =>
           e.man &&
           !e.fix &&
+          !e.tur &&
           !e.crew &&
           !e.tgt &&
           !e.inv_ &&
@@ -555,7 +559,7 @@ function alarmTick(dt) {
   const f = TF.f,
     A = (G.alarm ??= {});
   if (A[f] > tickAll()) return;
-  const s = ents.find(e => e.man && e.f === f && !e.fix && e.tgt === P0 && e.see && e.hp > 0);
+  const s = ents.find(e => e.man && e.f === f && !e.fix && !e.tur && e.tgt === P0 && e.see && e.hp > 0);
   if (!s) {
     alarmTick.n = 0;
     return;

@@ -19,15 +19,17 @@ function shoveTick(e, dt, r) {
 }
 /* ---------- elbow room ---------- */
 const heft = e =>
-    e.fix
-      ? 0.55
-      : e.k === 'mule' || e.sx > 5
-        ? 0.3
-        : e.k === 'stoker' || e.k === 'gullet' || e.sx
-          ? 0.5
-          : e.k === 'lark'
-            ? 1.5
-            : 1,
+    e.tur
+      ? 0
+      : e.fix
+        ? 0.55
+        : e.k === 'mule' || e.sx > 5
+          ? 0.3
+          : e.k === 'stoker' || e.k === 'gullet' || e.sx
+            ? 0.5
+            : e.k === 'lark'
+              ? 1.5
+              : 1,
   ghostly = e => e.k === 'orb' || e.k === 'vacant' || e.k === 'dummy';
 const atReach = (e, gx, gy) => {
   const t = e.tgt;

@@ -9,7 +9,14 @@ const psOf = () => clamp(G.ps ?? 100, 0, 100),
   };
 const company = () =>
     ents.some(
-      e => e.man && e.hp > 0 && (e.crew || !hostile(e.f)) && !(e.mad > 0) && !e.tgt && hyp(e.x - G.x, e.y - G.y) < 330
+      e =>
+        e.man &&
+        !e.tur &&
+        e.hp > 0 &&
+        (e.crew || !hostile(e.f)) &&
+        !(e.mad > 0) &&
+        !e.tgt &&
+        hyp(e.x - G.x, e.y - G.y) < 330
     ),
   inSnag = () =>
     !G.in &&

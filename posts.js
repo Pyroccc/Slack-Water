@@ -196,6 +196,13 @@ function claimBase(p) {
   if (!pool.length) pool = HEIRS;
   P.nm = pick(pool);
   // whoever is left walks away from it, or is gone already
+  // the guns at the gates go dark with the people who fed them, and are set up again like any other post
+  if (h !== old)
+    for (const e of ents)
+      if (e.tur && e.at === p) {
+        e.gone = 1;
+        if (shown(e.x, e.y)) turretSpark(e, 12);
+      }
   const left = ents.filter(e => e.at === p && e.f !== h && e.hp > 0 && !e.raid);
   for (const e of left)
     if (e.room || e.climb || !shown(e.x, e.y)) e.gone = 1;
@@ -216,6 +223,12 @@ function claimBase(p) {
   P.dead = {};
   for (const role of TRADES) if (SPEC[p].trades[role] && !tradeAt(p, role)) P.dead[role] = now + HALFDAY * ++k;
   P.until = now + HALFDAY * k;
+  const guns = {};
+  let kt = 0;
+  TPOST[p].forEach((q, n) => {
+    if (!ents.some(e => e.tur && e.at === p && e.slot === n && e.hp > 0)) guns[n] = now + HALFDAY * ++kt;
+  });
+  P.tur = guns;
   P.lost = Math.max(0, GARRISON - garrison(p).length);
   P.ng = now + 60;
   P.day = G.day;
@@ -396,7 +409,7 @@ function dutyTick(dt) {
   dutyT = 0.3;
   const o = here();
   for (const e of ents) {
-    if (!e.role || e.role === 'leader' || !e.at || e.room || e.climb || !(e.hp > 0)) continue;
+    if (!e.role || e.tur || e.role === 'leader' || !e.at || e.room || e.climb || !(e.hp > 0)) continue;
     const D = e.duty;
     if (Math.abs(e.x - o.x) > 1250 || Math.abs(e.y - o.y) > 1250) {
       // out of sight and out of mind: back where they belong

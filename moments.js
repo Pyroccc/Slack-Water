@@ -426,7 +426,7 @@ let YH = {};
     if (o !== P0 || G.in || G.turn || SCH_()) return;
     const f = holdOf(FK.find(f => inCamp(f, G.x, G.y)));
     if (!f || hostile(f)) return;
-    const M = ents.filter(e => e.man && e.f === f && e.hp > 0 && !e.crew && hyp(e.x - G.x, e.y - G.y) < 520);
+    const M = ents.filter(e => e.man && !e.tur && e.f === f && e.hp > 0 && !e.crew && hyp(e.x - G.x, e.y - G.y) < 520);
     if (
       !M.length ||
       ents.some(

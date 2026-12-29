@@ -2394,7 +2394,7 @@ function interact() {
     }
   };
   for (const e of ents)
-    if (e.role && !hostile(e.f) && !(e.mad > 0))
+    if (e.role && !e.tur && !hostile(e.f) && !(e.mad > 0))
       tryIt(
         e.x,
         e.y,

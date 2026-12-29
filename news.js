@@ -1,6 +1,19 @@
 // Slack Water: what changed, newest first. The newest is the patch you are playing; the forty before it stay readable.
 const NEWS = [
   [
+    '0.698',
+    'Three Barrels',
+    [
+      'Turrets with three barrels stand outside the ways into every base that is not an outcast den. They are sunk into the ground to one side, look outward, and sweep back and forth behind a short red beam',
+      'They fire like a machine gun until the drum is dry, then stop, open up and change it. That is when to move, and when they are easiest to hurt',
+      'Friendly turrets shoot whatever comes at the gate. Hostile ones shoot you',
+      'Below level 10 most of what you fire at one glances off. They spark when hit, and the Turn does nothing to them',
+      'A wreck is replaced after a day and a half. At a base that has just changed hands they go up one every half day, like everything else',
+      'Cars are no longer all the same car facing the same way. There are sedans, wagons, pickups and vans in eight colors, turned every way',
+      'Some stand side by side in painted spaces, some are parked in a line at the curb, and some were left where the driver ran'
+    ]
+  ],
+  [
     '0.688',
     'Out of the Way',
     [

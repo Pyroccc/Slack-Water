@@ -333,7 +333,7 @@ function folkTick(dt) {
   folkT -= dt;
   if (folkT > 0) return;
   folkT = 0.5;
-  const men = ents.filter(e => e.man && !e.fix && !e.room);
+  const men = ents.filter(e => e.man && !e.fix && !e.tur && !e.room);
   if (G.turn) {
     for (const e of men) {
       if (
@@ -361,7 +361,7 @@ function folkTick(dt) {
     rainCover(men);
   }
   if (G.turn === 2)
-    for (const e of ents.filter(e => e.man && !e.fix))
+    for (const e of ents.filter(e => e.man && !e.fix && !e.tur))
       if (!sheltered(e.x, e.y) && Math.abs(e.x - here().x) < 1300 && Math.abs(e.y - here().y) < 1300)
         hurt(e, (e.max * 0.068) / (1 - (e.arm || 0) / 100));
   turnWas = G.turn;

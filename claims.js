@@ -54,7 +54,7 @@ function pickOver(c, e) {
       const q = c.claim;
       if (!q) continue;
       const e = claimer(c);
-      if (!e || e.tgt || e.fix || e.room) continue;
+      if (!e || e.tgt || e.fix || e.tur || e.room) continue;
       const d = hyp(e.x - c.x, e.y - c.y);
       if (d < 30) {
         e.ang = Math.atan2(c.y - e.y, c.x - e.x);

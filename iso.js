@@ -3411,7 +3411,7 @@ function drawScene({ cx, cy, z, hw, hh }, rm) {
     }
   }
   const see = e => OVER || hyp(e.x - G.x, e.y - G.y) < 90 || los(G.x, G.y, e.x, e.y),
-    seen = ents.filter(e => vis(e.x, e.y) && see(e) && !shutAt(e.x, e.y)),
+    seen = ents.filter(e => !e.tur && vis(e.x, e.y) && see(e) && !shutAt(e.x, e.y)),
     FL = FIXED.filter(l => vis(l.x, l.y, 90) && !shutAt(l.x, l.y));
   for (const e of seen) e.sn_ = tick;
   // bodies throw shadows away from the nearest light

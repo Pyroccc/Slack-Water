@@ -600,7 +600,9 @@ const questFoe = o =>
   !o.crew &&
   o.hp > 0 &&
   G.tasks.some(
-    t => !t.ok && (t.t === 'hunt' || t.t === 'war' ? o.hunt === t.id : t.t === 'raid' && o.man && !o.fix && o.f === t.k)
+    t =>
+      !t.ok &&
+      (t.t === 'hunt' || t.t === 'war' ? o.hunt === t.id : t.t === 'raid' && o.man && !o.fix && !o.tur && o.f === t.k)
   );
 {
   drawDueArrows.after(() => {
