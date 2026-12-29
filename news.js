@@ -1,6 +1,17 @@
 // Slack Water: what changed, newest first. The newest is the patch you are playing; the forty before it stay readable.
 const NEWS = [
   [
+    '0.676',
+    'Firefly in a Jar',
+    [
+      'Two new pieces for the title screen: Firefly in a Jar, for nylon guitar, cello and a worn-out tape, and Mile Marker Zero, a western for baritone guitar and pedal steel',
+      'The title screen picks one of its three pieces at random when you arrive, and a different one each time a piece ends',
+      'Claim a supply job and its card is carried to the right-hand end of the line while the others close up. It used to vanish and the whole line jumped',
+      'Claimed supply jobs are green, like the things they ask for, and stay on the board until you hand them over',
+      'Supply jobs have nothing to select or track. Everything that all of them ask for is marked in green at once, and the street shows how much you have of each'
+    ]
+  ],
+  [
     '0.666',
     'Order of Things',
     [

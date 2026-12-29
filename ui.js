@@ -968,7 +968,7 @@ const PAGE = {
   },
   jobs() {
     const s = storyNow();
-    return `<h3>${STORY[s][0]}</h3><p>${STORY[s][1]}</p>${G.track && G.tasks.some(t => t.id === G.track) ? btn('track', 'Point the arrow at this', G.track) : ''}<h3>Jobs taken</h3>${G.tasks.map(t => `<div class="rec"><b>${t.name}</b><small>${t.info ? t.info + ' ' : ''}For ${FACTIONS[t.f].name}. Pays ${money(t.pay)}. ${t.ok || canTurn(t, t.f) ? '<span class="ok">Return to their trader or job board.</span>' : t.t === 'fetch' ? `<b>You have ${haveOf(t)}</b>` : t.got + ' of ' + t.need}</small><div class="acts">${btn('track', G.track === t.id ? 'Tracking' : 'Track', t.id)}${btn('quit', 'Abandon', t.id, '', 0, 'bad')}</div></div>`).join('') || '<p>None. Every base that will let you in has a job board.</p>'}`;
+    return `<h3>${STORY[s][0]}</h3><p>${STORY[s][1]}</p>${G.track && G.tasks.some(t => t.id === G.track) ? btn('track', 'Point the arrow at this', G.track) : ''}<h3>Jobs taken</h3>${G.tasks.map(t => `<div class="rec${t.t === 'fetch' ? ' claimed' : ''}"><b>${t.name}</b><small>${t.info ? t.info + ' ' : ''}For ${FACTIONS[t.f].name}. Pays ${money(t.pay)}. ${t.ok || canTurn(t, t.f) ? '<span class="ok">Return to their trader or job board.</span>' : t.t === 'fetch' ? `<b>You have ${haveOf(t)}</b>` : t.got + ' of ' + t.need}</small><div class="acts">${t.t === 'fetch' ? '' : btn('track', G.track === t.id ? 'Tracking' : 'Track', t.id)}${btn('quit', 'Abandon', t.id, '', 0, 'bad')}</div></div>`).join('') || '<p>None. Every base that will let you in has a job board.</p>'}`;
   },
   folk() {
     return (
@@ -1297,21 +1297,24 @@ function hud() {
       .join('');
   }
   cls('#lamp', 'ib' + (G.lamp ? ' on' : ''));
-  const tk = G.tasks.find(t => t.id === G.track);
+  const sup = G.tasks.filter(t => t.t === 'fetch'),
+    tk = G.tasks.find(t => t.id === G.track && t.t !== 'fetch');
   put(
     '#goal',
-    G.hint && !tk
+    G.hint && !tk && !sup.length
       ? 'Take a job: board or map'
-      : tk
-        ? tk.name +
-          (tk.ok
-            ? ': collect pay'
-            : tk.need > 1
-              ? tk.t === 'fetch'
-                ? ': ' + haveOf(tk)
-                : ` (${tk.got}/${tk.need})`
-              : '')
-        : STORY[storyNow()][0]
+      : !tk && sup.length
+        ? sup.map(haveOf).join(', ')
+        : tk
+          ? tk.name +
+            (tk.ok
+              ? ': collect pay'
+              : tk.need > 1
+                ? tk.t === 'fetch'
+                  ? ': ' + haveOf(tk)
+                  : ` (${tk.got}/${tk.need})`
+                : '')
+          : STORY[storyNow()][0]
   );
   wid($('#h-st').firstChild, clamp(G.stam, 0, 100));
   const g = gun();

@@ -85,6 +85,7 @@ Anything caught on purpose goes through `oops(error, where)`, which counts it fo
 | `ui.js`, `inv.js`, `map.js` | Panels, trading, HUD, input, grid inventory, zoomable map |
 | `start.js`, `menu.js` | New-game menu, title screen, music, tutorial |
 | `systems.js`, `works.js` | Melee, skinning, jobs, levels, shelves, breakables, gunfire |
+| `tunes.js` | The title music: plucked strings worked out sample by sample, two pieces, and whose turn it is |
 | `layers.js` | What stands in front of what: people and loot are checked against the footprint of everything beside them |
 | `floors.js` | Walking between floors: the camera on the stairs, drawing the street and two storeys at once, followers |
 | `haul.js` | Trophies, trinkets, three creatures, the base chest, quick strip and sell |

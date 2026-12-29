@@ -159,6 +159,41 @@ const tests = {
     if (wrong / pairs > 0.005) throw new Error(`${wrong} of ${pairs} in the wrong order`);
   },
 
+  'claimed supply jobs stay on the line, at the end, and are all marked at once': async page => {
+    const r = await page.evaluate(() => {
+      running = false;
+      const [x, y] = spotOf(G.f, 'sboard');
+      G.x = x + 30;
+      G.y = y + 10;
+      SET.bmap = 0;
+      const [a, b] = boardOf(G.f).filter(t => t.t === 'fetch');
+      Object.assign(a, { k: 'oil', need: 90 });
+      Object.assign(b, { k: 'wood', need: 90 });
+      openPanel({ t: 'board', f: G.f, sup: 1, sec: 1 });
+      const take = t => $(`[data-sup="${t.id}"] [data-a=accept]`).click();
+      take(a);
+      take(b);
+      const cards = [...document.querySelectorAll('[data-sup]')];
+      return {
+        order: cards.slice(-2).map(e => +e.dataset.sup).join() === [a.id, b.id].join(),
+        idle: cards.slice(-2).every(e => e.classList.contains('claimed') && !e.querySelector('button')),
+        marked: needed('oil') && needed('wood'),
+        tracked: G.track === a.id || G.track === b.id
+      };
+    });
+    if (!r.order || !r.idle || !r.marked || r.tracked) throw new Error(JSON.stringify(r));
+  },
+
+  'the title music takes turns': async page => {
+    const names = await page.evaluate(() => {
+      const L = [];
+      for (let i = 0; i < 60; i++) L.push(nextTitle().name);
+      return L;
+    });
+    if (new Set(names).size !== 3) throw new Error(`only heard ${[...new Set(names)]}`);
+    if (names.some((n, i) => n === names[i - 1])) throw new Error('the same piece twice running');
+  },
+
   'every stairwell and upstairs stash can be reached': async page => {
     const blocked = await page.evaluate(() => {
       const STEP = 4, bad = [];

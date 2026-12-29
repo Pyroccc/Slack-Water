@@ -191,7 +191,6 @@ function musicOn() {
   rev.buffer = ir;
   wet.gain.value = 0.42;
   out.gain.value = 0;
-  out.gain.linearRampToValueAtTime(0.5, AC.currentTime + 2.5);
   out.connect(busTo('mus'));
   rev.connect(wet);
   wet.connect(out);
@@ -207,7 +206,8 @@ function musicOn() {
   wf.connect(wg);
   wg.connect(out);
   wsrc.start();
-  MU = { out, rev, wsrc, t: AC.currentTime + 0.3, b: 0, id: setInterval(musicStep, 240) };
+  MU = { out, rev, wsrc, wg, t: AC.currentTime + 0.3, b: 0, id: setInterval(musicStep, 240) };
+  seatTitle(nextTitle());
   musicStep();
 }
 function voice(t, f, d, a, ty, cut, atk = 0.02, det = 0) {
@@ -230,41 +230,46 @@ function voice(t, f, d, a, ty, cut, atk = 0.02, det = 0) {
   o.stop(t + d + 0.05);
 }
 function musicStep() {
-  // beats are scheduled a little ahead; one pass is 64 beats
-  if (!MU) return;
-  const B = 60 / 66;
-  while (MU.t < AC.currentTime + 0.8) {
-    const t = MU.t,
-      b = MU.b % 64,
-      pass = Math.floor(MU.b / 64),
-      ch = CHD[Math.floor(b / 8)];
-    if (b % 8 === 0) {
-      voice(t, NOTE(ch[0]), 8.4 * B, 0.2, 'sawtooth', 210, 1.2, -6);
-      voice(t, NOTE(ch[0]), 8.4 * B, 0.18, 'sawtooth', 210, 1.2, 7);
-      for (const n of ch.slice(1)) voice(t, NOTE(n), 8.6 * B, 0.035, 'sawtooth', 620, 2.4, rnd() * 10 - 5);
+  // a little is scheduled ahead of time, and when one piece has rung out another takes its place
+  while (MU && MU.t < AC.currentTime + 0.8) {
+    if (MU.b >= MU.S.len) {
+      MU.t += 3.5;
+      seatTitle(nextTitle());
     }
-    if (pass > 0 || b >= 16) {
-      const n = ch[1 + ([0, 2, 1, 3][b % 4] % 3) + 0] ?? ch[1];
-      voice(t, NOTE(n), 1.9, 0.07, 'triangle', 1500, 0.004);
-      voice(t, NOTE(n) * 2, 0.7, 0.018, 'sine', 4000, 0.003);
-    }
-    if (pass % 3 !== 1)
-      for (const [s, n, d] of TUNE)
-        if (s === b) {
-          voice(t, NOTE(n), d * B + 1.6, 0.11, 'sine', 3000, 0.03);
-          voice(t + 0.004, NOTE(n) * 2.002, d * B * 0.6, 0.03, 'triangle', 2600, 0.01);
-          voice(t, NOTE(n) * 1.003, d * B + 0.8, 0.035, 'sawtooth', 900, 0.16);
-        }
-    if (b % 4 === 0) voice(t, 52, 0.6, 0.28, 'sine', 160, 0.006);
-    if (b % 4 === 2 && pass > 0) voice(t, 47, 0.4, 0.13, 'sine', 140, 0.006);
-    if (b === 30 || b === 62) {
-      voice(t, 73.4, 4.5, 0.1, 'sawtooth', 260, 0.7);
-      voice(t, 74.1, 4.5, 0.08, 'sawtooth', 240, 0.8);
-    }
-    if (b % 16 === 12) voice(t, NOTE(86), 3, 0.02, 'sine', 5000, 0.004);
+    MU.S.step(MU.t, MU.b, MU.S.beat);
     MU.b++;
-    MU.t += B;
+    MU.t += MU.S.beat;
   }
+}
+// the first of them: one pass is 64 beats
+function titleSlow(t, beat, B) {
+  const b = beat % 64,
+    pass = Math.floor(beat / 64),
+    ch = CHD[Math.floor(b / 8)];
+  if (b % 8 === 0) {
+    voice(t, NOTE(ch[0]), 8.4 * B, 0.2, 'sawtooth', 210, 1.2, -6);
+    voice(t, NOTE(ch[0]), 8.4 * B, 0.18, 'sawtooth', 210, 1.2, 7);
+    for (const n of ch.slice(1)) voice(t, NOTE(n), 8.6 * B, 0.035, 'sawtooth', 620, 2.4, rnd() * 10 - 5);
+  }
+  if (pass > 0 || b >= 16) {
+    const n = ch[1 + ([0, 2, 1, 3][b % 4] % 3) + 0] ?? ch[1];
+    voice(t, NOTE(n), 1.9, 0.07, 'triangle', 1500, 0.004);
+    voice(t, NOTE(n) * 2, 0.7, 0.018, 'sine', 4000, 0.003);
+  }
+  if (pass % 3 !== 1)
+    for (const [s, n, d] of TUNE)
+      if (s === b) {
+        voice(t, NOTE(n), d * B + 1.6, 0.11, 'sine', 3000, 0.03);
+        voice(t + 0.004, NOTE(n) * 2.002, d * B * 0.6, 0.03, 'triangle', 2600, 0.01);
+        voice(t, NOTE(n) * 1.003, d * B + 0.8, 0.035, 'sawtooth', 900, 0.16);
+      }
+  if (b % 4 === 0) voice(t, 52, 0.6, 0.28, 'sine', 160, 0.006);
+  if (b % 4 === 2 && pass > 0) voice(t, 47, 0.4, 0.13, 'sine', 140, 0.006);
+  if (b === 30 || b === 62) {
+    voice(t, 73.4, 4.5, 0.1, 'sawtooth', 260, 0.7);
+    voice(t, 74.1, 4.5, 0.08, 'sawtooth', 240, 0.8);
+  }
+  if (b % 16 === 12) voice(t, NOTE(86), 3, 0.02, 'sine', 5000, 0.004);
 }
 function musicOff() {
   if (!MU) return;
@@ -275,7 +280,7 @@ function musicOff() {
   m.out.gain.setTargetAtTime(0, AC.currentTime, 0.5);
   setTimeout(() => {
     try {
-      m.wsrc.stop();
+      for (const o of [m.wsrc, m.ampO, m.wowO]) o?.stop();
       m.out.disconnect();
     } catch (e_) {
       oops(e_, 'menu');

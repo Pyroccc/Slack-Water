@@ -309,7 +309,8 @@ const haveOf = t => `${Math.min(count(t.k), t.need)}/${t.need} ${ITEMS[t.k].name
 let NEEDS = new Set(),
   needT = -9;
 const needed = k => {
-  if (tick - needT > 0.5 || tick < needT) {
+  if (!running || tick - needT > 0.5 || tick < needT) {
+    // with the pack open the clock stands still, and what you take still counts
     needT = tick;
     NEEDS = new Set((G?.tasks || []).filter(t => t.t === 'fetch' && count(t.k) < t.need).map(t => t.k));
     const P = typeof pinned === 'function' && pinned();

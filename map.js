@@ -900,12 +900,12 @@ const jobCard = () => {
   if (!q) return '';
   const { t, has } = q,
     on = G.track === t.id && !G.way;
-  return `<div class="jcard"><b>${skulls(t)}${t.name}</b><small>${t.t === 'fetch' ? `<b>You have ${haveOf(t)}.</b> ` : ''}${distOf(t)}. Pays ${money(t.pay)}.${has ? '' : ' From the ' + FACTIONS[t.f].name.replace('The ', '') + ' board.'}</small><div class="acts">${baseHere() === t.f && (has ? canTurn(t, t.f) : gotAll(t)) ? btn('hand', `${t.t === 'fetch' ? 'Hand over' : 'Collect pay'}, ${money(t.pay)}`, t.id, '', 0, 'go') : has ? (t.t === 'fetch' && !gotAll(t) ? '<small>Bring them here. The white arrow shows the way once you have enough.</small>' : on ? '<small class="ok">The white arrow points here.</small>' : btn('mtrack', 'Point the white arrow here', t.id, '', 0, 'go')) : btn('mtake', t.t === 'fetch' ? 'Take it' : 'Take it and go', t.id, '', jfull(t), 'go')}${has && !t.sch ? (MQUIT === t.id ? btn('mquit2', `Yes, abandon it`, t.id, '', 0, 'bad') + btn('mkeep', 'Keep it') : btn('mquit', 'Abandon', t.id, '', 0, 'bad')) : ''}${btn('mclose', 'Close')}</div>${has && MQUIT === t.id ? `<small class="bad">Abandoning this costs you <b>${quitCost(t)} standing</b> with ${FACTIONS[t.f].name}. You have ${Math.round(G.rep[t.f])} now.</small>` : ''}${!has && jfull(t) ? `<small class="bad">${fullMsg(t)}</small>` : ''}</div>`;
+  return `<div class="jcard"><b>${skulls(t)}${t.name}</b><small>${t.t === 'fetch' ? `<b>You have ${haveOf(t)}.</b> ` : ''}${distOf(t)}. Pays ${money(t.pay)}.${has ? '' : ' From the ' + FACTIONS[t.f].name.replace('The ', '') + ' board.'}</small><div class="acts">${baseHere() === t.f && (has ? canTurn(t, t.f) : gotAll(t)) ? btn('hand', `${t.t === 'fetch' ? 'Hand over' : 'Collect pay'}, ${money(t.pay)}`, t.id, '', 0, 'go') : has ? (t.t === 'fetch' ? `<small>${gotAll(t) ? 'You have enough. Bring them here.' : 'Claimed. They show in green when you come across them.'}</small>` : on ? '<small class="ok">The white arrow points here.</small>' : btn('mtrack', 'Point the white arrow here', t.id, '', 0, 'go')) : btn('mtake', t.t === 'fetch' ? 'Take it' : 'Take it and go', t.id, '', jfull(t), 'go')}${has && !t.sch ? (MQUIT === t.id ? btn('mquit2', `Yes, abandon it`, t.id, '', 0, 'bad') + btn('mkeep', 'Keep it') : btn('mquit', 'Abandon', t.id, '', 0, 'bad')) : ''}${btn('mclose', 'Close')}</div>${has && MQUIT === t.id ? `<small class="bad">Abandoning this costs you <b>${quitCost(t)} standing</b> with ${FACTIONS[t.f].name}. You have ${Math.round(G.rep[t.f])} now.</small>` : ''}${!has && jfull(t) ? `<small class="bad">${fullMsg(t)}</small>` : ''}</div>`;
 };
 const jobList = () => {
   const J = mapJobs().sort((a, b) => b.has - a.has || (jobM(a.t) ?? 1e9) - (jobM(b.t) ?? 1e9)),
     row = ({ t, has }) =>
-      `<button class="jl ${JOBSEL === t.id ? 'on' : ''}" data-a="mpick" data-v="${t.id}"><i class="${has ? (G.track === t.id && !G.way ? 'trk' : 'has') : ''}"></i><span>${skulls(t)}${t.name}</span><em>${jobM(t) === null ? '' : jobM(t).toLocaleString('en-US') + ' m'}</em></button>`,
+      `<button class="jl ${JOBSEL === t.id ? 'on' : ''}" data-a="mpick" data-v="${t.id}"><i class="${has ? (G.track === t.id && !G.way ? 'trk' : t.t === 'fetch' ? 'sup' : 'has') : ''}"></i><span>${skulls(t)}${t.name}</span><em>${jobM(t) === null ? '' : jobM(t).toLocaleString('en-US') + ' m'}</em></button>`,
     mine = J.filter(q => q.has),
     free = J.filter(q => !q.has);
   return `<h3>Your jobs</h3>${mine.map(row).join('') || (baseHere() ? '<p>None yet. Tap one below, or a pale circle on the map.</p>' : '<p>None yet.</p>')}${baseHere() ? '' : '<p>New jobs are only handed out inside a base.</p>'}${free.length ? `<h3>On the board</h3>${free.map(row).join('')}` : ''}`;
@@ -935,8 +935,11 @@ ACT.mtake = v => {
   if (i < 0) return;
   const t = L.splice(i, 1)[0];
   G.tasks.push(t);
-  G.track = t.id;
-  G.way = null;
+  if (t.t === 'fetch') needT = -9;
+  else {
+    G.track = t.id;
+    G.way = null;
+  }
   hintSeen(t.t === 'fetch' ? 2 : 1);
   foley('tear', 0.9);
   foley('thump', 0.7, 0.1);

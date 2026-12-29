@@ -1166,9 +1166,15 @@ ACT.accept = v => {
   }
   const t = L.splice(i, 1)[0];
   G.tasks.push(t);
+  foley('tear', 0.9);
+  if (t.t === 'fetch') {
+    // nowhere to point an arrow: every claimed supply is marked in green wherever you come across it
+    needT = -9;
+    msg = `Claimed. ${ITEMS[t.k].name} now shows in green when you come across it.`;
+    return;
+  }
   G.track = t.id;
   if (G.way && G.way.mark === undefined) G.way = null;
-  foley('tear', 0.9);
   msg = 'Taken. The arrow now points to it.';
 };
 // where a job is, and how far
@@ -1189,16 +1195,19 @@ const jobPos = t =>
   };
 const jobRow = t =>
     `<div class="rec"><b>${skulls(t)}${t.name}</b><small>${t.info || ''} Pays ${money(t.pay)}.</small>${t.t === 'fetch' ? `<small class="${count(t.k) >= t.need ? 'ok' : ''}"><b>You have ${haveOf(t)}</b></small>` : ''}<span class="dist">${distOf(t)}</span><div class="jb">${gotAll(t) ? btn('hand', `Hand over, ${money(t.pay)}`, t.id, '', 0, 'go') : btn('accept', 'Take', t.id)}${jobPos(t) ? btn('jobmap', 'Map', t.id) : ''}</div></div>`,
-  doneRows = f =>
+  doneRows = (f, line) =>
     G.tasks
-      .filter(t => canTurn(t, f))
+      .filter(t => canTurn(t, f) && !(line && t.t === 'fetch')) // on the supply line each card hands itself over
       .map(
         t =>
           `<div class="rec"><b>${t.name}</b><small class="ok">Done. Pays ${money(t.pay)}.</small>${btn('turnin', 'Collect pay', t.id, '', 0, 'go')}</div>`
       )
       .join('');
-const supRow = t =>
-  `<div class="rec sup_${t.hard ? ' hard' : ''}"><span class="si">${art({ k: t.k, n: 1 })}<u>${t.need}</u></span><b>${ITEMS[t.k].name}</b>${t.hard ? '<em>Hard to find</em>' : ''}<small class="${count(t.k) >= t.need ? 'ok' : ''}">You have ${Math.min(count(t.k), t.need)}/${t.need}</small><span class="dist">${money(t.pay)}</span>${gotAll(t) ? btn('hand', 'Hand over', t.id, '', 0, 'go') : btn('accept', 'Take', t.id)}</div>`;
+const claimedOf = f => G.tasks.filter(t => t.t === 'fetch' && t.f === f),
+  supRow = t => {
+    const mine = G.tasks.includes(t);
+    return `<div class="rec sup_${t.hard ? ' hard' : ''}${mine ? ' claimed' : ''}" data-sup="${t.id}"><span class="si">${art({ k: t.k, n: 1 })}<u>${t.need}</u></span><b>${ITEMS[t.k].name}</b>${t.hard ? '<em>Hard to find</em>' : ''}<small class="${count(t.k) >= t.need ? 'ok' : ''}">You have ${Math.min(count(t.k), t.need)}/${t.need}</small><span class="dist">${money(t.pay)}</span>${gotAll(t) ? btn('hand', 'Hand over', t.id, '', 0, 'go') : mine ? '<span class="clm"><svg viewBox="0 0 14 12" aria-hidden="true"><path d="M1.500 6.500l3.500 3.500 7.500-8.500"/></svg>Claimed</span>' : btn('accept', 'Take', t.id)}</div>`;
+  };
 const secsOf = v => (v.sup ? [1] : v.all ? [0, 1, 2, 3] : [0, 2, 3]); // supplies hang on a board of their own
 VIEW.board = () => {
   const f = view.f,
@@ -1207,7 +1216,8 @@ VIEW.board = () => {
     s = (view.sec ??= 0),
     of = q => L.filter(t => q[1].includes(t.t)),
     Q = of(JSEC[s]).sort((a, b) => (jobM(a) ?? 1e9) - (jobM(b) ?? 1e9));
-  return `<div class="ph">${emblem(f, 'emb side')}<h2>${view.sup ? 'Supply board' : view.all ? 'All jobs' : 'Job board'}</h2><span class="held">${heldOf(view)}</span></div><p>${L.filter(t => secsOf(view).some(n => JSEC[n][1].includes(t.t))).length} left. New jobs in ${d} day${d > 1 ? 's' : ''}.${L.length ? '' : ' The trader may still have a couple.'}${view.sup ? ' Bring what they need and hand it over here.' : view.all ? '' : ' Supply jobs are on the green board beside this one.'}</p>${view.sup ? '' : stashBar()}${doneRows(f)}${view.sup ? '' : `<div class="jtabs">${JSEC.map((q, n) => (!secsOf(view).includes(n) ? '' : `<button data-a="jsec" data-v="${n}" class="${n === s ? 'on' : ''}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${q[2]}"/></svg><span>${q[0]}</span><u>${of(q).length}</u></button>`)).join('')}</div>`}<div class="cork${s === 1 ? ' line' : ''}">${Q.map(s === 1 ? supRow : jobRow).join('') || '<p>Bare cork and pin holes.</p>'}</div>${view.sup ? stashBar() : ''}`;
+  if (s === 1) Q.push(...claimedOf(f)); // what you have claimed stays on the line, at the right-hand end
+  return `<div class="ph">${emblem(f, 'emb side')}<h2>${view.sup ? 'Supply board' : view.all ? 'All jobs' : 'Job board'}</h2><span class="held">${heldOf(view)}</span></div><p>${L.filter(t => secsOf(view).some(n => JSEC[n][1].includes(t.t))).length} left. New jobs in ${d} day${d > 1 ? 's' : ''}.${L.length ? '' : ' The trader may still have a couple.'}${view.sup ? ' Bring what they need and hand it over here.' : view.all ? '' : ' Supply jobs are on the green board beside this one.'}</p>${view.sup ? '' : stashBar()}${doneRows(f, s === 1)}${view.sup ? '' : `<div class="jtabs">${JSEC.map((q, n) => (!secsOf(view).includes(n) ? '' : `<button data-a="jsec" data-v="${n}" class="${n === s ? 'on' : ''}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${q[2]}"/></svg><span>${q[0]}</span><u>${of(q).length}</u></button>`)).join('')}</div>`}<div class="cork${s === 1 ? ' line' : ''}">${Q.map(s === 1 ? supRow : jobRow).join('') || '<p>Bare cork and pin holes.</p>'}</div>${view.sup ? stashBar() : ''}`;
 };
 ACT.hand = v => {
   // you already have what they asked for, or the job is done: settle it on the spot

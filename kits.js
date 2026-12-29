@@ -207,3 +207,50 @@ document.head.insertAdjacentHTML(
     true
   );
 }
+// the supply line: a card you claim is lifted off and carried to the right-hand end, and the others close the gap
+{
+  let had = new Map(),
+    whose = '';
+  const r0 = render;
+  render = () => {
+    r0();
+    const line = view?.t === 'board' && $('#pb .cork.line'),
+      now = new Map(),
+      id = line ? view.f : '';
+    if (line)
+      for (const e of line.querySelectorAll('[data-sup]'))
+        now.set(e.dataset.sup, { e, x: e.offsetLeft, y: e.offsetTop, mine: e.classList.contains('claimed') });
+    if (line && !calm && whose === id)
+      for (const [k, q] of now) {
+        const p = had.get(k);
+        if (!p || !q.e.animate) continue;
+        const dx = p.x - q.x,
+          dy = p.y - q.y;
+        if (q.mine && !p.mine) {
+          q.e.style.zIndex = 2;
+          q.e.style.position = 'relative';
+          q.e.animate(
+            [
+              { transform: `translate(${dx}px,${dy}px)` },
+              {
+                transform: `translate(${dx}px,${dy - 12}px) scale(1.05)`,
+                offset: 0.2,
+                easing: 'cubic-bezier(.5,0,.2,1)'
+              },
+              { transform: 'translate(0,-12px) scale(1.05)', offset: 0.82 },
+              { transform: 'none' }
+            ],
+            { duration: 760, easing: 'ease-out' }
+          );
+        } else if (dx || dy)
+          q.e.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: 'none' }], {
+            duration: 460,
+            delay: 170,
+            easing: 'cubic-bezier(.4,0,.2,1)',
+            fill: 'backwards'
+          });
+      }
+    had = now;
+    whose = id;
+  };
+}
