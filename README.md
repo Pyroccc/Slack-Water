@@ -103,6 +103,9 @@ The scripts are classic (not modules), share globals, and load in the order list
 | `net.js`, `emote.js` | Co-op for up to four over WebRTC with no server (invite and reply codes); the gesture wheel |
 | `feats.js`, `engrave.js` | Achievements and the engraver who sells cosmetics |
 | `carved.js` | Furniture and monuments carved in 3D and baked |
+| `portrait.js`, `mirror.js` | The character screen: a portrait raymarched on the graphics chip, and the picture drop-downs |
+| `flymap.js`, `fair.js`, `dress.js` | The map gliding to a job; kill jobs that wait for you; the bandage button |
+| `seats.js`, `strays.js` | People sitting, reading, eating and smoking; outcasts abroad and hunting parties |
 | `beasts.js`, `vermin.js` | Creatures carved in 3D and baked as pictures from every side; rats, mice and squirrels |
 | `gore.js`, `fog.js`, `radio.js` | Blood on the glass and the heartbeat; fog; the radio in each base and its songs |
 | `litter.js`, `lead.js` | Crates, opened and unopened; map arrows for the first job |
