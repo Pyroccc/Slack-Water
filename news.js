@@ -1,5 +1,6 @@
 // Slack Water: what changed, newest first. The newest is the patch you are playing; the forty before it stay readable.
 const NEWS = [
+  ['0.699', 'Bolted Down', ['Turrets no longer shake and jump when you walk into them']],
   [
     '0.698',
     'Three Barrels',

@@ -19,17 +19,15 @@ function shoveTick(e, dt, r) {
 }
 /* ---------- elbow room ---------- */
 const heft = e =>
-    e.tur
-      ? 0
-      : e.fix
-        ? 0.55
-        : e.k === 'mule' || e.sx > 5
-          ? 0.3
-          : e.k === 'stoker' || e.k === 'gullet' || e.sx
-            ? 0.5
-            : e.k === 'lark'
-              ? 1.5
-              : 1,
+    e.fix
+      ? 0.55
+      : e.k === 'mule' || e.sx > 5
+        ? 0.3
+        : e.k === 'stoker' || e.k === 'gullet' || e.sx
+          ? 0.5
+          : e.k === 'lark'
+            ? 1.5
+            : 1,
   ghostly = e => e.k === 'orb' || e.k === 'vacant' || e.k === 'dummy';
 const atReach = (e, gx, gy) => {
   const t = e.tgt;
@@ -44,10 +42,11 @@ const atReach = (e, gx, gy) => {
 let ROOM_ = [];
 function roomTick(dt) {
   shoveTick(G, dt, 11);
-  for (const e of ents) if (e.kvx || e.kvy) shoveTick(e, dt, e.r || 12);
+  for (const e of ents) if (!e.tur && (e.kvx || e.kvy)) shoveTick(e, dt, e.r || 12); // a turret is part of the street: only its footing stops you
   ROOM_.length = 0;
   for (const e of ents)
-    if (e.hp > 0 && !ghostly(e) && !e.sit && Math.abs(e.x - G.x) < 900 && Math.abs(e.y - G.y) < 900) ROOM_.push(e);
+    if (e.hp > 0 && !e.tur && !ghostly(e) && !e.sit && Math.abs(e.x - G.x) < 900 && Math.abs(e.y - G.y) < 900)
+      ROOM_.push(e);
   ROOM_.sort((a, b) => a.x - b.x);
   const n = ROOM_.length;
   for (let i = 0; i < n; i++) {

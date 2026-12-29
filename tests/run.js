@@ -104,6 +104,15 @@ const tests = {
         ok(Math.abs(wrapA(e.ang - last)) < 0.03, 'the head jumped');
         last = e.ang;
       }
+      for (const [mx, my] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        [G.x, G.y] = [e.home.x + 14, e.home.y + 14];
+        for (let i = 0; i < 40; i++) {
+          [inp.mx, inp.my] = [mx, my];
+          update(1 / 60);
+          ok(e.x === e.home.x && e.y === e.home.y, 'you can push it about');
+        }
+      }
+      inp.mx = inp.my = 0;
       hurt(e, 999);
       ok(e.hp === e.max, 'the Turn hurt it');
       const at = l => { G.lvl = l; e.hp = e.max; hurt(e, 100, P0); return e.max - e.hp; };
