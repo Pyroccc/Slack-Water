@@ -1,10 +1,17 @@
 // Slack Water: what changed, newest first. The newest is the patch you are playing; the forty before it stay readable.
 const NEWS = [
   [
+    '0.688',
+    'Out of the Way',
+    [
+      'The mooring at every base has moved to an empty part of the yard, clear of the supply crate, the doors, the fire and the ways through'
+    ]
+  ],
+  [
     '0.687',
     'Moorings',
     [
-      'A machine stands in the middle of every base, holding a crystal in the air in the color of whoever lives there. It keeps snags from forming inside the walls. Stand close and you hear it working, and every few seconds it throws an arc',
+      'A machine stands in the yard of every base, holding a crystal in the air in the color of whoever lives there. It keeps snags from forming inside the walls. Stand close and you hear it working, and every few seconds it throws an arc',
       'Portal masters, traders, medics and the rest take cover when the Turn comes or a fight gets close, then walk back to their post',
       'Anyone with a trade who dies is replaced in two or three days, and so are elite guards. Ordinary guards are replaced every morning',
       'Kill a leader, on the third floor, and nobody at that base is replaced. Clear out the rest, or give it half a day, and your faction moves in',

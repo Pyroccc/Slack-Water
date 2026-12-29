@@ -1,7 +1,18 @@
-// Slack Water: the moorings. In the middle of every yard stands a machine that holds a crystal in the air, and as long as
+// Slack Water: the moorings. In the quiet corner of every yard stands a machine that holds a crystal in the air, and as long as
 // it hangs there the ground stays ordinary: no snag has ever formed inside a base that has one. It takes the color of
 // whoever holds the place. Every few seconds the crystal lets a little of it go.
 
+// the emptiest piece of each yard: away from the doors, the crate, the fire and the ways people walk between them
+const MOORAT = {
+  pick: [190, 310],
+  lock: [160, 260],
+  cord: [280, 350],
+  surv: [190, 310],
+  whel: [200, 330],
+  coll: [210, 290],
+  meri: [170, 290],
+  calm: [260, 350]
+};
 const MOOR = {},
   MOORR = 17, // half as wide as it is tall
   MOORZ = 37; // the middle of the crystal
@@ -26,7 +37,7 @@ for (const f of FK) {
         [30, -4]
       ].map(([x, y]) => [m.x + x, m.y + y, 38]),
       [F.x, F.y, 116],
-      [s[0], s[1], 66],
+      [s[0], s[1], 130],
       ...(g
         ? [
             [g.x, g.y, 104],
@@ -35,12 +46,13 @@ for (const f of FK) {
         : []),
       ...PYRES.filter(p => Math.abs(p.x - m.x) < 500 && Math.abs(p.y - m.y) < 500).map(p => [p.x, p.y, 90])
     ];
+  const [ax, ay] = MOORAT[f];
   let at = null;
-  for (const room of [50, 40, 30]) {
+  for (const room of [34, 30]) {
     for (let r = 0; r < 330 && !at; r += 12)
       for (let i = 0; i < (r ? 20 : 1) && !at; i++) {
-        const x = Math.round(m.x + Math.cos(i * 0.31416 + 0.4) * r),
-          y = Math.round(m.y + Math.sin(i * 0.31416 + 0.4) * r);
+        const x = Math.round(m.x + ax + Math.cos(i * 0.31416 + 0.4) * r),
+          y = Math.round(m.y + ay + Math.sin(i * 0.31416 + 0.4) * r);
         if (freeAt(x, y, room) && !sheltered(x, y) && !keep.some(([a, b, d]) => hyp(a - x, b - y) < d)) at = { x, y };
       }
     if (at) break;
