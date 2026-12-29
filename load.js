@@ -290,7 +290,7 @@ function loadUp() {
   e.className = '';
   e.hidden = false;
   e.setAttribute('role', 'status');
-  e.innerHTML = `<div><b>${SCH_() ? 'The training yard' : esc(hoodAt(Math.floor((o.x - OX) / CW), Math.floor(o.y / CH)) || 'Troy')}</b><p>${LTIPS[Math.floor(Math.random() * LTIPS.length)]}</p></div>${WHEEL}<i></i><u></u>`;
+  e.innerHTML = `<div><b>${DEVR ? 'Test room' : SCH_() ? 'The training yard' : esc(hoodAt(Math.floor((o.x - OX) / CW), Math.floor(o.y / CH)) || 'Troy')}</b><p>${LTIPS[Math.floor(Math.random() * LTIPS.length)]}</p></div>${WHEEL}<i></i><u></u>`;
   e.prepend(img);
   if (img.nm) {
     const c = document.createElement('small');

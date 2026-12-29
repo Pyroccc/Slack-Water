@@ -1105,6 +1105,52 @@ const HUB = (() => {
   for (let i = first; i < solids.length; i++) solids[i].b = b;
   return r;
 })(); // the tutorial's hall, off the edge of the map
+const LAB = (() => {
+  const n = ROOMS.length,
+    w = 1330,
+    h = 1090,
+    x = PX0 + (n % 24) * PGAP,
+    y = 1000 + Math.floor(n / 24) * PGAP,
+    b = { id: -8, x, y, w, h, doors: '', col: '#56605e', floors: 1, st: 'works', v: 2, k: 'lab', rooms: [] },
+    first = solids.length,
+    r = roomOf(x, y, w, h, '', b.col, 0, b);
+  b.rooms.push(r);
+  for (let i = first; i < solids.length; i++) solids[i].b = b;
+  return r;
+})(); // the test room, beside it (lab.js)
+let DEVR = 0, // 1 while you are in the test room
+  labFight = null; // and the bout you are in, in the pit next door
+const PIT = (() => {
+  // a hall full of things to hide behind: low cover everywhere, and a few walls that stop everything
+  const n = ROOMS.length,
+    w = 1360,
+    h = 1080,
+    x = PX0 + (n % 24) * PGAP,
+    y = 1000 + Math.floor(n / 24) * PGAP,
+    b = { id: -9, x, y, w, h, doors: '', col: '#5a5148', floors: 1, st: 'works', v: 1, k: 'lab', rooms: [] },
+    first = solids.length,
+    r = roomOf(x, y, w, h, '', b.col, 0, b);
+  b.rooms.push(r);
+  for (let i = 0; i < 8; i++)
+    for (let j = 0; j < 7; j++) {
+      const u = x + 140 + i * 146 + (j % 2) * 58,
+        v = y + 104 + j * 136 + ((i * 37) % 3) * 16,
+        q = (i * 5 + j * 3) % 7;
+      if (i === 0 && j > 1 && j < 5) continue; // where you come in
+      if (q === 0) solids.push({ x: u, y: v, w: 74, h: 14, t: 'wall', col: b.col });
+      else if (q === 4) solids.push({ x: u, y: v, w: 14, h: 74, t: 'wall', col: b.col });
+      else
+        solids.push(
+          q % 3 === 1
+            ? { x: u, y: v, w: 15, h: 46, t: 'low', cv: 'bags' }
+            : q % 3 === 2
+              ? { x: u, y: v, w: 58, h: 15, t: 'low', cv: 'crate' }
+              : { x: u, y: v, w: 15, h: 24, t: 'low', cv: 'jersey' }
+        );
+    }
+  for (let i = first; i < solids.length; i++) solids[i].b = b;
+  return r;
+})();
 const GC = 160,
   grid = new Map(),
   gk = (a, b) => a * 4000 + b;
@@ -2223,7 +2269,7 @@ let lastHit = '',
   lastGun = null;
 function hurtMe(d, limb, pen = 0, why = '') {
   if (G.dead) return;
-  if (limb === 'head' && S.hat) {
+  if (limb === 'head' && S.hat && G.head) {
     if (pen < 1 && S.hat > 20 && d > 4) foley('helmet', 1.2);
     G.head.cond = Math.max(0, G.head.cond - d * 0.12);
   }
@@ -2270,6 +2316,7 @@ function checkDead(why) {
   if (G.dead) return;
   const k = ['head', 'torso'].find(k => !(G.limb[k].w > 0) && G.limb[k].hp <= 0);
   if (k) {
+    if (DEVR) return labFell();
     G.dead = 1;
     running = false;
     onDeath(why, k);

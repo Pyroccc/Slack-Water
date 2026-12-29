@@ -138,7 +138,7 @@ const scatter = hookable(function scatter(seed) {
     }
   }
   for (const q of ROOMS) {
-    if (q.b.k === 'none' || ['smith', 'shel', 'hub'].includes(q.b.k) || (q.fl && FK.includes(q.b.f))) continue;
+    if (q.b.k === 'none' || ['smith', 'shel', 'hub', 'lab'].includes(q.b.k) || (q.fl && FK.includes(q.b.f))) continue;
     const n = q.b.f ? 1 : 1 + Math.floor(r() * 3);
     for (let i = 0, t = 0; i < n && t < 14; t++) {
       const x = q.x + 34 + r() * (q.w - 68),
@@ -292,18 +292,19 @@ const SHLOOT = [
 ];
 function searchShelf(h) {
   timed({
-    T: 1.4,
+    T: 1.9,
+    books: 1,
     label: 'Searching the shelf',
-    art: { k: 'tin', n: 1 },
+    art: { k: 'page', n: 1 },
     at: h,
-    snd: 'can',
-    snd2: 'cloth',
+    snd: 'books',
+    snd2: 'pages',
     done() {
       G.shelf[h.id] = G.day;
       addXp(3);
       const inv = luckBag([]),
         bare = rnd() >= 0.4 + perk('scav') * 0.015;
-      if (bare && !inv.length) return note('Dust and empty tins.');
+      if (bare && !inv.length) return note('Dust and swollen books.');
       if (!bare)
         for (let i = 0; i < 1 + (rnd() < 0.45); i++) {
           const [k, a, b] = pick(SHLOOT);

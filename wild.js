@@ -1429,7 +1429,7 @@ function addArcs(n = 46) {
     }
   };
 }
-const SCH_ = () => typeof SCH !== 'undefined' && !!SCH;
+const SCH_ = () => !!DEVR || (typeof SCH !== 'undefined' && !!SCH); // the tutorial and the test room: the city leaves you alone
 {
   const g0 = groundSnag,
     s0 = standSnag;

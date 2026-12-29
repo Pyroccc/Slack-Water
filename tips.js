@@ -1,5 +1,5 @@
 // Slack Water: the full-screen map with a controller pointer, first-time pop-ups, quick-slot arrows, and the patch number.
-const PATCH = 'Patch 0.709';
+const PATCH = 'Patch 0.719';
 
 /* ---------- the full map ---------- */
 let FLIST = 0,
@@ -241,7 +241,7 @@ const TIPS = {
         '<path d="M20 50c4-22 16-32 34-30l10-8 2 11c8 5 10 14 6 24l-10-6-6 9"/><path d="M84 14l22 34" stroke="#6fe08f" stroke-width="6"/><path d="M78 40l12-4M92 24l10-8" stroke="#6fe08f"/>'
       ),
     () =>
-      `<p>Creatures rear up and flash <b class="gn">green</b> just before they strike.</p><p>${key('Press <b>X</b> twice', '<b>Tap the flash</b>', 'Press <b>{melee}</b> twice')} during the flash to knock it back and leave it open. Miss it and the hit lands in full.</p>`
+      `<p>Creatures rear up and flash <b class="gn">green</b> just before they strike.</p><p>${key('Press <b>X</b> twice', '<b>Tap the knife button</b> or the flash', 'Press <b>{melee}</b> twice')} during the flash to knock it back and leave it open. Miss it and the hit lands in full.</p>`
   ],
   man: [
     'Get behind something',

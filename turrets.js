@@ -83,7 +83,7 @@ function turretLook(e) {
     bd = d / far;
     best = o;
   };
-  if (!G.in && foe(e, P0)) can(P0, e.tgt === P0 ? 1 : (1 - S.stealth / 100) * (stance ? 0.7 : 1));
+  if ((!G.in || labFight) && foe(e, P0)) can(P0, e.tgt === P0 ? 1 : (1 - S.stealth / 100) * (stance ? 0.7 : 1));
   for (const o of ents)
     if (Math.abs(o.x - e.x) < 660 && Math.abs(o.y - e.y) < 660 && !o.room && foe(e, o)) can(o, 0.85);
   return best;
@@ -97,7 +97,7 @@ function turretThink(e, dt) {
   e.hot = Math.max(0, e.hot - dt * 0.35);
   const o = here(),
     near = hyp(e.x - o.x, e.y - o.y);
-  if (near > 1300 || SCH_()) {
+  if (near > 1300 || (SCH_() && !labFight)) {
     e.tgt = null;
     return;
   }

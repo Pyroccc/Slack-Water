@@ -506,7 +506,7 @@ function floorTick() {
   const f = r.fd;
   if (f && G.x > f.x && G.x < f.x + f.w && G.y > f.y + 16 && G.y < f.y + f.h) shiftFloor(nextRoom(r, 0), 0);
 }
-const SCH_HALL = () => G.in && ROOMS[G.in.r] === HUB;
+const SCH_HALL = () => G.in && [HUB, LAB, PIT].includes(ROOMS[G.in.r]);
 // people on foot: to the bottom (or top) of the flight, along it, and off the other end
 function sendAfter(e, from, to, up) {
   const f = up ? from.fu : from.fd,

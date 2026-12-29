@@ -374,11 +374,11 @@ function eliteTick(dt) {
     if (!e.elite) return t0(e, dt);
     const ox = e.x,
       oy = e.y,
-      m = eliteMid(atOf(e)),
-      B = eliteBox(atOf(e)),
+      m = labFight ? G : eliteMid(atOf(e)),
+      B = labFight ? [9999, 9999] : eliteBox(atOf(e)),
       w = !!GUNS[e.g.k].wind,
       d = hyp(e.x - G.x, e.y - G.y);
-    if (e.tgt === P0 && !G.dead && !G.in && d < 600 && e.mem > 0 && los(e.x, e.y, G.x, G.y)) {
+    if (e.tgt === P0 && !G.dead && (!G.in || labFight) && d < 600 && e.mem > 0 && los(e.x, e.y, G.x, G.y)) {
       e.see = 1;
       e.mem = Math.max(e.mem, 3);
     }
@@ -388,7 +388,7 @@ function eliteTick(dt) {
       if (e.spin < 1 && !(e.bst > 0 && e.spin > 0.6)) e.cd = Math.max(e.cd, 0.05);
     }
     t0(e, dt);
-    if (!e.tgt && !e.route && !e.hearth && !G.turn && d < 1300) patrol(e, dt);
+    if (!e.tgt && !e.route && !e.hearth && !G.turn && d < 1300 && !labFight) patrol(e, dt);
     e.calm_ = (e.calm_ || 0) + dt;
     if (e.calm_ > 6 && e.hp < e.max) e.hp = Math.min(e.max, e.hp + e.max * 0.035 * dt);
     if (e.tgt && e.tgt !== P0 && e.calm_ > 12 && !e.see) e.tgt = null;

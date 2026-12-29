@@ -155,6 +155,83 @@ const tests = {
       if (went < 10) throw new Error('hardly any cover to run to: ' + went);
     }),
 
+  'the test room holds everybody, and every one of them can be fought in the pit': page =>
+    page.evaluate(() => {
+      const ok = (v, why) => { if (!v) throw new Error(why); };
+      running = false;
+      labWant = 1;
+      newGame('pick', { x: G.x, y: G.y });
+      ok(DEVR && ROOMS[G.in.r] === LAB, 'the door did not open');
+      ok(ents.length === labSpots().filter(s => s.n !== 9 || !isOut(s.f)).length, 'somebody is missing');
+      const all = LABCRATES.flatMap(b => b.f()).map(i => i.k);
+      for (const D of [GUNS, SUITS, HATS, PACKS, ITEMS, DRIFT])
+        for (const k in D) if (D !== ITEMS || !['gun', 'suit'].includes(D[k].t)) ok(all.includes(k), k + ' is in no crate');
+      const go = n => { for (let i = 0; i < n; i++) { running = true; update(1 / 30); } running = false; };
+      const n = ents.length, a = ents[0].ang;
+      hurt(ents[0], 99999, P0, 9);
+      go(10);
+      ok(ents.length === n - 1, 'it did not fall');
+      go(70);
+      ok(ents.length === n && ents[1].ang !== a, 'it did not get up again');
+      for (const s of labSpots().filter(q => q.k || (q.f === 'cord' && q.n < 10))) {
+        openPanel({ t: 'labfight', s });
+        ACT.labgo(2);
+        ok(ents.length === 2, 'nobody to fight: ' + labTitle(s));
+        go(100);
+        for (const e of [...ents]) for (let q = 0; q < 6 && e.hp > 0; q++) hurt(e, 99999, P0, 9);
+        go(20);
+        ok(labFight.won || labFight.fell, 'no end to it: ' + labTitle(s));
+        ok(!G.dead, 'died in the pit');
+      }
+      ACT.lableave();
+      ok(ents.length === n && !labFight, 'the room was not put back');
+      newGame('pick', { x: G.x, y: G.y });
+      ok(!DEVR, 'still in there');
+    }),
+
+  'on a phone the crosshair over a cover arrow takes you there, and one tap of the knife parries': page =>
+    page.evaluate(() => {
+      if (!TOUCH) return;
+      const ok = (v, why) => { if (!v) throw new Error(why); };
+      running = false;
+      hurtMe = () => {};
+      lastPt = 'touch';
+      const S_ = LOWS.filter(s => s.t !== 'tree' && s.cv);
+      let went = 0;
+      for (let i = 0; i < 300 && went < 6; i++) {
+        const s = S_[(i * 41) % S_.length], x = s.x - 80, y = s.y + s.h / 2;
+        if (!openAt(x, y, 14)) continue;
+        [G.x, G.y, camx, camy, ents] = [x, y, x, y, []];
+        running = true;
+        if (stance) setStance(false);
+        setStance(true);
+        for (let k = 0; k < 60; k++) { ents = []; update(1 / 30); }
+        const c = COVS[0];
+        if (!c) continue;
+        const from = { x: G.x, y: G.y };
+        for (let k = 0; k < 16 && !snapTo; k++) {
+          cross = toWorld(...covTop(c));
+          ents = [];
+          update(1 / 30);
+        }
+        if (!snapTo) continue;
+        for (let k = 0; k < 90 && snapTo; k++) { ents = []; update(1 / 30); }
+        if (hyp(G.x - from.x, G.y - from.y) > 20) went++;
+      }
+      ok(went > 3, 'hardly ever went: ' + went);
+      setStance(false);
+      const e = mkBeast('lark', G.x + 24, G.y);
+      ents = [e];
+      e.nb = 0;
+      rearUp(e);
+      parCd = 0;
+      taps.length = 0;
+      ok(e.par > 0, 'no flash');
+      melee();
+      ok(e.stun > 0 && !e.par, 'one tap did not parry');
+      running = false;
+    }),
+
   'the card for an item in the pack opens on screen, upright and sideways': async page => {
     const was = page.viewportSize();
     await page.evaluate(() => document.fullscreenElement && document.exitFullscreen());

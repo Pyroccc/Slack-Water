@@ -1,6 +1,18 @@
 // Slack Water: what changed, newest first. The newest is the patch you are playing; the forty before it stay readable.
 const NEWS = [
   [
+    '0.719',
+    'Off the shelf',
+    [
+      'Anomalies beside a building bend up its wall instead of being cut off by it.',
+      'On a phone, hold the crosshair over a cover arrow in shooting stance and you run there.',
+      'On a phone, one tap of the knife button parries a green flash. Tapping the flash still works.',
+      'Searching a bookshelf looks and sounds like it: the shelf gets rummaged and books tumble out of the ring.',
+      'The blue water tower on the loading screen has proper bracing between its legs.',
+      'Power lines on the loading screens sag between the poles instead of kinking.'
+    ]
+  ],
+  [
     '0.709',
     'Humble beginnings',
     [

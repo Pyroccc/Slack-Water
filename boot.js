@@ -6,7 +6,7 @@ drawPick();
 showTitle();
 requestAnimationFrame(frame);
 window.claude?.hot?.snapshot?.(() =>
-  SCH ? { school: SCH.hub ? { hub: 1 } : { i: SCH.i } } : G && !G.dead ? packState() : null
+  SCH ? { school: SCH.hub ? { hub: 1 } : { i: SCH.i } } : G && !G.dead && !DEVR ? packState() : null
 );
 const boot = d => {
   if (d?.school || (d?.G && (d.G.in?.r === HUB.id || d.G.name === 'Trainee'))) {

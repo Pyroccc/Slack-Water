@@ -110,6 +110,7 @@ document.body.append(PSV);
   checkDead = why => {
     c0(why);
     if (!G.dead && psOf() <= 0) {
+      if (DEVR) return labFell();
       G.dead = 1;
       running = false;
       onDeath('pain and fear', 'mind');

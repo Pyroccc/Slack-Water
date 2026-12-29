@@ -599,6 +599,7 @@ function loomOf(s) {
   LOOMS.set(k, o);
   return o;
 }
+let BENDING = 0; // 1 while the marks are being drawn for a wall (bend.js)
 /* ---------- on the ground ---------- */
 {
   const g0 = groundSnag;
@@ -674,7 +675,7 @@ function loomOf(s) {
       saG('prints', r * 1.02, 1, t * 0.035);
       saG('prints', r * 0.97, 0.8, t * 0.035 + 0.02);
       X.globalCompositeOperation = 'saturation';
-      X.globalAlpha = 0.5;
+      X.globalAlpha = BENDING ? 0 : 0.5; // there is no color under it to drain on a wall
       X.fillStyle = '#55555e';
       X.beginPath();
       X.arc(0, 0, r * 0.96, 0, 7);
@@ -819,7 +820,7 @@ function loomOf(s) {
     } else {
       const k = on ? 1 : 0.18;
       X.globalCompositeOperation = 'saturation';
-      X.globalAlpha = k;
+      X.globalAlpha = BENDING ? 0 : k;
       const g = X.createRadialGradient(0, 0, r * 0.4, 0, 0, r);
       g.addColorStop(0, '#808080');
       g.addColorStop(1, 'rgba(128,128,128,0)');

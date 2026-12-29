@@ -131,7 +131,7 @@ function rearUp(e) {
       padLive
         ? 'Green flash: tap X twice to parry.'
         : coarse
-          ? 'Green flash: tap the flash to parry.'
+          ? 'Green flash: tap the knife button once, or the flash itself, to parry.'
           : `Green flash: press ${kn('melee') + ' twice'} to parry.`,
       5
     );
@@ -190,7 +190,13 @@ function tryParry(only) {
       dbl = now - meT < 0.44;
     meT = now;
     tapLog(now);
-    if (dbl && !(TOUCH && !padLive)) {
+    if (TOUCH && !padLive) {
+      // one tap of the knife turns aside whatever is flashing green within reach
+      if (ents.some(e => e.par > 0 && hyp(e.x - G.x, e.y - G.y) < e.r + 95)) {
+        tryParry();
+        if (parPose > 0) return;
+      }
+    } else if (dbl) {
       meT = -9;
       tryParry();
       if (parPose > 0) return;
@@ -528,7 +534,7 @@ function coverTick(dt) {
         padLive
           ? 'Arrows mark cover nearby. Put the crosshair on one and press A.'
           : TOUCH
-            ? 'Arrows mark cover nearby. Tap one to slide in behind it.'
+            ? 'Arrows mark cover nearby. Hold the crosshair on one, or tap it, to run there.'
             : `Arrows mark cover nearby. Press ${kn('melee') + ' twice'} or click one to run there.`,
         6
       );
@@ -580,7 +586,7 @@ const CMK = new Map();
 let cmkT = 0;
 const covKey = c => (c.s.x | 0) + ',' + (c.s.y | 0),
   covHot = () => {
-    if (TOUCH && !padLive && lastPt !== 'mouse') return covSel >= 0 ? COVS[covSel] : null;
+    if (TOUCH && !padLive && lastPt !== 'mouse') return crossCov();
     if (padLive) return CSEL?.ok ? COVS.find(c => hyp(c.x - CSEL.x, c.y - CSEL.y) < 46) : null;
     return covAt(inp.ax, inp.ay) || COVS[covSel] || null;
   };

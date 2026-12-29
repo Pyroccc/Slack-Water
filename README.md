@@ -88,6 +88,10 @@ Anything caught on purpose goes through `oops(error, where)`, which counts it fo
 | `tunes.js` | The title music: plucked strings worked out sample by sample, two pieces, and whose turn it is |
 | `turrets.js` | The three-barrel guns beside every way into a base |
 | `lots.js`, `cars.js` | Where cars were left and which way they face; what they look like |
+| `bend.js` | Anomalies beside a building bend up its wall |
+| `hover.js` | On a phone, the crosshair over a cover arrow takes you there |
+| `shelf.js` | Searching a bookshelf: books tumbling out of the ring |
+| `lab.js` | A room for looking at everything and trying fights |
 | `posts.js` | Who works at a base: taking cover, being replaced, and bases that change hands |
 | `moor.js` | The moorings: the crystal machine in every yard, its light, arcs and hum |
 | `layers.js` | What stands in front of what: people and loot are checked against the footprint of everything beside them |

@@ -264,6 +264,7 @@ function ambient() {
             : h < 19
               ? mix(day, dusk, (h - 17) / 2)
               : mix(dusk, night, (h - 19) / 2);
+  if (DEVR) return [340, 338, 330]; // the test room is lit so you can see everything
   const w = G.wx;
   if (w)
     c = mix(

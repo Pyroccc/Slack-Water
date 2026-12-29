@@ -124,7 +124,7 @@ const NK = {
 };
 function nadeTick(dt) {
   nadeT -= dt;
-  if (nadeT <= 0 && !G.in && G.day > 1 && !SCH_()) {
+  if (nadeT <= 0 && (labFight || (!G.in && G.day > 1 && !SCH_()))) {
     nadeT = 0.5;
     const pin = still_ > 1.8 || (stance && still_ > 0.9);
     if (pin) {

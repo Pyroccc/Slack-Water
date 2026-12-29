@@ -168,6 +168,15 @@ const FOLEY = {
       layerN(t + i * 0.045, 1500, 0.03, 0.16 * v);
     }
   },
+  books: (t, v) => {
+    // hardbacks shoved along a shelf, then one lands
+    layerN(t, 640, 0.16, 0.24 * v, 'bandpass', 0.8);
+    layerT(t + 0.15, 118, 0.1, 0.34 * v, 'sine', 70);
+    layerN(t + 0.15, 420, 0.06, 0.34 * v, 'lowpass');
+  },
+  pages: (t, v) => {
+    for (let i = 0; i < 7; i++) layerN(t + i * 0.026, 1500 + i * 130, 0.035, (0.1 + i * 0.012) * v, 'bandpass', 1.1);
+  },
   can: (t, v) => {
     strike(t, R(600, 660), 0.13, 0.17 * v, [1, 1.8, 3.1]);
     layerT(t, 190, 0.07, 0.2 * v, 'sine', 130);

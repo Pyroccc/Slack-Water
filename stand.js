@@ -125,8 +125,6 @@ goCover = c => {
   buzz(18);
 };
 {
-  const f0 = findSpots;
-  findSpots = () => (TOUCH && !padLive ? [] : f0());
   const s0 = setStance;
   setStance = on => {
     const was = stance;
@@ -140,8 +138,8 @@ goCover = c => {
     if (stance) {
       dirT = 0;
       if (TOUCH && !padLive && !G.compT) {
-        G.compT = G.covT = 1;
-        hint('Tap the ring to move between cover.', 5);
+        G.compT = 1;
+        hint('Hold the crosshair on an arrow, or tap the ring, to move between cover.', 5);
       }
     }
   };
