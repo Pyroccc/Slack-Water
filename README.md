@@ -102,6 +102,7 @@ The scripts are classic (not modules), share globals, and load in the order list
 | `codex.js`, `mirror.js`, `bits.js`, `load.js`, `news.js` | Lore finds, the look editor, flying parts, loading, patch notes |
 | `net.js`, `emote.js` | Co-op for up to four over WebRTC with no server (invite and reply codes); the gesture wheel |
 | `feats.js`, `engrave.js` | Achievements and the engraver who sells cosmetics |
+| `carved.js` | Furniture and monuments carved in 3D and baked |
 | `beasts.js`, `vermin.js` | Creatures carved in 3D and baked as pictures from every side; rats, mice and squirrels |
 | `gore.js`, `fog.js`, `radio.js` | Blood on the glass and the heartbeat; fog; the radio in each base and its songs |
 | `litter.js`, `lead.js` | Crates, opened and unopened; map arrows for the first job |
