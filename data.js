@@ -1,8 +1,8 @@
 // Slack Water: world data. Everything the game knows about people, things and places.
 const FACTIONS = {
-  pick: { name: 'River Street Pickers', col: '#c9a26b', base: [6, 22], hq: 'The Arcade, River Street', lead: 'Dot Verhoeven',
+  pick: { name: 'River Street Pickers', col: '#c9a26b', base: [19, 32], hq: 'The Arcade, Albia', lead: 'Dot Verhoeven',
     short: 'Free scavengers. Everyone trades here.',
-    lore: 'River Street sold antiques before the Stand, and its dealers knew one thing better than anyone: what an odd object is worth. When the evacuation buses left, a dozen of them stayed to guard their stock. Within a month they were buying drift out of coat pockets. Pickers have no uniform and one law: a price agreed is a price paid.' },
+    lore: 'River Street sold antiques before the Stand, and its dealers knew one thing better than anyone: what an odd object is worth. When the evacuation buses left, a dozen of them stayed to guard their stock. Within a month they were buying drift out of coat pockets. Then the water beside River Street started answering back at night, so they loaded the stock onto hand carts and pushed it uphill to Albia, street sign and all. The Rawbone had just walked out of those woods, and the camp they left behind was dry. Pickers have no uniform and one law: a price agreed is a price paid.' },
   lock: { name: 'The Lockkeepers', col: '#5f93a3', base: [6, 14], hq: 'Federal Lock and Dam', lead: 'Chief Operator Ansel Roy',
     short: 'Dam crew who never left their shift.',
     lore: 'The night crew at the dam watched the river gauge climb, stop, and stay. They have logged it every fifteen minutes since. They believe the gates are the only thing between the Stand and Albany, and they may be right: the one time a gate was opened, Green Island lost an hour nobody can account for.' },
@@ -31,18 +31,19 @@ const OUT = ['under', 'raw'], isOut = f => f === 'under' || f === 'raw';
 Object.assign(FACTIONS, {
   under: { name: 'The Undertow', col: '#a3221c', base: [0, 2], hq: 'The flooded locks, Waterford', lead: 'Mother Slack', short: 'They feed people to the river.', out: 1,
     lore: 'The first of them were the ones who walked into the Hudson the night it stopped, and walked out again on the wrong day. They say the Stand is the river holding its breath, and that it will breathe out when it has been given enough. They keep the lock gates at Waterford shut and the chambers full, and they do not waste bullets on anyone who can still be carried to the water.' },
-  raw: { name: 'The Rawbone', col: '#c75a16', base: [19, 32], hq: 'The hollow, Albia woods', lead: 'Old Tine', short: 'They went into the woods and stopped being guests.', out: 1,
-    lore: 'Hunters, runaways and two whole families from Albia who refused every faction in the first winter. Powder ran out, so they went back to string and steel. They wear what they kill, creatures and people both, and mark their ground with antlers and orange rag. They have no quarrel with the Stand. They think it is the best thing that ever happened to the woods.' }
+  raw: { name: 'The Rawbone', col: '#c75a16', base: [24, 15], hq: 'The Gap, Moonlawn Road', lead: 'Old Tine', short: 'They live between two bad fields, on purpose.', out: 1,
+    lore: 'Hunters, runaways and two whole families from Albia who refused every faction in the first winter. Powder ran out, so they went back to string and steel. When the Albia woods were hunted empty they walked east and settled the one strip of farmland that lies between the Drowned Orchard and Haymaker\'s Sink. Things wander out of both. The Rawbone string wire across the gap and wait. They wear what they catch, creatures and people both, and mark their ground with bone and orange rag. They have no quarrel with the Stand. They think it is the best hunting there has ever been.' }
 });
 const REL = { // -1 fight on sight, 0 wary, 1 friendly
-  pick: { lock: 1, surv: 1, whel: 1, coll: -1, cord: 0, meri: 0, calm: 0 },
-  lock: { pick: 1, cord: 1, surv: 1, calm: -1, whel: 0, coll: -1, meri: -1 },
-  cord: { lock: 1, meri: 1, coll: -1, calm: 0, surv: 0, whel: 0, pick: 0 },
-  surv: { pick: 1, lock: 1, whel: 1, meri: -1, calm: 0, coll: -1, cord: 0 },
-  whel: { pick: 1, surv: 1, calm: -1, meri: -1, coll: 0, lock: 0, cord: 0 },
-  coll: { pick: -1, lock: -1, cord: -1, surv: -1, meri: -1, whel: 0, calm: 0 },
-  meri: { cord: 1, lock: -1, surv: -1, whel: -1, coll: -1, pick: 0, calm: -1 },
-  calm: { lock: -1, whel: -1, meri: -1, pick: 0, surv: 0, cord: 0, coll: 0 }
+  // everyone has two or three friends and two or three enemies, except the Detachables and Meridian, who have one friend each and most of the city against them
+  pick: { lock: 1, surv: 1, calm: 1, whel: 0, cord: 0, coll: -1, meri: -1 },
+  lock: { pick: 1, cord: 1, whel: 1, surv: 0, calm: -1, coll: -1, meri: -1 },
+  cord: { lock: 1, meri: 1, calm: 1, whel: 0, pick: 0, coll: -1, surv: -1 },
+  surv: { pick: 1, whel: 1, lock: 0, calm: 0, cord: -1, coll: -1, meri: -1 },
+  whel: { lock: 1, surv: 1, coll: 1, pick: 0, cord: 0, calm: -1, meri: -1 },
+  coll: { whel: 1, calm: 0, pick: -1, lock: -1, cord: -1, surv: -1, meri: -1 },
+  meri: { cord: 1, pick: -1, lock: -1, surv: -1, whel: -1, coll: -1, calm: -1 },
+  calm: { pick: 1, cord: 1, surv: 0, coll: 0, lock: -1, whel: -1, meri: -1 }
 };
 const relOf = (a, b) => a === b ? 1 : isOut(a) || isOut(b) ? -1 : (REL[a]?.[b] ?? 0);
 

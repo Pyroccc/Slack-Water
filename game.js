@@ -2,7 +2,7 @@
 const OX = 0, CW = 420, CH = 430, COLS = 28, OLDC = 22, ROWS = 36, ST = 100;
 const W = OX + COLS * CW + ST, H = ROWS * CH + ST;
 const rnd = Math.random, R = (a, b) => a + rnd() * (b - a), RI = (a, b) => Math.floor(R(a, b + 1)), pick = a => a[Math.floor(rnd() * a.length)];
-const clamp = (v, a, b) => v < a ? a : v > b ? b : v, hyp = Math.hypot;
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v, hyp = (x, y) => Math.sqrt(x * x + y * y);
 let sd = 1823; const srnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647, SR = (a, b) => a + srnd() * (b - a);
 const node = (c, r) => ({ x: OX + c * CW + 50, y: r * CH + 50 });
 
@@ -140,8 +140,12 @@ const SMITH = {}; { const keep = sd; for (const f of FK) { // and one for the sm
   const s = SMITH[f] = building(x + (south ? 26 : 34), y + 42, 270, 236, south ? 'ne' : 'sw', col, { floors: 1, st: f === 'surv' ? 'glass' : f === 'coll' ? 'shack' : f === 'whel' || f === 'meri' ? 'works' : 'hq', f, k: 'smith', shelves: 0, kit: [[]], fit: smithFit }); s.id = id; } sd = keep; }
 { const keep = sd, n = blocks.length; for (let r = 0; r < ROWS; r++) for (let c = OLDC; c < COLS; c++) mkBlock(c, r); clutter(blocks.slice(n), 60607); sd = keep; placeSites(); } // the road east to Brunswick, added last so everything older keeps its number
 { // no two cars on the same spot, and none half inside something else: the later one is moved to the nearest clear stretch
-  const near = (a, b, m) => a.x < b.x + b.w + m && a.x + a.w + m > b.x && a.y < b.y + b.h + m && a.y + a.h + m > b.y, cars = solids.filter(s => s.car !== undefined), ok = (c, done) => !solids.some(s => s !== c && near(c, s, s.car !== undefined ? 14 : 5)) && !BLD.some(h => !h.dead && near(c, h, 8)) && !chests.some(q => !q.room && near(c, { x: q.x - 12, y: q.y - 12, w: 24, h: 24 }, 6));
-  for (const c of cars) { if (!cars.some(o => o !== c && near(c, o, 12)) && !solids.some(s => s !== c && s.car === undefined && near(c, s, 0))) continue; const x = c.x, y = c.y; let hit = 0; for (let r = 16; r <= 300 && !hit; r += 14) for (let i = 0; i < 16 && !hit; i++) { const a = i * .3927; c.x = Math.round(x + Math.cos(a) * r); c.y = Math.round(y + Math.sin(a) * r); if (c.x > 40 && c.y > 40 && c.x < W - 100 && c.y < H - 80 && ok(c)) hit = 1; } if (!hit) { c.x = x; c.y = y; } } }
+  const near = (a, b, m) => a.x < b.x + b.w + m && a.x + a.w + m > b.x && a.y < b.y + b.h + m && a.y + a.h + m > b.y, cars = solids.filter(s => s.car !== undefined);
+  // everything that stands still, sorted into squares, so a car is only measured against its own neighbourhood
+  const SQ = 300, cells = new Map(), put = (o, m) => { for (let i = Math.floor((o.x - m) / SQ); i <= Math.floor((o.x + o.w + m) / SQ); i++) for (let j = Math.floor((o.y - m) / SQ); j <= Math.floor((o.y + o.h + m) / SQ); j++) { const k = i * 9999 + j, L = cells.get(k); L ? L.push([o, m]) : cells.set(k, [[o, m]]); } }, hits = (c, still0) => { for (let i = Math.floor(c.x / SQ); i <= Math.floor((c.x + c.w) / SQ); i++) for (let j = Math.floor(c.y / SQ); j <= Math.floor((c.y + c.h) / SQ); j++) for (const [o, m] of cells.get(i * 9999 + j) || []) if (still0 ? m === 5 && near(c, o, 0) : near(c, o, m)) return true; return false; };
+  for (const s of solids) if (s.car === undefined) put(s, 5); for (const h of BLD) if (!h.dead) put(h, 8); for (const q of chests) if (!q.room) put({ x: q.x - 12, y: q.y - 12, w: 24, h: 24 }, 6);
+  const ok = c => !cars.some(o => o !== c && near(c, o, 14)) && !hits(c);
+  for (const c of cars) { if (!cars.some(o => o !== c && near(c, o, 12)) && !hits(c, 1)) continue; const x = c.x, y = c.y; let hit = 0; for (let r = 16; r <= 300 && !hit; r += 14) for (let i = 0; i < 16 && !hit; i++) { const a = i * .3927; c.x = Math.round(x + Math.cos(a) * r); c.y = Math.round(y + Math.sin(a) * r); if (c.x > 40 && c.y > 40 && c.x < W - 100 && c.y < H - 80 && ok(c)) hit = 1; } if (!hit) { c.x = x; c.y = y; } } }
 const inCamp = (f, x, y, m = 60) => { const b = baseOf(f), H_ = ANNEX[f]?.H, M_ = ANNEX[f]?.M; if (M_ && x > M_.x - ST - m && x < M_.x + M_.w + m && y > M_.y - ST - m && y < M_.y + M_.h + m) return true; return x > b.x - m && x < b.x + CW + b.w + m && y > b.y - m && y < b.y + CH + b.h + m || !!H_ && x > H_.x - ST - m && x < H_.x + H_.w + m && y > H_.y - ST - m && y < H_.y + H_.h + m; };
 const denMid = f => ({ x: DEN[f].x + DEN[f].w + 50, y: DEN[f].y + DEN[f].h / 2 });
 const here = () => G.in ? G.in.gate : G; // where you are on the street map, even upstairs
@@ -229,8 +233,8 @@ function placeSnags() {
 let S = {}; // derived player stats
 function stats() {
   const s = { armor: 0, env: 0, carry: 20, speed: 0, stam: 0, regen: 0, thirst: 0, hunger: 0, stealth: 0, silt: 0, bleed: 0, slots: 0 };
-  if (G.suit) { const d = SUITS[G.suit.k], c = .35 + .65 * G.suit.cond / 100, u = G.suit.up; s.armor += (d.armor + u.arm * 6) * armK(G.suit); s.env += (d.env + u.lin * 8) * fabK(G.suit); if (d.g > 4) { s.tough = d.g > 5 ? .5 : .75; s.stealth -= d.g > 5 ? 55 : 32; } s.carry += d.carry + u.har * 5; s.slots = Math.min(6, d.belt + (u.slot || 0)); for (const k of ['bal', 'cut', 'silt', 'regen', 'speed', 'stealth']) s[k] = (s[k] || 0) + (u[k] || 0); }
-  if (G.head) { const u = G.head.up || {}; s.env += (HATS[G.head.k].env + (u.henv || 0)) * G.head.cond / 100; s.hat = (HATS[G.head.k].armor + (u.harm || 0)) * (.4 + .6 * G.head.cond / 100); s.bal = (s.bal || 0) + (u.bal || 0); s.stealth += u.stealth || 0; } s.kgw = [G.suit, G.head].reduce((a, i) => a + (i ? defOf(i).kg * .4 : 0), 0);
+  if (G.suit) { const d = SUITS[G.suit.k], c = .35 + .65 * G.suit.cond / 100, u = G.suit.up, hk = holdK(G.suit.cond, d.g); s.armor += (d.armor + u.arm * 6) * armK(G.suit); s.env += (d.env + u.lin * 8) * fabK(G.suit); s.tough = 1 - (1 - [1, 1, 1, .88, .78, .66, .5][d.g]) * hk; if (d.g > 4) { s.big = hk > .7; s.stealth -= d.g > 5 ? 55 : 32; } s.carry += d.carry * (d.g > 4 ? .2 + .8 * hk : 1) + u.har * 5; s.slots = Math.min(6, d.belt + (u.slot || 0)); for (const k of ['bal', 'cut', 'silt', 'regen', 'speed', 'stealth']) s[k] = (s[k] || 0) + (u[k] || 0); }
+  if (G.head) { const u = G.head.up || {}; s.env += (HATS[G.head.k].env + (u.henv || 0)) * G.head.cond / 100; s.hat = (HATS[G.head.k].armor + (u.harm || 0)) * holdK(G.head.cond, HATS[G.head.k].g || 2); s.bal = (s.bal || 0) + (u.bal || 0); s.stealth += u.stealth || 0; } s.kgw = [G.suit, G.head].reduce((a, i) => a + (i ? defOf(i).kg * .4 : 0), 0);
   for (const b of G.belt) for (const [k, v] of Object.entries(defOf(b).fx)) s[k] = (s[k] || 0) + (v > 0 !== ['thirst', 'hunger'].includes(k) ? v * (1 + b.q * .6) : v);
   s.kg = G.inv.reduce((a, i) => a + kgOf(i), 0) + G.guns.reduce((a, g) => a + (g ? kgOf(g) : 0), 0);
   if (G.back) s.carry += PACKS[G.back.k].carry; s.rows = packRows(); s.used = layout(G.inv, 1); s.crowd = Math.max(0, s.used - s.rows); s.kg += (G.back ? PACKS[G.back.k].kg : 0);
@@ -240,7 +244,7 @@ function stats() {
 }
 const mechAvg = g => (g.parts.bolt + g.parts.spring + g.parts.trigger + g.parts.feed) / 4;
 const jamOf = g => { const m = mechAvg(g), lo = Math.min(g.parts.bolt, g.parts.spring, g.parts.trigger, g.parts.feed); return clamp((Math.max(0, 72 - m) / 72) ** 2 * .3 + (lo < 25 ? .06 : 0) + Math.max(0, 40 - m) / 40 * .14 + AM[g.am].jam - g.up.mech * .012 - (g.up.rel || 0), 0, .45) * mk(); };
-const dmgOf = g => GUNS[g.k].dmg * (.45 + .55 * g.parts.barrel / 100) * (1 + g.up.body * .1) * AM[g.am || 's'].d;
+let dmgOf = g => GUNS[g.k].dmg * (.45 + .55 * g.parts.barrel / 100) * (1 + g.up.body * .1) * AM[g.am || 's'].d;
 const gun = () => G.guns[G.cur];
 const hostile = f => isOut(f) || G.rep[f] < -30 || G.feud?.[f] > 0;
 
@@ -264,7 +268,7 @@ function populate(dt) {
   spawnT -= dt; if (spawnT > 0) return; spawnT = 1.6;
   const O = here(); ents = ents.filter(e => e.fix || (e.guard && !e.room) || e.crew || e.boss || hyp(e.x - G.x, e.y - G.y) < 1750 || hyp(e.x - O.x, e.y - O.y) < 1750);
   for (const f of FK) if (hyp(campOf(f).x - O.x, campOf(f).y - O.y) > 1700) { // garrisons refill out of sight
-    const g = ents.filter(e => e.f === f && !e.hunt && !e.esc && (e.guard || e.fix)); if (g.length < 11) { ents = ents.filter(e => !(e.f === f && !e.hunt && !e.esc && (e.guard || e.fix))); const keep = ents; ents = []; spawnStaff(); ents = keep.concat(ents.filter(e => e.f === f)); }
+    const g = ents.filter(e => e.f === f && !e.hunt && !e.esc && !e.elite && (e.guard || e.fix)); if (g.length < 11) { ents = ents.filter(e => !(e.f === f && !e.hunt && !e.esc && !e.elite && (e.guard || e.fix))); const keep = ents; ents = []; spawnStaff(); ents = keep.concat(ents.filter(e => e.f === f)); }
   }
   const near = ents.filter(e => !e.fix && !e.guard && hyp(e.x - G.x, e.y - G.y) < 1750).length;
   if (near > (G.done < 3 && G.day < 3 ? 8 : isNight() ? 17 : 13)) return;
@@ -306,9 +310,9 @@ function think(e, dt) {
       const D = GUNS[e.g.k], want = Math.min(D.range * .5, 230);
       if (!e.fix) { sp = 85; if (fallsBack(e)) { if (d < 520 || e.see) { gx = e.x - dx + dy * e.side * .5; gy = e.y - dy - dx * e.side * .5; sp = 150; } else sp = 0; } else if (!e.see) { gx = e.lx; gy = e.ly; if (d < 25) e.mem = 0; } else if (e.brk > 0) { gx = e.x - dx; gy = e.y - dy; sp = 130; } else if (e.hp < e.max * .3) { gx = e.x - dx; gy = e.y - dy; sp = 110; } else if (d > want + 40) { gx = e.lx; gy = e.ly; } else { gx = e.x - dy * e.side - (d < want - 60 ? dx : 0); gy = e.y + dx * e.side - (d < want - 60 ? dy : 0); sp = 55; if (rnd() < dt * .5) e.side *= -1; } }
       if (!e.fix && e.see && !fallsBack(e) && !(e.brk > 0)) { const c = takeCover(e, dt, D); if (c) { gx = c.x; gy = c.y; sp = c.sp; } } else if (!e.see) e.low = 0;
-      if (e.see && e.cd <= 0 && d < 40 && e.tgt !== P0) { e.cd = .75; if (hyp(e.x - G.x, e.y - G.y) < 500) foley('wet', .6); hitv = [dx / d * 700, dy / d * 700]; const q = e.tgt; hurt(q, 13 + e.rk * 4, e); hitv = null; if (q.hp > 0 && !q.man) { q.stag = .4; q.bite = Math.max(q.bite || 0, .6); q.x += dx / d * 14; q.y += dy / d * 14; collide(q, q.r); } }
+      if (e.see && e.cd <= 0 && d < 40 && e.tgt !== P0) { e.cd = .75; if (hyp(e.x - G.x, e.y - G.y) < 500) foley('wet', .6); hitv = [dx / d * 700, dy / d * 700]; const q = e.tgt; hurt(q, 13 + e.rk * 4, e); hitv = null; if (q.hp > 0 && !q.man) { q.stag = .4; q.bite = Math.max(q.bite || 0, .6); shove(q, dx / d * 14, dy / d * 14); } }
       if (e.see && e.cd <= 0 && d < D.range * .9 && !inJar(e.x, e.y) && mayShoot(e)) {
-        e.bst = (e.bst || 0) + 1; fire(e, e.g, e.ang + leadA(e) + R(-1, 1) * ([.132, .12, .104, .08, .08, .077, .066][e.rk] ?? .066) * shaky(e), e); e.cd = D.rate * 1.3; if (e.bst >= (D.auto ? 5 : 2)) { e.bst = 0; e.cd = R(.9, 1.7); }
+        e.bst = (e.bst || 0) + 1; fire(e, e.g, e.ang + leadA(e) + R(-1, 1) * ([.132, .12, .104, .08, .08, .077, .066, .056][e.rk] ?? .066) * (D.bur ? 1.5 : 1) * shaky(e), e); e.cd = D.rate * 1.3; if (e.bst >= (D.bur || (D.auto ? 5 : 2))) { e.bst = 0; e.cd = R(.9, 1.7) * (D.bur ? 1.5 : 1); }
       }
     } else {
       gx = e.lx; gy = e.ly; sp = B.sp * (1.08 + threat() * .4);
@@ -333,8 +337,8 @@ function think(e, dt) {
   if (e.stag > 0) { e.stag -= dt; sp *= .2; } if (e.sx) sp *= e.sx > 5 ? .6 : .95; if (e.man && e.hp < e.max * .35) sp *= .75; if (e.man) regroup(e, dt); e.go = sp / 85;
   if (sp) {
     if (!e.pth) for (const s of nearSnags()) if (s.k !== 'lamp' && live(s)) { if (Math.abs(s.x - e.x) > 160 || Math.abs(s.y - e.y) > 160) continue; const d = hyp(s.x - gx, s.y - gy), q = hyp(s.x - e.x, s.y - e.y); if (q < SNAGS[s.k].r + 26 && d < q + 400) { const a = Math.atan2(e.y - s.y, e.x - s.x) + e.side * .9; gx = e.x + Math.cos(a) * 60; gy = e.y + Math.sin(a) * 60; } }
-    const d = hyp(gx - e.x, gy - e.y) || 1, ox = e.x, oy = e.y; e.x += (gx - e.x) / d * sp * dt; e.y += (gy - e.y) / d * sp * dt;
-    collide(e, e.r); if (hyp(e.x - ox, e.y - oy) < sp * dt * .4) { e.stuck = (e.stuck || 0) + dt; const a = Math.atan2(gy - e.y, gx - e.x) + 1.5 * e.side; e.x += Math.cos(a) * sp * dt; e.y += Math.sin(a) * sp * dt; collide(e, e.r); if (e.stuck > .8 && rnd() < dt * 2) e.side *= -1; } else e.stuck = Math.max(0, (e.stuck || 0) - dt);
+    if (atReach(e, gx, gy)) sp = 0; const d = hyp(gx - e.x, gy - e.y) || 1, ox = e.x, oy = e.y, go = Math.min(d, sp * dt); e.x += (gx - e.x) / d * go; e.y += (gy - e.y) / d * go;
+    collide(e, e.r); if (hyp(e.x - ox, e.y - oy) < go * .4) { e.stuck = (e.stuck || 0) + dt; const a = Math.atan2(gy - e.y, gx - e.x) + 1.5 * e.side; e.x += Math.cos(a) * sp * dt; e.y += Math.sin(a) * sp * dt; collide(e, e.r); if (e.stuck > .8 && rnd() < dt * 2) e.side *= -1; } else e.stuck = Math.max(0, (e.stuck || 0) - dt);
     const went = Math.min(sp * dt * 1.2, hyp(e.x - ox, e.y - oy)); e.step = (e.step || 0) + went; e.rl = (e.rl || 0) + (went / (dt || .016) - (e.rl || 0)) * Math.min(1, dt * 7); e.go = Math.min(e.go, e.rl / 70); // legs move only as fast as the ground does
   } else e.rl = 0;
 }
@@ -346,7 +350,7 @@ function struck(x, y, z, m) { // stone powders, wood splinters, steel sparks: at
 function fire(src, g, a, owner) {
   const D = GUNS[g.k], n = D.pel || 1, me = owner === P0, big = D.pel || D.dmg > 45; if (me) { const k = big ? 10 : 3.6, s = iso(Math.cos(a), Math.sin(a)); kick[0] -= s[0] * k; kick[1] -= s[1] * k; fireT = .12; buzz(big ? 28 : 10); }
   const z0 = hill(src.x, src.y) + 38, at_ = me ? stance && cross ? cross.e || cross : target : owner.tgt === P0 ? G : owner.tgt, dz_ = at_ && at_.x !== undefined ? (hill(at_.x, at_.y) + 36 - z0) / Math.max(60, hyp(at_.x - src.x, at_.y - src.y)) : 0, slope = Math.abs(dz_) < .02 ? 0 : clamp(dz_, -.7, .7); // uphill and downhill shots really go up and down
-  for (let i = 0; i < n; i++) { const q = a + (n > 1 ? R(-1, 1) * D.spread : 0); bullets.push({ z: z0 + slope * 20, vz: slope * (D.vel || 1050), x: src.x + Math.cos(a) * 20, y: src.y + Math.sin(a) * 20, vx: Math.cos(q) * (D.vel || 1050), vy: Math.sin(q) * (D.vel || 1050), v: D.vel || 1050, cr: (g.up.crit || 0) + (me && stance ? .24 * clamp(steady / 1.2, 0, 1) : 0), left: D.range * (1 + g.up.opt * .12 + (g.up.rng || 0)) * (me && stance ? 1.85 : 1) * (AM[g.am]?.rg || 1), dmg: dmgOf(g) * (me ? gunBoost(g.k) * (1 + perk('per') * .01) : (owner.crew ? .75 : .56 + threat() * .5) * (g.k === 'taconic' ? .74 : 1)), ap: AM[g.am]?.ap || 0, owner }); }
+  for (let i = 0; i < n; i++) { const q = a + (n > 1 ? R(-1, 1) * D.spread : 0); bullets.push({ z: z0 + slope * 20, vz: slope * (D.vel || 1050), x: src.x + Math.cos(a) * 20, y: src.y + Math.sin(a) * 20, vx: Math.cos(q) * (D.vel || 1050), vy: Math.sin(q) * (D.vel || 1050), v: D.vel || 1050, cr: (g.up.crit || 0) + (me && stance ? .24 * clamp(steady / 1.2, 0, 1) : 0), left: D.range * (1 + g.up.opt * .12 + (g.up.rng || 0)) * (me && stance ? 1.85 : 1) * (AM[g.am]?.rg || 1), dmg: dmgOf(g) * (me ? gunBoost(g.k) * (1 + perk('per') * .01) : (owner.crew ? .75 : .56 + threat() * .5) * (g.k === 'taconic' ? .74 : D.npc || 1)), ap: me && D.ap ? 1 - (1 - (AM[g.am]?.ap || 0)) * (1 - D.ap) : AM[g.am]?.ap || 0, owner }); }
   if (!me) wave(src.x, src.y, '#efe4cf', big ? 1.25 : 1); if (hyp(src.x - G.x, src.y - G.y) < shotR()) { gunSound(g, me ? 1 : clamp(.62 - hyp(src.x - G.x, src.y - G.y) / (shotR() * 1.77), .07, .5), !me); fx.push({ t: 'fl', x: src.x + Math.cos(a) * (12 + D.len), y: src.y + Math.sin(a) * (12 + D.len), a, l: .06, big }); drops.push({ brass: 1, b: 0, x: src.x + Math.cos(a) * 10, y: src.y + Math.sin(a) * 10, z: 40, vx: Math.cos(a + 1.7) * R(40, 90), vy: Math.sin(a + 1.7) * R(40, 90), vz: R(50, 110) }); for (let i = 0; i < (big ? 6 : 2); i++) fx.push({ t: 'sm', z: 40, x: src.x + Math.cos(a) * 26, y: src.y + Math.sin(a) * 26, vx: Math.cos(a) * 30 + R(-12, 12), vy: Math.sin(a) * 30 + R(-12, 12), l: R(.5, .9) }); }
 }
 function hurt(e, dmg, by, ap = 0) {
@@ -356,13 +360,13 @@ function hurt(e, dmg, by, ap = 0) {
 }
 function die(e, by) {
   const face = hitv && Math.cos(e.ang) * hitv[0] + Math.sin(e.ang) * hitv[1] > 0 ? -1 : 1; if (by === P0) { slowT = .1; shake = Math.min(11, shake + 4); buzz(35); }
-  const c = { suit: e.suit, hat: e.hat, back: face, seed: e.id, push: hitv ? [hitv[0] * .16, hitv[1] * .16] : null, age: 0, fall: 0, x: e.x, y: e.y, ang: e.ang, man: e.man, f: e.f, k: e.k, inv: [], l: 200, name: e.man ? FACTIONS[e.f].name : e.solo || BEASTS[e.k].name };
+  const c = { suit: e.suit, hat: e.hat, back: face, seed: e.lk ?? e.id, push: hitv ? [hitv[0] * .16, hitv[1] * .16] : null, age: 0, fall: 0, x: e.x, y: e.y, ang: e.ang, man: e.man, f: e.f, k: e.k, inv: [], l: 200, name: e.man ? FACTIONS[e.f].name : e.solo || BEASTS[e.k].name };
   if (e.man) {
     const g = e.g, wreck = by === P0 ? 1 : .7; for (const p of PK) g.parts[p] = Math.round(g.parts[p] * wreck); g.mag = RI(0, g.mag); if (g.k === 'xbow') { give('wood', RI(1, 3), c.inv); give('wire', 1, c.inv); } else { c.inv.push(g); give('a' + GUNS[g.k].cal + g.am, AM[g.am].tier ? RI(2, 6) : RI(3, 14), c.inv); if (rnd() < (isOut(e.f) ? .08 : .012)) give('a' + GUNS[g.k].cal + (rnd() < .2 ? 't' : 'm'), RI(2, 5), c.inv); }
     if (e.crew) note(`${e.nm} is dead.`, 6); if (e.hat && rnd() < .26) c.inv.push(newHat(e.hat, R(20, 50 + e.rk * 4))); if (rnd() < .045) c.inv.push(newPack(e.tier > 1 ? 'ruck' : 'satchel'));
     if (rnd() < (e.rk > 4 ? .16 : .28)) c.inv.push(newSuit(e.suit || 'coat', R(12, 40 + e.rk * 4)));
     for (const [k, p] of [['bandage', .4], ['bread', .25], ['water', .3], ['kit', .1], ['chalk', .3], ['oil', .15], ['coffee', .1]]) if (rnd() < p) give(k, RI(1, 2), c.inv); looseMed(c.inv); if (rnd() < .025) give(rareBlade(), 1, c.inv);
-    c.cash = RI(5, 40) * (1 + e.rk * .4);
+    c.cash = RI(5, 40) * (1 + e.rk * .4) * (by === P0 && G.f === 'coll' ? 2 : 1);
     if (e.boss) { give('tool1', 1, c.inv); }
   } else { c.skin = BEASTS[e.k].drop; beastDied(e, c, by); }
   corpses.push(c); if (corpses.length > 30) corpses.shift();
@@ -372,10 +376,10 @@ function die(e, by) {
     luckBag(c.inv);
   }
 }
-const rep = (f, n) => { if (isOut(f)) return; G.rep[f] = clamp(G.rep[f] + n, -100, 100); };
+const rep = (f, n) => { if (isOut(f)) return; if (n > 0) { const O = G.rowe ??= {}, v = n * (G.rep[f] > 40 ? .62 : .75) + (O[f] || 0); n = Math.floor(v); O[f] = v - n; } G.rep[f] = clamp(G.rep[f] + n, -100, 100); }; // trust comes slowly, and slower the more of it there is
 let lastHit = '', lastGun = null;
 function hurtMe(d, limb, pen = 0, why = '') {
-  if (G.dead) return; if (limb === 'head' && S.hat) { if (pen < 1 && S.hat > 20 && d > 4) foley('helmet', 1.2); G.head.cond = Math.max(0, G.head.cond - d * .12); } d *= 1 - clamp((S.armor * (limb === 'head' ? .4 : 1) + (limb === 'head' ? S.hat || 0 : 0)) * (1 - pen * (S.tough ?? 1)), 0, S.tough ? 90 : 85) / 100; d *= woundMul(why); d = fairHit(limb, d); const L = G.limb[limb]; lastHit = why;
+  if (G.dead) return; if (limb === 'head' && S.hat) { if (pen < 1 && S.hat > 20 && d > 4) foley('helmet', 1.2); G.head.cond = Math.max(0, G.head.cond - d * .12); } d *= 1 - clamp((S.armor * (limb === 'head' ? .22 : 1) + (limb === 'head' ? S.hat || 0 : 0)) * (1 - pen * (S.tough ?? 1)), 0, S.big ? 90 : 85) / 100; d *= woundMul(why); d = fairHit(limb, d); const L = G.limb[limb]; lastHit = why;
   wearLimb(limb, d); if (d > 6 && rnd() < .5) G.bleed = Math.min(6, G.bleed + d / 22);
   if (G.suit) wearSuit(G.suit, d); shake = Math.min(12, shake + d * .3); red = .5; sfx('hit'); buzz(45); if (d > 5 && (SET.blood ?? 1)) for (let i = 0; i < 2; i++) scr.push({ x: rnd() < .5 ? R(0, .22) : R(.78, 1), y: R(0, 1), s: R(60, 150), n: RI(0, 5), l: 2.4 }); if (d > 5) for (let i = 0; i < 7; i++) drops.push({ x: G.x, y: G.y, z: 34, vx: R(-110, 110), vy: R(-110, 110), vz: R(10, 80), c: '#5e0d0b', s: R(1, 2.6) }); if (scr.length > 8) scr.splice(0, scr.length - 8);
   checkDead(why);
@@ -393,14 +397,14 @@ function tryFire() {
   if (g.mag <= 0) { cool = .3; sfx('click'); startReload(); return; }
   const D = GUNS[g.k]; g.mag--; cool = D.rate * (1 - g.up.mech * .08);
   const arm = soundPc('arms'), sd2 = g.up.st ? .5 : 1, sp = (D.spread * AM[g.am].sp * (D.pel ? .35 : 1) * Math.max(.25, 1 - g.up.opt * .15) + (1 - arm) * .19 * sd2 + aimWound() * sd2) * (stance ? .34 - .2 * clamp(steady, 0, 1) : 1) + moving / 5000 * sd2 + (100 - g.parts.barrel) / 2200 * (stance ? .4 : 1);
-  fire(G, g, G.ang + R(-1, 1) * sp, P0); shake = Math.min(8, shake + (D.dmg > 40 || D.pel ? 5 : 1.6));
+  fire(G, g, G.ang + R(-1, 1) * sp * scopeK(g), P0); shake = Math.min(8, shake + (D.dmg > 40 || D.pel ? 5 : 1.6));
   for (const p of PK) if (rnd() < (D.auto ? .06 : .13)) g.parts[p] = Math.max(1, g.parts[p] - 1);
   if (rnd() < jamOf(g)) { jammed = true; sfx('click');  }
   for (const e of ents) if (!e.tgt && hyp(e.x - G.x, e.y - G.y) < (g.up.qt || GUNS[g.k].qt ? 210 : 520) && foe(e, P0)) { e.tgt = P0; e.mem = 5; e.lx = G.x; e.ly = G.y; }
 }
 const reloadT = g => (1.2 + GUNS[g.k].mag * .018 + (GUNS[g.k].kg > 5 ? 1.5 : 0)) * (1 - (g.up.rl || 0));
 function startReload() {
-  const g = gun(); if (!g || reload > 0) return; if (jammed) { reload = 1.1; sfx('click'); return; }
+  const g = gun(); if (!g || reload > 0) return; if (jammed) { reload = 1.1; return; }
   const D = GUNS[g.k]; if (g.mag >= magOf(g)) return; const c = D.cal; if (!count('a' + c + g.am)) { const o = ['s', 'h', 'o', 'm', 't'].find(q => count('a' + c + q)); if (!o) return note('No ' + CAL[c] + ' rounds left.'); if (g.mag > 0) { give('a' + c + g.am, g.mag); g.mag = 0; } g.am = o; }
   reload = reloadT(g); reloadFoley(g.k);
 }
@@ -434,7 +438,7 @@ function update(dt) {
   let m = hyp(mx, my); if (m > 1) { mx /= m; my /= m; m = 1; } if (stance && !inp.mouse) { crossMove(mx, my, dt); steady = m > .06 ? 0 : steady + dt; mx = my = m = 0; } else if (stance) steady += moving < 5 ? dt : -steady; else steady = 0; if (keys.walk) { mx *= .4; my *= .4; m *= .4; }
   { const q = hyp(mx, my); if (q > .01) { const [a, b] = unvec(mx, my), d = hyp(a, b); mx = a / d * q; my = b / d * q; } }
   const legs = soundPc('legs'), over = Math.max(0, S.kg - S.carry) + S.crowd * 3, run = (runOn || keys.run && !winded) && G.stam > 1 && m > .7 && over < 12;
-  let v = 154 * (1 + S.speed / 100) * (.32 + .68 * legs) * (G.snare > 0 ? .5 : 1) * suitMove() * (G.rest < 10 ? .9 : 1) * (over > 0 ? Math.max(.3, .8 - over * .03) : 1) * (run ? 1.6 : 1) * (stance ? .46 : strafe && !run ? .86 : 1) * (using ? (using.low ? .12 : .5) : 1) * (mel ? .45 : 1); if (G.stam <= 1) runOn = false;
+  let v = 154 * (1 + S.speed / 100) * (HOLS ? 1.05 : 1) * (.32 + .68 * legs) * (G.snare > 0 ? .5 : 1) * suitMove() * (G.rest < 10 ? .9 : 1) * (over > 0 ? Math.max(.3, .8 - over * .03) : 1) * (run ? 1.6 : 1) * (stance ? .46 : strafe && !run ? .86 : 1) * (using ? (using.low ? .12 : .5) : 1) * (mel ? .45 : 1); if (G.stam <= 1) runOn = false;
   G.stam = clamp(G.stam + dt * (run ? -15 - over : (8 + S.stam * .25) * (G.rest < 15 ? .4 : 1) * (G.silt >= 25 ? .65 : 1) * (G.food <= 0 || G.water <= 0 ? .5 : 1) * (inJar(G.x, G.y) ? 0 : 1)), 0, 100 + S.stam);
   G.x += mx * v * dt; G.y += my * v * dt; moving = m * v; G.step = (G.step || 0) + moving * dt;
   // aim
@@ -451,10 +455,10 @@ function update(dt) {
   for (const c of corpses) c.l -= dt; corpses = corpses.filter(c => c.l > 0);
   // bullets
   for (const b of bullets) { const n = 4; for (let i = 0; i < n && b.left > 0; i++) { const px = b.x, py = b.y; b.x += b.vx * dt / n; b.y += b.vy * dt / n; b.z += (b.vz || 0) * dt / n; b.left -= b.v * dt / n; if (crateShot(b)) { b.left = 0; break; } { let hit = '', hx = b.x, hy = b.y; for (const q of [.34, .67, 1]) { const x = px + (b.x - px) * q, y = py + (b.y - py) * q; hit = stopsAt(x, y, b.z); if (hit) { hx = px + (b.x - px) * (q - .34); hy = py + (b.y - py) * (q - .34); break; } } if (hit) { b.left = 0; struck(hx, hy, b.z, hit); break; } } if (inJar(b.x, b.y)) { b.left -= 60; }
-    if (b.owner !== P0 && hyp(b.x - G.x, b.y - G.y) < 12 && Math.abs(b.z - hill(G.x, G.y) - 34) < 30) { if (b.owner.man && (hostile(b.owner.f) || b.owner.mad > 0)) { if (rnd() < coverOf(G.x, G.y, b.owner.x, b.owner.y, stance)) { caught(b); break; } const q = rnd(); hits.push({ a: Math.atan2(-b.vy, -b.vx), l: .9 }); lastGun = b.owner.g?.k; hurtMe(b.dmg, q < .1 ? 'head' : q < .55 ? 'torso' : q < .78 ? 'arms' : 'legs', b.ap, FACTIONS[b.owner.f].name); b.left = 0; break; } }
-    for (const e of ents) if (e !== b.owner && e.hp > 0 && hyp(b.x - e.x, b.y - e.y) < e.r + 3 && Math.abs(b.z - hill(e.x, e.y) - 30) < 36 && !(b.owner.man && e.f === b.owner.f && !e.crew && !b.owner.crew) && !(e.crew && b.owner === P0) && !(b.owner.crew && !foe(b.owner, e))) { if (e.man && rnd() < coverOf(e.x, e.y, b.owner === P0 ? G.x : b.owner.x, b.owner === P0 ? G.y : b.owner.y, e.low)) { caught(b); break; } hitv = [b.vx, b.vy]; const head = rnd() < .1 + (b.cr || 0); if (head && b.owner === P0) sfx('tick', 1.6); hurt(e, b.dmg * (head ? 2.2 : 1), b.owner, b.ap); hitv = null; b.left = 0; break; } } }
+    if (b.owner !== P0 && hyp(b.x - G.x, b.y - G.y) < 12 && Math.abs(b.z - hill(G.x, G.y) - 34) < 30) { if (b.owner.man && (hostile(b.owner.f) || b.owner.mad > 0)) { if (rnd() < coverOf(G.x, G.y, b.owner.x, b.owner.y, stance)) { caught(b); break; } const q = rnd(); hits.push({ a: Math.atan2(-b.vy, -b.vx), l: .9 }); lastGun = b.owner.g?.k; if (b.owner.elite) eliteShot = b.owner; hurtMe(b.dmg * (G.f === 'coll' || G.f === 'meri' ? .9 : 1), q < .1 ? 'head' : q < .55 ? 'torso' : q < .78 ? 'arms' : 'legs', b.ap, FACTIONS[b.owner.f].name); b.left = 0; break; } }
+    for (const e of ents) if (e !== b.owner && e.hp > 0 && hyp(b.x - e.x, b.y - e.y) < e.r + 3 && Math.abs(b.z - hill(e.x, e.y) - 30) < 36 && !(b.owner.man && e.f === b.owner.f && !e.crew && !b.owner.crew) && !(e.crew && b.owner === P0) && !(b.owner.crew && !foe(b.owner, e))) { if (b.owner === P0 && whizzes(b, e)) continue; if (e.man && rnd() < coverOf(e.x, e.y, b.owner === P0 ? G.x : b.owner.x, b.owner === P0 ? G.y : b.owner.y, e.low)) { caught(b); break; } hitv = [b.vx, b.vy]; const head = rnd() < .1 + (b.cr || 0); if (head && b.owner === P0) sfx('tick', 1.6); hurt(e, b.dmg * (head ? 2.2 : 1), b.owner, b.ap); hitv = null; b.left = 0; break; } } }
   bullets = bullets.filter(b => b.left > 0);
-  for (const c of chalks) { c.l -= dt; c.x += c.vx * dt; c.y += c.vy * dt; if (stopsAt(c.x, c.y, (c.z0 ??= hill(G.x, G.y)) + 30)) c.l = 0; if (c.l <= 0) { puff(c.x, c.y, '#b9b4aa', 8); foley('metal', .8); let n = 0; for (const s of nearSnags()) if (live(s) && hyp(s.x - c.x, s.y - c.y) < SNAGS[s.k].r + 75) { s.show = 30; if (!TINY[s.k] && !n++) note(SNAGS[s.k].name); } scrapLands(c.x, c.y); if (c.veil) breakVeil(c.veil); veilHit(c.x, c.y); } } chalks = chalks.filter(c => c.l > 0);
+  for (const c of chalks) { c.l -= dt; c.x += c.vx * dt; c.y += c.vy * dt; if (stopsAt(c.x, c.y, (c.z0 ??= hill(G.x, G.y)) + 30)) c.l = 0; if (c.l <= 0) { puff(c.x, c.y, '#b9b4aa', 8); foley('thump', .42); let n = 0; for (const s of nearSnags()) if (live(s) && hyp(s.x - c.x, s.y - c.y) < SNAGS[s.k].r + 75) { s.show = 30; if (!TINY[s.k] && !n++) note(SNAGS[s.k].name); } scrapLands(c.x, c.y); if (c.veil) breakVeil(c.veil); veilHit(c.x, c.y); } } chalks = chalks.filter(c => c.l > 0);
   for (const f of fx) { f.l -= dt; if (f.vx) { f.x += f.vx * dt; f.y += f.vy * dt; } } fx = fx.filter(f => f.l > 0); if (fx.length > 260) fx.splice(0, fx.length - 260);
   useTick(dt); sysTick(dt); for (const w of waves) w.l -= dt; waves = waves.filter(w => w.l > 0); populate(dt); guardStashes(); turnTick(dt); warT -= dt; if (warT < 0) { warT = 40; war(1); }
   shake *= .86; red = Math.max(0, red - dt); trail.push([G.x, G.y, tick]); while (trail.length && tick - trail[0][2] > 2.2) trail.shift();
@@ -497,7 +501,7 @@ function sfx(k, v = 1) {
   const nz = (f, d, a, ty = 'lowpass') => { const s = AC.createBufferSource(), q = AC.createBiquadFilter(); s.buffer = noise; q.type = ty; q.frequency.value = f; s.connect(q); const h = AC.createGain(); q.connect(h); h.connect(g); h.gain.setValueAtTime(a * v, t); h.gain.exponentialRampToValueAtTime(.001, t + d); s.start(t, rnd()); s.stop(t + d); };
   const tn = (f, f2, d, a, ty = 'sine') => { const o = AC.createOscillator(); o.type = ty; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f2, t + d); const h = AC.createGain(); o.connect(h); h.connect(g); h.gain.setValueAtTime(a * v, t); h.gain.exponentialRampToValueAtTime(.001, t + d); o.start(t); o.stop(t + d); };
   ({ shot: () => { nz(3800, .05, .5, 'highpass'); nz(1500, .15, .7); tn(170, 48, .1, .6, 'triangle'); nz(420, .55, .16); }, crack: () => { nz(4500, .07, .6, 'highpass'); nz(1900, .24, .85); tn(130, 36, .18, .8, 'triangle'); nz(320, 1.1, .26); }, boom: () => { nz(2600, .08, .7); nz(700, .32, 1.1); tn(105, 28, .26, 1, 'triangle'); nz(240, 1, .3); },
-    thud: () => { nz(420, .1, .5); tn(120, 52, .09, .35); }, meat: () => { nz(520, .2, .75); nz(1300, .1, .3); tn(85, 34, .24, .55); }, tick: () => { nz(900, .045, .3); tn(210, 90, .05, .22, 'triangle'); }, brass: () => nz(R(2300, 3000), .03, .05, 'bandpass'), step: () => nz(260, .07, .2), hit: () => tn(160, 60, .15, .4, 'triangle'), click: () => { nz(1500, .035, .3); tn(190, 95, .04, .16, 'triangle'); }, chalk: () => nz(3000, .12, .12, 'highpass'), press: () => tn(75, 28, .4, .7), bell: () => tn(620, 590, 1.4, .25), siren: () => tn(300, 520, 3, .16, 'sawtooth'), thunder: () => nz(140, 2.6, .9), ping: () => tn(1250, 1200, .09, .09), get: () => tn(500, 820, .12, .12, 'triangle') })[k]?.();
+    thud: () => { nz(420, .1, .5); tn(120, 52, .09, .35); }, meat: () => { nz(520, .2, .75); nz(1300, .1, .3); tn(85, 34, .24, .55); }, tick: () => { nz(900, .045, .3); tn(210, 90, .05, .22, 'triangle'); }, brass: () => nz(R(2300, 3000), .03, .05, 'bandpass'), step: () => nz(260, .07, .2), hit: () => tn(160, 60, .15, .4, 'triangle'), click: () => { nz(1500, .035, .3); tn(190, 95, .04, .16, 'triangle'); }, chalk: () => nz(3000, .12, .12, 'highpass'), press: () => tn(75, 28, .4, .7), bell: () => tn(620, 590, 1.4, .25), siren: () => tn(300, 520, 3, .16, 'sawtooth'), thunder: () => nz(140, 2.6, .9), ping: () => { nz(900, .03, .3); tn(190, 120, .06, .22, 'triangle'); }, get: () => { nz(520, .06, .34); tn(150, 90, .07, .26, 'triangle'); } })[k]?.();
 }
 function audioOn() { if (AC) { AC.resume?.(); return; } try { AC = new (window.AudioContext || window.webkitAudioContext)(); noise = AC.createBuffer(1, AC.sampleRate * 2, AC.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = rnd() * 2 - 1; } catch { AC = null; } }
 const buzz = n => { try { padBuzz(n); navigator.vibrate?.(n); } catch { } };
@@ -512,7 +516,7 @@ const cache = new Map(), CS = matchMedia('(pointer:coarse)').matches ? 1.15 : 1.
 const BR = ['#6b3831', '#74463b', '#5a2c2b', '#7a5342', '#613a34'];
 const GROUND = { park: ['#4a5138', 1], green: ['#53553d', 1], woods: ['#41482f', 1], grave: ['#4a5140', 1], chapel: ['#4c5342', 1], creek: ['#4d5139', 1], pond: ['#4a5138', 1], approach: ['#565a45', 1], square: ['#6b625b', 2], hall: ['#6b645e', 2], campus: ['#515a40', 3], lot: ['#4d4a4c', 0], orchard: ['#474a34', 1], field: ['#5b5538', 1], barn: ['#544a38', 1], farm: ['#50503a', 1], mire: ['#46483a', 1], mall: ['#4d4a4c', 0] };
 function chunk(b) { // one city block with the streets on its north and west sides, painted once
-  const k = b.c + ',' + b.r; let o = cache.get(k), wear = () => { o.raw = 0; patina(o, { e: .55, n: .5, d: 1, s: CS * .8, t: 'soil', solid: 1, ox: -(b.x * CS) % (256 * CS * .8), oy: -(b.y * CS) % (256 * CS * .8) }); }; if (o) { if (o.raw && !RAWC) wear(); return o; } if (cache.size > 40) cache.delete(cache.keys().next().value);
+  const k = b.c + ',' + b.r; let o = cache.get(k), wear = () => { o.raw = 0; patina(o, { e: .55, n: .5, d: 1, s: CS * .8, t: 'soil', solid: 1, ox: -(b.x * CS) % (256 * CS * .8), oy: -(b.y * CS) % (256 * CS * .8) }); }; if (o) { if (o.raw && !RAWC) wear(); if (cache.size > 24) { cache.delete(k); cache.set(k, o); } return o; } if (cache.size > 40) { const f = cache.keys().next().value; cache.delete(f); const [c, r] = f.split(','), z = blocks.find(b => b.c == c && b.r == r); if (z) z.wm = 0; } /* the one not looked at for longest, and it may be painted ahead again */
   o = document.createElement('canvas'); o.width = (CW + 2) * CS; o.height = (CH + 2) * CS; const g = o.getContext('2d'); g.scale(CS, CS); let q = b.c * 97 + b.r * 31 + 7; const rr = () => (q = (q * 16807) % 2147483647) / 2147483647, r2 = (a, z) => a + rr() * (z - a), camp = b.f || b.an; for (let i = 0; i < 5; i++) rr();
   const blot = (x, y, w, h, c, a) => { const p = g.createRadialGradient(0, 0, 0, 0, 0, 40); p.addColorStop(0, c + a); p.addColorStop(1, c + '00'); g.save(); g.translate(x, y); g.scale(w / 40, h / 40); g.fillStyle = p; g.fillRect(-40, -40, 80, 80); g.restore(); };
   // wet asphalt: cool, blotched, patched

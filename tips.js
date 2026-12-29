@@ -1,5 +1,5 @@
 // Slack Water: the full-screen map with a controller pointer, first-time pop-ups, quick-slot arrows, and the patch number.
-const PATCH = 'Patch 0.492';
+const PATCH = 'Patch 0.580';
 
 /* ---------- the full map ---------- */
 let FLIST = 0, MX = 0, MY = 0, mcSet = 0; const fullMap = () => !$('#panel').hidden && (!view && tab === 'map' || view?.t === 'gate'), mz = () => $('#mapc');

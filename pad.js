@@ -43,7 +43,7 @@ function padPlay(p, hit, down, up_) {
 }
 
 /* ---------- in every menu: a ring you move with the stick or D-pad ---------- */
-let PF = null, PFsig = null, PFbox = null, PFroot = null, PFin = false; const padRoot = () => ['#cover', '#splash', '#cred', '#tcard', '#schp', '#keep', '#turnme', '#tut', '#gearm', '#tip', '#limbs', '#saves', '#dead', '#panel', '#title'].map($).find(e => e && !e.hidden) || null;
+let PF = null, PFsig = null, PFbox = null, PFroot = null, PFin = false; const padRoot = () => LOADING ? null : ['#cover', '#splash', '#cred', '#tcard', '#schp', '#keep', '#turnme', '#mirr', '#news', '#tut', '#gearm', '#tip', '#limbs', '#saves', '#dead', '#panel', '#title'].map($).find(e => e && !e.hidden) || null;
 const sigOf = e => e.classList.contains('ci') ? 'ci' + (e.closest('.grid')?.dataset.g || '') + (REG[e.dataset.n]?.i.id || e.getAttribute('aria-label')) : e.id ? '#' + e.id : (e.dataset.a || '') + '|' + (e.dataset.v || '') + '|' + (e.dataset.x || '') + '|' + JSON.stringify(e.dataset);
 const canFocus = root => [...root.querySelectorAll('button,input:not([type=file]),textarea,.slot.q')].filter(e => !e.disabled && !e.closest('[hidden]') && e.getClientRects().length > 0 && !(PFsheet() && !e.closest('.sheet') && getComputedStyle(PFsheet()).position === 'fixed')), PFsheet = () => $('#panel').hidden ? null : $('#pb .sheet:not(.none)');
 const cen = b => [(b.left + b.right) / 2, (b.top + b.bottom) / 2];
@@ -62,7 +62,7 @@ function padMove(dx, dy, root) {
 }
 let clickPF = () => { if (!PF) return; const e = PF, item = e.classList.contains('ci'); audioOn(); if (/INPUT|TEXTAREA/.test(e.tagName)) return e.focus(); if (item) cellAt(e); e.click(); if (item && PFsheet()) { const b = $('#pb .sheet .acts button:not(:disabled)') || $('#pb .sheet button'); if (b) { padHold.item = PFsig; setPF(b, true); } } };
 function padBack(root) { if (QPICK >= 0 && root.id === 'panel') { ACT.qcancel(); render(); return; }
-  const id = root.id; if (/INPUT|TEXTAREA/.test(document.activeElement?.tagName)) return document.activeElement.blur(); if (id === 'splash') return endSplash(); if (id === 'tcard') return closeTip(); if (id === 'cred') return closeCred(); if (id === 'keep') return closeKeep(); if (id === 'tut') return $('#tclose').click(); if (id === 'gearm') return closeGear(); if (id === 'tip') return $('#tipok').click(); if (id === 'saves') return $('#sclose').click(); if (id === 'limbs') return closeLimb('');
+  const id = root.id; if (/INPUT|TEXTAREA/.test(document.activeElement?.tagName)) return document.activeElement.blur(); if (id === 'splash') return endSplash(); if (id === 'tcard') return closeTip(); if (id === 'cred') return closeCred(); if (id === 'keep') return closeKeep(); if (id === 'tut') return $('#tclose').click(); if (id === 'news') return $('#nwx').click(); if (id === 'mirr') return $('#mirx').click(); if (id === 'gearm') return closeGear(); if (id === 'tip') return $('#tipok').click(); if (id === 'saves') return $('#sclose').click(); if (id === 'limbs') return closeLimb('');
   if (id === 'panel') { if (PFsheet()) { sel = null; shopSel = null; PFsig = padHold.item || PFsig; PF = null; return render(); } if (view?.t === 'tree') { ACT.backtech(); return render(); } if (JOBSEL && !view && tab === 'map') { ACT.mclose(); return render(); } return closePanel(); }
 }
 const step = (L, on, d) => { const i = L.indexOf(on); return L[(i + d + L.length) % L.length]; };
@@ -85,7 +85,7 @@ function padMenu(p, hit, down, up_, dt, now) {
 function padBless() { if (coverUp) { endCover(); padWas = Object.fromEntries(BN_.map(k => [k, 1])); return; } const s = $('#splash'); if (s && !s.dataset.end && !s.classList.contains('blessed') && holyTap) { holyTap({ preventDefault() { }, stopImmediatePropagation() { } }); padWas = Object.fromEntries(BN_.map(k => [k, 1])); } }
 addEventListener('gamepadconnected', () => { if (SET.pad !== 0) { awake = performance.now(); padLook(); padBless(); } }); try { window.focus(); } catch { }
 let padT = 0; function padLoop(now) {
-  requestAnimationFrame(padLoop); const dt = Math.min(.05, (now - padT) / 1000 || 0); padT = now; if (SET.pad === 0) { if (padLive) padLook(); return; } if (AUTO()) padStir(); const p = getPad(); if (!p) { if (padLive) padGone(); return; } if (!padLive) { padLook(); if (padLive) padBless(); }
+  if (rawPad()) requestAnimationFrame(padLoop); else setTimeout(() => padLoop(performance.now()), 200); const dt = Math.min(.05, (now - padT) / 1000 || 0); padT = now; if (SET.pad === 0) { if (padLive) padLook(); return; } if (AUTO()) padStir(); const p = getPad(); if (!p) { if (padLive) padGone(); return; } if (!padLive) { padLook(); if (padLive) padBless(); }
   const down = {}, hit = {}, up_ = {}; BN_.forEach((k, i) => { const b = p.buttons[i], v = b ? (b.pressed || b.value > .35) : false; down[k] = v ? 1 : 0; hit[k] = v && !padWas[k]; up_[k] = !v && padWas[k]; }); padWas = down;
   if (both && !down.l3 && !down.r3 && !up_.l3 && !up_.r3) both = 0; if (running) { if (!$('#padbar').hidden) $('#padbar').hidden = true; PFroot = null; if (PF) { PF.classList.remove('pf'); PF = null; } padPlay(p, hit, down, up_); if (!running) inp.fire = 0; } else { inp.fire = 0; padMenu(p, hit, down, up_, dt, now); }
 }

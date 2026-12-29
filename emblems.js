@@ -1,24 +1,62 @@
 // Slack Water: faction emblems, drawn from shapes that work both as SVG (menus) and on canvas (walls, floors, map).
 const dot = (x, y, r) => `M${x - r} ${y}a${r} ${r} 0 1 0 ${r * 2} 0a${r} ${r} 0 1 0 ${-r * 2} 0Z`;
-const EK = '#16100f', EP = '#efe5d2';
+const EK = '#0b090a', EP = '#cdbfa2', STL = '#8f8b84', DIM = '#3b3734';
+const flipX = d => d.replace(/(-?[\d.]+) (-?[\d.]+)/g, (_, x, y) => `${+(100 - x).toFixed(2)} ${y}`), pairOf = (d, ...r) => [[d, ...r], [flipX(d), ...r]]; // half a beast, and the other half
 const EMB = {
-  pick: { beast: 'Magpie', why: 'It keeps what shines.', a: [ // magpie with a brass button
-    ['M13 84L42 60C34 42 44 31 57 32C60 23 70 20 77 26L90 32L77 36C78 51 66 65 51 68L20 90Z', EK], ['M39 58C44 45 56 42 67 46C63 58 52 64 39 62Z', EP], ['M57 34C62 40 70 42 76 38C74 47 66 50 60 46Z', EP], [dot(73, 29, 2), EP], ['M52 67L55 83M61 63L66 80M49 84L60 83M60 81L71 80', '', EK, 2.6], [dot(87, 44, 7), '#e0b45c', EK, 2], [dot(85, 43, 1.1), EK], [dot(89, 43, 1.1), EK], [dot(87, 46, 1.1), EK], ['M89 33L88 38', '', EK, 1.6]] },
-  lock: { beast: 'Heron', why: 'It stands in the river and waits.', a: [
-    ['M12 66H88V71H12Z', EK], ['M18 58H30V80H18ZM70 58H82V80H70Z', EK], ['M49 21C55 15 64 17 66 22L91 28L65 29C57 31 57 38 62 45C69 55 62 65 48 65L26 74C29 60 39 52 50 50C44 42 42 28 49 21Z', EP, EK, 2.4], ['M50 18L34 13L47 23Z', EK], [dot(60, 22, 1.8), EK], ['M34 63C42 56 50 55 58 56', '', EK, 2], ['M48 65L46 86M55 64L57 86', '', EP, 2.6], ['M10 80Q17 75 24 80T38 80T52 80T66 80T80 80T92 80M14 88Q21 83 28 88T42 88T56 88T70 88T86 88', '', EP, 2.6]] },
-  cord: { beast: 'Watchdog', why: 'Nine posts, one line, no relief.', a: [
-    ...[0, 1, 2, 3, 4, 5, 6, 7, 8].map(i => { const a = -1.57 + i * .698, c = Math.cos(a), s = Math.sin(a); return [`M${50 + c * 35} ${50 + s * 35}L${50 + c * 43} ${50 + s * 43}`, '', EK, 5]; }),
-    ['M27 20L42 33H58L73 20L75 45L66 62L58 81H42L34 62L25 45Z', EP, EK, 3], ['M30 26L40 35L32 44ZM70 26L60 35L68 44Z', EK], ['M35 47L46 52L38 55ZM65 47L54 52L62 55Z', EK], ['M44 62H56L53 69H47Z', EK], ['M50 69V75M42 76L50 74L58 76', '', EK, 2.4]] },
-  surv: { beast: 'Lamp moth', why: 'It goes toward the light anyway.', a: [
-    ['M49 44C41 21 17 17 9 28C11 47 27 57 48 57ZM51 44C59 21 83 17 91 28C89 47 73 57 52 57Z', EP, EK, 2.4], ['M47 56C32 56 21 66 26 80C39 84 47 72 49 62ZM53 56C68 56 79 66 74 80C61 84 53 72 51 62Z', '#c9bfe6', EK, 2.4], [dot(27, 36, 7), EK], [dot(73, 36, 7), EK], ['M27 36L31 31M73 36L77 31', '', '#f0c25c', 2], [dot(36, 70, 3.500), EK], [dot(64, 70, 3.500), EK], ['M50 36C55 40 55 68 50 80C45 68 45 40 50 36Z', EK], ['M48 38C45 28 38 23 32 22M52 38C55 28 62 23 68 22', '', EK, 2.4], ['M47 52H53M47 58H53M47.500 64H52.500', '', '#f0c25c', 1.6]] },
-  whel: { beast: 'Mule skull', why: 'What the city worked to death.', a: [
-    ['M29 86C5 54 16 13 50 13C84 13 95 54 71 86', '', EK, 15], ['M29 86C5 54 16 13 50 13C84 13 95 54 71 86', '', '#a9a29a', 10], [dot(18, 42, 1.8), EK], [dot(82, 42, 1.8), EK], [dot(22, 65, 1.8), EK], [dot(78, 65, 1.8), EK], [dot(30, 22, 1.8), EK], [dot(70, 22, 1.8), EK], ['M41 36L33 20L45 31H55L67 20L59 36L62 48L56 62L57 80L50 85L43 80L44 62L38 48Z', EP, EK, 2.6], ['M41 44L48 48L42 53ZM59 44L52 48L58 53Z', EK], ['M47 72L46 78M53 72L54 78M50 56V68', '', EK, 2.2]] },
-  coll: { beast: 'Paper wasp', why: 'White collar, sharp end.', a: [
-    ['M46 45C30 29 13 33 8 46C16 57 33 56 46 50ZM54 45C70 29 87 33 92 46C84 57 67 56 54 50Z', '#b9c4c4', EK, 2.2], ['M43 56L25 65L21 79M57 56L75 65L79 79M42 42L27 30M58 42L73 30', '', EK, 3], ['M50 52C64 57 63 77 50 93C37 77 36 57 50 52Z', '#c98a2e', EK, 2.6], ['M39 64Q50 69 61 64L60 70Q50 75 40 70ZM42 77Q50 81 58 77L55 83Q50 86 45 83Z', EK], [dot(50, 46, 8.500), EK], [dot(50, 23, 9), EK], ['M46 15L38 6M54 15L62 6', '', EK, 2.4], [dot(46, 22, 2), '#e2563a'], [dot(54, 22, 2), '#e2563a'], ['M33 31L50 37L67 31L70 40L55 45L50 39L45 45L30 40Z', '#ffffff', EK, 2.2]] },
-  meri: { beast: 'River pike', why: 'Everything it finds is dinner.', a: [
-    ['M50 8V92M50 8C25 25 25 75 50 92M50 8C75 25 75 75 50 92M10 50H90M17 27H83M17 73H83', '', '#f3d9cf', 1.800], ['M7 47L28 43C42 32 58 34 70 43L91 30L86 50L93 70L70 58C56 68 40 67 27 57L9 60L24 52Z', EK], ['M30 46C43 38 57 39 68 47C56 45 42 47 32 51Z', EP], [dot(28, 47, 2.2), '#f0c25c'], ['M12 49L14 53L16 49L18 53L20 49L22 52', '', EP, 1.500], ['M48 35L56 25L61 37ZM50 65L55 75L61 63Z', EK], ['M76 44L85 38M77 50H84M76 56L86 63', '', EP, 1.800]] },
-  calm: { beast: 'Still eel', why: 'A circle with no current in it.', a: [
-    ['M44 17A34 34 0 1 0 66 20', '', EK, 15], ['M44 17A34 34 0 1 0 66 20', '', EP, 9.500], ['M62 13L83 17L72 29Z', EP, EK, 2.2], [dot(72, 19, 1.700), EK], ['M18 38A34 34 0 0 0 20 66M34 80A34 34 0 0 0 62 82M80 66A34 34 0 0 0 82 42', '', '#74a08f', 3], ['M50 32C58 44 64 51 64 58A14 14 0 0 1 36 58C36 51 42 44 50 32Z', EK], ['M41 58H59M44 63H56', '', EP, 2.2]] }
+  pick: { beast: 'Magpie', why: 'It keeps what shines.' },
+  lock: { beast: 'Heron', why: 'It stands in the river and waits.' },
+  cord: { beast: 'Watchdog', why: 'Nine posts, one line, no relief.' },
+  surv: { beast: 'Lamp moth', why: 'It goes toward the light anyway.' },
+  whel: { beast: 'Mule', why: 'What the city worked to death.' },
+  coll: { beast: 'Paper wasp', why: 'White collar, sharp end.' },
+  meri: { beast: 'River pike', why: 'Everything it finds is dinner.' },
+  calm: { beast: 'Still eel', why: 'A circle with no current in it.' },
+  under: { beast: 'The swallowing eye', why: 'It watches the candle go under.' },
+  raw: { beast: 'Crossed bolts and a snare', why: 'Water on one side, hay on the other, and a wire across the gap.' }
 };
-let emblem = (f, cls = 'emb') => `<svg class="${cls}" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="49" fill="#0e0b0b"/><circle cx="50" cy="50" r="46" fill="${FACTIONS[f].col}"/><circle cx="50" cy="50" r="46" fill="url(#pt)"/><circle cx="50" cy="50" r="43.500" fill="none" stroke="#16100f" stroke-width="1.200" stroke-dasharray="3.500 2.500" opacity=".7"/>${EMB[f].a.map(([d, c, s, w]) => `<path d="${d}" fill="${c || 'none'}"${s ? ` stroke="${s}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"` : ''}/>`).join('')}</svg>`;
-function stampEmblem(g, f, x, y, size, bare) { g.save(); g.translate(x - size / 2, y - size / 2); g.scale(size / 100, size / 100); g.lineJoin = g.lineCap = 'round'; if (!bare) { g.fillStyle = '#0e0b0b'; g.beginPath(); g.arc(50, 50, 49, 0, 7); g.fill(); } g.fillStyle = FACTIONS[f].col; g.beginPath(); g.arc(50, 50, 46, 0, 7); g.fill(); for (const [d, c, s, w] of EMB[f].a) { const p = new Path2D(d); if (c) { g.fillStyle = c; g.fill(p); } if (s) { g.strokeStyle = s; g.lineWidth = w; g.stroke(p); } } g.restore(); }
+// unit patches: an outline, a field, an edge and a few flat pieces, the way real ones are sewn
+const SEWN = {
+  // s: outline, f: field, e: edge thread, a: what is sewn on it
+  pick: { s: 'M8 7H92V50C92 74 74 88 50 97C26 88 8 74 8 50Z', f: '#4a3a24', e: '#b08a4a', a: [
+    ['M8 7H92V24H8Z', '#15110f'], ['M8 23H92V26.500H8Z', '#b08a4a'], [dot(24, 15.500, 3.4), '#b08a4a'], [dot(50, 15.500, 3.4), '#b08a4a'], [dot(76, 15.500, 3.4), '#b08a4a'],
+    ['M23 41C27 34 36 32 42 37C50 41 60 46 66 55L88 78L83 82L64 69C54 72 43 70 37 62C32 56 33 50 31 46L15 45Z', '#0f0d0d'], ['M36 54C42 56 50 62 60 67C51 70 42 67 38 61C36 58 36 56 36 54Z', '#cfc5ae'], ['M43 45C52 46 60 52 65 59C57 58 48 54 43 45Z', '#cfc5ae'], ['M66 57L86 77L84 79L63 63Z', '#2c4a4c'], [dot(31.500, 40, 1.9), '#c9a04e'], ['M47 69V80M53 70V80M43 81H51M50 81H58', '', '#0f0d0d', 2.4],
+    ['M17 47V66M17 60H23M17 65H25', '', '#c9a04e', 2.8], ['M17 45a5 5 0 1 0 .1 0Z', '', '#c9a04e', 2.6]] },
+  lock: { s: 'M14 5H86Q92 5 92 11V66C92 84 74 95 50 95C26 95 8 84 8 66V11Q8 5 14 5Z', f: '#1f3a44', e: '#8c9aa0', a: [
+    ['M8 70Q18 64 29 70T50 70T71 70T92 70V96H8Z', '#5f93a3'], ['M8 78Q18 72 29 78T50 78T71 78T92 78V84Q82 90 71 84T50 84T29 84T8 84Z', '#1f3a44'],
+    ['M46 81V60M56 79V60M46 70L50 66', '', '#0f1214', 2.4], ['M34 47C40 38 56 37 66 45L82 62L68 60C58 66 44 64 38 57C35 53 33 50 34 47Z', '#aeb9b8'], ['M50 45C60 46 68 52 82 62L68 60C58 60 52 54 50 45Z', '#3d5b66'],
+    ['M39 52C30 47 34 38 41 33C47 28 46 21 39 19', '', '#aeb9b8', 6], ['M42 14C36 12 31 15 30 19L10 27L32 25C38 26 44 22 42 14Z', '#aeb9b8'], ['M30 19.500L9 27.500L32 25Z', '#b98a3a'], ['M34 15C42 11 50 14 59 21C50 20 43 20 37 18Z', '#0f1214'], [dot(35.500, 19, 1.5), '#0f1214']] },
+  cord: { s: dot(50, 50, 45), f: '#3a4128', e: '#77734a', a: [
+    ...[0, 1, 2, 3, 4, 5, 6, 7, 8].map(i => { const a = (-162 + i * 18) * Math.PI / 180, x = 50 + Math.cos(a) * 33.500, y = 52 + Math.sin(a) * 33.500; return ['M' + [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(k => { const r = k % 2 ? 1.7 : 4.2, b = -1.571 + k * .6283; return `${(x + Math.cos(b) * r).toFixed(1)} ${(y + Math.sin(b) * r).toFixed(1)}`; }).join('L') + 'Z', '#b8a45c']; }),
+    ['M67 84C71 72 70 62 66 54L69 30L56 41C48 40 42 43 38 49L20 57C17 59 18 65 22 66L35 68C38 72 42 73 45 72L43 86Q55 90 67 84Z', '#0e0e0c'], ['M66 35L64 48L58 43Z', '#5b5b38'], ['M37 53L44 51L43 55L38 56Z', '#d8c264'], ['M22 63L38 62', '', '#5b5b38', 1.8], ['M44 74L68 68L69 74L44 81Z', '#7d2a1c'], ['M50 47C56 50 60 58 58 66', '', '#5b5b38', 2]] },
+  surv: { s: 'M50 2L96 50L50 98L4 50Z', f: '#2c2440', e: '#8a7bb0', a: [
+    [dot(50, 44, 20), '#b8892c'], [dot(50, 44, 15), '#d9b04a'],
+    ...pairOf('M48 42C40 28 28 27 14 41C18 44 20 48 20 52C28 55 40 56 48 51Z', '#c2b8d6'), ...pairOf('M48 51C38 55 32 58 31 66L38 66L41 75C46 70 48 62 49 56Z', '#8a7bb0'), ...pairOf('M44 43C38 35 30 34 20 41', '', '#5a4c80', 2.2), [dot(33, 44, 4), '#1a1428'], [dot(67, 44, 4), '#1a1428'], [dot(33, 44, 1.7), '#d9b04a'], [dot(67, 44, 1.7), '#d9b04a'],
+    ['M50 34C54 34 55 38 54 41L55 54L50 74L45 54L46 41C45 38 46 34 50 34Z', '#15101f'], ['M48 35C46 28 43 25 38 24M52 35C54 28 57 25 62 24', '', '#15101f', 2.2], ['M46.500 48H53.500M46.500 54H53.500M47.500 60H52.500', '', '#8a7bb0', 1.8], ['M36 80H64M43 85.500H57', '', '#c2b8d6', 2.4]] },
+  whel: { s: 'M' + Array.from({ length: 48 }, (_, i) => { const a = (i + .5) / 48 * 6.28318, r = i % 4 < 2 ? 47.500 : 41; return `${(50 + Math.cos(a) * r).toFixed(1)} ${(50 + Math.sin(a) * r).toFixed(1)}`; }).join('L') + 'Z', f: '#5e2f1a', e: '#8c5f34', a: [
+    [dot(50, 50, 36), '#17110e'], [dot(50, 50, 33), '#7a3d20'],
+    ['M36 78C38 68 38 60 34 53C28 44 26 32 25 17C33 20 37 27 39 34L42 33C41 26 43 18 48 12C51 20 51 28 49 34C56 38 62 45 67 53L77 63C80 67 77 73 72 74L63 73C58 71 55 68 52 67C52 72 53 77 55 82Q45 85 36 78Z', '#14100f'], ['M29 24C33 28 35 33 36 38L33 40C31 35 29 30 29 24Z', '#8a7a62'], ['M50 44L57 47L52 49Z', '#d98a3a'], [dot(73, 67, 1.6), '#8a7a62'], ['M66 72L76 70', '', '#8a7a62', 1.6], ['M43 36L55 65M38 57C44 60 50 60 56 57', '', '#b5653c', 2.6], [dot(44, 59, 2.8), '', '#c9b48a', 1.6]] },
+  coll: { s: 'M50 3L91 26.500V73.500L50 97L9 73.500V26.500Z', f: '#1b1c1f', e: '#b9b4a6', a: [
+    ['M9 62L50 38L91 62V73.500L50 50L9 73.500Z', '#b9b4a6'],
+    ...pairOf('M46 40C36 24 24 19 13 27C17 38 30 47 45 47Z', '#8d979a'), ...pairOf('M46 46C35 46 26 50 23 57C32 60 41 55 47 50Z', '#5f696d'), ...pairOf('M44 42C35 34 27 29 18 28', '', '#1b1c1f', 1.5),
+    ['M50 54C61 57 61 74 50 92C39 74 39 57 50 54Z', '#c08a22', '#0d0d0e', 2.4], ['M41.500 62Q50 66 58.500 62L58.700 67.500Q50 71.500 41.300 67.500ZM42.500 73Q50 77 57.500 73L55.500 78.500Q50 81.500 44.500 78.500Z', '#0d0d0e'], ['M50 36C57 37 58 48 50 54C42 48 43 37 50 36Z', '#0d0d0e'], ['M43 26C43 20 57 20 57 26C57 32 54 36 50 37C46 36 43 32 43 26Z', '#c08a22', '#0d0d0e', 2], ...pairOf('M44 25L48.500 29L45.500 31.500Z', '#0d0d0e'), ['M46 21C44 15 40 13 36 14M54 21C56 15 60 13 64 14', '', '#c08a22', 2.2]] },
+  meri: { s: 'M50 2C62 14 82 38 90 62C80 72 72 80 68 97H32C28 80 20 72 10 62C18 38 38 14 50 2Z', f: '#6e1f18', e: '#9c8259', a: [
+    ['M15 58L50 46L85 58L82 66L50 55L18 66Z', '#17100f'],
+    ['M50 11C55 20 60 30 60 44C60 56 57 66 54 74L64 88L50 82L36 88L46 74C43 66 40 56 40 44C40 30 45 20 50 11Z', '#cbbd9c', '#17100f', 2.6], ...pairOf('M40 42L29 53L41 53Z', '#cbbd9c', '#17100f', 2), ['M50 13C53 20 55 27 55 33L50 38L45 33C45 27 47 20 50 13Z', '#17100f'], ['M47.500 22L50 25L52.500 22M46.500 28L50 32L53.500 28', '', '#cbbd9c', 1.6], ...pairOf('M42.500 37L47 40L43 42Z', '#c9862c'), ['M50 45V72M44 49L50 53L56 49M44 57L50 61L56 57M46 65L50 69L54 65', '', '#17100f', 1.9]] },
+  calm: { s: 'M31 4H69L96 31V69L69 96H31L4 69V31Z', f: '#17322d', e: '#6f9c8c', a: [
+    ['M30 50H70M34 57H66M39 64H61', '', '#6f9c8c', 3.2], ['M50 25C57 34 60 39 57.500 43.500A8.500 8.500 0 0 1 42.500 43.500C40 39 43 34 50 25Z', '#c7b36a'],
+    ['M38 21A31.500 31.500 0 1 0 66 23', '', '#0b1413', 14.5], ['M38 21A31.500 31.500 0 1 0 66 23', '', '#5d9484', 9.6], ['M36.500 25.500A27.500 27.500 0 1 0 67.500 28', '', '#a9c9b6', 2.4],
+    ['M33 28C30 19 37 11.500 48 11.500C59 11.500 69 15 77 22.500L74 25L58 23L71 28.500C62 31.500 49 31 42 29Z', '#5d9484', '#0b1413', 2.4], [dot(49, 17.500, 2.1), '#0b1413'], [dot(49, 17.500, .9), '#c7b36a']] },
+  under: { s: 'M4 7H96L50 97Z', f: '#120c0d', e: '#8c1d18', a: [
+    ['M14 13H86L80 25H20Z', '#8c1d18'], ['M22 29H78L74.500 36H25.500Z', '#5c1412'],
+    ['M20 45Q50 16 80 45Q50 72 20 45Z', '#c8b48e', '#120c0d', 3], [dot(50, 44, 13), '#a3221c', '#120c0d', 2], ['M50 30C55 38 55 50 50 58C45 50 45 38 50 30Z', '#120c0d'], ['M50 36C52 40 52 44 50 47C48 44 48 40 50 36Z', '#e0a23a'],
+    ['M34 65Q42 60 50 65T66 65M39 73Q44.500 69 50 73T61 73M44 81Q47 78.500 50 81T56 81', '', '#8c1d18', 3]] },
+  raw: { s: 'M8 5H92L88 44C86 66 72 82 50 97C28 82 14 66 12 44Z', f: '#1c1512', e: '#8a4316', a: [
+    ['M0 0L0 100L50 100L50 0Z', '#1f3a38'], ['M100 0L100 100L50 100L50 0Z', '#7a5a26'], ['M44 0L56 0L56 100L44 100Z', '#120d0b'],
+    ['M50 25A22 22 0 1 0 50.200 25Z', '', '#120d0b', 9.5], ['M50 25A22 22 0 1 0 50.200 25Z', '', '#c9bc9b', 4.6], ['M50 25L50 0', '', '#120d0b', 9], ['M50 25L50 0', '', '#c9bc9b', 4.2],
+    ...pairOf('M28 73L69 27', '', '#120d0b', 11), ...pairOf('M28 73L69 27', '', '#b99a6a', 5.6), ...pairOf('M80 14L77 35L61 21Z', '#d2d6d0', '#120d0b', 3), ...pairOf('M38 60L24 62L18 77L33 74Z', '#c75a16', '#120d0b', 3),
+    ['M42 47L50 39L58 47L50 55Z', '#e07a2a', '#120d0b', 3]] }
+};
+for (const f in SEWN) Object.assign(EMB[f], SEWN[f]);
+const deepCol = (h, k = .3) => { const c = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); return '#' + c.map(v => Math.round(v * k + 6).toString(16).padStart(2, '0')).join(''); }; // the color of a faction with the lights off
+let emblem = (f, cls = 'emb') => `<svg class="${cls}" viewBox="-3 -3 106 106" aria-hidden="true"><clipPath id="sw_${f}"><path d="${EMB[f].s}"/></clipPath><path d="${EMB[f].s}" fill="${EMB[f].f}"/><g clip-path="url(#sw_${f})">${EMB[f].a.map(([d, c, s, w]) => `<path d="${d}" fill="${c || 'none'}"${s ? ` stroke="${s}" stroke-width="${c ? w * 2 : w}" stroke-linejoin="round" stroke-linecap="round" paint-order="stroke"` : ''}/>`).join('')}</g><path d="${EMB[f].s}" fill="none" stroke="${EMB[f].e}" stroke-width="5" stroke-linejoin="round"/></svg>`;
+function stampEmblem(g, f, x, y, size, bare) { const E = EMB[f], P = E.P ??= [new Path2D(E.s), E.a.map(q => new Path2D(q[0]))]; g.save(); g.translate(x - size / 2, y - size / 2); g.scale(size / 106, size / 106); g.translate(3, 3); g.lineJoin = g.lineCap = 'round'; g.fillStyle = E.f; g.fill(P[0]); g.save(); g.clip(P[0]); E.a.forEach(([, c, s, w], i) => { if (s) { g.strokeStyle = s; g.lineWidth = c ? w * 2 : w; g.stroke(P[1][i]); } if (c) { g.fillStyle = c; g.fill(P[1][i]); } }); g.restore(); g.strokeStyle = E.e; g.lineWidth = 5; g.stroke(P[0]); g.restore(); }

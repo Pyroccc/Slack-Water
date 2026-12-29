@@ -43,7 +43,7 @@ function atHand(f) { const b = baseHere(); CR = b ? [chestOf(b)] : null; try { r
 { const m0 = PAGE.make; PAGE.make = () => atHand(() => (baseHere() ? '<p class="ok">You are at a base, so recipes also use what is in your chest.</p>' : '') + m0()); const c0 = ACT.craft; ACT.craft = v => atHand(() => c0(v)); }
 
 /* ---------- taking things apart straight out of a container ---------- */
-let LSTRIP = 0; ACT.lstrip = () => { LSTRIP = LSTRIP ? 0 : 1; }; ACT.loot1 = n => { const c = view.c, i = c.inv[n]; if (!i) return; if (!LSTRIP || !canStrip(i)) return LSTRIP ? (msg = 'That one does not come apart.') : ACT.loot(n); c.inv.splice(n, 1); apartIn(c, i); foley('tools', .8); stats(); if (!c.inv.length) closePanel(); };
+let LSTRIP = 0; ACT.lstrip = () => { LSTRIP = LSTRIP ? 0 : 1; }; ACT.loot1 = n => { const c = view.c, i = c.inv[n]; if (!i) return; if (!LSTRIP || !canStrip(i)) return LSTRIP ? (msg = 'That one does not come apart.') : ACT.loot(n); c.inv.splice(n, 1); apartIn(c, i); foley('apart', .9); stats(); if (!c.inv.length) closePanel(); };
 { const o0 = openPanel; openPanel = (v, t) => { LSTRIP = 0; o0(v, t); }; }
 
 /* ---------- supply jobs know what you have ---------- */

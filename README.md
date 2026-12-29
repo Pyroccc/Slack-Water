@@ -82,7 +82,7 @@ The scripts are classic (not modules), share globals, and load in the order list
 | `prints.js`, `gloss.js`, `badges.js` | Baked item pictures, how they are shown, faction badges |
 | `casts.js`, `robe.js` | Baked cars, fires, stick piles, statues, trolley, ambulance and bags; the tutorial guide, the supply crate and your chest |
 | `river.js` | River, ponds, falls, bridges and the roads under them |
-| `songs.js` | Two ambient songs that play once or twice a day |
+| `songs.js` | Ambient music, played by the game's own synthesizer |
 | `apart.js`, `ease.js` | Take-apart and sorting animation, parts flying to their stack; menu fades, the backpack swing, the map pop-out, loot flying to you |
 | `belt.js`, `finer.js` | Gear, belt and chest items gliding to their new place; menus that resize smoothly, bush leaves, the knife icon |
 | `plates.js`, `till.js` | Baked button plates; money effects for buying, selling and job pay |
@@ -92,6 +92,14 @@ The scripts are classic (not modules), share globals, and load in the order list
 | `shade.js` | Shadows cast in the shape of the body, and filling empty quick slots |
 | `shacks.js` | The Detachables' camp in Frear Park |
 | `ride.js` | The portal ride, a WebGL shader. `gates.js` keeps a canvas version for devices without WebGL or with reduced motion |
+| `adrift.js`, `props.js`, `scenes.js` | Baked pictures: floating formations, footlocker and scrap, loading scenes |
+| `pace.js` | Frame pacing, the camera between pixels, readout size |
+| `body.js`, `rush.js`, `elite.js`, `rider.js`, `raids.js` | People and creatures making room for each other; red-flash charges; Elite Guards; hog riders; base raids |
+| `rural.js`, `town.js`, `edge.js`, `roofs.js`, `spray.js`, `doors.js` | Country lanes; the city's crooked streets; land past the map; roofs; graffiti; doors |
+| `snagart.js`, `water.js`, `rain.js`, `sky.js`, `steel.js`, `cool.js` | Anomaly art, water, rain and its song, birds and sky, metal, extra detail |
+| `clack.js`, `attach.js`, `wreck.js`, `moments.js` | Reload sounds; silencers and scopes; breakable scenery; holstering, job-done and level-up moments |
+| `idle.js`, `undo.js`, `worn.js`, `handy.js`, `guide.js` | What people do at base; taking apart and leader quests; loot screen equipment; menu habits; tutorial highlights |
+| `codex.js`, `mirror.js`, `bits.js`, `load.js`, `news.js` | Lore finds, the look editor, flying parts, loading, patch notes |
 | `boot.js` | Start-up |
 
 ## Worth a look

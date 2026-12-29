@@ -6,7 +6,7 @@
 /* ---------- take the lot, in pieces ---------- */
 function apartIn(c, i) { // parts you already carry a stack of go onto that stack, the rest go back where the thing was lying
   const keep = G.inv, m0 = msg; G.inv = [i]; ACT.strip(i.id); if (G.inv.includes(i)) rm(i); const L = G.inv; G.inv = keep; msg = m0; let mine = 0; for (const o of L) if (o.id) c.inv.push(o); else if (keep.some(q => q.k === o.k && !q.id)) { give(o.k, o.n); mine++; } else give(o.k, o.n, c.inv); return mine; }
-ACT.lootstrip = () => { const c = view.c, L = c.inv.filter(stripsWell); if (!L.length) return; c.inv = c.inv.filter(i => !stripsWell(i)); let mine = 0; for (const i of L) mine += apartIn(c, i); foley('tools', 1); stats(); msg = `Took apart ${L.length} thing${L.length > 1 ? 's' : ''}. ${mine ? 'Parts went to your stacks, the rest are here.' : 'The parts are here.'}`; };
+ACT.lootstrip = () => { const c = view.c, L = c.inv.filter(stripsWell); if (!L.length) return; c.inv = c.inv.filter(i => !stripsWell(i)); let mine = 0; for (const i of L) mine += apartIn(c, i); foley('apart', 1); foley('apart', .6, .17); stats(); msg = `Took apart ${L.length} thing${L.length > 1 ? 's' : ''}. ${mine ? 'Parts went to your stacks, the rest are here.' : 'The parts are here.'}`; };
 
 /* ---------- selling leaves the ring where it was ---------- */
 let CELL = null; function cellAt(e) { const r = REG[e.dataset.n], g = e.closest('.grid'); CELL = r && g && view?.mode === 'sell' && r.src === 'inv' ? { k: r.i.id || r.i.k, g: g.dataset.g, l: e.style.left, t: e.style.top, w: e.offsetWidth, h: e.offsetHeight } : null; }

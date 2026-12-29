@@ -4,8 +4,10 @@ function glide(s, by) { if (calm) { s.scrollTop += by; return; } const to = clam
 function spin(s, v) { if (!s) return; GLIDES.delete(s); if (!SPN || SPN.s !== s) SPN = { s, v: 0, at: s.scrollTop }; SPN.on = performance.now(); SPN.want = v; }
 for (const t of ['wheel', 'touchstart', 'pointerdown']) addEventListener(t, () => { GLIDES.clear(); SPN = null; }, { passive: true, capture: true });
 document.body.insertAdjacentHTML('beforeend', '<div id="pfr"></div>'); const RNG = { x: 0, y: 0, w: 0, h: 0, r: 4, on: 0, root: null };
+// runs only while something is gliding or a controller is choosing; a still menu costs nothing
+let glOn = 1; const glBusy = () => GLIDES.size || SPN || RNG.on || padLive && !running; setInterval(() => { if (!glOn && glBusy()) { glOn = 1; requestAnimationFrame(glideLoop); } }, 40);
 let glT = 0; function glideLoop(now) {
-  requestAnimationFrame(glideLoop); const dt = Math.min(.05, (now - glT) / 1000 || 0); glT = now;
+  if (glBusy()) requestAnimationFrame(glideLoop); else glOn = 0; const dt = Math.min(.05, (now - glT) / 1000 || 0); glT = now;
   for (const [s, q] of GLIDES) { if (!s.isConnected || Math.abs(q.to - q.at) < .6) { s.scrollTop = q.to; GLIDES.delete(s); continue; } q.at += (q.to - q.at) * (1 - Math.exp(-dt * 13)); s.scrollTop = q.at; }
   if (SPN) { const live_ = now - SPN.on < 40; SPN.v += ((live_ ? Math.sign(SPN.want) * Math.abs(SPN.want) ** 1.35 * 1150 : 0) - SPN.v) * (1 - Math.exp(-dt * (live_ ? 11 : 7))); SPN.at = clamp(SPN.at + SPN.v * dt, 0, SPN.s.scrollHeight - SPN.s.clientHeight); SPN.s.scrollTop = SPN.at; if (!live_ && Math.abs(SPN.v) < 5) SPN = null; }
   const e = $('#pfr'), F = padLive && PF && PF.isConnected && !running && PF.getClientRects().length ? PF : null; document.documentElement.classList.toggle('ring', !!F); if (!F) { if (RNG.on) { RNG.on = 0; e.classList.remove('up_'); } return; }

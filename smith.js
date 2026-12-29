@@ -7,7 +7,7 @@ function smithStock(f) {
   G.smith ??= {}; const s = G.smith[f]; if (s && clockMin() - s.at < 1440) return s.L; const L = [], g = n => [...new Set([...FGUNS[f], ...ARMS[f].flat(), ...TOPS[f]])].filter(k => GUNS[k].g === n), any = n => Object.keys(GUNS).filter(k => GUNS[k].g === n && !GUNS[k].nodrop), some = (A, n) => [...A].sort(() => rnd() - .5).slice(0, n), top = (A, B, n) => { const a = some(A, n); return a.concat(some(B.filter(k => !a.includes(k)), n - a.length)); };
   for (const [n, c] of [[1, 2], [2, 2], [3, 2], [4, 1]]) for (const k of top(g(n), any(n), c)) L.push(newGun(k, 70, 92));
   const [fs, fh] = FWEAR[f]; for (const [T, F_, mk] of [[SUITS, fs, newSuit], [HATS, fh, newHat]]) for (const n of [1, 2, 3, 4]) { const K = Object.keys(T).filter(k => T[k].g === n); if (K.length) L.push(mk(T[F_].g === n ? F_ : pick(K), R(70, 92))); }
-  for (const [k, n] of [['gk1', 2], ['gk2', 2], ['gk3', 1], ['gk4', 1], ['sk1', 2], ['sk2', 1], ['tuk', 3], ['ck', 1], ['cell', 2], ['xk', 1], ['bk', 1]]) L.push({ k, n, lot: 1 }); for (const k of some(['umech', 'ubody', 'uopt', 'uarm', 'ulin', 'uhar', 'upch'], 3)) L.push({ k, n: 1, lot: 1 });
+  for (const [k, n] of [['gk1', 2], ['gk2', 2], ['gk3', 1], ['gk4', 1], ['sk1', 2], ['sk2', 1], ['tuk', 3], ['ck', 1], ['cell', 2], ['bk', 1]]) L.push({ k, n, lot: 1 }); for (const k of some(['umech', 'ubody', 'uopt', 'uarm', 'ulin', 'uhar', 'upch'], 3)) L.push({ k, n: 1, lot: 1 });
   G.smith[f] = { at: clockMin(), L }; return L;
 }
 { const s0 = stockOf; stockOf = f => view?.smith ? smithStock(f) : s0(f); }

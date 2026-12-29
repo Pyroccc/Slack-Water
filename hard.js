@@ -9,7 +9,7 @@ const LEADR = [.08, .16, .3, .45, .6, .74, .86];
 function leadA(e) { // they aim where you will be, better the longer they have been at it. Changing direction beats all of them
   if (e.tgt !== P0 || G.in) return 0; const d = hyp(G.x - e.x, G.y - e.y), t = d / (GUNS[e.g.k].vel || 1050) * (LEADR[e.rk] ?? .8) * Math.min(1.1, mkA()) * (1 - .35 * clamp((5 - G.day) / 4, 0, 1)), a = Math.atan2(G.y + (G.vy_ || 0) * t - e.y, G.x + (G.vx_ || 0) * t - e.x) - Math.atan2(G.y - e.y, G.x - e.x); return Math.atan2(Math.sin(a), Math.cos(a));
 }
-const fallsBack = e => e.man && !e.fix && !e.solo && !e.mended && !e.crew && e.rk > 0 && e.hp < e.max * .36, eyes = () => G.mode === 'baby' ? .75 : G.mode === 'hell' || G.mode === 'core' ? 1.1 : 1;
+const fallsBack = e => e.man && !e.fix && !e.solo && !e.mended && !e.crew && e.rk > 0 && e.hp < e.max * .36, eyes = () => (G.mode === 'baby' ? .75 : G.mode === 'hell' || G.mode === 'core' ? 1.1 : 1) * (G.in ? 1 : 1 - .34 * (G.wx?.sev || 0));
 const squadSize = () => { const t = threat(); return Math.min(5, RI(2, 3) + (rnd() < t * 1.1 ? 1 : 0) + (t > .45 && rnd() < t * .7 ? 1 : 0)); };
 const mates = e => ents.filter(o => o !== e && o.man && o.hp > 0 && (e.sq && o.sq === e.sq || e.hunt && o.hunt === e.hunt));
 function lead1(sq) { const L = ents.filter(e => e.sq === sq && e.man); if (L.length < 3) return; const b = L.sort((a, c) => c.rk - a.rk)[0]; b.ldr = 1; }

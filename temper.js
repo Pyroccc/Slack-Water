@@ -6,8 +6,8 @@ function feud(f) { // the whole faction, not only whoever saw it
 }
 function wronged(e, dmg) { // true if they let it go
   if (hostile(e.f)) { if (!isOut(e.f) && G.feud?.[e.f] > 0) G.feud[e.f] = FEUD; return false; } if (e.mad > 0) { rep(e.f, -2); return false; } if (!inFight(e)) { feud(e.f); return false; }
-  if (Math.abs(tick - tempT) > .3) { tempT = tick; tempN = 0; } const add = Math.min(24 - tempN, clamp(10 + dmg * .35, 12, 24)) + (e.hp <= 0 ? 26 : 0); tempN = Math.min(24, tempN + add); const T = G.temper ??= {}, was = T[e.f] || 0; T[e.f] = was + Math.max(0, add);
-  if (T[e.f] >= 100) { feud(e.f); return false; } if (was < 55 && T[e.f] >= 55) note(`"Watch where you're shooting!" ${FACTIONS[e.f].name} will not take much more.`, 5); return true;
+  if (Math.abs(tick - tempT) > .3) { tempT = tick; tempN = 0; } const add = (lineOf(e) ? .3 : 1) * Math.min(24 - tempN, clamp(10 + dmg * .35, 12, 24)) + (e.hp <= 0 ? 26 : 0); tempN = Math.min(24, tempN + add); const T = G.temper ??= {}, was = T[e.f] || 0; T[e.f] = was + Math.max(0, add);
+  if (T[e.f] >= 100) { feud(e.f); return false; } if (lineOf(e) && tick - (wronged.t ?? -99) > 7) { wronged.t = tick; const s = pick(['"Hey! I am standing right here!"', '"Shoot around me, not through me!"', '"That one had my name on it!"', '"Watch the crossfire!"', '"Same side! Same side!"']); note(`${s} ${FACTIONS[e.f].name} let that one go.`, 3.5); } if (was < 55 && T[e.f] >= 55) note(`"Watch where you're shooting!" ${FACTIONS[e.f].name} will not take much more.`, 5); return true;
 }
 { const g0 = gritTick; gritTick = dt => { g0(dt); for (const f in G.temper || {}) if (G.temper[f] > 0 && Math.abs(tick - tempT) > 4) G.temper[f] = Math.max(0, G.temper[f] - dt * 1.6);
   for (const f in G.feud || {}) if (G.feud[f] > 0 && (G.feud[f] -= dt) <= 0) { delete G.feud[f]; if (!hostile(f)) { for (const o of ents) if (o.f === f && o.tgt === P0 && !(o.mad > 0)) o.tgt = null; note(`${FACTIONS[f].name} ${/s$/.test(FACTIONS[f].name) ? 'have' : 'has'} let it go, for now.`, 5); } } };
