@@ -1,16 +1,140 @@
 // Slack Water: hitting something with a gun. Wind up, drive the butt through it, and feel it land.
 let smackN = 0;
-FOLEY.heave = (t, v) => { sweep(t, 260, 900, .1, .7 * v, .8); sweep(t + .09, 900, 180, .14, .5 * v, .8); }; // a heavy thing through air
-FOLEY.smack = (t, v) => { layerT(t, 120, .17, 1 * v, 'triangle', 38); layerN(t, 520, .09, 1 * v, 'lowpass'); layerN(t + .004, 1900, .03, .75 * v, 'bandpass', 1.1); layerT(t + .006, 340, .06, .4 * v, 'triangle', 180); for (let i = 0; i < 3; i++) layerN(t + .016 + i * .013, 2900 - i * 600, .012, .4 * v, 'bandpass', 3); strike(t + .02, R(620, 720), .16, .07 * v, [1, 2.4, 4.1]); layerN(t + .1, 300, .16, .3 * v, 'lowpass'); }; // wood and steel on bone, then the rattle
-const eo = u => 1 - (1 - u) ** 3, mixK = (a, b, u) => a.map((v, i) => v + (b[i] - v) * u);
+FOLEY.heave = (t, v) => {
+  sweep(t, 260, 900, 0.1, 0.7 * v, 0.8);
+  sweep(t + 0.09, 900, 180, 0.14, 0.5 * v, 0.8);
+}; // a heavy thing through air
+FOLEY.smack = (t, v) => {
+  layerT(t, 120, 0.17, 1 * v, 'triangle', 38);
+  layerN(t, 520, 0.09, 1 * v, 'lowpass');
+  layerN(t + 0.004, 1900, 0.03, 0.75 * v, 'bandpass', 1.1);
+  layerT(t + 0.006, 340, 0.06, 0.4 * v, 'triangle', 180);
+  for (let i = 0; i < 3; i++) layerN(t + 0.016 + i * 0.013, 2900 - i * 600, 0.012, 0.4 * v, 'bandpass', 3);
+  strike(t + 0.02, R(620, 720), 0.16, 0.07 * v, [1, 2.4, 4.1]);
+  layerN(t + 0.1, 300, 0.16, 0.3 * v, 'lowpass');
+}; // wood and steel on bone, then the rattle
+const eo = u => 1 - (1 - u) ** 3,
+  mixK = (a, b, u) => a.map((v, i) => v + (b[i] - v) * u);
 // yaw, pitch, forward, right, up, lean, step, twist
-const SWING = { long: [[[0, 0, 0, 0, 0, 0, 0, 0], [-.75, .5, -9, 5, 6, -2.5, -4, .5], [-2.95, -.12, 5, -1, -4, 7, 13, -.42], [-3.35, -.2, 3, -5, -6, 6, 11, -.6]], [[0, 0, 0, 0, 0, 0, 0, 0], [-.15, 1.35, -9, 1, 13, -3.500, -4, .12], [-.1, 3.05, 5, -2, -3, 8, 13, -.1], [-.05, 3.55, 3, -2, -11, 7.500, 11, -.12]]],
-  short: [[[0, 0, 0, 0, 0, 0, 0, 0], [.9, 1.05, -12, 9, 13, -2.500, -4, .5], [-.5, -.55, 5, -3, -3, 7, 13, -.45], [-1.1, -.95, 1, -9, -11, 6, 11, -.65]], [[0, 0, 0, 0, 0, 0, 0, 0], [.1, 1.5, -12, 2, 16, -3, -4, .1], [0, -.45, 6, -2, -1, 8, 13, -.1], [0, -1, 3, -3, -12, 7, 11, -.15]]] };
-function smackPose() { const m = mel; if (!m || m.kind !== 'bash' || !GUNS[m.gk]) return null; const K_ = SWING[GUNS[m.gk].kg < 1.2 ? 'short' : 'long'][m.v || 0], u = clamp(m.t / m.T, 0, 1); let q;
-  if (u < .27) q = mixK(K_[0], K_[1], eo(u / .27)); else if (u < .42) q = mixK(K_[1], K_[2], ((u - .27) / .15) ** 1.7); else if (u < .6) q = mixK(K_[2], K_[3], eo((u - .42) / .18)); else { const e = (u - .6) / .4, s = e * e * (3 - 2 * e); q = mixK(K_[3], K_[0], s); }
-  return { y: q[0], p: q[1], f: q[2], r: q[3], u: q[4], l: q[5], go: q[6], tw: q[7] }; }
-function smackHit(e, a) { foley('smack', 1); const c = Math.cos(a), s = Math.sin(a), x = e.x - c * e.r * .7, y = e.y - s * e.r * .7, z = e.man ? 42 : 24; e.fl = 1; fx.push({ t: 'hit', x, y, z, a, l: .16 });
-  for (let i = 0; i < 16; i++) { const q = a + R(-.9, .9), v = R(60, 260); fx.push({ t: 'p', x, y, z: z + R(-6, 6), vx: Math.cos(q) * v, vy: Math.sin(q) * v, vz: R(-10, 130), c: i % 3 ? SET.blood && !e.dry ? e.man || !BEASTS[e.k] ? '#7a1712' : blend(HUE(e), '#8a4a3a', .3) : '#8d7f6c' : '#cfc3ac', s: R(1.6, 4), l: R(.2, .5) }); }
-  for (let i = 0; i < 5; i++) fx.push({ t: 'sm', x: e.x - c * 4 + R(-8, 8), y: e.y - s * 4 + R(-8, 8), z: 4, vx: c * R(20, 70), vy: s * R(20, 70), l: R(.4, .8) }); // feet dragged through the dust
-  { const k = e.k === 'mule' ? 6 : 20; shove(e, c * k, s * k); } }
-{ const x0 = extraAir; extraAir = () => { x0(); for (const f of fx) if (f.t === 'hit') { const p = iso(f.x, f.y, f.z), u = 1 - f.l / .16; X.save(); X.globalAlpha = (1 - u) * .95; X.strokeStyle = '#fff3da'; X.lineCap = 'round'; for (let i = 0; i < 9; i++) { const q = i / 9 * 6.283 + f.a, r0 = 5 + u * 13, r1 = r0 + (i % 2 ? 6 : 12) * (1 - u * .6); X.lineWidth = i % 2 ? 1.2 : 2.2; X.beginPath(); X.moveTo(p[0] + Math.cos(q) * r0, p[1] + Math.sin(q) * r0 * .75); X.lineTo(p[0] + Math.cos(q) * r1, p[1] + Math.sin(q) * r1 * .75); X.stroke(); } X.globalAlpha *= .6; X.fillStyle = '#ffe9c0'; X.beginPath(); X.arc(p[0], p[1], 9 * (1 - u), 0, 7); X.fill(); X.restore(); } }; }
+const SWING = {
+  long: [
+    [
+      [0, 0, 0, 0, 0, 0, 0, 0],
+      [-0.75, 0.5, -9, 5, 6, -2.5, -4, 0.5],
+      [-2.95, -0.12, 5, -1, -4, 7, 13, -0.42],
+      [-3.35, -0.2, 3, -5, -6, 6, 11, -0.6]
+    ],
+    [
+      [0, 0, 0, 0, 0, 0, 0, 0],
+      [-0.15, 1.35, -9, 1, 13, -3.5, -4, 0.12],
+      [-0.1, 3.05, 5, -2, -3, 8, 13, -0.1],
+      [-0.05, 3.55, 3, -2, -11, 7.5, 11, -0.12]
+    ]
+  ],
+  short: [
+    [
+      [0, 0, 0, 0, 0, 0, 0, 0],
+      [0.9, 1.05, -12, 9, 13, -2.5, -4, 0.5],
+      [-0.5, -0.55, 5, -3, -3, 7, 13, -0.45],
+      [-1.1, -0.95, 1, -9, -11, 6, 11, -0.65]
+    ],
+    [
+      [0, 0, 0, 0, 0, 0, 0, 0],
+      [0.1, 1.5, -12, 2, 16, -3, -4, 0.1],
+      [0, -0.45, 6, -2, -1, 8, 13, -0.1],
+      [0, -1, 3, -3, -12, 7, 11, -0.15]
+    ]
+  ]
+};
+function smackPose() {
+  const m = mel;
+  if (!m || m.kind !== 'bash' || !GUNS[m.gk]) return null;
+  const K_ = SWING[GUNS[m.gk].kg < 1.2 ? 'short' : 'long'][m.v || 0],
+    u = clamp(m.t / m.T, 0, 1);
+  let q;
+  if (u < 0.27) q = mixK(K_[0], K_[1], eo(u / 0.27));
+  else if (u < 0.42) q = mixK(K_[1], K_[2], ((u - 0.27) / 0.15) ** 1.7);
+  else if (u < 0.6) q = mixK(K_[2], K_[3], eo((u - 0.42) / 0.18));
+  else {
+    const e = (u - 0.6) / 0.4,
+      s = e * e * (3 - 2 * e);
+    q = mixK(K_[3], K_[0], s);
+  }
+  return { y: q[0], p: q[1], f: q[2], r: q[3], u: q[4], l: q[5], go: q[6], tw: q[7] };
+}
+function smackHit(e, a) {
+  foley('smack', 1);
+  const c = Math.cos(a),
+    s = Math.sin(a),
+    x = e.x - c * e.r * 0.7,
+    y = e.y - s * e.r * 0.7,
+    z = e.man ? 42 : 24;
+  e.fl = 1;
+  fx.push({ t: 'hit', x, y, z, a, l: 0.16 });
+  for (let i = 0; i < 16; i++) {
+    const q = a + R(-0.9, 0.9),
+      v = R(60, 260);
+    fx.push({
+      t: 'p',
+      x,
+      y,
+      z: z + R(-6, 6),
+      vx: Math.cos(q) * v,
+      vy: Math.sin(q) * v,
+      vz: R(-10, 130),
+      c:
+        i % 3
+          ? SET.blood && !e.dry
+            ? e.man || !BEASTS[e.k]
+              ? '#7a1712'
+              : blend(HUE(e), '#8a4a3a', 0.3)
+            : '#8d7f6c'
+          : '#cfc3ac',
+      s: R(1.6, 4),
+      l: R(0.2, 0.5)
+    });
+  }
+  for (let i = 0; i < 5; i++)
+    fx.push({
+      t: 'sm',
+      x: e.x - c * 4 + R(-8, 8),
+      y: e.y - s * 4 + R(-8, 8),
+      z: 4,
+      vx: c * R(20, 70),
+      vy: s * R(20, 70),
+      l: R(0.4, 0.8)
+    }); // feet dragged through the dust
+  {
+    const k = e.k === 'mule' ? 6 : 20;
+    shove(e, c * k, s * k);
+  }
+}
+{
+  drawAir.after(() => {
+    for (const f of fx)
+      if (f.t === 'hit') {
+        const p = iso(f.x, f.y, f.z),
+          u = 1 - f.l / 0.16;
+        X.save();
+        X.globalAlpha = (1 - u) * 0.95;
+        X.strokeStyle = '#fff3da';
+        X.lineCap = 'round';
+        for (let i = 0; i < 9; i++) {
+          const q = (i / 9) * 6.283 + f.a,
+            r0 = 5 + u * 13,
+            r1 = r0 + (i % 2 ? 6 : 12) * (1 - u * 0.6);
+          X.lineWidth = i % 2 ? 1.2 : 2.2;
+          X.beginPath();
+          X.moveTo(p[0] + Math.cos(q) * r0, p[1] + Math.sin(q) * r0 * 0.75);
+          X.lineTo(p[0] + Math.cos(q) * r1, p[1] + Math.sin(q) * r1 * 0.75);
+          X.stroke();
+        }
+        X.globalAlpha *= 0.6;
+        X.fillStyle = '#ffe9c0';
+        X.beginPath();
+        X.arc(p[0], p[1], 9 * (1 - u), 0, 7);
+        X.fill();
+        X.restore();
+      }
+  });
+}

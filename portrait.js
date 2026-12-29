@@ -186,41 +186,395 @@ void main(){vec3 tot=vec3(0);float al=0.;int N=uAA>1.5?2:1;for(int j=0;j<2;j++)f
  float n=float(N*N);vec3 c=tot/max(al,1.);c=c*1.02;c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);c=pow(clamp(c,0.,1.),vec3(1./2.2));al/=n;gl_FragColor=vec4(c*al,al);}`;
 
 // where the hands go: grip x and y, fore-end x and y, all as parts of the picture; length; 1 for a handgun
-const PT_HOLD={tender:[.76,.42,0,0,1.75,1],kestrel:[.83,.56,0,0,1.7,1],pepper:[.76,.42,0,0,1.6,1],drayman:[.82,.54,0,0,1.8,1],verdict:[.74,.54,0,0,2.2,1],stoop:[.74,.45,.36,.6,5.4],rowhouse:[.78,.5,.38,.5,5.6],mender:[.73,.45,.27,.55,5.6],taconic:[.72,.45,.38,.5,5.7],trolley:[.72,.47,.42,.46,3],shuttle:[.63,.46,.37,.46,4.1],laureate:[.74,.5,.34,.5,6.2],sexton:[.74,.4,.36,.53,5.8],ninth:[.655,.49,.34,.4,5.6],ridge:[.64,.62,.35,.55,6.6],adair:[.67,.5,.28,.4,5.8],flywheel:[.615,.53,.30,.36,6.4],breaker:[.675,.5,.31,.47,5.6],murmur:[.67,.52,.28,.41,5.2],poesten:[.675,.54,.33,.43,6.6],slackline:[.69,.6,.38,.55,7],gavel:[.71,.48,.31,.4,5.6]};
-function ptField(d,W,h){const n=W*h,I=new Int32Array(n),O=new Uint8Array(n*4),D=new Float32Array(n).fill(1e9),run=(on)=>{D.fill(1e9);for(let i=0;i<n;i++){I[i]=-1;if((d[i*4+3]>127)===on){D[i]=0;I[i]=i;}}const f=(i,j)=>{if(I[j]<0)return;const a=I[j]%W-i%W,b=(I[j]/W|0)-(i/W|0),q=a*a+b*b;if(q<D[i]){D[i]=q;I[i]=I[j];}};for(let y=0;y<h;y++){for(let x=0;x<W;x++){const i=y*W+x;if(x)f(i,i-1);if(y){f(i,i-W);if(x)f(i,i-W-1);if(x<W-1)f(i,i-W+1);}}for(let x=W-2;x>=0;x--)f(y*W+x,y*W+x+1);}for(let y=h-1;y>=0;y--){for(let x=W-1;x>=0;x--){const i=y*W+x;if(x<W-1)f(i,i+1);if(y<h-1){f(i,i+W);if(x)f(i,i+W-1);if(x<W-1)f(i,i+W+1);}}for(let x=1;x<W;x++)f(y*W+x,y*W+x-1);}};
-run(false);const inn=Float32Array.from(D,Math.sqrt);run(true);for(let i=0;i<n;i++){const s=D[i]>0?Math.sqrt(D[i])-.5:.5-inn[i],j=I[i]<0?i:I[i];O[i*4]=d[j*4];O[i*4+1]=d[j*4+1];O[i*4+2]=d[j*4+2];O[i*4+3]=Math.max(0,Math.min(255,Math.round((.5+s/64)*255)));}return O;}
-const ptRGB = c => { const q = i => Math.pow(parseInt(c.slice(i, i + 2), 16) / 255, 2.2); return [q(1), q(3), q(5)]; };
-function ptLook(k, coat) { // a look, as numbers for the sculptor
-  const f = faceRow(k), n = noseOf(k), e = eyeOf(k), m = mouOf(k), F = k.fem ? 1 : 0, sk = ptRGB(SKINS[k.skin] || SKINS[5]), hc = ptRGB((HAIRC[k.col] || HAIRC[1])[1]), ic = ptRGB(EYES_[irisOf(k)]), gr = f[11] > .9 ? .5 : 0;
-  return { uJ: F ? .90 + (f[1] - 1) * .7 : f[1] * .98, uC: f[2] - F * .05, uK: F ? f[3] * .6 : f[3] * .8, uB: F ? Math.max(0, f[6] - .8) * .8 : f[6] - .5, uA: F ? .65 + f[7] : .35 + f[7], uY: f[11], uFm: F, uBuild: F ? .84 : .97 + Math.max(0, f[1] - 1) * .25,
-    uN: [n[1] * (F ? .88 : 1), n[2] * (F ? .93 : 1), n[3], n[4]], uN2: [n[5], 0], uE: [e[1] * (F ? 1.02 : .86), e[2] * (F ? 1.04 : .98), e[3], e[4]], uE2: [e[5], 0], uM: [m[1] * (F ? .96 : 1.06), m[2] * (F ? 1 : .62), m[3] * (F ? 1 : .7), m[4]],
-    uI: ic.map(v => v * 1.05 + .008), uS: sk.map((v, i) => v * [1.24, 1.25, 1.30][i]), uH: hc.map((v, i) => v * 1.15 * (1 - gr) + gr * .2), uCo: ptRGB(coat || '#4d4a3a').map(v => v * 1.1), uHs: k.hair || 0, uBd: F ? 0 : k.beard || 0 }; }
+const PT_HOLD = {
+  tender: [0.76, 0.42, 0, 0, 1.75, 1],
+  kestrel: [0.83, 0.56, 0, 0, 1.7, 1],
+  pepper: [0.76, 0.42, 0, 0, 1.6, 1],
+  drayman: [0.82, 0.54, 0, 0, 1.8, 1],
+  verdict: [0.74, 0.54, 0, 0, 2.2, 1],
+  stoop: [0.74, 0.45, 0.36, 0.6, 5.4],
+  rowhouse: [0.78, 0.5, 0.38, 0.5, 5.6],
+  mender: [0.73, 0.45, 0.27, 0.55, 5.6],
+  taconic: [0.72, 0.45, 0.38, 0.5, 5.7],
+  trolley: [0.72, 0.47, 0.42, 0.46, 3],
+  shuttle: [0.63, 0.46, 0.37, 0.46, 4.1],
+  laureate: [0.74, 0.5, 0.34, 0.5, 6.2],
+  sexton: [0.74, 0.4, 0.36, 0.53, 5.8],
+  ninth: [0.655, 0.49, 0.34, 0.4, 5.6],
+  ridge: [0.64, 0.62, 0.35, 0.55, 6.6],
+  adair: [0.67, 0.5, 0.28, 0.4, 5.8],
+  flywheel: [0.615, 0.53, 0.3, 0.36, 6.4],
+  breaker: [0.675, 0.5, 0.31, 0.47, 5.6],
+  murmur: [0.67, 0.52, 0.28, 0.41, 5.2],
+  poesten: [0.675, 0.54, 0.33, 0.43, 6.6],
+  slackline: [0.69, 0.6, 0.38, 0.55, 7],
+  gavel: [0.71, 0.48, 0.31, 0.4, 5.6]
+};
+function ptField(d, W, h) {
+  const n = W * h,
+    I = new Int32Array(n),
+    O = new Uint8Array(n * 4),
+    D = new Float32Array(n).fill(1e9),
+    run = on => {
+      D.fill(1e9);
+      for (let i = 0; i < n; i++) {
+        I[i] = -1;
+        if (d[i * 4 + 3] > 127 === on) {
+          D[i] = 0;
+          I[i] = i;
+        }
+      }
+      const f = (i, j) => {
+        if (I[j] < 0) return;
+        const a = (I[j] % W) - (i % W),
+          b = ((I[j] / W) | 0) - ((i / W) | 0),
+          q = a * a + b * b;
+        if (q < D[i]) {
+          D[i] = q;
+          I[i] = I[j];
+        }
+      };
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < W; x++) {
+          const i = y * W + x;
+          if (x) f(i, i - 1);
+          if (y) {
+            f(i, i - W);
+            if (x) f(i, i - W - 1);
+            if (x < W - 1) f(i, i - W + 1);
+          }
+        }
+        for (let x = W - 2; x >= 0; x--) f(y * W + x, y * W + x + 1);
+      }
+      for (let y = h - 1; y >= 0; y--) {
+        for (let x = W - 1; x >= 0; x--) {
+          const i = y * W + x;
+          if (x < W - 1) f(i, i + 1);
+          if (y < h - 1) {
+            f(i, i + W);
+            if (x) f(i, i + W - 1);
+            if (x < W - 1) f(i, i + W + 1);
+          }
+        }
+        for (let x = 1; x < W; x++) f(y * W + x, y * W + x - 1);
+      }
+    };
+  run(false);
+  const inn = Float32Array.from(D, Math.sqrt);
+  run(true);
+  for (let i = 0; i < n; i++) {
+    const s = D[i] > 0 ? Math.sqrt(D[i]) - 0.5 : 0.5 - inn[i],
+      j = I[i] < 0 ? i : I[i];
+    O[i * 4] = d[j * 4];
+    O[i * 4 + 1] = d[j * 4 + 1];
+    O[i * 4 + 2] = d[j * 4 + 2];
+    O[i * 4 + 3] = Math.max(0, Math.min(255, Math.round((0.5 + s / 64) * 255)));
+  }
+  return O;
+}
+const ptRGB = c => {
+  const q = i => Math.pow(parseInt(c.slice(i, i + 2), 16) / 255, 2.2);
+  return [q(1), q(3), q(5)];
+};
+function ptLook(k, coat) {
+  // a look, as numbers for the sculptor
+  const f = faceRow(k),
+    n = noseOf(k),
+    e = eyeOf(k),
+    m = mouOf(k),
+    F = k.fem ? 1 : 0,
+    sk = ptRGB(SKINS[k.skin] || SKINS[5]),
+    hc = ptRGB((HAIRC[k.col] || HAIRC[1])[1]),
+    ic = ptRGB(EYES_[irisOf(k)]),
+    gr = f[11] > 0.9 ? 0.5 : 0;
+  return {
+    uJ: F ? 0.9 + (f[1] - 1) * 0.7 : f[1] * 0.98,
+    uC: f[2] - F * 0.05,
+    uK: F ? f[3] * 0.6 : f[3] * 0.8,
+    uB: F ? Math.max(0, f[6] - 0.8) * 0.8 : f[6] - 0.5,
+    uA: F ? 0.65 + f[7] : 0.35 + f[7],
+    uY: f[11],
+    uFm: F,
+    uBuild: F ? 0.84 : 0.97 + Math.max(0, f[1] - 1) * 0.25,
+    uN: [n[1] * (F ? 0.88 : 1), n[2] * (F ? 0.93 : 1), n[3], n[4]],
+    uN2: [n[5], 0],
+    uE: [e[1] * (F ? 1.02 : 0.86), e[2] * (F ? 1.04 : 0.98), e[3], e[4]],
+    uE2: [e[5], 0],
+    uM: [m[1] * (F ? 0.96 : 1.06), m[2] * (F ? 1 : 0.62), m[3] * (F ? 1 : 0.7), m[4]],
+    uI: ic.map(v => v * 1.05 + 0.008),
+    uS: sk.map((v, i) => v * [1.24, 1.25, 1.3][i]),
+    uH: hc.map((v, i) => v * 1.15 * (1 - gr) + gr * 0.2),
+    uCo: ptRGB(coat || '#4d4a3a').map(v => v * 1.1),
+    uHs: k.hair || 0,
+    uBd: F ? 0 : k.beard || 0
+  };
+}
 
 // the studio: one hidden canvas, one job at a time, in strips small enough that the phone never stalls
 const PTR = { st: 0, q: [], cache: new Map(), rate: 0, gun: null, gk: '' };
-function ptStart() { if (PTR.st) return; PTR.st = 1; const c = document.createElement('canvas'); let gl = null; try { gl = c.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' }); } catch { } if (!gl) { PTR.st = -1; return; }
-  const hp = gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER, gl.HIGH_FLOAT); if (!hp || !hp.precision) { PTR.st = -1; return; } c.addEventListener('webglcontextlost', e => { e.preventDefault(); PTR.st = -1; PTR.q = []; ptTell(); });
-  const P = gl.createProgram(), S = [[gl.VERTEX_SHADER, 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}'], [gl.FRAGMENT_SHADER, PT_FS]].map(([t, s]) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); gl.attachShader(P, o); return o; }); gl.bindAttribLocation(P, 0, 'a'); gl.linkProgram(P);
-  const ext = gl.getExtension('KHR_parallel_shader_compile'), t0 = performance.now(), wait = () => { if (PTR.st !== 1) return; if (ext && !gl.getProgramParameter(P, ext.COMPLETION_STATUS_KHR) && performance.now() - t0 < 30000) return void setTimeout(wait, 60); if (!gl.getProgramParameter(P, gl.LINK_STATUS)) { console.warn('portrait', gl.getShaderInfoLog(S[1]) || gl.getProgramInfoLog(P)); PTR.st = -1; return; }
-    gl.useProgram(P); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-    Object.assign(PTR, { gl, c, P, loc: {}, st: 2 }); ptTell(); }; setTimeout(wait, 30); }
-const PTW = new Set(), ptTell = () => { for (const f of [...PTW]) try { f(); } catch (e) { console.warn(e); } };
-async function ptGun(k) { // the picture of the gun, turned into something with an edge and a thickness
-  if (PTR.gk === k || PTR.gw === k) return; PTR.gw = k; const H = PT_HOLD[k], im = new Image(); im.src = typeof PIC !== 'undefined' && PIC[k] || 'data:image/webp;base64,' + PRINTS[k]; try { await im.decode(); } catch { PTR.gw = ''; return; } if (PTR.st !== 2 || PTR.gw !== k) return; const gl = PTR.gl, W = 512, h = 256, c = document.createElement('canvas'); c.width = W; c.height = h; const x = c.getContext('2d', { willReadFrequently: true }), s = Math.min((W - 24) / im.width, (h - 24) / im.height), w = im.width * s, hh = im.height * s; x.drawImage(im, (W - w) / 2, (h - hh) / 2, w, hh); let a; try { a = ptField(x.getImageData(0, 0, W, h).data, W, h); } catch { return; }
-  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, W, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, a); for (const [p, v] of [[10241, 9729], [10240, 9729], [10242, 33071], [10243, 33071]]) gl.texParameteri(gl.TEXTURE_2D, p, v);
-  const px = u => ((W - w) / 2 + u * w) / W, py = v => ((h - hh) / 2 + v * hh) / h, size = H[4] * W / w, P = H[5]; PTR.gun = { uGt: [px(H[0]), py(H[1]), size, P ? 1 : 0], uGp: P ? [.14, .80, -.45, -.22] : [(H[0] - H[2]) * H[4], .98, -.85, (py(H[1]) - py(H[3])) * size / 2] }; PTR.gk = k; PTR.gw = ''; ptTell(); }
-let ptBusy = 0; const ptKey = (u, w, h) => JSON.stringify(u) + w + 'x' + h;
-function ptJob(j) { // { u, w, h, done, pri, tag }: a later job with the same tag replaces the earlier one
-  if (j.tag) PTR.q = PTR.q.filter(q => q.tag !== j.tag); PTR.q.push(j); PTR.q.sort((a, b) => (b.pri || 0) - (a.pri || 0)); if (!ptBusy) { ptBusy = 1; requestAnimationFrame(ptRun); } }
-function ptRun() { const gl = PTR.gl; if (PTR.st !== 2 || !PTR.q.length) { ptBusy = 0; return; } let t0 = performance.now(); const px1 = new Uint8Array(4);
-  while (PTR.q.length && performance.now() - t0 < 11) { const j = PTR.q[0]; if (j.live && !j.live()) { PTR.q.shift(); continue; }
-    if (PTR.on !== j) { PTR.on = j; j.y = 0; if (PTR.c.width !== j.w || PTR.c.height !== j.h) { PTR.c.width = j.w; PTR.c.height = j.h; } gl.viewport(0, 0, j.w, j.h); gl.disable(gl.SCISSOR_TEST); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); const u = { uGt: [.5, .5, 6, 0], uGp: [2, .9, -.7, 0], uPose: 0, uAA: 1, ...j.u }; gl.uniform2f(PTR.loc.uR ??= gl.getUniformLocation(PTR.P, 'uR'), j.w, j.h); for (const k in u) { const l = PTR.loc[k] ??= gl.getUniformLocation(PTR.P, k), v = u[k]; if (!l) continue; if (Array.isArray(v)) gl[`uniform${v.length}fv`](l, v); else if (k === 'uHs' || k === 'uBd' || k === 'uPose') gl.uniform1i(l, v); else gl.uniform1f(l, v); } }
-    const aa = j.u.uAA > 1.5 ? 4 : 1, rows = clamp(Math.round((PTR.rate ? 10 * PTR.rate : 1200) / (j.w * aa)), 1, j.h - j.y), a = performance.now(); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, j.y, j.w, rows); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.readPixels(0, j.y, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px1); const ms = Math.max(.2, performance.now() - a), r = rows * j.w * aa / ms; PTR.rate = PTR.rate ? PTR.rate * .7 + r * .3 : r; j.y += rows;
-    if (j.y >= j.h) { PTR.q = PTR.q.filter(q => q !== j); PTR.on = null; try { j.done(PTR.c); } catch (e) { console.warn(e); } } }
-  requestAnimationFrame(ptRun); }
-const PCAM = { fc_: [.32, -.18, 3.05], hair: [.55, -.12, 3.7], beard: [.35, -.55, 2.5], ns: [.62, -.22, 1.0, -.38], ey: [.10, .05, 1.0, -.03], mo: [.18, -.64, .86, -.10] };
-function ptThumb(cv, k, key, live) { // a small picture of one choice, kept once it is made
-  if (PTR.st !== 2) { if (PTR.st < 0) try { drawLook(cv, k, .95, 1); } catch { } return; } const d = Math.min(2.5, dpr || 2), n = Math.round((cv.clientWidth || 40) * d), m = Math.round((cv.clientHeight || 40) * d), u = { ...ptLook(k), uCam: PCAM[key].slice(0, 3) }; if (PCAM[key][3]) u.uN2 = [u.uN2[0], PCAM[key][3]]; const id = ptKey(u, n, m), put = im => { cv.width = n; cv.height = m; cv.getContext('2d').drawImage(im, 0, 0); }; cv.dataset.id = id; const h = PTR.cache.get(id); if (h) return put(h);
-  ptJob({ u, w: n, h: m, pri: key === 'x' ? 1 : 0, live: () => cv.isConnected && cv.dataset.id === id, done: c => { const o = document.createElement('canvas'); o.width = n; o.height = m; o.getContext('2d').drawImage(c, 0, 0); PTR.cache.set(id, o); if (PTR.cache.size > 160) PTR.cache.delete(PTR.cache.keys().next().value); put(o); } }); }
-const bestGun = () => { const L = running || !$('#title') || $('#title').hidden ? (typeof G !== 'undefined' && G?.guns || []).filter(Boolean).map(g => g.k) : Object.keys(typeof bag === 'object' && bag || {}).filter(k => bag[k] > 0 && GUNS[k]); return L.filter(k => PT_HOLD[k] && PRINTS[k]).sort((a, b) => GUNS[b].val - GUNS[a].val)[0] || ''; };
-const ptCoat = () => { const t = $('#title') && !$('#title').hidden, f = t ? chosen : typeof G !== 'undefined' && G?.f, s = !t && typeof G !== 'undefined' && G?.suit && SUITLOOK[G.suit.k]; const c = s?.coat || LOOK[f]?.coat; return /^#[0-9a-f]{6}$/i.test(c || '') ? c : '#4d4a3a'; };
+function ptStart() {
+  if (PTR.st) return;
+  PTR.st = 1;
+  const c = document.createElement('canvas');
+  let gl = null;
+  try {
+    gl = c.getContext('webgl', {
+      alpha: true,
+      premultipliedAlpha: true,
+      antialias: false,
+      depth: false,
+      stencil: false,
+      preserveDrawingBuffer: true,
+      powerPreference: 'high-performance'
+    });
+  } catch (e_) {
+    oops(e_, 'portrait');
+  }
+  if (!gl) {
+    PTR.st = -1;
+    return;
+  }
+  const hp = gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER, gl.HIGH_FLOAT);
+  if (!hp || !hp.precision) {
+    PTR.st = -1;
+    return;
+  }
+  c.addEventListener('webglcontextlost', e => {
+    e.preventDefault();
+    PTR.st = -1;
+    PTR.q = [];
+    ptTell();
+  });
+  const P = gl.createProgram(),
+    S = [
+      [gl.VERTEX_SHADER, 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}'],
+      [gl.FRAGMENT_SHADER, PT_FS]
+    ].map(([t, s]) => {
+      const o = gl.createShader(t);
+      gl.shaderSource(o, s);
+      gl.compileShader(o);
+      gl.attachShader(P, o);
+      return o;
+    });
+  gl.bindAttribLocation(P, 0, 'a');
+  gl.linkProgram(P);
+  const ext = gl.getExtension('KHR_parallel_shader_compile'),
+    t0 = performance.now(),
+    wait = () => {
+      if (PTR.st !== 1) return;
+      if (ext && !gl.getProgramParameter(P, ext.COMPLETION_STATUS_KHR) && performance.now() - t0 < 30000)
+        return void setTimeout(wait, 60);
+      if (!gl.getProgramParameter(P, gl.LINK_STATUS)) {
+        console.warn('portrait', gl.getShaderInfoLog(S[1]) || gl.getProgramInfoLog(P));
+        PTR.st = -1;
+        return;
+      }
+      gl.useProgram(P);
+      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(0);
+      gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+      gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      Object.assign(PTR, { gl, c, P, loc: {}, st: 2 });
+      ptTell();
+    };
+  setTimeout(wait, 30);
+}
+const PTW = new Set(),
+  ptTell = () => {
+    for (const f of [...PTW])
+      try {
+        f();
+      } catch (e) {
+        console.warn(e);
+      }
+  };
+async function ptGun(k) {
+  // the picture of the gun, turned into something with an edge and a thickness
+  if (PTR.gk === k || PTR.gw === k) return;
+  PTR.gw = k;
+  const H = PT_HOLD[k],
+    im = new Image();
+  im.src = (typeof PIC !== 'undefined' && PIC[k]) || 'data:image/webp;base64,' + PRINTS[k];
+  try {
+    await im.decode();
+  } catch {
+    PTR.gw = '';
+    return;
+  }
+  if (PTR.st !== 2 || PTR.gw !== k) return;
+  const gl = PTR.gl,
+    W = 512,
+    h = 256,
+    c = document.createElement('canvas');
+  c.width = W;
+  c.height = h;
+  const x = c.getContext('2d', { willReadFrequently: true }),
+    s = Math.min((W - 24) / im.width, (h - 24) / im.height),
+    w = im.width * s,
+    hh = im.height * s;
+  x.drawImage(im, (W - w) / 2, (h - hh) / 2, w, hh);
+  let a;
+  try {
+    a = ptField(x.getImageData(0, 0, W, h).data, W, h);
+  } catch {
+    return;
+  }
+  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, W, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, a);
+  for (const [p, v] of [
+    [10241, 9729],
+    [10240, 9729],
+    [10242, 33071],
+    [10243, 33071]
+  ])
+    gl.texParameteri(gl.TEXTURE_2D, p, v);
+  const px = u => ((W - w) / 2 + u * w) / W,
+    py = v => ((h - hh) / 2 + v * hh) / h,
+    size = (H[4] * W) / w,
+    P = H[5];
+  PTR.gun = {
+    uGt: [px(H[0]), py(H[1]), size, P ? 1 : 0],
+    uGp: P ? [0.14, 0.8, -0.45, -0.22] : [(H[0] - H[2]) * H[4], 0.98, -0.85, ((py(H[1]) - py(H[3])) * size) / 2]
+  };
+  PTR.gk = k;
+  PTR.gw = '';
+  ptTell();
+}
+let ptBusy = 0;
+const ptKey = (u, w, h) => JSON.stringify(u) + w + 'x' + h;
+function ptJob(j) {
+  // { u, w, h, done, pri, tag }: a later job with the same tag replaces the earlier one
+  if (j.tag) PTR.q = PTR.q.filter(q => q.tag !== j.tag);
+  PTR.q.push(j);
+  PTR.q.sort((a, b) => (b.pri || 0) - (a.pri || 0));
+  if (!ptBusy) {
+    ptBusy = 1;
+    requestAnimationFrame(ptRun);
+  }
+}
+function ptRun() {
+  const gl = PTR.gl;
+  if (PTR.st !== 2 || !PTR.q.length) {
+    ptBusy = 0;
+    return;
+  }
+  let t0 = performance.now();
+  const px1 = new Uint8Array(4);
+  while (PTR.q.length && performance.now() - t0 < 11) {
+    const j = PTR.q[0];
+    if (j.live && !j.live()) {
+      PTR.q.shift();
+      continue;
+    }
+    if (PTR.on !== j) {
+      PTR.on = j;
+      j.y = 0;
+      if (PTR.c.width !== j.w || PTR.c.height !== j.h) {
+        PTR.c.width = j.w;
+        PTR.c.height = j.h;
+      }
+      gl.viewport(0, 0, j.w, j.h);
+      gl.disable(gl.SCISSOR_TEST);
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      const u = { uGt: [0.5, 0.5, 6, 0], uGp: [2, 0.9, -0.7, 0], uPose: 0, uAA: 1, ...j.u };
+      gl.uniform2f((PTR.loc.uR ??= gl.getUniformLocation(PTR.P, 'uR')), j.w, j.h);
+      for (const k in u) {
+        const l = (PTR.loc[k] ??= gl.getUniformLocation(PTR.P, k)),
+          v = u[k];
+        if (!l) continue;
+        if (Array.isArray(v)) gl[`uniform${v.length}fv`](l, v);
+        else if (k === 'uHs' || k === 'uBd' || k === 'uPose') gl.uniform1i(l, v);
+        else gl.uniform1f(l, v);
+      }
+    }
+    const aa = j.u.uAA > 1.5 ? 4 : 1,
+      rows = clamp(Math.round((PTR.rate ? 10 * PTR.rate : 1200) / (j.w * aa)), 1, j.h - j.y),
+      a = performance.now();
+    gl.enable(gl.SCISSOR_TEST);
+    gl.scissor(0, j.y, j.w, rows);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.readPixels(0, j.y, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px1);
+    const ms = Math.max(0.2, performance.now() - a),
+      r = (rows * j.w * aa) / ms;
+    PTR.rate = PTR.rate ? PTR.rate * 0.7 + r * 0.3 : r;
+    j.y += rows;
+    if (j.y >= j.h) {
+      PTR.q = PTR.q.filter(q => q !== j);
+      PTR.on = null;
+      try {
+        j.done(PTR.c);
+      } catch (e) {
+        console.warn(e);
+      }
+    }
+  }
+  requestAnimationFrame(ptRun);
+}
+const PCAM = {
+  fc_: [0.32, -0.18, 3.05],
+  hair: [0.55, -0.12, 3.7],
+  beard: [0.35, -0.55, 2.5],
+  ns: [0.62, -0.22, 1.0, -0.38],
+  ey: [0.1, 0.05, 1.0, -0.03],
+  mo: [0.18, -0.64, 0.86, -0.1]
+};
+function ptThumb(cv, k, key, live) {
+  // a small picture of one choice, kept once it is made
+  if (PTR.st !== 2) {
+    if (PTR.st < 0)
+      try {
+        drawLook(cv, k, 0.95, 1);
+      } catch (e_) {
+        oops(e_, 'portrait');
+      }
+    return;
+  }
+  const d = Math.min(2.5, dpr || 2),
+    n = Math.round((cv.clientWidth || 40) * d),
+    m = Math.round((cv.clientHeight || 40) * d),
+    u = { ...ptLook(k), uCam: PCAM[key].slice(0, 3) };
+  if (PCAM[key][3]) u.uN2 = [u.uN2[0], PCAM[key][3]];
+  const id = ptKey(u, n, m),
+    put = im => {
+      cv.width = n;
+      cv.height = m;
+      cv.getContext('2d').drawImage(im, 0, 0);
+    };
+  cv.dataset.id = id;
+  const h = PTR.cache.get(id);
+  if (h) return put(h);
+  ptJob({
+    u,
+    w: n,
+    h: m,
+    pri: key === 'x' ? 1 : 0,
+    live: () => cv.isConnected && cv.dataset.id === id,
+    done: c => {
+      const o = document.createElement('canvas');
+      o.width = n;
+      o.height = m;
+      o.getContext('2d').drawImage(c, 0, 0);
+      PTR.cache.set(id, o);
+      if (PTR.cache.size > 160) PTR.cache.delete(PTR.cache.keys().next().value);
+      put(o);
+    }
+  });
+}
+const bestGun = () => {
+  const L =
+    running || !$('#title') || $('#title').hidden
+      ? ((typeof G !== 'undefined' && G?.guns) || []).filter(Boolean).map(g => g.k)
+      : Object.keys((typeof bag === 'object' && bag) || {}).filter(k => bag[k] > 0 && GUNS[k]);
+  return L.filter(k => PT_HOLD[k] && PRINTS[k]).sort((a, b) => GUNS[b].val - GUNS[a].val)[0] || '';
+};
+const ptCoat = () => {
+  const t = $('#title') && !$('#title').hidden,
+    f = t ? chosen : typeof G !== 'undefined' && G?.f,
+    s = !t && typeof G !== 'undefined' && G?.suit && SUITLOOK[G.suit.k];
+  const c = s?.coat || LOOK[f]?.coat;
+  return /^#[0-9a-f]{6}$/i.test(c || '') ? c : '#4d4a3a';
+};

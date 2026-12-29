@@ -1,5 +1,6 @@
 // Slack Water: the way through. Seven seconds down a brick culvert that has come loose from the ground, with the altar's spiral burning in its walls.
-const RIDEV = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}', RIDEF = `precision highp float;
+const RIDEV = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}',
+  RIDEF = `precision highp float;
 uniform vec2 R; uniform float T, go, fl;
 float h1(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y);}
@@ -49,8 +50,97 @@ void main(){vec2 u=(gl_FragCoord.xy*2.-R)/min(R.x,R.y);float q=T/7.;vec3 col=vec
   for(int i=0;i<3;i++){float k=float(i),z=fract(T*(.55+q*.5)+k*.333);vec2 g=(u-c2*(1.-z))*rot(k*1.7+go*.01)*(6.5-5.6*z);vec2 ci=floor(g),cf=fract(g)-.5;float hh=h1(ci+k*19.+floor(T*(.55+q*.5)+k*.333)*7.);if(hh>.80){vec2 o=(vec2(h1(ci+3.),h1(ci+8.))-.5)*.6;vec2 dir=normalize(u-c2+1e-4);vec2 dd=cf-o;dd-=dir*clamp(dot(dd,dir),-.10*z,.10*z);col+=vec3(1.,.42,.14)*smoothstep(.055,.0,length(dd))*z*(1.-z)*3.;}}
   col*=1.-.52*smoothstep(.75,1.95,length(u*vec2(min(R.x,R.y)/R.x*1.15,1.)));col=col*(1.+.35*col)/(1.+col*.95);col=pow(col,vec3(.80));
   col+=(h1(gl_FragCoord.xy+fract(T)*91.)-.5)*.045;col=mix(col,vec3(1.,.30,.17),max(0.,1.-T*2.2)*.85);col=mix(col,mix(vec3(1.,.34,.2),vec3(1.,.90,.80),fl),smoothstep(6.3,6.95,T));gl_FragColor=vec4(col,1.);}`;
-let RGL = null; function rideGL() { // built once, kept for next time; false where there is no graphics card to ask
-  if (RGL !== null) { if (RGL && RGL.g.isContextLost()) RGL = null; else return RGL; } try { const c = document.createElement('canvas'), g = c.getContext('webgl', { antialias: false, alpha: false, powerPreference: 'high-performance' }); if (!g) return RGL = false; const sh = (k, s) => { const o = g.createShader(k); g.shaderSource(o, s); g.compileShader(o); if (!g.getShaderParameter(o, g.COMPILE_STATUS)) throw g.getShaderInfoLog(o); return o; }, P = g.createProgram(); g.attachShader(P, sh(g.VERTEX_SHADER, RIDEV)); g.attachShader(P, sh(g.FRAGMENT_SHADER, RIDEF)); g.linkProgram(P); if (!g.getProgramParameter(P, g.LINK_STATUS)) throw g.getProgramInfoLog(P); g.useProgram(P); g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer()); g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), g.STATIC_DRAW); g.enableVertexAttribArray(0); g.bindAttribLocation(P, 0, 'p'); const at = g.getAttribLocation(P, 'p'); g.enableVertexAttribArray(at); g.vertexAttribPointer(at, 2, g.FLOAT, false, 0, 0); return RGL = { c, g, u: Object.fromEntries(['R', 'T', 'go', 'fl'].map(n => [n, g.getUniformLocation(P, n)])), k: 1 }; } catch (e) { RGL = false; window.RIDEERR = String(e); return false; } }
-{ const f0 = rideFrame; rideFrame = now => { const r = riding; if (!r) return; const Z = calm ? null : rideGL(); if (!Z) return f0(now); if (!G || G.dead) { riding = null; $('#ride').hidden = true; return; } const t = (now - r.t0) / 1000; if (t >= RIDE) return rideEnd();
-  if (!r.gl) { r.gl = 1; const w = Math.min(960, Math.max(400, LW * .62 * U)); r.W = w; r.H = w * r.h / r.w; r.ms = []; } const dt = now - (r.at || now - 16); r.at = now; r.ms.push(dt); if (r.ms.length > 8) { const m = r.ms.sort((a, b) => a - b)[4]; r.ms = []; if (m > 27 && Z.k > .42) Z.k *= .8; } // a slow phone draws it smaller, never slower
-  const { g, c, u } = Z, W = Math.round(r.W * Z.k), H = Math.round(r.H * Z.k); if (c.width !== W || c.height !== H) { c.width = W; c.height = H; } g.viewport(0, 0, W, H); g.uniform2f(u.R, W, H); g.uniform1f(u.T, t); g.uniform1f(u.go, t * 6.5 + t * t * 1.35); g.uniform1f(u.fl, SET.flash ? 1 : 0); g.drawArrays(g.TRIANGLES, 0, 3); r.g.imageSmoothingQuality = 'high'; r.g.drawImage(c, 0, 0, r.w, r.h); if ((r.bz || 0) < t) { r.bz = t + .9; padBuzz(30); } requestAnimationFrame(rideFrame); }; }
+let RGL = null;
+function rideGL() {
+  // built once, kept for next time; false where there is no graphics card to ask
+  if (RGL !== null) {
+    if (RGL && RGL.g.isContextLost()) RGL = null;
+    else return RGL;
+  }
+  try {
+    const c = document.createElement('canvas'),
+      g = c.getContext('webgl', { antialias: false, alpha: false, powerPreference: 'high-performance' });
+    if (!g) return (RGL = false);
+    const sh = (k, s) => {
+        const o = g.createShader(k);
+        g.shaderSource(o, s);
+        g.compileShader(o);
+        if (!g.getShaderParameter(o, g.COMPILE_STATUS)) throw g.getShaderInfoLog(o);
+        return o;
+      },
+      P = g.createProgram();
+    g.attachShader(P, sh(g.VERTEX_SHADER, RIDEV));
+    g.attachShader(P, sh(g.FRAGMENT_SHADER, RIDEF));
+    g.linkProgram(P);
+    if (!g.getProgramParameter(P, g.LINK_STATUS)) throw g.getProgramInfoLog(P);
+    g.useProgram(P);
+    g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer());
+    g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), g.STATIC_DRAW);
+    g.enableVertexAttribArray(0);
+    g.bindAttribLocation(P, 0, 'p');
+    const at = g.getAttribLocation(P, 'p');
+    g.enableVertexAttribArray(at);
+    g.vertexAttribPointer(at, 2, g.FLOAT, false, 0, 0);
+    return (RGL = {
+      c,
+      g,
+      u: Object.fromEntries(['R', 'T', 'go', 'fl'].map(n => [n, g.getUniformLocation(P, n)])),
+      k: 1
+    });
+  } catch (e) {
+    RGL = false;
+    window.RIDEERR = String(e);
+    return false;
+  }
+}
+{
+  const f0 = rideFrame;
+  rideFrame = now => {
+    const r = riding;
+    if (!r) return;
+    const Z = calm ? null : rideGL();
+    if (!Z) return f0(now);
+    if (!G || G.dead) {
+      riding = null;
+      $('#ride').hidden = true;
+      return;
+    }
+    const t = (now - r.t0) / 1000;
+    if (t >= RIDE) return rideEnd();
+    if (!r.gl) {
+      r.gl = 1;
+      const w = Math.min(960, Math.max(400, LW * 0.62 * U));
+      r.W = w;
+      r.H = (w * r.h) / r.w;
+      r.ms = [];
+    }
+    const dt = now - (r.at || now - 16);
+    r.at = now;
+    r.ms.push(dt);
+    if (r.ms.length > 8) {
+      const m = r.ms.sort((a, b) => a - b)[4];
+      r.ms = [];
+      if (m > 27 && Z.k > 0.42) Z.k *= 0.8;
+    } // a slow phone draws it smaller, never slower
+    const { g, c, u } = Z,
+      W = Math.round(r.W * Z.k),
+      H = Math.round(r.H * Z.k);
+    if (c.width !== W || c.height !== H) {
+      c.width = W;
+      c.height = H;
+    }
+    g.viewport(0, 0, W, H);
+    g.uniform2f(u.R, W, H);
+    g.uniform1f(u.T, t);
+    g.uniform1f(u.go, t * 6.5 + t * t * 1.35);
+    g.uniform1f(u.fl, SET.flash ? 1 : 0);
+    g.drawArrays(g.TRIANGLES, 0, 3);
+    r.g.imageSmoothingQuality = 'high';
+    r.g.drawImage(c, 0, 0, r.w, r.h);
+    if ((r.bz || 0) < t) {
+      r.bz = t + 0.9;
+      padBuzz(30);
+    }
+    requestAnimationFrame(rideFrame);
+  };
+}

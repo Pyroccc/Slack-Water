@@ -1,79 +1,976 @@
 // Slack Water: the city map, used in play and to choose where a new game starts.
-const BN = { pick: 'The Arcade', lock: 'Federal Dam', cord: 'Checkpoint', surv: 'RPI and EMPAC', whel: 'Ironworks', coll: 'The Shacks', meri: 'Depot', calm: 'Oakwood' };
-const ST_ = { you: ['Yours', '#efe4cf'], ally: ['Allies', '#7fc4a6'], wary: ['Neutral', '#c9a35a'], enemy: ['Enemies', '#e2563a'], free: ['Unclaimed', '#8b8580'] };
-function firstOwn() { const o = {}; for (const b of blocks) { let best = '', bd = 3.05; for (const f of FK) { const [c, r] = FACTIONS[f].base, n = Math.abs(Math.sin(b.c * 37.1 + b.r * 91.7 + FK.indexOf(f) * 5.3) * 999) % 1 * .9, d = hyp(c + .5 - b.c, r + .5 - b.r) + n + ((b.c < bankAt(b.r)) !== (c < bankAt(r)) ? 9 : 0); if (d < bd) { bd = d; best = f; } } o[b.c + ',' + b.r] = best; } return o; }
-const startRep = (f, o) => o === f ? 45 : relOf(f, o) * 38 + (['coll', 'calm'].includes(o) && relOf(f, o) === 0 ? -5 : 0);
-const stand = (rep, me) => f => !f ? 'free' : f === me ? 'you' : rep(f) < -30 ? 'enemy' : rep(f) > 25 ? 'ally' : 'wary';
+const BN = {
+  pick: 'The Arcade',
+  lock: 'Federal Dam',
+  cord: 'Checkpoint',
+  surv: 'RPI and EMPAC',
+  whel: 'Ironworks',
+  coll: 'The Shacks',
+  meri: 'Depot',
+  calm: 'Oakwood'
+};
+const ST_ = {
+  you: ['Yours', '#efe4cf'],
+  ally: ['Allies', '#7fc4a6'],
+  wary: ['Neutral', '#c9a35a'],
+  enemy: ['Enemies', '#e2563a'],
+  free: ['Unclaimed', '#8b8580']
+};
+function firstOwn() {
+  const o = {};
+  for (const b of blocks) {
+    let best = '',
+      bd = 3.05;
+    for (const f of FK) {
+      const [c, r] = FACTIONS[f].base,
+        n = (Math.abs(Math.sin(b.c * 37.1 + b.r * 91.7 + FK.indexOf(f) * 5.3) * 999) % 1) * 0.9,
+        d = hyp(c + 0.5 - b.c, r + 0.5 - b.r) + n + (b.c < bankAt(b.r) !== c < bankAt(r) ? 9 : 0);
+      if (d < bd) {
+        bd = d;
+        best = f;
+      }
+    }
+    o[b.c + ',' + b.r] = best;
+  }
+  return o;
+}
+const startRep = (f, o) =>
+  o === f ? 45 : relOf(f, o) * 38 + (['coll', 'calm'].includes(o) && relOf(f, o) === 0 ? -5 : 0);
+const stand = (rep, me) => f =>
+  !f ? 'free' : f === me ? 'you' : rep(f) < -30 ? 'enemy' : rep(f) > 25 ? 'ally' : 'wary';
 /* the paper is turned so that up on the map is up on your screen: the city's own north lies along the diagonal */
-const mvXY = p => mapXY({ _k: [MV.k, MV.x, MV.y] }, p.x, p.y), MS = Math.SQRT1_2, RW = (W + H) * MS, toM = (x, y) => [(x - y) * MS, (x + y) * MS], ofM = (u, v) => [(u + v) * MS, (v - u) * MS], mapXY = (c, x, y) => { const [k, u0, v0] = c._k, [u, v] = toM(x, y); return [(u - u0) * k, (v - v0) * k]; }, mapAt = (c, px, py) => { const [k, u0, v0] = c._k, [x, y] = ofM(px / k + u0, py / k + v0); return { x, y }; }, viewOn = (x, y, w, h, k) => { const [u, v] = toM(x, y); return { k, x: u - w / k / 2, y: v - h / k / 2 }; };
+const mvXY = p => mapXY({ _k: [MV.k, MV.x, MV.y] }, p.x, p.y),
+  MS = Math.SQRT1_2,
+  RW = (W + H) * MS,
+  toM = (x, y) => [(x - y) * MS, (x + y) * MS],
+  ofM = (u, v) => [(u + v) * MS, (v - u) * MS],
+  mapXY = (c, x, y) => {
+    const [k, u0, v0] = c._k,
+      [u, v] = toM(x, y);
+    return [(u - u0) * k, (v - v0) * k];
+  },
+  mapAt = (c, px, py) => {
+    const [k, u0, v0] = c._k,
+      [x, y] = ofM(px / k + u0, py / k + v0);
+    return { x, y };
+  },
+  viewOn = (x, y, w, h, k) => {
+    const [u, v] = toM(x, y);
+    return { k, x: u - w / k / 2, y: v - h / k / 2 };
+  };
 function paintMap(c, { own, st, me, sel, way, snags, marks, tasks, jobs }) {
-  const w = c.clientWidth || 340, h = c.clientHeight || 300, d = Math.min(2, DPR()), V = c._v ??= { k: w / RW, x: -H * MS, y: 0 }; holdView(c, w, h); const { k, x: x0, y: y0 } = V; c.width = w * d; c.height = h * d; const g = c.getContext('2d'); g.scale(d, d); const CR_ = [[0, 0], [w, 0], [0, h], [w, h]].map(([a, b]) => ofM(a / k + x0, b / k + y0)), bx0 = Math.min(...CR_.map(p => p[0])), by0 = Math.min(...CR_.map(p => p[1])), lw = (Math.max(...CR_.map(p => p[0])) - bx0) * k, lh = (Math.max(...CR_.map(p => p[1])) - by0) * k, X1 = x => (x - bx0) * k, Y1 = y => (y - by0) * k, TX = ((bx0 - by0) * MS - x0) * k, TY = ((bx0 + by0) * MS - y0) * k, turned = () => g.setTransform(d * MS, d * MS, -d * MS, d * MS, d * TX, d * TY), flat = () => g.setTransform(d, 0, 0, d, 0, 0), XY = (x, y) => [((x - y) * MS - x0) * k, ((x + y) * MS - y0) * k], inL = (x, y, m = 40) => x > -m && x < lw + m && y > -m && y < lh + m, inV = (x, y, m = 40) => x > -m && x < w + m && y > -m && y < h + m; c._k = [k, x0, y0]; const Z = clamp(.42 + (k - .03) / .13 * .58, .42, 1), near = k > .075, ico = (x, y, fn) => { g.save(); g.translate(x, y); g.scale(Z, Z); g.translate(-x, -y); fn(); g.restore(); }; // icons shrink as you pull back, and names drop away
- 
-  g.fillStyle = '#161314'; g.fillRect(0, 0, w, h); turned(); g.fillStyle = '#23201f'; g.fillRect(X1(0), Y1(0), W * k, H * k);
-  { const line = (off, wd, c) => { g.lineWidth = wd; g.strokeStyle = c; g.lineJoin = 'round'; g.beginPath(); g.moveTo(X1(OX + bankAt(0) * CW + off), Y1(0)); for (let r = 0; r < ROWS; r++) { const x = X1(OX + bankAt(r) * CW + off), nx = X1(OX + bankAt(r + 1) * CW + off); if (nx === x) g.lineTo(x, Y1((r + 1) * CH)); else { g.lineTo(x, Y1((r + .6) * CH)); g.bezierCurveTo(x, Y1((r + 1) * CH), nx, Y1((r + 1) * CH), nx, Y1((r + 1.4) * CH)); } } g.lineTo(X1(OX + bankAt(ROWS - 1) * CW + off), Y1(H)); g.stroke(); }; line(-CW * .88, CW * 1.86 * k, '#6f7f7a44'); line(-CW * .88, CW * 1.76 * k, '#1d3a3e'); line(-CW * .88, CW * .7 * k, '#17303455'); }
-  for (const [n, r] of [...BRIDGES, ['', DAMROW + .4]]) { const q = Math.floor(r), x0_ = X1(OX + westAt(q) * CW + 60), x1_ = X1(OX + bankAt(q) * CW + 30), y = Y1(r * CH + 50); g.strokeStyle = n ? '#a79e92' : '#77706a'; g.lineWidth = n ? 3 : 5; g.beginPath(); g.moveTo(x0_, y); g.lineTo(x1_, y); g.stroke(); if (r === 22) { g.fillStyle = '#8fb39c'; for (const x of [x0_ + 10, x1_ - 12]) g.fillRect(x - 2, y - 5, 4, 10); } }
-  const RB_ = blocks.filter(b => isRural(b.c, b.r) && !own[b.c + ',' + b.r]); for (const b of RB_) ruralBlock(g, b, X1, Y1, k); ruralLand(g, RB_, X1, Y1, k); ruralRoads(g, X1, Y1, k);
-  const EDG = []; for (const b of blocks) { const f = own[b.c + ',' + b.r]; if (!f && isRural(b.c, b.r)) continue; const s = st(f), x = X1(b.x - 34), y = Y1(b.y - 34), bw = (b.w + 68) * k, bh = (b.h + 68) * k; if (x > lw || y > lh || x + bw < 0 || y + bh < 0) continue; g.fillStyle = f ? FACTIONS[f].col : { park: '#3f4a34', grave: '#3f4a40', chapel: '#3f4a40', green: '#3b4232', woods: '#37442d', pond: '#3f4a34', campus: '#4a4340', square: '#4d4640', approach: '#4a4a3a', orchard: '#3f4730', field: '#4a4530', mire: '#3a4236', barn: '#463d31', farm: '#454231' }[b.k] || '#3b3635'; g.globalAlpha = !f ? 1 : s === 'enemy' ? .32 : s === 'wary' ? .4 : s === 'you' ? .92 : .5; cellPath(g, b, X1, Y1, k); g.fill(); g.globalAlpha = 1; if (b.k === 'pond') { g.fillStyle = '#1d3a3e'; g.beginPath(); g.ellipse(x + bw / 2, y + bh / 2, bw * .3, bh * .26, 0, 0, 7); g.fill(); } if (b.k === 'creek') { g.fillStyle = '#1d3a3e'; g.fillRect(x, Y1(b.y + 90), bw, 150 * k); }
-    if (s === 'enemy') { g.save(); cellPath(g, b, X1, Y1, k); g.clip(); g.strokeStyle = '#e2563a99'; g.lineWidth = 1.4; for (let i = -bh * 1.6; i < bw * 1.6; i += 7) { g.beginPath(); g.moveTo(x + i, y + bh * 1.4); g.lineTo(x + i + bh * 1.8, y - bh * .4); g.stroke(); } g.restore(); }
-    for (const [q, r, dx, dy, dw, dh] of [[0, -1, 0, 0, 1, 0], [0, 1, 0, 1, 1, 0], [-1, 0, 0, 0, 0, 1], [1, 0, 1, 0, 0, 1]]) { const o = own[(b.c + q) + ',' + (b.r + r)]; if (f && o !== undefined && o !== f) { EDG.push([b.c + dx, b.r + dy, dh, ST_[s][1]]); } } }
-  cityRoads(g, X1, Y1, k, lw, lh); for (const [c, r, v, col] of EDG) { g.strokeStyle = col; g.lineWidth = 1.8; edgePath(g, c, r, v, X1, Y1, k); g.stroke(); } siltMap(g, X1, Y1, k);
-  const bent = s => { const x = s.x + s.w / 2, y = s.y + s.h / 2, p = bend(x, y, k); return [p[0] - x, p[1] - y]; }; g.fillStyle = '#0d0a0b'; g.globalAlpha = .45; for (const s of solids) if (opaque(s) && s.x > OX && s.x < W && !s.b && inL(X1(s.x), Y1(s.y), 60)) { const [bx, by] = bent(s); g.fillRect(X1(s.x) + bx * k, Y1(s.y) + by * k, Math.max(1, s.w * k), Math.max(1, s.h * k)); } for (const q of BLD) { const [bx, by] = bent(q); g.fillRect(X1(q.x) + bx * k, Y1(q.y) + by * k, q.w * k, q.h * k); } g.globalAlpha = 1;
-  for (const f of FK) { const m = campOf(f), s = st(f), x = X1(m.x), y = Y1(m.y), q = 370 * k; for (const [lw_, col] of s === 'you' ? [[7, '#0d0a0b'], [4, '#ffd98a']] : [[2, ST_[s][1]]]) { g.strokeStyle = col; g.lineWidth = lw_; g.strokeRect(x - q, y - q, q * 2, q * 2); for (const o of [ANNEX[f].H, ANNEX[f].M]) g.strokeRect(X1(o.x - 8), Y1(o.y - 8), (o.w + 16) * k, (o.h + 16) * k); } }
-  for (const f of OUT) { const m = denMid(f), x = X1(m.x), y = Y1(m.y); g.strokeStyle = '#e2402e'; g.lineWidth = 2; g.setLineDash([5, 4]); g.strokeRect(x - 400 * k, y - 215 * k, 800 * k, 430 * k); g.setLineDash([]); } if (sel) { g.strokeStyle = '#fff'; g.lineWidth = 3; g.strokeRect(X1(sel.x - 40), Y1(sel.y - 40), (sel.w + 80) * k, (sel.h + 80) * k); }
-  flat(); g.font = '600 13px Barlow, sans-serif'; g.textAlign = 'center'; const slant = (t, x, y, a, col) => { const [u, v] = XY(x, y); if (!inV(u, v, 30)) return; g.save(); g.translate(u, v); g.rotate(a); g.lineWidth = 3; g.lineJoin = 'round'; g.strokeStyle = '#0d0a0be0'; g.strokeText(t, 0, 4); g.fillStyle = col; g.fillText(t, 0, 4); g.restore(); }, lab = (t, x, y, c = '#efe4cf') => { if (!inV(x, y, 26)) return; const tw = g.measureText(t).width / 2 + 4; x = clamp(x, tw, w - tw); g.lineWidth = 3.500; g.strokeStyle = '#0d0a0be0'; g.lineJoin = 'round'; g.strokeText(t, x, y); g.fillStyle = c; g.fillText(t, x, y); };
-  if (snags) for (const s of snags) if (s.show > 0) { const [x, y] = XY(s.x, s.y); g.fillStyle = '#fff'; g.fillRect(x - 2, y - 2, 4, 4); }
-  siltNames(g, XY, k); if (k > .15) { g.font = '12px Barlow, sans-serif'; const r0 = Math.max(0, Math.floor(by0 / CH)), r1 = Math.min(ROWS, Math.ceil((by0 + lh / k) / CH)), c0 = Math.max(0, Math.floor(bx0 / CW)), c1 = Math.min(COLS - 1, Math.ceil((bx0 + lw / k) / CW)); for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { if (!landAt(c, Math.min(r, ROWS - 1)) || isRural(c, r)) continue; if ((c + r * 2) % 4 === 0 && segT(c, r, 0) % 3 === 0) slant(EW[r] || '', c * CW + 260, r * CH + 50, .7854, '#9a9185'); const n = nsAt(c, Math.min(r, ROWS - 1)); if ((c * 2 + r) % 4 === 1 && n && segT(c, r, 1) % 3 === 0) slant(n, c * CW + 50, r * CH + 265, -.7854, '#9a9185'); } } // street names, once you are close enough to read them
-  g.font = '600 12px Barlow, sans-serif'; if (k > .045) for (const [t, c, r] of [['Lansingburgh', 11.5, 3.5], ['Frear Park', 16.5, 17.5], ['North Central', 10.5, 15.2], ['Sycaway', 18.5, 20.5], ['Beman Park', 13, 22.2], ['Downtown', 6.6, 20.9], ['Prospect Park', 9.6, 28.2], ['Little Italy', 6.3, 28.6], ['Eastside', 17.5, 26], ['South Troy', 9.8, 32.2], ['Albia', 17, 32], ['Waterford', 3, 3.5], ['Van Schaick Island', 2.8, 13.6], ['Green Island', 1.9, 18], ['Watervliet', 1.5, 29.5]]) lab(t, ...XY(OX + c * CW, r * CH), '#b9ad9c'); if (near) slant('Poesten Kill', OX + 14 * CW, 29 * CH + 285, .7854, '#a9cbc8'); if (near) slant('Wynants Kill', OX + 14 * CW, 33 * CH + 285, .7854, '#a9cbc8');
-  g.font = '11.5px Barlow, sans-serif'; if (near) for (const [t, r] of BRIDGES) { const n = t.replace(' Bridge', '').replace(' Street', ' St'); slant(n, OX + (bankAt(r) - .88) * CW, r * CH - 14 / k, .7854, '#c3d3cf'); } g.save(); g.translate(...XY(OX + 6.2 * CW, 11.6 * CH)); g.rotate(-.7854); lab0(g, 'Hudson'); g.restore();
-  const LR = FK.map(f => { const m = campOf(f), n = g.measureText(BN[f]).width / 2 + 14; const [x, y] = XY(m.x, m.y); return [x - n, y - 34, x + n, y + 16]; }); for (const [t, c, r] of LANDMARKS) if (k > .065 && !['Prospect Park', 'Frear Park', 'RPI campus'].includes(t)) { const [x, y] = XY(OX + (c + .62) * CW, (r + .62) * CH); if (!inV(x, y, 60)) continue; g.fillStyle = '#f0dfae'; g.strokeStyle = '#0d0a0b'; g.lineWidth = 2; g.beginPath(); for (let i = 0; i < 10; i++) { const a = i * .628 - 1.57, q = i % 2 ? 2.6 : 6; g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } g.closePath(); g.stroke(); g.fill(); g.font = '600 11.5px Barlow, sans-serif'; if (k > .1) { const n = t.replace('Old gasholder house', 'Gasholder').replace('Troy Music Hall', 'Music Hall'), q = g.measureText(n).width / 2 + 3; for (const [dx, dy] of [[0, 17], [0, -9], [q + 8, 4], [-q - 8, 4]]) { const B = [x + dx - q, y + dy - 12, x + dx + q, y + dy + 4]; if (LR.some(o => B[0] < o[2] && B[2] > o[0] && B[1] < o[3] && B[3] > o[1])) continue; LR.push(B); lab(n, x + dx, y + dy, '#f0dfae'); break; } } } g.font = '600 13px Barlow, sans-serif';
-  for (const f of [...FK].sort((a, b) => (st(a) === 'you') - (st(b) === 'you'))) { const m = campOf(f), s = st(f), [x, y] = XY(m.x, m.y), c = ST_[s][1], q = 370 * k, you = s === 'you', H_ = ANNEX[f].H, R1 = (you ? 21 : 14) * Math.max(.55, Z); if (you) { const r = Math.max(46, q * 1.9), a = g.createRadialGradient(x, y, 6, x, y, r); a.addColorStop(0, '#ffd98a99'); a.addColorStop(.5, '#ffd98a3a'); a.addColorStop(1, '#ffd98a00'); g.fillStyle = a; g.fillRect(x - r, y - r, r * 2, r * 2); }
-    if (you) { g.fillStyle = '#0d0a0b'; g.beginPath(); g.arc(x, y, R1 + 5, 0, 7); g.fill(); g.fillStyle = '#ffd98a'; g.beginPath(); g.arc(x, y, R1 + 2.5, 0, 7); g.fill(); g.font = '700 17px Barlow, sans-serif'; } g.fillStyle = you ? FACTIONS[f].col : c; g.beginPath(); g.arc(x, y, R1, 0, 7); g.fill(); stampEmblem(g, f, x, y, (you ? 36 : 24) * Math.max(.55, Z)); if (you || k > .04) lab((s === 'enemy' ? '\u2715 ' : you ? '\u2605 ' : '') + BN[f], x, y - R1 - (you ? 9 : 5), you ? '#ffe3a4' : c); g.font = '600 13px Barlow, sans-serif'; } for (const f of FK) if (me && houseOwned(f)) { const b = HOUSE[f]; { const [x, y] = XY(b.x + b.w / 2, b.y + b.h / 2); lab('Your building', x, y - 8, '#ffd98a'); } }
-  for (const f of OUT) { const m = denMid(f), [x, y] = XY(m.x, m.y); g.fillStyle = '#17090a'; g.beginPath(); g.arc(x, y, 14 * Math.max(.55, Z), 0, 7); g.fill(); stampEmblem(g, f, x, y, 24 * Math.max(.55, Z)); g.font = '600 13px Barlow, sans-serif'; if (k > .04) lab(FACTIONS[f].name, x, y - 19, '#ff8a6b'); }
-  for (const t of tasks || []) { if (t.ok) continue; if (t.area) { const [x, y] = XY(t.area.x, t.area.y); g.fillStyle = '#ff8a5c40'; g.strokeStyle = '#ff9a70'; g.lineWidth = 2; g.setLineDash([4, 3]); g.beginPath(); g.arc(x, y, Math.max(13, t.area.r * k), 0, 7); g.fill(); g.stroke(); g.setLineDash([]); } if (t.spot && !jobs) { const [x, y] = XY(t.spot.x, t.spot.y); g.fillStyle = '#ffd98a'; g.strokeStyle = '#0d0a0b'; g.lineWidth = 2.5; g.beginPath(); g.arc(x, y, 7, 0, 7); g.stroke(); g.fill(); g.fillStyle = '#0d0a0b'; g.font = '700 12px Barlow, sans-serif'; g.fillText(t.spot.room ? ROOMS[t.spot.room].fl + 1 : '?', x, y + 4.5); } }
-  if (me) for (const p of PYRES) { const [x, y] = XY(p.x, p.y), on = G.fires[p.id] > 0; if (!near && !on) continue; ico(x, y, () => { g.fillStyle = on ? '#ffb35c' : '#8a5a3c'; g.beginPath(); g.moveTo(x, y - 6); g.quadraticCurveTo(x + 6, y + 1, x, y + 4); g.quadraticCurveTo(x - 6, y + 1, x, y - 6); g.fill(); }); }
-  for (const m of marks || []) { const [x, y] = XY(m.x, m.y); ico(x, y, () => { g.fillStyle = TIER[m.tier].c; g.strokeStyle = '#0d0a0b'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(x, y - 9); g.lineTo(x + 8, y); g.lineTo(x, y + 9); g.lineTo(x - 8, y); g.closePath(); g.stroke(); g.fill(); g.fillStyle = '#0d0a0b'; g.fillRect(x - 3, y - 1, 6, 2); if (me && G.smark === m.id) { g.strokeStyle = '#0d0a0b'; g.lineWidth = 5; g.beginPath(); g.arc(x, y, 15, 0, 7); g.stroke(); g.strokeStyle = TIER[m.tier].c; g.lineWidth = 2.5; g.stroke(); } }); }
-  const pin = (p, c) => { const [x, y] = XY(p.x, p.y); g.fillStyle = c; g.strokeStyle = '#0d0a0b'; g.lineWidth = 2; g.beginPath(); g.moveTo(x, y); g.bezierCurveTo(x - 13, y - 14, x - 7, y - 24, x, y - 24); g.bezierCurveTo(x + 7, y - 24, x + 13, y - 14, x, y); g.stroke(); g.fill(); }; if (way) pin(way, '#6fe08f');
-  c._jobs = []; if (jobs) for (const { t, has } of jobs) { // jobs: hollow on the board, gold once taken, green where the arrow points
-    const p = jobPos(t); if (!p || t.t === 'fetch' && !canTurn(t, t.f) && k < closeK(w) && JOBSEL !== t.id && !(has && G.track === t.id && !G.way)) continue; let [x, y] = XY(p.x, p.y); y -= (['raid', 'run', 'fetch'].includes(t.t) || canTurn(t, t.f) ? 34 * Z : 0); for (let n = 1, x1 = x, y1 = y; n < 30 && c._jobs.some(q => hyp(q.x - x, q.y - y) < 24 * Z); n++) { x = x1 + (n % 5) * 31 * Z; y = y1 - Math.floor(n / 5) * (near ? 42 : 30) * Z; } if (!inV(x, y, 12)) continue; const trk = has && G.track === t.id && !G.way, on = JOBSEL === t.id, q = on ? 15 : 12 * Z, col = trk ? '#ffffff' : has ? '#f0c465' : on ? '#d8cfbf' : '#9d958a'; if (t.area && !has && on) { g.strokeStyle = '#efe6d6'; g.lineWidth = 2; g.setLineDash([4, 4]); g.beginPath(); g.arc(x, y, Math.max(20, t.area.r * k), 0, 7); g.stroke(); g.setLineDash([]); }
-    if (has) { const h = g.createRadialGradient(x, y, q * .6, x, y, q * 1.9); h.addColorStop(0, 'rgba(240,196,101,.55)'); h.addColorStop(1, 'rgba(240,196,101,0)'); g.fillStyle = h; g.beginPath(); g.arc(x, y, q * 1.9, 0, 7); g.fill(); } g.fillStyle = has ? col : '#2a2624d9'; g.strokeStyle = '#0d0a0b'; g.lineWidth = on ? 6 : 6 * Z; g.beginPath(); g.arc(x, y, q, 0, 7); g.stroke(); g.strokeStyle = on ? '#fff' : col; g.lineWidth = on ? 2.5 : (has ? 2.5 : 1.5) * Z; g.fill(); g.stroke(); g.save(); g.translate(x - q * .62, y - q * .62); g.scale(q * 1.24 / 24, q * 1.24 / 24); g.fillStyle = has ? '#17100e' : col; g.fill(new Path2D(JSEC.find(s => s[1].includes(t.t))[2]), 'evenodd'); g.restore(); if (on || trk || k > .13) { g.font = '700 12px Barlow, sans-serif'; lab(gotAll(t) ? 'Ready' : jobM(t) === null ? `${Math.min(count(t.k), t.need)}/${t.need}` : jobM(t).toLocaleString('en-US') + ' m', x, y + q + 13, gotAll(t) ? '#8fe39f' : col); } c._jobs.push({ id: t.id, x, y }); }
-  if (me) for (const e of crew()) { const [x, y] = XY(e.x, e.y); g.fillStyle = '#6fe08f'; g.strokeStyle = '#0d0a0b'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, 5.5 * Math.max(.6, Z), 0, 7); g.stroke(); g.fill(); }
-  if (me) { const a = me.ang; g.save(); g.translate(...XY(here().x, here().y)); g.rotate(a + .7854); g.fillStyle = '#fff'; g.strokeStyle = '#0d0a0b'; g.lineWidth = 2; g.beginPath(); g.moveTo(10, 0); g.lineTo(-7, 7); g.lineTo(-3, 0); g.lineTo(-7, -7); g.closePath(); g.stroke(); g.fill(); g.restore(); }
+  const w = c.clientWidth || 340,
+    h = c.clientHeight || 300,
+    d = Math.min(2, DPR()),
+    V = (c._v ??= { k: w / RW, x: -H * MS, y: 0 });
+  holdView(c, w, h);
+  const { k, x: x0, y: y0 } = V;
+  c.width = w * d;
+  c.height = h * d;
+  const g = c.getContext('2d');
+  g.scale(d, d);
+  const CR_ = [
+      [0, 0],
+      [w, 0],
+      [0, h],
+      [w, h]
+    ].map(([a, b]) => ofM(a / k + x0, b / k + y0)),
+    bx0 = Math.min(...CR_.map(p => p[0])),
+    by0 = Math.min(...CR_.map(p => p[1])),
+    lw = (Math.max(...CR_.map(p => p[0])) - bx0) * k,
+    lh = (Math.max(...CR_.map(p => p[1])) - by0) * k,
+    X1 = x => (x - bx0) * k,
+    Y1 = y => (y - by0) * k,
+    TX = ((bx0 - by0) * MS - x0) * k,
+    TY = ((bx0 + by0) * MS - y0) * k,
+    turned = () => g.setTransform(d * MS, d * MS, -d * MS, d * MS, d * TX, d * TY),
+    flat = () => g.setTransform(d, 0, 0, d, 0, 0),
+    XY = (x, y) => [((x - y) * MS - x0) * k, ((x + y) * MS - y0) * k],
+    inL = (x, y, m = 40) => x > -m && x < lw + m && y > -m && y < lh + m,
+    inV = (x, y, m = 40) => x > -m && x < w + m && y > -m && y < h + m;
+  c._k = [k, x0, y0];
+  const Z = clamp(0.42 + ((k - 0.03) / 0.13) * 0.58, 0.42, 1),
+    near = k > 0.075,
+    ico = (x, y, fn) => {
+      g.save();
+      g.translate(x, y);
+      g.scale(Z, Z);
+      g.translate(-x, -y);
+      fn();
+      g.restore();
+    }; // icons shrink as you pull back, and names drop away
+
+  g.fillStyle = '#161314';
+  g.fillRect(0, 0, w, h);
+  turned();
+  g.fillStyle = '#23201f';
+  g.fillRect(X1(0), Y1(0), W * k, H * k);
+  {
+    const line = (off, wd, c) => {
+      g.lineWidth = wd;
+      g.strokeStyle = c;
+      g.lineJoin = 'round';
+      g.beginPath();
+      g.moveTo(X1(OX + bankAt(0) * CW + off), Y1(0));
+      for (let r = 0; r < ROWS; r++) {
+        const x = X1(OX + bankAt(r) * CW + off),
+          nx = X1(OX + bankAt(r + 1) * CW + off);
+        if (nx === x) g.lineTo(x, Y1((r + 1) * CH));
+        else {
+          g.lineTo(x, Y1((r + 0.6) * CH));
+          g.bezierCurveTo(x, Y1((r + 1) * CH), nx, Y1((r + 1) * CH), nx, Y1((r + 1.4) * CH));
+        }
+      }
+      g.lineTo(X1(OX + bankAt(ROWS - 1) * CW + off), Y1(H));
+      g.stroke();
+    };
+    line(-CW * 0.88, CW * 1.86 * k, '#6f7f7a44');
+    line(-CW * 0.88, CW * 1.76 * k, '#1d3a3e');
+    line(-CW * 0.88, CW * 0.7 * k, '#17303455');
+  }
+  for (const [n, r] of [...BRIDGES, ['', DAMROW + 0.4]]) {
+    const q = Math.floor(r),
+      x0_ = X1(OX + westAt(q) * CW + 60),
+      x1_ = X1(OX + bankAt(q) * CW + 30),
+      y = Y1(r * CH + 50);
+    g.strokeStyle = n ? '#a79e92' : '#77706a';
+    g.lineWidth = n ? 3 : 5;
+    g.beginPath();
+    g.moveTo(x0_, y);
+    g.lineTo(x1_, y);
+    g.stroke();
+    if (r === 22) {
+      g.fillStyle = '#8fb39c';
+      for (const x of [x0_ + 10, x1_ - 12]) g.fillRect(x - 2, y - 5, 4, 10);
+    }
+  }
+  const RB_ = blocks.filter(b => isRural(b.c, b.r) && !own[b.c + ',' + b.r]);
+  for (const b of RB_) ruralBlock(g, b, X1, Y1, k);
+  ruralLand(g, RB_, X1, Y1, k);
+  ruralRoads(g, X1, Y1, k);
+  const EDG = [];
+  for (const b of blocks) {
+    const f = own[b.c + ',' + b.r];
+    if (!f && isRural(b.c, b.r)) continue;
+    const s = st(f),
+      x = X1(b.x - 34),
+      y = Y1(b.y - 34),
+      bw = (b.w + 68) * k,
+      bh = (b.h + 68) * k;
+    if (x > lw || y > lh || x + bw < 0 || y + bh < 0) continue;
+    g.fillStyle = f
+      ? FACTIONS[f].col
+      : {
+          park: '#3f4a34',
+          grave: '#3f4a40',
+          chapel: '#3f4a40',
+          green: '#3b4232',
+          woods: '#37442d',
+          pond: '#3f4a34',
+          campus: '#4a4340',
+          square: '#4d4640',
+          approach: '#4a4a3a',
+          orchard: '#3f4730',
+          field: '#4a4530',
+          mire: '#3a4236',
+          barn: '#463d31',
+          farm: '#454231'
+        }[b.k] || '#3b3635';
+    g.globalAlpha = !f ? 1 : s === 'enemy' ? 0.32 : s === 'wary' ? 0.4 : s === 'you' ? 0.92 : 0.5;
+    cellPath(g, b, X1, Y1, k);
+    g.fill();
+    g.globalAlpha = 1;
+    if (b.k === 'pond') {
+      g.fillStyle = '#1d3a3e';
+      g.beginPath();
+      g.ellipse(x + bw / 2, y + bh / 2, bw * 0.3, bh * 0.26, 0, 0, 7);
+      g.fill();
+    }
+    if (b.k === 'creek') {
+      g.fillStyle = '#1d3a3e';
+      g.fillRect(x, Y1(b.y + 90), bw, 150 * k);
+    }
+    if (s === 'enemy') {
+      g.save();
+      cellPath(g, b, X1, Y1, k);
+      g.clip();
+      g.strokeStyle = '#e2563a99';
+      g.lineWidth = 1.4;
+      for (let i = -bh * 1.6; i < bw * 1.6; i += 7) {
+        g.beginPath();
+        g.moveTo(x + i, y + bh * 1.4);
+        g.lineTo(x + i + bh * 1.8, y - bh * 0.4);
+        g.stroke();
+      }
+      g.restore();
+    }
+    for (const [q, r, dx, dy, , dh] of [
+      [0, -1, 0, 0, 1, 0],
+      [0, 1, 0, 1, 1, 0],
+      [-1, 0, 0, 0, 0, 1],
+      [1, 0, 1, 0, 0, 1]
+    ]) {
+      const o = own[b.c + q + ',' + (b.r + r)];
+      if (f && o !== undefined && o !== f) {
+        EDG.push([b.c + dx, b.r + dy, dh, ST_[s][1]]);
+      }
+    }
+  }
+  cityRoads(g, X1, Y1, k, lw, lh);
+  for (const [c, r, v, col] of EDG) {
+    g.strokeStyle = col;
+    g.lineWidth = 1.8;
+    edgePath(g, c, r, v, X1, Y1, k);
+    g.stroke();
+  }
+  siltMap(g, X1, Y1, k);
+  const bent = s => {
+    const x = s.x + s.w / 2,
+      y = s.y + s.h / 2,
+      p = bend(x, y, k);
+    return [p[0] - x, p[1] - y];
+  };
+  g.fillStyle = '#0d0a0b';
+  g.globalAlpha = 0.45;
+  for (const s of solids)
+    if (opaque(s) && s.x > OX && s.x < W && !s.b && inL(X1(s.x), Y1(s.y), 60)) {
+      const [bx, by] = bent(s);
+      g.fillRect(X1(s.x) + bx * k, Y1(s.y) + by * k, Math.max(1, s.w * k), Math.max(1, s.h * k));
+    }
+  for (const q of BLD) {
+    const [bx, by] = bent(q);
+    g.fillRect(X1(q.x) + bx * k, Y1(q.y) + by * k, q.w * k, q.h * k);
+  }
+  g.globalAlpha = 1;
+  for (const f of FK) {
+    const m = campOf(f),
+      s = st(f),
+      x = X1(m.x),
+      y = Y1(m.y),
+      q = 370 * k;
+    for (const [lw_, col] of s === 'you'
+      ? [
+          [7, '#0d0a0b'],
+          [4, '#ffd98a']
+        ]
+      : [[2, ST_[s][1]]]) {
+      g.strokeStyle = col;
+      g.lineWidth = lw_;
+      g.strokeRect(x - q, y - q, q * 2, q * 2);
+      for (const o of [ANNEX[f].H, ANNEX[f].M]) g.strokeRect(X1(o.x - 8), Y1(o.y - 8), (o.w + 16) * k, (o.h + 16) * k);
+    }
+  }
+  for (const f of OUT) {
+    const m = denMid(f),
+      x = X1(m.x),
+      y = Y1(m.y);
+    g.strokeStyle = '#e2402e';
+    g.lineWidth = 2;
+    g.setLineDash([5, 4]);
+    g.strokeRect(x - 400 * k, y - 215 * k, 800 * k, 430 * k);
+    g.setLineDash([]);
+  }
+  if (sel) {
+    g.strokeStyle = '#fff';
+    g.lineWidth = 3;
+    g.strokeRect(X1(sel.x - 40), Y1(sel.y - 40), (sel.w + 80) * k, (sel.h + 80) * k);
+  }
+  flat();
+  g.font = '600 13px Barlow, sans-serif';
+  g.textAlign = 'center';
+  const slant = (t, x, y, a, col) => {
+      const [u, v] = XY(x, y);
+      if (!inV(u, v, 30)) return;
+      g.save();
+      g.translate(u, v);
+      g.rotate(a);
+      g.lineWidth = 3;
+      g.lineJoin = 'round';
+      g.strokeStyle = '#0d0a0be0';
+      g.strokeText(t, 0, 4);
+      g.fillStyle = col;
+      g.fillText(t, 0, 4);
+      g.restore();
+    },
+    lab = (t, x, y, c = '#efe4cf') => {
+      if (!inV(x, y, 26)) return;
+      const tw = g.measureText(t).width / 2 + 4;
+      x = clamp(x, tw, w - tw);
+      g.lineWidth = 3.5;
+      g.strokeStyle = '#0d0a0be0';
+      g.lineJoin = 'round';
+      g.strokeText(t, x, y);
+      g.fillStyle = c;
+      g.fillText(t, x, y);
+    };
+  if (snags)
+    for (const s of snags)
+      if (s.show > 0) {
+        const [x, y] = XY(s.x, s.y);
+        g.fillStyle = '#fff';
+        g.fillRect(x - 2, y - 2, 4, 4);
+      }
+  siltNames(g, XY, k);
+  if (k > 0.15) {
+    g.font = '12px Barlow, sans-serif';
+    const r0 = Math.max(0, Math.floor(by0 / CH)),
+      r1 = Math.min(ROWS, Math.ceil((by0 + lh / k) / CH)),
+      c0 = Math.max(0, Math.floor(bx0 / CW)),
+      c1 = Math.min(COLS - 1, Math.ceil((bx0 + lw / k) / CW));
+    for (let r = r0; r <= r1; r++)
+      for (let c = c0; c <= c1; c++) {
+        if (!landAt(c, Math.min(r, ROWS - 1)) || isRural(c, r)) continue;
+        if ((c + r * 2) % 4 === 0 && segT(c, r, 0) % 3 === 0)
+          slant(EW[r] || '', c * CW + 260, r * CH + 50, 0.7854, '#9a9185');
+        const n = nsAt(c, Math.min(r, ROWS - 1));
+        if ((c * 2 + r) % 4 === 1 && n && segT(c, r, 1) % 3 === 0)
+          slant(n, c * CW + 50, r * CH + 265, -0.7854, '#9a9185');
+      }
+  } // street names, once you are close enough to read them
+  g.font = '600 12px Barlow, sans-serif';
+  if (k > 0.045)
+    for (const [t, c, r] of [
+      ['Lansingburgh', 11.5, 3.5],
+      ['Frear Park', 16.5, 17.5],
+      ['North Central', 10.5, 15.2],
+      ['Sycaway', 18.5, 20.5],
+      ['Beman Park', 13, 22.2],
+      ['Downtown', 6.6, 20.9],
+      ['Prospect Park', 9.6, 28.2],
+      ['Little Italy', 6.3, 28.6],
+      ['Eastside', 17.5, 26],
+      ['South Troy', 9.8, 32.2],
+      ['Albia', 17, 32],
+      ['Waterford', 3, 3.5],
+      ['Van Schaick Island', 2.8, 13.6],
+      ['Green Island', 1.9, 18],
+      ['Watervliet', 1.5, 29.5]
+    ])
+      lab(t, ...XY(OX + c * CW, r * CH), '#b9ad9c');
+  if (near) slant('Poesten Kill', OX + 14 * CW, 29 * CH + 285, 0.7854, '#a9cbc8');
+  if (near) slant('Wynants Kill', OX + 14 * CW, 33 * CH + 285, 0.7854, '#a9cbc8');
+  g.font = '11.5px Barlow, sans-serif';
+  if (near)
+    for (const [t, r] of BRIDGES) {
+      const n = t.replace(' Bridge', '').replace(' Street', ' St');
+      slant(n, OX + (bankAt(r) - 0.88) * CW, r * CH - 14 / k, 0.7854, '#c3d3cf');
+    }
+  g.save();
+  g.translate(...XY(OX + 6.2 * CW, 11.6 * CH));
+  g.rotate(-0.7854);
+  lab0(g, 'Hudson');
+  g.restore();
+  const LR = FK.map(f => {
+    const m = campOf(f),
+      n = g.measureText(BN[f]).width / 2 + 14;
+    const [x, y] = XY(m.x, m.y);
+    return [x - n, y - 34, x + n, y + 16];
+  });
+  for (const [t, c, r] of LANDMARKS)
+    if (k > 0.065 && !['Prospect Park', 'Frear Park', 'RPI campus'].includes(t)) {
+      const [x, y] = XY(OX + (c + 0.62) * CW, (r + 0.62) * CH);
+      if (!inV(x, y, 60)) continue;
+      g.fillStyle = '#f0dfae';
+      g.strokeStyle = '#0d0a0b';
+      g.lineWidth = 2;
+      g.beginPath();
+      for (let i = 0; i < 10; i++) {
+        const a = i * 0.628 - 1.57,
+          q = i % 2 ? 2.6 : 6;
+        g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q);
+      }
+      g.closePath();
+      g.stroke();
+      g.fill();
+      g.font = '600 11.5px Barlow, sans-serif';
+      if (k > 0.1) {
+        const n = t.replace('Old gasholder house', 'Gasholder').replace('Troy Music Hall', 'Music Hall'),
+          q = g.measureText(n).width / 2 + 3;
+        for (const [dx, dy] of [
+          [0, 17],
+          [0, -9],
+          [q + 8, 4],
+          [-q - 8, 4]
+        ]) {
+          const B = [x + dx - q, y + dy - 12, x + dx + q, y + dy + 4];
+          if (LR.some(o => B[0] < o[2] && B[2] > o[0] && B[1] < o[3] && B[3] > o[1])) continue;
+          LR.push(B);
+          lab(n, x + dx, y + dy, '#f0dfae');
+          break;
+        }
+      }
+    }
+  g.font = '600 13px Barlow, sans-serif';
+  for (const f of [...FK].sort((a, b) => (st(a) === 'you') - (st(b) === 'you'))) {
+    const m = campOf(f),
+      s = st(f),
+      [x, y] = XY(m.x, m.y),
+      c = ST_[s][1],
+      q = 370 * k,
+      you = s === 'you',
+      R1 = (you ? 21 : 14) * Math.max(0.55, Z);
+    if (you) {
+      const r = Math.max(46, q * 1.9),
+        a = g.createRadialGradient(x, y, 6, x, y, r);
+      a.addColorStop(0, '#ffd98a99');
+      a.addColorStop(0.5, '#ffd98a3a');
+      a.addColorStop(1, '#ffd98a00');
+      g.fillStyle = a;
+      g.fillRect(x - r, y - r, r * 2, r * 2);
+    }
+    if (you) {
+      g.fillStyle = '#0d0a0b';
+      g.beginPath();
+      g.arc(x, y, R1 + 5, 0, 7);
+      g.fill();
+      g.fillStyle = '#ffd98a';
+      g.beginPath();
+      g.arc(x, y, R1 + 2.5, 0, 7);
+      g.fill();
+      g.font = '700 17px Barlow, sans-serif';
+    }
+    g.fillStyle = you ? FACTIONS[f].col : c;
+    g.beginPath();
+    g.arc(x, y, R1, 0, 7);
+    g.fill();
+    stampEmblem(g, f, x, y, (you ? 36 : 24) * Math.max(0.55, Z));
+    if (you || k > 0.04)
+      lab((s === 'enemy' ? '\u2715 ' : you ? '\u2605 ' : '') + BN[f], x, y - R1 - (you ? 9 : 5), you ? '#ffe3a4' : c);
+    g.font = '600 13px Barlow, sans-serif';
+  }
+  for (const f of FK)
+    if (me && houseOwned(f)) {
+      const b = HOUSE[f];
+      {
+        const [x, y] = XY(b.x + b.w / 2, b.y + b.h / 2);
+        lab('Your building', x, y - 8, '#ffd98a');
+      }
+    }
+  for (const f of OUT) {
+    const m = denMid(f),
+      [x, y] = XY(m.x, m.y);
+    g.fillStyle = '#17090a';
+    g.beginPath();
+    g.arc(x, y, 14 * Math.max(0.55, Z), 0, 7);
+    g.fill();
+    stampEmblem(g, f, x, y, 24 * Math.max(0.55, Z));
+    g.font = '600 13px Barlow, sans-serif';
+    if (k > 0.04) lab(FACTIONS[f].name, x, y - 19, '#ff8a6b');
+  }
+  for (const t of tasks || []) {
+    if (t.ok) continue;
+    if (t.area) {
+      const [x, y] = XY(t.area.x, t.area.y);
+      g.fillStyle = '#ff8a5c40';
+      g.strokeStyle = '#ff9a70';
+      g.lineWidth = 2;
+      g.setLineDash([4, 3]);
+      g.beginPath();
+      g.arc(x, y, Math.max(13, t.area.r * k), 0, 7);
+      g.fill();
+      g.stroke();
+      g.setLineDash([]);
+    }
+    if (t.spot && !jobs) {
+      const [x, y] = XY(t.spot.x, t.spot.y);
+      g.fillStyle = '#ffd98a';
+      g.strokeStyle = '#0d0a0b';
+      g.lineWidth = 2.5;
+      g.beginPath();
+      g.arc(x, y, 7, 0, 7);
+      g.stroke();
+      g.fill();
+      g.fillStyle = '#0d0a0b';
+      g.font = '700 12px Barlow, sans-serif';
+      g.fillText(t.spot.room ? ROOMS[t.spot.room].fl + 1 : '?', x, y + 4.5);
+    }
+  }
+  if (me)
+    for (const p of PYRES) {
+      const [x, y] = XY(p.x, p.y),
+        on = G.fires[p.id] > 0;
+      if (!near && !on) continue;
+      ico(x, y, () => {
+        g.fillStyle = on ? '#ffb35c' : '#8a5a3c';
+        g.beginPath();
+        g.moveTo(x, y - 6);
+        g.quadraticCurveTo(x + 6, y + 1, x, y + 4);
+        g.quadraticCurveTo(x - 6, y + 1, x, y - 6);
+        g.fill();
+      });
+    }
+  for (const m of marks || []) {
+    const [x, y] = XY(m.x, m.y);
+    ico(x, y, () => {
+      g.fillStyle = TIER[m.tier].c;
+      g.strokeStyle = '#0d0a0b';
+      g.lineWidth = 2.5;
+      g.beginPath();
+      g.moveTo(x, y - 9);
+      g.lineTo(x + 8, y);
+      g.lineTo(x, y + 9);
+      g.lineTo(x - 8, y);
+      g.closePath();
+      g.stroke();
+      g.fill();
+      g.fillStyle = '#0d0a0b';
+      g.fillRect(x - 3, y - 1, 6, 2);
+      if (me && G.smark === m.id) {
+        g.strokeStyle = '#0d0a0b';
+        g.lineWidth = 5;
+        g.beginPath();
+        g.arc(x, y, 15, 0, 7);
+        g.stroke();
+        g.strokeStyle = TIER[m.tier].c;
+        g.lineWidth = 2.5;
+        g.stroke();
+      }
+    });
+  }
+  const pin = (p, c) => {
+    const [x, y] = XY(p.x, p.y);
+    g.fillStyle = c;
+    g.strokeStyle = '#0d0a0b';
+    g.lineWidth = 2;
+    g.beginPath();
+    g.moveTo(x, y);
+    g.bezierCurveTo(x - 13, y - 14, x - 7, y - 24, x, y - 24);
+    g.bezierCurveTo(x + 7, y - 24, x + 13, y - 14, x, y);
+    g.stroke();
+    g.fill();
+  };
+  if (way) pin(way, '#6fe08f');
+  c._jobs = [];
+  if (jobs)
+    for (const { t, has } of jobs) {
+      // jobs: hollow on the board, gold once taken, green where the arrow points
+      const p = jobPos(t);
+      if (
+        !p ||
+        (t.t === 'fetch' &&
+          !canTurn(t, t.f) &&
+          k < closeK(w) &&
+          JOBSEL !== t.id &&
+          !(has && G.track === t.id && !G.way))
+      )
+        continue;
+      let [x, y] = XY(p.x, p.y);
+      y -= ['raid', 'run', 'fetch'].includes(t.t) || canTurn(t, t.f) ? 34 * Z : 0;
+      for (let n = 1, x1 = x, y1 = y; n < 30 && c._jobs.some(q => hyp(q.x - x, q.y - y) < 24 * Z); n++) {
+        x = x1 + (n % 5) * 31 * Z;
+        y = y1 - Math.floor(n / 5) * (near ? 42 : 30) * Z;
+      }
+      if (!inV(x, y, 12)) continue;
+      const trk = has && G.track === t.id && !G.way,
+        on = JOBSEL === t.id,
+        q = on ? 15 : 12 * Z,
+        col = trk ? '#ffffff' : has ? '#f0c465' : on ? '#d8cfbf' : '#9d958a';
+      if (t.area && !has && on) {
+        g.strokeStyle = '#efe6d6';
+        g.lineWidth = 2;
+        g.setLineDash([4, 4]);
+        g.beginPath();
+        g.arc(x, y, Math.max(20, t.area.r * k), 0, 7);
+        g.stroke();
+        g.setLineDash([]);
+      }
+      if (has) {
+        const h = g.createRadialGradient(x, y, q * 0.6, x, y, q * 1.9);
+        h.addColorStop(0, 'rgba(240,196,101,.55)');
+        h.addColorStop(1, 'rgba(240,196,101,0)');
+        g.fillStyle = h;
+        g.beginPath();
+        g.arc(x, y, q * 1.9, 0, 7);
+        g.fill();
+      }
+      g.fillStyle = has ? col : '#2a2624d9';
+      g.strokeStyle = '#0d0a0b';
+      g.lineWidth = on ? 6 : 6 * Z;
+      g.beginPath();
+      g.arc(x, y, q, 0, 7);
+      g.stroke();
+      g.strokeStyle = on ? '#fff' : col;
+      g.lineWidth = on ? 2.5 : (has ? 2.5 : 1.5) * Z;
+      g.fill();
+      g.stroke();
+      g.save();
+      g.translate(x - q * 0.62, y - q * 0.62);
+      g.scale((q * 1.24) / 24, (q * 1.24) / 24);
+      g.fillStyle = has ? '#17100e' : col;
+      g.fill(new Path2D(JSEC.find(s => s[1].includes(t.t))[2]), 'evenodd');
+      g.restore();
+      if (on || trk || k > 0.13) {
+        g.font = '700 12px Barlow, sans-serif';
+        lab(
+          gotAll(t)
+            ? 'Ready'
+            : jobM(t) === null
+              ? `${Math.min(count(t.k), t.need)}/${t.need}`
+              : jobM(t).toLocaleString('en-US') + ' m',
+          x,
+          y + q + 13,
+          gotAll(t) ? '#8fe39f' : col
+        );
+      }
+      c._jobs.push({ id: t.id, x, y });
+    }
+  if (me)
+    for (const e of crew()) {
+      const [x, y] = XY(e.x, e.y);
+      g.fillStyle = '#6fe08f';
+      g.strokeStyle = '#0d0a0b';
+      g.lineWidth = 2;
+      g.beginPath();
+      g.arc(x, y, 5.5 * Math.max(0.6, Z), 0, 7);
+      g.stroke();
+      g.fill();
+    }
+  if (me) {
+    const a = me.ang;
+    g.save();
+    g.translate(...XY(here().x, here().y));
+    g.rotate(a + 0.7854);
+    g.fillStyle = '#fff';
+    g.strokeStyle = '#0d0a0b';
+    g.lineWidth = 2;
+    g.beginPath();
+    g.moveTo(10, 0);
+    g.lineTo(-7, 7);
+    g.lineTo(-3, 0);
+    g.lineTo(-7, -7);
+    g.closePath();
+    g.stroke();
+    g.fill();
+    g.restore();
+  }
 }
-const lab0 = (g, t) => { g.fillStyle = '#8fb0ae'; g.fillText(t, 0, 0); };
-const mapHit = (c, e) => { const b = boxOf(c), [k, x0, y0] = c._k; return mapAt(c, lx(e) - b.left, ly(e) - b.top); };
+const lab0 = (g, t) => {
+  g.fillStyle = '#8fb0ae';
+  g.fillText(t, 0, 0);
+};
+const mapHit = (c, e) => {
+  const b = boxOf(c),
+    [] = c._k;
+  return mapAt(c, lx(e) - b.left, ly(e) - b.top);
+};
 /* pinch to zoom, drag to move, double tap to jump in: the same for both maps */
-const KMAX = .42, closeK = w => Math.min(.34, w / (8 * CW)), // from here in, supply jobs show as well
-   kMin = (w, h) => Math.min(w / RW, h / RW);
-function holdView(c, w, h) { const V = c._v; V.k = clamp(V.k, kMin(w, h), KMAX); const sw = w / V.k, sh = h / V.k; const px = Math.min(96, w * .2) / V.k, py = Math.min(96, h * .24) / V.k; const U0 = -H * MS; V.x = sw >= RW ? clamp(V.x, U0 + (RW - sw) / 2 - px, U0 + (RW - sw) / 2 + px) : clamp(V.x, U0 - px, U0 + RW - sw + px); V.y = sh >= RW ? clamp(V.y, (RW - sh) / 2 - py, (RW - sh) / 2 + py) : clamp(V.y, -py, RW - sh + py); } // a little slack past the edge, so nothing sits stuck under the buttons or out of the cursor's reach
+const KMAX = 0.42,
+  closeK = w => Math.min(0.34, w / (8 * CW)), // from here in, supply jobs show as well
+  kMin = (w, h) => Math.min(w / RW, h / RW);
+function holdView(c, w, h) {
+  const V = c._v;
+  V.k = clamp(V.k, kMin(w, h), KMAX);
+  const sw = w / V.k,
+    sh = h / V.k;
+  const px = Math.min(96, w * 0.2) / V.k,
+    py = Math.min(96, h * 0.24) / V.k;
+  const U0 = -H * MS;
+  V.x =
+    sw >= RW ? clamp(V.x, U0 + (RW - sw) / 2 - px, U0 + (RW - sw) / 2 + px) : clamp(V.x, U0 - px, U0 + RW - sw + px);
+  V.y = sh >= RW ? clamp(V.y, (RW - sh) / 2 - py, (RW - sh) / 2 + py) : clamp(V.y, -py, RW - sh + py);
+} // a little slack past the edge, so nothing sits stuck under the buttons or out of the cursor's reach
 function zoomable(c, paint_) {
-  const P = new Map(); let snap = null, v0 = null, last_ = null, tt_ = 0, tx_ = 0, ty_ = 0, went = 0, idle = 0;
-  const at = e => { const b = boxOf(c); return [lx(e) - b.left, ly(e) - b.top]; }, grab = () => { if (snap) return; snap = document.createElement('canvas'); snap.width = c.width; snap.height = c.height; snap.getContext('2d').drawImage(c, 0, 0); v0 = { ...c._v }; }, quick = () => { const g = c.getContext('2d'), d = c.width / c.clientWidth, V = c._v, s = V.k / v0.k; holdView(c, c.clientWidth, c.clientHeight); g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#161314'; g.fillRect(0, 0, c.width, c.height); g.drawImage(snap, (v0.x - V.x) * V.k * d, (v0.y - V.y) * V.k * d, snap.width * s, snap.height * s); clearTimeout(idle); idle = setTimeout(sharp, 130); }, sharp = () => { clearTimeout(idle); snap = null; paint_(); if (P.size) grab(); };
-  const by = (f, x, y) => { grab(); const V = c._v, wx = V.x + x / V.k, wy = V.y + y / V.k; V.k = clamp(V.k * f, kMin(c.clientWidth, c.clientHeight), KMAX); V.x = wx - x / V.k; V.y = wy - y / V.k; quick(); };
-  const glide = f => { let n = 0; const go = () => { by(f ** (1 / 7), c.clientWidth / 2, c.clientHeight / 2); if (++n < 7) requestAnimationFrame(go); else sharp(); }; go(); };
-  c.addEventListener('pointerdown', e => { if (e.button > 0) return; e.preventDefault(); try { c.setPointerCapture(e.pointerId); } catch { } P.set(e.pointerId, at(e)); if (P.size === 1) { went = 0; c._moved = false; } else c._moved = true; grab(); });
-  c.addEventListener('pointermove', e => { const p = P.get(e.pointerId); if (!p) return; const n = at(e), o = [...P.values()].find(q => q !== p); if (o) { const d0 = hyp(p[0] - o[0], p[1] - o[1]) || 1, d1 = hyp(n[0] - o[0], n[1] - o[1]) || 1, V = c._v; V.x -= (n[0] - p[0]) / 2 / V.k; V.y -= (n[1] - p[1]) / 2 / V.k; P.set(e.pointerId, n); by(d1 / d0, (n[0] + o[0]) / 2, (n[1] + o[1]) / 2); return; } went += hyp(n[0] - p[0], n[1] - p[1]); if (went < 7) return; c._moved = true; const V = c._v; V.x -= (n[0] - p[0]) / V.k; V.y -= (n[1] - p[1]) / V.k; P.set(e.pointerId, n); quick(); });
-  const end = e => { const p = P.get(e.pointerId); if (!p) return; P.delete(e.pointerId); if (P.size) return; const t = performance.now(); if (!c._moved && e.type === 'pointerup') { if (t - tt_ < 330 && hyp(p[0] - tx_, p[1] - ty_) < 34) { c._moved = true; tt_ = 0; by(2, p[0], p[1]); } else { tt_ = t; tx_ = p[0]; ty_ = p[1]; } } if (c._moved) sharp(); else snap = null; }; c.addEventListener('pointerup', end); c.addEventListener('pointercancel', end);
-  c.addEventListener('wheel', e => { e.preventDefault(); by(Math.exp(-clamp(e.deltaY, -160, 160) * .0022), ...at(e)); }, { passive: false }); c._glide = glide;
+  const P = new Map();
+  let snap = null,
+    v0 = null,
+    tt_ = 0,
+    tx_ = 0,
+    ty_ = 0,
+    went = 0,
+    idle = 0;
+  const at = e => {
+      const b = boxOf(c);
+      return [lx(e) - b.left, ly(e) - b.top];
+    },
+    grab = () => {
+      if (snap) return;
+      snap = document.createElement('canvas');
+      snap.width = c.width;
+      snap.height = c.height;
+      snap.getContext('2d').drawImage(c, 0, 0);
+      v0 = { ...c._v };
+    },
+    quick = () => {
+      const g = c.getContext('2d'),
+        d = c.width / c.clientWidth,
+        V = c._v,
+        s = V.k / v0.k;
+      holdView(c, c.clientWidth, c.clientHeight);
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.fillStyle = '#161314';
+      g.fillRect(0, 0, c.width, c.height);
+      g.drawImage(snap, (v0.x - V.x) * V.k * d, (v0.y - V.y) * V.k * d, snap.width * s, snap.height * s);
+      clearTimeout(idle);
+      idle = setTimeout(sharp, 130);
+    },
+    sharp = () => {
+      clearTimeout(idle);
+      snap = null;
+      paint_();
+      if (P.size) grab();
+    };
+  const by = (f, x, y) => {
+    grab();
+    const V = c._v,
+      wx = V.x + x / V.k,
+      wy = V.y + y / V.k;
+    V.k = clamp(V.k * f, kMin(c.clientWidth, c.clientHeight), KMAX);
+    V.x = wx - x / V.k;
+    V.y = wy - y / V.k;
+    quick();
+  };
+  const glide = f => {
+    let n = 0;
+    const go = () => {
+      by(f ** (1 / 7), c.clientWidth / 2, c.clientHeight / 2);
+      if (++n < 7) requestAnimationFrame(go);
+      else sharp();
+    };
+    go();
+  };
+  c.addEventListener('pointerdown', e => {
+    if (e.button > 0) return;
+    e.preventDefault();
+    try {
+      c.setPointerCapture(e.pointerId);
+    } catch (e_) {
+      oops(e_, 'map');
+    }
+    P.set(e.pointerId, at(e));
+    if (P.size === 1) {
+      went = 0;
+      c._moved = false;
+    } else c._moved = true;
+    grab();
+  });
+  c.addEventListener('pointermove', e => {
+    const p = P.get(e.pointerId);
+    if (!p) return;
+    const n = at(e),
+      o = [...P.values()].find(q => q !== p);
+    if (o) {
+      const d0 = hyp(p[0] - o[0], p[1] - o[1]) || 1,
+        d1 = hyp(n[0] - o[0], n[1] - o[1]) || 1,
+        V = c._v;
+      V.x -= (n[0] - p[0]) / 2 / V.k;
+      V.y -= (n[1] - p[1]) / 2 / V.k;
+      P.set(e.pointerId, n);
+      by(d1 / d0, (n[0] + o[0]) / 2, (n[1] + o[1]) / 2);
+      return;
+    }
+    went += hyp(n[0] - p[0], n[1] - p[1]);
+    if (went < 7) return;
+    c._moved = true;
+    const V = c._v;
+    V.x -= (n[0] - p[0]) / V.k;
+    V.y -= (n[1] - p[1]) / V.k;
+    P.set(e.pointerId, n);
+    quick();
+  });
+  const end = e => {
+    const p = P.get(e.pointerId);
+    if (!p) return;
+    P.delete(e.pointerId);
+    if (P.size) return;
+    const t = performance.now();
+    if (!c._moved && e.type === 'pointerup') {
+      if (t - tt_ < 330 && hyp(p[0] - tx_, p[1] - ty_) < 34) {
+        c._moved = true;
+        tt_ = 0;
+        by(2, p[0], p[1]);
+      } else {
+        tt_ = t;
+        tx_ = p[0];
+        ty_ = p[1];
+      }
+    }
+    if (c._moved) sharp();
+    else snap = null;
+  };
+  c.addEventListener('pointerup', end);
+  c.addEventListener('pointercancel', end);
+  c.addEventListener(
+    'wheel',
+    e => {
+      e.preventDefault();
+      by(Math.exp(-clamp(e.deltaY, -160, 160) * 0.0022), ...at(e));
+    },
+    { passive: false }
+  );
+  c._glide = glide;
 }
-const zoomBtns = me => `<div class="zb"><button data-z="in" aria-label="Zoom in">+</button><button data-z="out" aria-label="Zoom out">−</button>${me ? '<button data-z="me" aria-label="Show where I am"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><path d="M12 1.500v5M12 17.500v5M1.500 12h5M17.500 12h5"/></svg></button>' : ''}</div>`;
-document.addEventListener('click', e => { const b = e.target.closest('[data-z]'); if (!b) return; e.stopPropagation(); const c = b.closest('.mz').querySelector('canvas'); if (b.dataset.z === 'me') { mapToMe(); drawMap(); } else c._glide(b.dataset.z === 'in' ? 1.8 : 1 / 1.8); }, true);
-const sides = st => Object.keys(ST_).filter(s => s !== 'you').map(s => { const L = FK.filter(f => st(f) === s); if (s === 'free') return ''; return `<div class="side ${s}"><b>${ST_[s][0]}</b><span>${L.map(f => `<i style="background:${FACTIONS[f].col}"></i>${FACTIONS[f].name}`).join('<br>') || 'None'}</span></div>`; }).join('');
+const zoomBtns = me =>
+  `<div class="zb"><button data-z="in" aria-label="Zoom in">+</button><button data-z="out" aria-label="Zoom out">−</button>${me ? '<button data-z="me" aria-label="Show where I am"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><path d="M12 1.500v5M12 17.500v5M1.500 12h5M17.500 12h5"/></svg></button>' : ''}</div>`;
+document.addEventListener(
+  'click',
+  e => {
+    const b = e.target.closest('[data-z]');
+    if (!b) return;
+    e.stopPropagation();
+    const c = b.closest('.mz').querySelector('canvas');
+    if (b.dataset.z === 'me') {
+      mapToMe();
+      drawMap();
+    } else c._glide(b.dataset.z === 'in' ? 1.8 : 1 / 1.8);
+  },
+  true
+);
+const sides = st =>
+  Object.keys(ST_)
+    .filter(s => s !== 'you')
+    .map(s => {
+      const L = FK.filter(f => st(f) === s);
+      if (s === 'free') return '';
+      return `<div class="side ${s}"><b>${ST_[s][0]}</b><span>${L.map(f => `<i style="background:${FACTIONS[f].col}"></i>${FACTIONS[f].name}`).join('<br>') || 'None'}</span></div>`;
+    })
+    .join('');
 
 /* ---------- in play ---------- */
-const myStand = () => stand(f => G.feud?.[f] > 0 ? -99 : G.rep[f], G.f);
-PAGE.map = () => `<div class="mapw"><div class="mz"><canvas id="mapc" aria-label="Map of the city. Tap to set a marker, pinch to zoom."></canvas>${zoomBtns(1)}${jobCard()}</div><div><p>Pinch to zoom, drag to move, tap to set a marker for the arrow. Double-tap a job to take it and go. ${G.way ? 'Marker is set.' : ''}</p>${G.way ? btn('unway', 'Clear marker') : ''}${jobList()}<h3>Stashes</h3>${G.marks.map(m => `<button class="mk" data-a="goto" data-v="${m.id}"><i style="background:${TIER[m.tier].c}"></i>${TIER[m.tier].n} stash, ${Math.round(hyp(m.x - G.x, m.y - G.y) / 12)} m${G.smark === m.id ? ' (marked)' : ''}</button>`).join('') || '<p>None marked. Finish a job to get one.</p>'}<div class="sides">${sides(myStand())}</div><p><small>Striped blocks are held by enemies. Dark blocks belong to nobody. Orange rings are hunting grounds and small flames are bonfires. Borders shift as factions fight, and standing changes with what you do.</small></p></div></div>`;
-let MV = null; function mapToMe() { const c = $('#mapc'), w = c?.clientWidth || LW * .6, h = c?.clientHeight || LH * .6, k = Math.max(w / (11 * CW), kMin(w, h)); MV = viewOn(here().x, here().y, w, h, k); if (c) c._v = MV; }
-drawMap = () => { const c = $('#mapc'); if (!c._glide) zoomable(c, () => paintIt(c)); if (!MV) view?.t === 'gate' ? gateFit() : mapToMe(); c._v = MV; paintIt(c); }; const paintIt = c => view?.t === 'gate' ? paintGates(c) : paintMap(c, { own: G.own, st: myStand(), me: G, way: G.pin, snags: G.snags, marks: G.marks, tasks: G.tasks, jobs: mapJobs() });
+const myStand = () => stand(f => (G.feud?.[f] > 0 ? -99 : G.rep[f]), G.f);
+PAGE.map = () =>
+  `<div class="mapw"><div class="mz"><canvas id="mapc" aria-label="Map of the city. Tap to set a marker, pinch to zoom."></canvas>${zoomBtns(1)}${jobCard()}</div><div><p>Pinch to zoom, drag to move, tap to set a marker for the arrow. Double-tap a job to take it and go. ${G.way ? 'Marker is set.' : ''}</p>${G.way ? btn('unway', 'Clear marker') : ''}${jobList()}<h3>Stashes</h3>${G.marks.map(m => `<button class="mk" data-a="goto" data-v="${m.id}"><i style="background:${TIER[m.tier].c}"></i>${TIER[m.tier].n} stash, ${Math.round(hyp(m.x - G.x, m.y - G.y) / 12)} m${G.smark === m.id ? ' (marked)' : ''}</button>`).join('') || '<p>None marked. Finish a job to get one.</p>'}<div class="sides">${sides(myStand())}</div><p><small>Striped blocks are held by enemies. Dark blocks belong to nobody. Orange rings are hunting grounds and small flames are bonfires. Borders shift as factions fight, and standing changes with what you do.</small></p></div></div>`;
+let MV = null;
+function mapToMe() {
+  const c = $('#mapc'),
+    w = c?.clientWidth || LW * 0.6,
+    h = c?.clientHeight || LH * 0.6,
+    k = Math.max(w / (11 * CW), kMin(w, h));
+  MV = viewOn(here().x, here().y, w, h, k);
+  if (c) c._v = MV;
+}
+drawMap = () => {
+  const c = $('#mapc');
+  if (!c._glide) zoomable(c, () => paintIt(c));
+  if (!MV) view?.t === 'gate' ? gateFit() : mapToMe();
+  c._v = MV;
+  paintIt(c);
+};
+const paintIt = c =>
+  view?.t === 'gate'
+    ? paintGates(c)
+    : paintMap(c, {
+        own: G.own,
+        st: myStand(),
+        me: G,
+        way: G.pin,
+        snags: G.snags,
+        marks: G.marks,
+        tasks: G.tasks,
+        jobs: mapJobs()
+      });
 ACT.goto = v => pickMark(+v);
 /* jobs on the map: yours, and what is pinned to the board */
-let JOBSEL = null, JOBF = null; const mapJobs = () => { const f = JOBF && JOBF === baseHere() ? JOBF : baseHere(); return [...(f ? boardOf(f) : []).map(t => ({ t, has: 0 })), ...G.tasks.map(t => ({ t, has: 1 }))]; }, jobBy = id => mapJobs().find(q => q.t.id === +id);
-function pickJob(id) { const q = jobBy(id); if (!q) return; JOBSEL = q.t.id; msg = ''; mapShot(q.t.id); if (q.has) { G.track = q.t.id; G.way = null; } } // tapping a job you hold turns the arrow to it
-function showJob(id) { const q = jobBy(id), p = q && jobPos(q.t), c = $('#mapc'), w = c?.clientWidth || LW * .6, h = c?.clientHeight || LH * .6; if (!p) return; const o = here(), A = toM(p.x, p.y), B = toM(o.x, o.y), k = clamp(Math.min(w / (Math.abs(A[0] - B[0]) + 1500), (h - 130) / (Math.abs(A[1] - B[1]) + 1300)), kMin(w, h), .11); MV = { k, x: (A[0] + B[0]) / 2 - w / k / 2, y: (A[1] + B[1]) / 2 - (h - 130) / k / 2 }; } // you and the job, both in view
-const jobCard = () => { const q = JOBSEL && jobBy(JOBSEL); if (!q) return ''; const { t, has } = q, on = G.track === t.id && !G.way; return `<div class="jcard"><b>${skulls(t)}${t.name}</b><small>${t.t === 'fetch' ? `<b>You have ${haveOf(t)}.</b> ` : ''}${distOf(t)}. Pays ${money(t.pay)}.${has ? '' : ' From the ' + FACTIONS[t.f].name.replace('The ', '') + ' board.'}</small><div class="acts">${baseHere() === t.f && (has ? canTurn(t, t.f) : gotAll(t)) ? btn('hand', `${t.t === 'fetch' ? 'Hand over' : 'Collect pay'}, ${money(t.pay)}`, t.id, '', 0, 'go') : has ? t.t === 'fetch' && !gotAll(t) ? '<small>Bring them here. The white arrow shows the way once you have enough.</small>' : on ? '<small class="ok">The white arrow points here.</small>' : btn('mtrack', 'Point the white arrow here', t.id, '', 0, 'go') : btn('mtake', t.t === 'fetch' ? 'Take it' : 'Take it and go', t.id, '', jfull(t), 'go')}${has && !t.sch ? MQUIT === t.id ? btn('mquit2', `Yes, abandon it`, t.id, '', 0, 'bad') + btn('mkeep', 'Keep it') : btn('mquit', 'Abandon', t.id, '', 0, 'bad') : ''}${btn('mclose', 'Close')}</div>${has && MQUIT === t.id ? `<small class="bad">Abandoning this costs you <b>${quitCost(t)} standing</b> with ${FACTIONS[t.f].name}. You have ${Math.round(G.rep[t.f])} now.</small>` : ''}${!has && jfull(t) ? `<small class="bad">${fullMsg(t)}</small>` : ''}</div>`; };
-const jobList = () => { const J = mapJobs().sort((a, b) => b.has - a.has || (jobM(a.t) ?? 1e9) - (jobM(b.t) ?? 1e9)), row = ({ t, has }) => `<button class="jl ${JOBSEL === t.id ? 'on' : ''}" data-a="mpick" data-v="${t.id}"><i class="${has ? G.track === t.id && !G.way ? 'trk' : 'has' : ''}"></i><span>${skulls(t)}${t.name}</span><em>${jobM(t) === null ? '' : jobM(t).toLocaleString('en-US') + ' m'}</em></button>`, mine = J.filter(q => q.has), free = J.filter(q => !q.has); return `<h3>Your jobs</h3>${mine.map(row).join('') || (baseHere() ? '<p>None yet. Tap one below, or a pale circle on the map.</p>' : '<p>None yet.</p>')}${baseHere() ? '' : '<p>New jobs are only handed out inside a base.</p>'}${free.length ? `<h3>On the board</h3>${free.map(row).join('')}` : ''}`; };
-ACT.mpick = v => { pickJob(v); showJob(v); $('#pb').scrollTop = 0; }; ACT.mtrack = v => { G.track = +v; G.way = null; foley('dial', .8); }; ACT.mclose = () => { JOBSEL = null; };
-ACT.mtake = v => { const q = jobBy(v); if (!q || q.has) return; if (jfull(q.t)) { msg = fullMsg(q.t); return; } const L = boardOf(q.t.f), i = L.findIndex(t => t.id === q.t.id); if (i < 0) return; const t = L.splice(i, 1)[0]; G.tasks.push(t); G.track = t.id; G.way = null; hintSeen(t.t === 'fetch' ? 2 : 1); foley('tear', .9); foley('thump', .7, .1); };
-ACT.jobmap = v => { JOBF = view.f; JOBSEL = +v; view = null; tab = 'map'; msg = ''; showJob(v); };
-ACT.unway = () => { G.pin = null; };
-$('#pb').addEventListener('click', e => { if (e.target.id !== 'mapc' || e.target._moved) return; const b = boxOf(e.target); mapTap(e.target, lx(e) - b.left, ly(e) - b.top); });
-function mapTap(c, px, py) { const [k] = c._k, p = mapAt(c, px, py), jb = (c._jobs || []).map(q => [hyp(q.x - px, q.y - py), q.id]).sort((a, b) => a[0] - b[0])[0]; if (jb && jb[0] < 30) { pickJob(jb[1]); render(); return; } if (JOBSEL) { JOBSEL = null; render(); return; } mapPick(p, k); render(); }
+let JOBSEL = null,
+  JOBF = null;
+const mapJobs = () => {
+    const f = JOBF && JOBF === baseHere() ? JOBF : baseHere();
+    return [...(f ? boardOf(f) : []).map(t => ({ t, has: 0 })), ...G.tasks.map(t => ({ t, has: 1 }))];
+  },
+  jobBy = id => mapJobs().find(q => q.t.id === +id);
+function pickJob(id) {
+  const q = jobBy(id);
+  if (!q) return;
+  JOBSEL = q.t.id;
+  msg = '';
+  mapShot(q.t.id);
+  if (q.has) {
+    G.track = q.t.id;
+    G.way = null;
+  }
+} // tapping a job you hold turns the arrow to it
+function showJob(id) {
+  const q = jobBy(id),
+    p = q && jobPos(q.t),
+    c = $('#mapc'),
+    w = c?.clientWidth || LW * 0.6,
+    h = c?.clientHeight || LH * 0.6;
+  if (!p) return;
+  const o = here(),
+    A = toM(p.x, p.y),
+    B = toM(o.x, o.y),
+    k = clamp(
+      Math.min(w / (Math.abs(A[0] - B[0]) + 1500), (h - 130) / (Math.abs(A[1] - B[1]) + 1300)),
+      kMin(w, h),
+      0.11
+    );
+  MV = { k, x: (A[0] + B[0]) / 2 - w / k / 2, y: (A[1] + B[1]) / 2 - (h - 130) / k / 2 };
+} // you and the job, both in view
+const jobCard = () => {
+  const q = JOBSEL && jobBy(JOBSEL);
+  if (!q) return '';
+  const { t, has } = q,
+    on = G.track === t.id && !G.way;
+  return `<div class="jcard"><b>${skulls(t)}${t.name}</b><small>${t.t === 'fetch' ? `<b>You have ${haveOf(t)}.</b> ` : ''}${distOf(t)}. Pays ${money(t.pay)}.${has ? '' : ' From the ' + FACTIONS[t.f].name.replace('The ', '') + ' board.'}</small><div class="acts">${baseHere() === t.f && (has ? canTurn(t, t.f) : gotAll(t)) ? btn('hand', `${t.t === 'fetch' ? 'Hand over' : 'Collect pay'}, ${money(t.pay)}`, t.id, '', 0, 'go') : has ? (t.t === 'fetch' && !gotAll(t) ? '<small>Bring them here. The white arrow shows the way once you have enough.</small>' : on ? '<small class="ok">The white arrow points here.</small>' : btn('mtrack', 'Point the white arrow here', t.id, '', 0, 'go')) : btn('mtake', t.t === 'fetch' ? 'Take it' : 'Take it and go', t.id, '', jfull(t), 'go')}${has && !t.sch ? (MQUIT === t.id ? btn('mquit2', `Yes, abandon it`, t.id, '', 0, 'bad') + btn('mkeep', 'Keep it') : btn('mquit', 'Abandon', t.id, '', 0, 'bad')) : ''}${btn('mclose', 'Close')}</div>${has && MQUIT === t.id ? `<small class="bad">Abandoning this costs you <b>${quitCost(t)} standing</b> with ${FACTIONS[t.f].name}. You have ${Math.round(G.rep[t.f])} now.</small>` : ''}${!has && jfull(t) ? `<small class="bad">${fullMsg(t)}</small>` : ''}</div>`;
+};
+const jobList = () => {
+  const J = mapJobs().sort((a, b) => b.has - a.has || (jobM(a.t) ?? 1e9) - (jobM(b.t) ?? 1e9)),
+    row = ({ t, has }) =>
+      `<button class="jl ${JOBSEL === t.id ? 'on' : ''}" data-a="mpick" data-v="${t.id}"><i class="${has ? (G.track === t.id && !G.way ? 'trk' : 'has') : ''}"></i><span>${skulls(t)}${t.name}</span><em>${jobM(t) === null ? '' : jobM(t).toLocaleString('en-US') + ' m'}</em></button>`,
+    mine = J.filter(q => q.has),
+    free = J.filter(q => !q.has);
+  return `<h3>Your jobs</h3>${mine.map(row).join('') || (baseHere() ? '<p>None yet. Tap one below, or a pale circle on the map.</p>' : '<p>None yet.</p>')}${baseHere() ? '' : '<p>New jobs are only handed out inside a base.</p>'}${free.length ? `<h3>On the board</h3>${free.map(row).join('')}` : ''}`;
+};
+ACT.mpick = v => {
+  pickJob(v);
+  showJob(v);
+  $('#pb').scrollTop = 0;
+};
+ACT.mtrack = v => {
+  G.track = +v;
+  G.way = null;
+  foley('dial', 0.8);
+};
+ACT.mclose = () => {
+  JOBSEL = null;
+};
+ACT.mtake = v => {
+  const q = jobBy(v);
+  if (!q || q.has) return;
+  if (jfull(q.t)) {
+    msg = fullMsg(q.t);
+    return;
+  }
+  const L = boardOf(q.t.f),
+    i = L.findIndex(t => t.id === q.t.id);
+  if (i < 0) return;
+  const t = L.splice(i, 1)[0];
+  G.tasks.push(t);
+  G.track = t.id;
+  G.way = null;
+  hintSeen(t.t === 'fetch' ? 2 : 1);
+  foley('tear', 0.9);
+  foley('thump', 0.7, 0.1);
+};
+ACT.jobmap = v => {
+  JOBF = view.f;
+  JOBSEL = +v;
+  view = null;
+  tab = 'map';
+  msg = '';
+  showJob(v);
+};
+ACT.unway = () => {
+  G.pin = null;
+};
+$('#pb').addEventListener('click', e => {
+  if (e.target.id !== 'mapc' || e.target._moved) return;
+  const b = boxOf(e.target);
+  mapTap(e.target, lx(e) - b.left, ly(e) - b.top);
+});
+function mapTap(c, px, py) {
+  const [k] = c._k,
+    p = mapAt(c, px, py),
+    jb = (c._jobs || []).map(q => [hyp(q.x - px, q.y - py), q.id]).sort((a, b) => a[0] - b[0])[0];
+  if (jb && jb[0] < 30) {
+    pickJob(jb[1]);
+    render();
+    return;
+  }
+  if (JOBSEL) {
+    JOBSEL = null;
+    render();
+    return;
+  }
+  mapPick(p, k);
+  render();
+}

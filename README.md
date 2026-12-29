@@ -30,10 +30,45 @@ Plain JavaScript and canvas 2D, plus one WebGL shader for the portal ride. No fr
 
 `modes.js`, `keys.js` and `sites.js` load before `game.js`, and most files added later load near the end.
 
-The scripts are classic (not modules), share globals, and load in the order listed at the bottom of `index.html`. Later files wrap or replace functions from earlier ones, so call through the name rather than saving a reference early.
+The scripts are classic (not modules), share globals, and load in the order listed at the bottom of `index.html`. `core.js` loads first.
+
+### Adding to the game
+
+A feature lives in its own file and adds itself to the steps the game already takes:
+
+```js
+stepWorld.after(dt => { /* every tick */ });
+startWorld.after(() => { /* new game or loaded save */ });
+drawExtras.after((queue, visible) => { /* anything standing in the street */ });
+updateHud.after(() => { /* the display */ });
+```
+
+`drawAir`, `drawLights`, `offerActions` and `drawDueArrows` work the same way. Hooks run in the order they were added; `before` hooks run first, newest first.
+
+### Overrides
+
+Some features have to change what a step is given, or stop it: armor changes the damage passed to `hurt`, and an anomaly can cancel `doUse`. Those still save the old function and replace it with one that calls it, so the order of files matters. `hurt`, `hurtMe`, `die`, `think`, `openPanel` and `render` are the main ones. Always call through the name; do not keep an early reference.
+
+### Known debts
+
+- One shared global scope. ESLint is given the combined list of names, so an undefined or clashing name is an error, but nothing is private to a file.
+- Many short names in the drawing code (`X` is the canvas, `L` the light, `Q` a point on the body), and long functions in `iso.js`, `figures.js` and `game.js`.
+
+### Checks
+
+```
+npm install
+npm run lint          # undefined names, dead code, loose comparisons
+npm run format        # Prettier
+npm test              # plays the game headless; fails on any error, thrown or caught
+node tests/compare.js <before> <after>   # did a refactor change a single pixel?
+```
+
+Anything caught on purpose goes through `oops(error, where)`, which counts it for the tests instead of hiding it.
 
 | File | What it does |
 | --- | --- |
+| `core.js` | Hooks, error reporting, and saving to the browser |
 | `turn.js` | Screen size, touch coordinates, turning the game sideways or upright |
 | `data.js` | Factions, guns, suits, items, recipes, hazards, creatures |
 | `art.js`, `emblems.js` | Item drawings (SVG) and faction emblems |

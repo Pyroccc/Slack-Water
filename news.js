@@ -1,64 +1,514 @@
 // Slack Water: what changed, newest first. The newest is the patch you are playing; the forty before it stay readable.
 const NEWS = [
-  ['0.634', 'Pull Up a Chair', ['People in bases use the chairs, stools and benches, and there are more of them, indoors and by the fire. They read, eat and drink, and anyone without a mask may light a cigarette', 'Outcasts wander the map in ones and twos. Very rarely, from level 5, a hunting party goes out, and you will hear about it', 'Shoulder armor is three curved plates with rolled edges, rivets and a strap, instead of round lumps', 'Arrows at the edge of the screen glide to their places and stop hopping around the buttons', 'Fights draw faster on every graphics setting, most of all on High, and long frames now ease off by themselves']],
-  ['0.624', 'Look Yourself in the Eye', ['The character screen has a real portrait: sculpted and lit, standing at ease, or holding the best gun in your loadout with both hands. Tap Face or Full figure to move in and out, and drag to turn', 'Separate noses, eyes, mouths and eye colors, twelve of each feature, and 15 faces for men and 15 for women, best looking first and rougher as you go down', 'Every choice is a drop-down with pictures, inside the game, so the phone no longer turns its own menu upright. On the phone you see yourself beside the list', 'While you bleed, a bandage button appears under the word Bleeding. One tap uses the worst dressing you own on your worst injury']],
-  ['0.623', 'Room to Read', ['Kill jobs wait for you. Only about one target in five can be finished by somebody or something else, and the rest are left alone until you are close', 'Choosing a job slides and zooms the map there. Picking a job from the list had been broken since the map was turned, and works again', 'On the phone, the ammo box no longer sits on the first slot, and the words on the main menu stay inside their buttons', 'Achievements are one small line at the side, never during a fight, with no fanfare']],
-  ['0.613', 'What Comes After', ['Rats find the dead if you leave them lying', 'Shoot a radio and it stops', 'The hollows in the dead trees are in the trees']],
-  ['0.612', 'Steadier Ground', ['Walking is smoother on every graphics setting. Things are painted once and lit afterwards, so passing a lamp or a fire no longer means painting the street again. On High about half as much is repainted as you walk', 'Fences, portals, barrels and boarded doors are painted once and kept', 'Creatures unpack only the side you can see, off to one side, so meeting a new one does not cost you a hitch', 'Twenty-one things that looked like toys are carved again: the forge, the stove, candles, armor stands, the dress form, the gauges, the valve, the vat, the wrapped dead, the anchor, the cannon, the telescope and more', 'Emma Willard has her chair back']],
-  ['0.602', 'What the River Made', ['Every creature is carved again in the round, and none of them is friendly to look at. The Quillback has umbrella ribs grown through its back, the Gullet is something the canal digested, and the Towmule has been in the water a hundred years', 'Bleeding runs down the glass. The lower your health, the more the blood closes in, and you hear your own heart', 'Rats, mice and squirrels. They sit up when they hear you and are gone up a tree or into a wall. Bullets pass over them, a blade does not, and creatures hunt them', 'A radio on the mess table of every base, each with its own station and its own cold song. People switch it on and off, and so can you. The other music fades out for it', 'Fog, now and then, mostly in the early morning. You see less and so do they', 'The map is turned so that up on the map is up on the screen', 'Practice dummies are sacking and straw, and stay where they are planted. Grass is grass, and does not grow through portals', 'Rows of stacked planks break']],
-  ['0.592', 'Company', ['Play together, up to four of you. Experimental: no server, just a code each way in any chat. The host picks the faction. Read about it under the i', 'A wheel of gestures: hold G, hold View on a controller, or tap the hand on a phone. People at your base answer some of them', 'Thirty places on the loading screen, from the Approach to the Drowned Orchard, and the watchman wears his mask the right way up', 'Sixteen faces, eight men and eight women, from young to old, and an editor with room to see them. Nothing jumps when you change an option', 'Elbows bend out, the way elbows do', 'Streets on the map are straight at every zoom', 'Crates leave real things behind: a taped box, a toolbox, a suitcase, a milk crate, a sack, a lunch pail, a cooler, an ammo tin, planks, rags or scrap. They look opened once you have been through them', 'Drift lies on the ground as itself. No marker, no light', 'Doors repainted in seven kinds, and you walk in front of them, not under them', 'Parry: a hard glint, a closing ring, and a hit you feel', 'The minigun flash comes out of the barrels', 'What you wear on your belt shows small under your level. Click it twice in the pack to take it off']],
-  ['0.582', 'Medals', ['Achievements: 46 struck medals in iron, brass and silt-glass, with their own page in the pack and on the main menu', 'Each one pays old trolley tokens', 'An engraver works at a bench in every base hall. Tokens buy gun finishes, small things that hang from a gun, armor dyes and scarf colors, and you see them on yourself before you leave', 'None of it changes how you fight']],
-  ['0.581', 'Sick bay and first directions', ['Wounded people lie in the medic beds while the medic works on them', 'People at base walk over to the trader, smith, technician, medic and boards now and then', 'Your first look at the map draws arrows to the closest work, with a green one for things to bring', 'Packs sit on people\'s backs instead of hovering behind them', 'Your scarf has two loose tails that swing and settle as you move']],
-  ['0.580', 'Doors, roofs and steadier frames', ['Movement is smoother: frames are paced evenly to your screen, and the camera glides between pixels', 'Music plays while you are out there, soon after you set out and every couple of minutes. Three new pieces', 'Handling sounds are dull and solid now. Nothing should ring or twinkle', 'Some doorways have doors. Open them, slam them, hide behind them. Bases keep theirs open, and your own house has its own', 'Roofs: nine kinds of surface, with chimneys, aerials, vents and water tanks', 'Woods, rubble and broken road past the edge of the map instead of water', 'Silencers and scopes, found now and then and sometimes sold', 'Hold reload to holster your gun and move a touch faster. On a controller, hold Y', 'Bullets splinter trees and break box rows and bins', 'Stray Charges go to ground in all directions when you shoot them', 'The loot screen shows your guns and armor, and you can see them swap', 'Readouts are bigger on large screens, with their own size setting', 'Picking a job on the map puts a round through it, and a finished job points you home', 'Keep shooting in a friendly yard and they will warn you, then stop being friendly', 'People shelter with their backs to the wall, Elite Guards ignore the Turn, and power armor blocks most of it', 'The daily supply crate only opens at your own base', 'Graffiti is rarer and does not repeat nearby or cover doorways']],
-  ['0.579', 'Crooked streets', ['The city is no longer a grid: avenues bend, streets dead-end, and there are alleys, lots, gardens and cobbled yards. The map shows it all', 'From level 10, faction leaders ask you to break an enemy where they live. If you already have, they will say so and pay you', 'Standing takes longer to earn', 'People at the bases sit down, eat, drink and mend things, and now and then somebody fetches firewood', 'Every artifact redrawn, and loose ones now leak in dark curling threads', 'Taking things apart fits the thing: guns come apart at the pins, coats at the seams, rounds at the case', 'In the tutorial menus, whatever to press next is green, and the words never cover it']],
-  ['0.578', 'Paint and teeth', ['Creatures charge after a quick red flash. You cannot parry it: step out of the line', 'A Vacant you cannot see fires quick, weak shots, and it bleeds purple', 'New graffiti, sprayed by hand, and different from wall to wall', 'For Sale signs are pasted on the building', 'Sirens wail from some of the bases before and during the Turn, and the Turn has a proper storm', 'New reload sounds: magazines, shells and bolts', 'Anomalies, water, rain on the ground, sandbags, scrap, stumps and the base chest redrawn', 'Mudlarks have pincers', 'Crouching has weight, and knee pads stay on the knees', 'Claim and abandon jobs on the map. Abandoning costs standing', 'On PC, double-click an item to use it, and double-click to keep buying the same thing', 'The swap-ammo key shows beside your ammo', 'A new level-up moment', 'Wrecked power armor sells for next to nothing', 'A warning the first time you step onto hostile ground']],
-  ['0.568', 'Weight', ['Armor protects by its condition: a wreck does almost nothing until you repair it, and that goes double for looted power armor', 'Exosuits and power armor need a charged battery and a fitting kit. Nobody sells or drops the kits: make them with tier III or IV tools', 'Lamp posts, burn barrels, bonfires, boxes and crates are solid now', 'Creatures and people no longer pile into each other, and they step out of your way', 'No more jumping backwards when you hit something', 'Cars, walls and trees show what you did to them: sparks, dents, chips and splinters', 'Guns stay low until there is a threat', 'Shots mostly whiz past friends caught in the middle, and they forgive you more easily', 'New arms, hands, faces and hair']],
-  ['0.567', 'Rain on Brunswick', ['Rain in six strengths, from drizzle to severe rain and thunderstorms', 'A new song, Under the Eaves, for gentle rain', 'The countryside is countryside: winding lanes, meadows, stone walls and fences instead of a street grid, on the ground and on the map', 'The Pickers moved the Arcade to Albia. The Rawbone went east to the Gap, between the Drowned Orchard and Haymaker\'s Sink, under a new emblem', 'Faction relations evened out. The Detachables and Meridian are hated by most, with bigger advantages to make up for it', 'The main menu fits one screen on any monitor, and scrolls if it ever has to', 'Skin, hair and facial hair are drop-down menus now', 'Patch notes go back 40 patches']],
-  ['0.566', 'Faces and papers', ['The Codex, a new tab at the far right: 62 entries to find', 'USB drives and notebook pages on shelves, on the fallen and on the ground', 'Choose your body, 14 skin tones, 14 hairstyles, hair color and facial hair', 'Change your look any time from the Body tab', 'About three in ten people you meet are now women']],
-  ['0.565', 'Steel and strange ground', ['Every gun, armor and upgrade rebalanced with bot fights', 'Bolt and marksman rifles hit much harder and punch through plate', 'Sights upgrades now add head shots; helmets help wherever you are hit', 'Tier III and better armor blunts armor-piercing rounds', 'Hard ammo is a little weaker against bare skin', 'Three strange formations hidden in the city, not marked on the map', 'Patch notes, right here']],
-  ['0.555', 'Smoother streets', ['Much less stutter while you move, and a steadier camera', 'Parts from gear you take apart fly into your pack', 'All ten faction emblems redrawn as sewn unit patches', 'Softer power armor sound', 'Cars drop debris when you search them']],
-  ['0.545', 'Sideways, fixed', ['Playing sideways no longer cuts the menu off', 'The Start bar stays put', 'Thrown scrap lands with a thud']],
-  ['0.544', 'The drowned street', ['New opening picture', 'Five loading screens, so the first steps are smooth', 'Armor sits next to Guns in the points menu']],
+  [
+    '0.645',
+    'Under the Floorboards',
+    [
+      'Leveling up no longer hitches near the end of its light',
+      'On a controller, long menus follow your choice smoothly again. They had been calling the wrong piece of code',
+      'A full review of the code: every file formatted and checked, dead code removed, no error hidden without a trace, and automatic tests that play the game',
+      'Features now add themselves to the game in one clear list instead of 225 nested layers'
+    ]
+  ],
+  [
+    '0.635',
+    'Common Ground',
+    [
+      'Streets change surface gradually. Cobbles, gravel and grass fray into the road where they used to stop at a drawn line',
+      'Blocks have a sidewalk on every side, and green lots spill over the edge of the street instead of being cut square',
+      'Bare silt creeps into the grass around the Siltlands, with no ruler line between them',
+      'Dark patches in the asphalt no longer stop dead at the edge of a tile'
+    ]
+  ],
+  [
+    '0.634',
+    'Pull Up a Chair',
+    [
+      'People in bases use the chairs, stools and benches, and there are more of them, indoors and by the fire. They read, eat and drink, and anyone without a mask may light a cigarette',
+      'Outcasts wander the map in ones and twos. Very rarely, from level 5, a hunting party goes out, and you will hear about it',
+      'Shoulder armor is three curved plates with rolled edges, rivets and a strap, instead of round lumps',
+      'Arrows at the edge of the screen glide to their places and stop hopping around the buttons',
+      'Fights draw faster on every graphics setting, most of all on High, and long frames now ease off by themselves'
+    ]
+  ],
+  [
+    '0.624',
+    'Look Yourself in the Eye',
+    [
+      'The character screen has a real portrait: sculpted and lit, standing at ease, or holding the best gun in your loadout with both hands. Tap Face or Full figure to move in and out, and drag to turn',
+      'Separate noses, eyes, mouths and eye colors, twelve of each feature, and 15 faces for men and 15 for women, best looking first and rougher as you go down',
+      'Every choice is a drop-down with pictures, inside the game, so the phone no longer turns its own menu upright. On the phone you see yourself beside the list',
+      'While you bleed, a bandage button appears under the word Bleeding. One tap uses the worst dressing you own on your worst injury'
+    ]
+  ],
+  [
+    '0.623',
+    'Room to Read',
+    [
+      'Kill jobs wait for you. Only about one target in five can be finished by somebody or something else, and the rest are left alone until you are close',
+      'Choosing a job slides and zooms the map there. Picking a job from the list had been broken since the map was turned, and works again',
+      'On the phone, the ammo box no longer sits on the first slot, and the words on the main menu stay inside their buttons',
+      'Achievements are one small line at the side, never during a fight, with no fanfare'
+    ]
+  ],
+  [
+    '0.613',
+    'What Comes After',
+    [
+      'Rats find the dead if you leave them lying',
+      'Shoot a radio and it stops',
+      'The hollows in the dead trees are in the trees'
+    ]
+  ],
+  [
+    '0.612',
+    'Steadier Ground',
+    [
+      'Walking is smoother on every graphics setting. Things are painted once and lit afterwards, so passing a lamp or a fire no longer means painting the street again. On High about half as much is repainted as you walk',
+      'Fences, portals, barrels and boarded doors are painted once and kept',
+      'Creatures unpack only the side you can see, off to one side, so meeting a new one does not cost you a hitch',
+      'Twenty-one things that looked like toys are carved again: the forge, the stove, candles, armor stands, the dress form, the gauges, the valve, the vat, the wrapped dead, the anchor, the cannon, the telescope and more',
+      'Emma Willard has her chair back'
+    ]
+  ],
+  [
+    '0.602',
+    'What the River Made',
+    [
+      'Every creature is carved again in the round, and none of them is friendly to look at. The Quillback has umbrella ribs grown through its back, the Gullet is something the canal digested, and the Towmule has been in the water a hundred years',
+      'Bleeding runs down the glass. The lower your health, the more the blood closes in, and you hear your own heart',
+      'Rats, mice and squirrels. They sit up when they hear you and are gone up a tree or into a wall. Bullets pass over them, a blade does not, and creatures hunt them',
+      'A radio on the mess table of every base, each with its own station and its own cold song. People switch it on and off, and so can you. The other music fades out for it',
+      'Fog, now and then, mostly in the early morning. You see less and so do they',
+      'The map is turned so that up on the map is up on the screen',
+      'Practice dummies are sacking and straw, and stay where they are planted. Grass is grass, and does not grow through portals',
+      'Rows of stacked planks break'
+    ]
+  ],
+  [
+    '0.592',
+    'Company',
+    [
+      'Play together, up to four of you. Experimental: no server, just a code each way in any chat. The host picks the faction. Read about it under the i',
+      'A wheel of gestures: hold G, hold View on a controller, or tap the hand on a phone. People at your base answer some of them',
+      'Thirty places on the loading screen, from the Approach to the Drowned Orchard, and the watchman wears his mask the right way up',
+      'Sixteen faces, eight men and eight women, from young to old, and an editor with room to see them. Nothing jumps when you change an option',
+      'Elbows bend out, the way elbows do',
+      'Streets on the map are straight at every zoom',
+      'Crates leave real things behind: a taped box, a toolbox, a suitcase, a milk crate, a sack, a lunch pail, a cooler, an ammo tin, planks, rags or scrap. They look opened once you have been through them',
+      'Drift lies on the ground as itself. No marker, no light',
+      'Doors repainted in seven kinds, and you walk in front of them, not under them',
+      'Parry: a hard glint, a closing ring, and a hit you feel',
+      'The minigun flash comes out of the barrels',
+      'What you wear on your belt shows small under your level. Click it twice in the pack to take it off'
+    ]
+  ],
+  [
+    '0.582',
+    'Medals',
+    [
+      'Achievements: 46 struck medals in iron, brass and silt-glass, with their own page in the pack and on the main menu',
+      'Each one pays old trolley tokens',
+      'An engraver works at a bench in every base hall. Tokens buy gun finishes, small things that hang from a gun, armor dyes and scarf colors, and you see them on yourself before you leave',
+      'None of it changes how you fight'
+    ]
+  ],
+  [
+    '0.581',
+    'Sick bay and first directions',
+    [
+      'Wounded people lie in the medic beds while the medic works on them',
+      'People at base walk over to the trader, smith, technician, medic and boards now and then',
+      'Your first look at the map draws arrows to the closest work, with a green one for things to bring',
+      "Packs sit on people's backs instead of hovering behind them",
+      'Your scarf has two loose tails that swing and settle as you move'
+    ]
+  ],
+  [
+    '0.580',
+    'Doors, roofs and steadier frames',
+    [
+      'Movement is smoother: frames are paced evenly to your screen, and the camera glides between pixels',
+      'Music plays while you are out there, soon after you set out and every couple of minutes. Three new pieces',
+      'Handling sounds are dull and solid now. Nothing should ring or twinkle',
+      'Some doorways have doors. Open them, slam them, hide behind them. Bases keep theirs open, and your own house has its own',
+      'Roofs: nine kinds of surface, with chimneys, aerials, vents and water tanks',
+      'Woods, rubble and broken road past the edge of the map instead of water',
+      'Silencers and scopes, found now and then and sometimes sold',
+      'Hold reload to holster your gun and move a touch faster. On a controller, hold Y',
+      'Bullets splinter trees and break box rows and bins',
+      'Stray Charges go to ground in all directions when you shoot them',
+      'The loot screen shows your guns and armor, and you can see them swap',
+      'Readouts are bigger on large screens, with their own size setting',
+      'Picking a job on the map puts a round through it, and a finished job points you home',
+      'Keep shooting in a friendly yard and they will warn you, then stop being friendly',
+      'People shelter with their backs to the wall, Elite Guards ignore the Turn, and power armor blocks most of it',
+      'The daily supply crate only opens at your own base',
+      'Graffiti is rarer and does not repeat nearby or cover doorways'
+    ]
+  ],
+  [
+    '0.579',
+    'Crooked streets',
+    [
+      'The city is no longer a grid: avenues bend, streets dead-end, and there are alleys, lots, gardens and cobbled yards. The map shows it all',
+      'From level 10, faction leaders ask you to break an enemy where they live. If you already have, they will say so and pay you',
+      'Standing takes longer to earn',
+      'People at the bases sit down, eat, drink and mend things, and now and then somebody fetches firewood',
+      'Every artifact redrawn, and loose ones now leak in dark curling threads',
+      'Taking things apart fits the thing: guns come apart at the pins, coats at the seams, rounds at the case',
+      'In the tutorial menus, whatever to press next is green, and the words never cover it'
+    ]
+  ],
+  [
+    '0.578',
+    'Paint and teeth',
+    [
+      'Creatures charge after a quick red flash. You cannot parry it: step out of the line',
+      'A Vacant you cannot see fires quick, weak shots, and it bleeds purple',
+      'New graffiti, sprayed by hand, and different from wall to wall',
+      'For Sale signs are pasted on the building',
+      'Sirens wail from some of the bases before and during the Turn, and the Turn has a proper storm',
+      'New reload sounds: magazines, shells and bolts',
+      'Anomalies, water, rain on the ground, sandbags, scrap, stumps and the base chest redrawn',
+      'Mudlarks have pincers',
+      'Crouching has weight, and knee pads stay on the knees',
+      'Claim and abandon jobs on the map. Abandoning costs standing',
+      'On PC, double-click an item to use it, and double-click to keep buying the same thing',
+      'The swap-ammo key shows beside your ammo',
+      'A new level-up moment',
+      'Wrecked power armor sells for next to nothing',
+      'A warning the first time you step onto hostile ground'
+    ]
+  ],
+  [
+    '0.568',
+    'Weight',
+    [
+      'Armor protects by its condition: a wreck does almost nothing until you repair it, and that goes double for looted power armor',
+      'Exosuits and power armor need a charged battery and a fitting kit. Nobody sells or drops the kits: make them with tier III or IV tools',
+      'Lamp posts, burn barrels, bonfires, boxes and crates are solid now',
+      'Creatures and people no longer pile into each other, and they step out of your way',
+      'No more jumping backwards when you hit something',
+      'Cars, walls and trees show what you did to them: sparks, dents, chips and splinters',
+      'Guns stay low until there is a threat',
+      'Shots mostly whiz past friends caught in the middle, and they forgive you more easily',
+      'New arms, hands, faces and hair'
+    ]
+  ],
+  [
+    '0.567',
+    'Rain on Brunswick',
+    [
+      'Rain in six strengths, from drizzle to severe rain and thunderstorms',
+      'A new song, Under the Eaves, for gentle rain',
+      'The countryside is countryside: winding lanes, meadows, stone walls and fences instead of a street grid, on the ground and on the map',
+      "The Pickers moved the Arcade to Albia. The Rawbone went east to the Gap, between the Drowned Orchard and Haymaker's Sink, under a new emblem",
+      'Faction relations evened out. The Detachables and Meridian are hated by most, with bigger advantages to make up for it',
+      'The main menu fits one screen on any monitor, and scrolls if it ever has to',
+      'Skin, hair and facial hair are drop-down menus now',
+      'Patch notes go back 40 patches'
+    ]
+  ],
+  [
+    '0.566',
+    'Faces and papers',
+    [
+      'The Codex, a new tab at the far right: 62 entries to find',
+      'USB drives and notebook pages on shelves, on the fallen and on the ground',
+      'Choose your body, 14 skin tones, 14 hairstyles, hair color and facial hair',
+      'Change your look any time from the Body tab',
+      'About three in ten people you meet are now women'
+    ]
+  ],
+  [
+    '0.565',
+    'Steel and strange ground',
+    [
+      'Every gun, armor and upgrade rebalanced with bot fights',
+      'Bolt and marksman rifles hit much harder and punch through plate',
+      'Sights upgrades now add head shots; helmets help wherever you are hit',
+      'Tier III and better armor blunts armor-piercing rounds',
+      'Hard ammo is a little weaker against bare skin',
+      'Three strange formations hidden in the city, not marked on the map',
+      'Patch notes, right here'
+    ]
+  ],
+  [
+    '0.555',
+    'Smoother streets',
+    [
+      'Much less stutter while you move, and a steadier camera',
+      'Parts from gear you take apart fly into your pack',
+      'All ten faction emblems redrawn as sewn unit patches',
+      'Softer power armor sound',
+      'Cars drop debris when you search them'
+    ]
+  ],
+  [
+    '0.545',
+    'Sideways, fixed',
+    ['Playing sideways no longer cuts the menu off', 'The Start bar stays put', 'Thrown scrap lands with a thud']
+  ],
+  [
+    '0.544',
+    'The drowned street',
+    [
+      'New opening picture',
+      'Five loading screens, so the first steps are smooth',
+      'Armor sits next to Guns in the points menu'
+    ]
+  ],
   ['0.543', 'Darker emblems', ['Faction emblems redrawn, bolder and darker']],
-  ['0.533', 'A cooler city', ['An art pass over people, creatures, walls and light', 'Elite guards patrol the edge of their bases']],
-  ['0.523', 'Elite guards', ['Elite guards in power armor hold every base, exosuits for the outcasts', 'The Millrace minigun, for power armor only', 'Up to three outcast raids a day', 'Rawbone riders on quill boars', 'Sunny days, birdsong and crows']],
+  [
+    '0.533',
+    'A cooler city',
+    ['An art pass over people, creatures, walls and light', 'Elite guards patrol the edge of their bases']
+  ],
+  [
+    '0.523',
+    'Elite guards',
+    [
+      'Elite guards in power armor hold every base, exosuits for the outcasts',
+      'The Millrace minigun, for power armor only',
+      'Up to three outcast raids a day',
+      'Rawbone riders on quill boars',
+      'Sunny days, birdsong and crows'
+    ]
+  ],
   ['0.513', 'Lighter on its feet', ['Another speed pass on menus, searching and crowds']],
   ['0.503', 'Knows your phone', ['Tells phones from computers and picks shadows to suit']],
-  ['0.502', 'Three graphics levels', ['Low, Medium and High, with an Auto that adjusts itself', 'Faster weathering on everything drawn during play']],
+  [
+    '0.502',
+    'Three graphics levels',
+    ['Low, Medium and High, with an Auto that adjusts itself', 'Faster weathering on everything drawn during play']
+  ],
   ['0.492', 'The way through', ['A new portal ride: seven seconds down a burning brick culvert']],
-  ['0.491', 'How you go', ['A death scene for every way to die', 'Hitting with the gun, and clearer melee and stance controls on PC', 'People and creatures find their way around buildings and anomalies', 'Shadows shaped like the body that casts them', 'The Shacks: the Detachables\' camp in Frear Park', 'Shortcut keys in menus, and kits that offer what they can fix', 'Worn, belt and chest items glide to their new place']],
-  ['0.471', 'Cash in hand', ['Buttons made of cut steel and chipped enamel', 'Sold things burst into bills and coins', 'You kneel to search, and the bag opens as you get there']],
-  ['0.461', 'The river, repainted', ['River, quays, bridges, dam and falls painted with proper materials', 'Bullets have height, and hit what is really in the way', 'Menus fade and the backpack swings up when you open it', 'Loot flies to your hands', 'New faces', 'A speed pass']],
-  ['0.451', 'Worn world', ['Everything on the street weathered, chipped and lit', 'Cars, fires and statues carved in 3D', 'Two quiet songs that turn up once or twice a day', 'Gear cracks into pieces when you take it apart', 'Music starts on its own']],
+  [
+    '0.491',
+    'How you go',
+    [
+      'A death scene for every way to die',
+      'Hitting with the gun, and clearer melee and stance controls on PC',
+      'People and creatures find their way around buildings and anomalies',
+      'Shadows shaped like the body that casts them',
+      "The Shacks: the Detachables' camp in Frear Park",
+      'Shortcut keys in menus, and kits that offer what they can fix',
+      'Worn, belt and chest items glide to their new place'
+    ]
+  ],
+  [
+    '0.471',
+    'Cash in hand',
+    [
+      'Buttons made of cut steel and chipped enamel',
+      'Sold things burst into bills and coins',
+      'You kneel to search, and the bag opens as you get there'
+    ]
+  ],
+  [
+    '0.461',
+    'The river, repainted',
+    [
+      'River, quays, bridges, dam and falls painted with proper materials',
+      'Bullets have height, and hit what is really in the way',
+      'Menus fade and the backpack swings up when you open it',
+      'Loot flies to your hands',
+      'New faces',
+      'A speed pass'
+    ]
+  ],
+  [
+    '0.451',
+    'Worn world',
+    [
+      'Everything on the street weathered, chipped and lit',
+      'Cars, fires and statues carved in 3D',
+      'Two quiet songs that turn up once or twice a day',
+      'Gear cracks into pieces when you take it apart',
+      'Music starts on its own'
+    ]
+  ],
   ['0.441', 'Small fixes', ['Fixes after 0.440']],
-  ['0.440', 'A gentler start', ['A quieter way to your first three jobs, with fewer snags and no ambushes', 'New players are offered easier jobs']],
+  [
+    '0.440',
+    'A gentler start',
+    ['A quieter way to your first three jobs, with fewer snags and no ambushes', 'New players are offered easier jobs']
+  ],
   ['0.439', 'Finished pictures', ['Every item has a finished picture', 'A cover for the game']],
   ['0.419', 'Mouse feel', ['Adjustable mouse sensitivity, with the pointer held while you play']],
-  ['0.418', 'Mouse and keyboard', ['Full mouse and keyboard controls, and every key can be changed', 'Settings in four parts', 'Jobs on the board spread out across the map']],
-  ['0.407', 'Armor in layers', ['Fabric, plate and ceramic layers that wear through one by one', 'Exosuits and power armor, with kits and batteries', '23 more landmarks']],
-  ['0.405', 'Four ways to play', ['Baby, Hard, Nightmare and Hardcore', 'Enemies aim ahead of you, flank, throw things and follow a leader', 'The Siltlands, and a wider map to the east', 'Skulls show how dangerous a job is']],
+  [
+    '0.418',
+    'Mouse and keyboard',
+    [
+      'Full mouse and keyboard controls, and every key can be changed',
+      'Settings in four parts',
+      'Jobs on the board spread out across the map'
+    ]
+  ],
+  [
+    '0.407',
+    'Armor in layers',
+    [
+      'Fabric, plate and ceramic layers that wear through one by one',
+      'Exosuits and power armor, with kits and batteries',
+      '23 more landmarks'
+    ]
+  ],
+  [
+    '0.405',
+    'Four ways to play',
+    [
+      'Baby, Hard, Nightmare and Hardcore',
+      'Enemies aim ahead of you, flank, throw things and follow a leader',
+      'The Siltlands, and a wider map to the east',
+      'Skulls show how dangerous a job is'
+    ]
+  ],
   ['0.395', 'Tuning', ['A round of fixes and tuning']],
   ['0.385', 'Lived-in bases', ['Nothing left lying around to loot or break inside a base']],
-  ['0.384', 'School', ['The playable tutorial, with practice enemies and nothing at stake', 'A warning when you step onto hostile ground', 'The Lamplighter shows how far it reaches', 'Menus glide to where you are']],
-  ['0.374', 'New company', ['Silt crabs and boars', 'Two snags that come to you: the Silt Veil and the Stray Charge', 'Job targets marked in green, and a burst of gold when you get paid']],
+  [
+    '0.384',
+    'School',
+    [
+      'The playable tutorial, with practice enemies and nothing at stake',
+      'A warning when you step onto hostile ground',
+      'The Lamplighter shows how far it reaches',
+      'Menus glide to where you are'
+    ]
+  ],
+  [
+    '0.374',
+    'New company',
+    [
+      'Silt crabs and boars',
+      'Two snags that come to you: the Silt Veil and the Stray Charge',
+      'Job targets marked in green, and a burst of gold when you get paid'
+    ]
+  ],
   ['0.363', 'Small fixes', ['Fixes to the new interface sizes']],
   ['0.362', 'Interface size', ['The interface scales to your window, and you can change its size']],
-  ['0.352', 'Clear the jam', ['A gun jam you cannot miss', 'Fill an empty quick slot without hunting through menus', 'Supply jobs show on the map']],
+  [
+    '0.352',
+    'Clear the jam',
+    [
+      'A gun jam you cannot miss',
+      'Fill an empty quick slot without hunting through menus',
+      'Supply jobs show on the map'
+    ]
+  ],
   ['0.332', 'Laser to cover', ['Point the laser at cover to run to it']],
-  ['0.331', 'The smith', ['A smith and a technician at every base, with guns and armor on the walls', 'Repairs you can hear', 'Shop stock changes every 24 hours', 'One button sells everything you do not need']],
-  ['0.321', 'Four grades', ['Twelve more guns', 'Tiers for guns and armor', 'The three-floor hall at every base', 'Bodies belong to whoever made the kill', 'The ammo smithing kit']],
-  ['0.311', 'Patience', ['Factions put up with a stray shot, but not with a bad one', 'Random loadouts, and extra points for starting further from home', 'A bunkhouse at each base, where people wait out the rain', 'A crosshair on whoever you are about to hit', 'A supply board of its own']],
-  ['0.30', 'Different houses', ['Each faction\'s base looks like its own', 'Laser and crosshair aiming on a controller', 'Reworked parries']],
+  [
+    '0.331',
+    'The smith',
+    [
+      'A smith and a technician at every base, with guns and armor on the walls',
+      'Repairs you can hear',
+      'Shop stock changes every 24 hours',
+      'One button sells everything you do not need'
+    ]
+  ],
+  [
+    '0.321',
+    'Four grades',
+    [
+      'Twelve more guns',
+      'Tiers for guns and armor',
+      'The three-floor hall at every base',
+      'Bodies belong to whoever made the kill',
+      'The ammo smithing kit'
+    ]
+  ],
+  [
+    '0.311',
+    'Patience',
+    [
+      'Factions put up with a stray shot, but not with a bad one',
+      'Random loadouts, and extra points for starting further from home',
+      'A bunkhouse at each base, where people wait out the rain',
+      'A crosshair on whoever you are about to hit',
+      'A supply board of its own'
+    ]
+  ],
+  [
+    '0.30',
+    'Different houses',
+    ["Each faction's base looks like its own", 'Laser and crosshair aiming on a controller', 'Reworked parries']
+  ],
   ['0.28', 'Steadier stick', ['Controller aim curves around you and keeps its direction at the edge of the map']],
-  ['0.27', 'Settle on the spot', ['Hand in a fetch job straight from the board', 'Controller aim finds the most pressing threat first']],
-  ['0.26', 'Follow the arrow', ['White, green and ringed markers at the edge of the screen', 'The portal master\'s map', 'Money you can see change hands', 'Controller aiming in stance']],
+  [
+    '0.27',
+    'Settle on the spot',
+    ['Hand in a fetch job straight from the board', 'Controller aim finds the most pressing threat first']
+  ],
+  [
+    '0.26',
+    'Follow the arrow',
+    [
+      'White, green and ringed markers at the edge of the screen',
+      "The portal master's map",
+      'Money you can see change hands',
+      'Controller aiming in stance'
+    ]
+  ],
   ['0.25', 'Small fixes', ['Fixes after 0.24']],
-  ['0.24', 'Going deeper', ['Bases with three floors', 'Portals between bases', 'The outcasts: the Undertow and the Rawbone', 'Pain and sanity, silt, weather and the void', 'Parries, five kinds of ammo and new medicines']]
+  [
+    '0.24',
+    'Going deeper',
+    [
+      'Bases with three floors',
+      'Portals between bases',
+      'The outcasts: the Undertow and the Rawbone',
+      'Pain and sanity, silt, weather and the void',
+      'Parries, five kinds of ammo and new medicines'
+    ]
+  ]
 ];
-document.body.insertAdjacentHTML('beforeend', '<div id="news" hidden role="dialog" aria-label="Patch notes"><div class="nwh"><h2>Patch notes</h2><button id="nwx">Close</button></div><div id="nwb"></div></div>');
-document.head.insertAdjacentHTML('beforeend', `<style>#news{position:fixed;inset:0;z-index:30;background:#141110;opacity:.999;display:flex;flex-direction:column}#news[hidden]{display:none}.nwh{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 18px;border-bottom:1px solid #3a2f28}.nwh h2{margin:0}#nwb{overflow-y:auto;flex:1;padding:14px 18px 40px;-webkit-overflow-scrolling:touch}#nwb>*{max-width:760px;margin-inline:auto}.nwt{border:1px solid #8a6a3a;background:linear-gradient(160deg,#2b2119,#191412);border-radius:10px;padding:14px 18px 10px;margin-bottom:18px}.nwt h3,.nwo summary b{font-family:inherit;margin:0}.nwt h3{font-size:22px;color:#f0dfae}.nwt small,.nwo small{color:#c9a35a;font-weight:700;letter-spacing:.02em}.nwt ul,.nwo ul{margin:8px 0;padding-left:20px;line-height:1.5}.nwo{border-bottom:1px solid #2e2722}.nwo summary{display:flex;gap:14px;align-items:baseline;padding:12px 2px;cursor:pointer;min-height:44px;box-sizing:border-box;list-style:none}.nwo summary::-webkit-details-marker{display:none}.nwo summary::after{content:"";margin-left:auto;width:8px;height:8px;border:solid #a89a86;border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .2s}.nwo[open] summary::after{transform:rotate(-135deg)}.nwd{display:inline-block;width:8px;height:8px;border-radius:50%;background:#ffcf4a;margin-left:7px;vertical-align:middle}
-#cover .cvn{position:absolute;right:max(14px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));max-width:min(300px,46%);margin:0;text-align:right;font:500 12px/1.4 Barlow,sans-serif;color:#d9cfbd;text-shadow:0 1px 3px #000,0 0 8px #000;z-index:3}#cover .cvn b{color:#f0dfae}</style>`);
-const openNews = () => { const li = L => `<ul>${L.map(x => `<li>${x}</li>`).join('')}</ul>`, [a, ...b] = NEWS; $('#nwb').innerHTML = `<div class="nwt"><small>Patch ${a[0]}, what's new</small><h3>${a[1]}</h3>${li(a[2])}</div><h3>Earlier patches</h3>${b.slice(0, 40).map(p => `<details class="nwo"><summary><small>${p[0]}</small><b>${p[1]}</b></summary>${li(p[2])}</details>`).join('')}`; $('#news').hidden = false; $('#nwb').scrollTop = 0; try { localStorage.setItem('slackwater-news', a[0]); } catch { } document.querySelector('#newsb .nwd')?.remove(); foley('cloth', .6); };
-$('#nwx').addEventListener('click', () => { $('#news').hidden = true; });
-{ const b = document.createElement('button'), t = $('#tutb'); b.id = 'newsb'; b.className = t.className; let seen = ''; try { seen = localStorage.getItem('slackwater-news'); } catch { } b.innerHTML = 'Patch notes' + (seen === NEWS[0][0] ? '' : '<i class="nwd"></i>'); b.addEventListener('click', e => { e.stopPropagation(); audioOn(); openNews(); }); t.after(b); }
-{ const c = $('#cover'); if (c) c.insertAdjacentHTML('beforeend', '<p class="cvn"><b>Notice:</b> This game was created by Claude Code, and by somebody with no programming knowledge or prior game development experience. Haters gonna hate.</p>'); }
+document.body.insertAdjacentHTML(
+  'beforeend',
+  '<div id="news" hidden role="dialog" aria-label="Patch notes"><div class="nwh"><h2>Patch notes</h2><button id="nwx">Close</button></div><div id="nwb"></div></div>'
+);
+document.head.insertAdjacentHTML(
+  'beforeend',
+  `<style>#news{position:fixed;inset:0;z-index:30;background:#141110;opacity:.999;display:flex;flex-direction:column}#news[hidden]{display:none}.nwh{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 18px;border-bottom:1px solid #3a2f28}.nwh h2{margin:0}#nwb{overflow-y:auto;flex:1;padding:14px 18px 40px;-webkit-overflow-scrolling:touch}#nwb>*{max-width:760px;margin-inline:auto}.nwt{border:1px solid #8a6a3a;background:linear-gradient(160deg,#2b2119,#191412);border-radius:10px;padding:14px 18px 10px;margin-bottom:18px}.nwt h3,.nwo summary b{font-family:inherit;margin:0}.nwt h3{font-size:22px;color:#f0dfae}.nwt small,.nwo small{color:#c9a35a;font-weight:700;letter-spacing:.02em}.nwt ul,.nwo ul{margin:8px 0;padding-left:20px;line-height:1.5}.nwo{border-bottom:1px solid #2e2722}.nwo summary{display:flex;gap:14px;align-items:baseline;padding:12px 2px;cursor:pointer;min-height:44px;box-sizing:border-box;list-style:none}.nwo summary::-webkit-details-marker{display:none}.nwo summary::after{content:"";margin-left:auto;width:8px;height:8px;border:solid #a89a86;border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .2s}.nwo[open] summary::after{transform:rotate(-135deg)}.nwd{display:inline-block;width:8px;height:8px;border-radius:50%;background:#ffcf4a;margin-left:7px;vertical-align:middle}
+#cover .cvn{position:absolute;right:max(14px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));max-width:min(300px,46%);margin:0;text-align:right;font:500 12px/1.4 Barlow,sans-serif;color:#d9cfbd;text-shadow:0 1px 3px #000,0 0 8px #000;z-index:3}#cover .cvn b{color:#f0dfae}</style>`
+);
+const openNews = () => {
+  const li = L => `<ul>${L.map(x => `<li>${x}</li>`).join('')}</ul>`,
+    [a, ...b] = NEWS;
+  $('#nwb').innerHTML =
+    `<div class="nwt"><small>Patch ${a[0]}, what's new</small><h3>${a[1]}</h3>${li(a[2])}</div><h3>Earlier patches</h3>${b
+      .slice(0, 40)
+      .map(p => `<details class="nwo"><summary><small>${p[0]}</small><b>${p[1]}</b></summary>${li(p[2])}</details>`)
+      .join('')}`;
+  $('#news').hidden = false;
+  $('#nwb').scrollTop = 0;
+  store.setText('slackwater-news', a[0]);
+  document.querySelector('#newsb .nwd')?.remove();
+  foley('cloth', 0.6);
+};
+$('#nwx').addEventListener('click', () => {
+  $('#news').hidden = true;
+});
+{
+  const b = document.createElement('button'),
+    t = $('#tutb');
+  b.id = 'newsb';
+  b.className = t.className;
+  const seen = store.getText('slackwater-news', null);
+  b.innerHTML = 'Patch notes' + (seen === NEWS[0][0] ? '' : '<i class="nwd"></i>');
+  b.addEventListener('click', e => {
+    e.stopPropagation();
+    audioOn();
+    openNews();
+  });
+  t.after(b);
+}
+{
+  const c = $('#cover');
+  if (c)
+    c.insertAdjacentHTML(
+      'beforeend',
+      '<p class="cvn"><b>Notice:</b> This game was created by Claude Code, and by somebody with no programming knowledge or prior game development experience. Haters gonna hate.</p>'
+    );
+}
