@@ -12,9 +12,15 @@ const labName = () => $('#pname').value.replace(/[^0-9a-z]/gi, '') === LABKEY;
 $('#start').addEventListener('click', () => (labWant = labName() ? 1 : 0), true);
 
 /* ---------- who stands where ---------- */
-const LABX = 214,
-  LABCOL = 78,
-  LABROW = 98;
+const LABSHOW = { f: 0, k: 0, a: -1 }, // which faction, which creatures, and what they are made to wear (-1: their own)
+  labGroups = () => {
+    // creatures by how much it takes to put one down. A new one finds its own group
+    const L = [[], [], []];
+    for (const k in BEASTS) if (k !== 'dummy') L[BEASTS[k].hp <= 110 ? 0 : BEASTS[k].hp <= 200 ? 1 : 2].push({ k });
+    L[2].push({ k: 'boar', ride: 1 });
+    return L;
+  },
+  labSuits = () => Object.keys(SUITS).sort((a, b) => SUITS[a].g - SUITS[b].g);
 function labFolk(f, n, x, y) {
   const o = isOut(f),
     man = (rk, more = {}) => mkMan(f, x, y, { rk, ...more });
@@ -33,6 +39,14 @@ function labFolk(f, n, x, y) {
   if (n === 9) return o ? null : mkTurret(f, 0);
   return o ? null : man(n === 10 ? 5 : 3, n === 10 ? { role: 'gate' } : { role: 'engraver', suit: 'apron' });
 }
+function labDress(e, k) {
+  // the same person in something else, and as hard to hurt as it makes them
+  const g = SUITS[k].g;
+  e.suit = k;
+  e.arm = Math.max(6, SUITS[k].armor);
+  e.sx = g > 4 ? g : 0;
+  if (g > 5) e.hat = null;
+}
 function labPut(s) {
   // s: {f, n} for people, {k} for creatures, and the spot
   // Anyone new to the game belongs in labFolk, LABCOLS and labSpots; creatures added to BEASTS turn up by themselves
@@ -40,26 +54,124 @@ function labPut(s) {
   if (!e) return null;
   Object.assign(e, { x: s.x, y: s.y, dev: s, ang: s.a, home: { x: s.x, y: s.y }, mad: 99, fix: 0, room: LAB.id });
   for (const k of ['guard', 'at', 'hunt', 'plan', 'bi']) delete e[k];
-  if (e.tur) e.fix = 1; // bolted down
+  if (e.tur)
+    e.fix = 1; // bolted down
+  else if (s.suit && e.man) labDress(e, s.suit);
   ents.push(e);
   return e;
 }
 const labSpots = () => {
-  const L = [];
-  [...FK, ...OUT].forEach((f, r) => {
-    for (let n = 0; n < LABCOLS.length; n++)
-      L.push({ f, n, x: LAB.x + LABX + n * LABCOL, y: LAB.y + 104 + r * LABROW, a: 0 });
-  });
-  [...Object.keys(BEASTS).filter(k => k !== 'dummy'), 'rider'].forEach((k, i) =>
-    L.push({
-      ...(k === 'rider' ? { k: 'boar', ride: 1 } : { k }),
-      x: LAB.x + LABX + LABCOLS.length * LABCOL + 40 + (i % 2) * 128,
-      y: LAB.y + 120 + (i >> 1) * 148,
-      a: 0
-    })
+  // one faction on the left, one group of creatures on the right, with room to walk round every one of them
+  const f = [...FK, ...OUT][LABSHOW.f],
+    suit = labSuits()[LABSHOW.a],
+    L = [];
+  for (let n = 0, i = 0; n < LABCOLS.length; n++) {
+    if (n > 8 && isOut(f)) continue; // no turrets or gates in the dens
+    L.push({ f, n, suit, x: LAB.x + 270 + (i % 6) * 96, y: LAB.y + 330 + Math.floor(i / 6) * 112, a: 0 });
+    i++;
+  }
+  labGroups()[LABSHOW.k].forEach((q, i) =>
+    L.push({ ...q, x: LAB.x + 1060 + (i % 2) * 140, y: LAB.y + 330 + (i >> 1) * 128, a: 0 })
   );
   return L;
 };
+/* ---------- three switches: who, in what, and which creatures ---------- */
+const LABSW = [
+  {
+    n: 'Faction',
+    x: LAB.x + 420,
+    y: LAB.y + 540,
+    all: () => [...FK, ...OUT],
+    at: 'f',
+    v: () => FACTIONS[[...FK, ...OUT][LABSHOW.f]].name
+  },
+  {
+    n: 'Armor',
+    x: LAB.x + 620,
+    y: LAB.y + 540,
+    all: () => [0, ...labSuits()],
+    at: 'a',
+    from: -1,
+    v: () =>
+      LABSHOW.a < 0 ? 'Their own' : `${SUITS[labSuits()[LABSHOW.a]].name}, tier ${SUITS[labSuits()[LABSHOW.a]].g}`
+  },
+  {
+    n: 'Creatures',
+    x: LAB.x + 1130,
+    y: LAB.y + 700,
+    all: labGroups,
+    at: 'k',
+    v: () => ['Tier 1, small', 'Tier 2, dangerous', 'Tier 3, heavy'][LABSHOW.k]
+  }
+];
+for (const w of LABSW) {
+  const k = gk(Math.floor(w.x / GC), Math.floor(w.y / GC));
+  (grid.get(k) || grid.set(k, []).get(k)).push({ x: w.x - 6, y: w.y - 6, w: 12, h: 12, t: 'low' });
+}
+function labFill() {
+  ents = ents.filter(e => !e.dev);
+  labDown = [];
+  for (const q of labSpots()) labPut(q);
+}
+function labThrow(w) {
+  const lo = w.from || 0,
+    n = w.all().length;
+  LABSHOW[w.at] = ((LABSHOW[w.at] - lo + 1) % n) + lo;
+  w.t = 1;
+  labFill();
+  for (const e of ents) if (e.dev && (w.at === 'k') === !e.man) ring(e.x, e.y, 26, '#cfc3a4');
+  foley('latch', 0.9);
+  foley('metal', 0.5, 0.08);
+  buzz(18);
+}
+function labSwitch(w) {
+  // a post with a throw lever: it goes over with a clunk and settles back
+  const L = lit(w.x, w.y + 8),
+    P = (z, dx = 0) => {
+      const p = iso(w.x, w.y, z);
+      return [p[0] + dx, p[1]];
+    },
+    k = (w.t = Math.max(0, (w.t || 0) - 0.045)),
+    a = -0.75 + Math.sin(Math.min(1, k * 1.6) * 3.1416) * 1.5,
+    q = P(33);
+  prism(w.x - 6, w.y - 6, 12, 12, 0, 4, '#2c2f31', L);
+  prism(w.x - 3, w.y - 3, 6, 6, 4, 26, '#565b5e', L);
+  prism(w.x - 6, w.y - 6, 12, 12, 26, 38, '#7a3b30', L);
+  X.save();
+  X.lineCap = 'round';
+  const tip = [q[0] + Math.sin(a) * 19, q[1] - Math.cos(a) * 19];
+  for (const [c, lw] of [
+    ['#0b0908', 5.4],
+    ['#a9aeb0', 3]
+  ]) {
+    X.strokeStyle = c;
+    X.lineWidth = lw;
+    X.beginPath();
+    X.moveTo(...q);
+    X.lineTo(...tip);
+    X.stroke();
+  }
+  X.fillStyle = '#c8432f';
+  X.strokeStyle = '#0b0908';
+  X.lineWidth = 1.4;
+  X.beginPath();
+  X.arc(tip[0], tip[1], 4.4, 0, 7);
+  X.fill();
+  X.stroke();
+  X.textAlign = 'center';
+  X.lineJoin = 'round';
+  X.lineWidth = 3;
+  for (const [t, dy, f, c] of [
+    [w.n, -41, '700 10px Barlow, sans-serif', '#c7b48c'],
+    [w.v(), -28, '700 13px Barlow, sans-serif', '#efe4cf']
+  ]) {
+    X.font = f;
+    X.strokeText(t, q[0], q[1] + dy);
+    X.fillStyle = c;
+    X.fillText(t, q[0], q[1] + dy);
+  }
+  X.restore();
+}
 {
   const t0 = think;
   think = (e, dt) => {
@@ -157,7 +269,9 @@ function labCrate(b) {
   X.restore();
 }
 drawExtras.after((Q, vis) => {
-  if (!DEVR) return;
+  if (!DEVR || labFight) return;
+  for (const w of LABSW)
+    if (vis(w.x, w.y)) Q.push([w.x + w.y, 7, () => labSwitch(w), { x: w.x - 6, y: w.y - 6, w: 12, h: 12, z: 60 }]);
   for (const b of LABCRATES)
     if (vis(b.x, b.y))
       Q.push([b.x + b.w / 2 + b.y + b.h / 2, 7, () => labCrate(b), { x: b.x, y: b.y, w: b.w, h: b.h, z: 25 }]);
@@ -170,6 +284,8 @@ offerActions.after(tryIt => {
       tryIt(G.x, G.y, { t: 'labq', l: labFight.won ? 'Fight again or leave' : 'Leave the pit' }, 30);
     return;
   }
+  for (const w of LABSW)
+    if (hyp(w.x - G.x, w.y - G.y) < 60) tryIt(w.x, w.y, { t: 'labw', w, l: 'Next: ' + w.n.toLowerCase() }, 24);
   const near = ents
     .filter(e => e.dev && e.hp > 0 && hyp(e.x - G.x, e.y - G.y) < 62)
     .sort((a, b) => hyp(a.x - G.x, a.y - G.y) - hyp(b.x - G.x, b.y - G.y))[0];
@@ -181,6 +297,7 @@ offerActions.after(tryIt => {
   const u0 = doUse;
   doUse = () => {
     const o = DEVR && interact();
+    if (o?.t === 'labw') return labThrow(o.w);
     if (o?.t === 'labf') return openPanel({ t: 'labfight', s: o.e.dev });
     if (o?.t === 'labq') return openPanel({ t: 'labfight', s: labFight.s, n: labFight.n });
     if (o?.t === 'labc') {
@@ -277,9 +394,7 @@ function labLevel(l) {
   stats();
   if (labFight) return; // the next bout is fought at the new level
   healAll();
-  ents = ents.filter(e => !e.dev);
-  labDown = [];
-  for (const q of labSpots()) labPut(q);
+  labFill();
 }
 const labLvBox = () =>
   `<div class="lblv"><h3>Your level: ${G.lvl}</h3><div class="acts">${[-10, -1, 1, 10]
@@ -406,9 +521,9 @@ function labBout(dt) {
 /* ---------- opening the door ---------- */
 function labOpen() {
   G.in = { r: LAB.id, gate: { x: G.x, y: G.y } };
-  G.x = LAB.x + 128;
-  G.y = LAB.y + LAB.h / 2;
-  G.ang = 0;
+  G.x = LAB.x + 520;
+  G.y = LAB.y + 525;
+  G.ang = -Math.PI / 2;
   camx = G.x;
   camy = G.y;
   ents = [];
@@ -429,7 +544,7 @@ function labOpen() {
   G.hint = G.hintC = 1;
   stats();
   note(
-    'Test room. Nothing here can hurt you. Walk up to anyone to fight them in the pit. Select a gun or armor you have on in your pack to swap it, and set your level on the Body tab.',
+    'Test room. Nothing here can hurt you. Throw the switches to change who is here. Walk up to anyone to fight them in the pit. Select a gun or armor you have on in your pack to swap it, and set your level on the Body tab.',
     8
   );
 }

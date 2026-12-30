@@ -1286,7 +1286,9 @@ function hud() {
   const sig =
     Object.keys(LIMB)
       .map(k => (isWhite(k) ? 'w' : 'y') + pcOf(partPc(k)))
-      .join() + Math.round(psOf());
+      .join() +
+    Math.round(psOf()) +
+    (G.look?.fem ? 'f' : 'm');
   if (sig !== hud.s) {
     hud.s = sig;
     $('#fig').innerHTML = figure(1);

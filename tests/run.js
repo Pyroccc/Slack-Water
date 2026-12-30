@@ -163,9 +163,29 @@ const tests = {
       labWant = 1;
       newGame('pick', { x: G.x, y: G.y });
       ok(DEVR && ROOMS[G.in.r] === LAB, 'the door did not open');
-      ok(ents.length === labSpots().filter(s => !(s.n > 8) || !isOut(s.f)).length, 'somebody is missing');
-      for (const j of jobs) ok(ents.some(e => e.role === j), 'missing from the test room: ' + j);
-      for (const k in BEASTS) ok(k === 'dummy' || ents.some(e => e.k === k), 'missing from the test room: ' + k);
+      ok(ents.length === labSpots().length, 'somebody is missing');
+      // go through every setting of every switch
+      const met = { r: new Set(), k: new Set(), f: new Set(), s: new Set() }, every = [];
+      const look = () => {
+        ok(ents.length === labSpots().length, 'somebody is missing');
+        ok(ents.length < 22, 'crowded: ' + ents.length);
+        for (const e of ents) {
+          if (e.role) met.r.add(e.role);
+          if (e.k) met.k.add(e.k);
+          if (e.man) met.f.add(e.f);
+          if (e.man && !e.tur) met.s.add(e.suit);
+        }
+      };
+      for (const w of LABSW) for (let i = w.all().length; i--;) {
+        labThrow(w);
+        look();
+        if (w.at !== 'a') for (const s of labSpots()) if (w.at === 'k' ? s.k : s.f === 'cord') every.push(s);
+      }
+      ok(LABSHOW.f === 0 && LABSHOW.a === -1 && LABSHOW.k === 0, 'a switch did not come back round');
+      for (const j of jobs) ok(met.r.has(j), 'missing from the test room: ' + j);
+      for (const k in BEASTS) ok(k === 'dummy' || met.k.has(k), 'missing from the test room: ' + k);
+      for (const f of [...FK, ...OUT]) ok(met.f.has(f), 'no sign of ' + f);
+      for (const k in SUITS) ok(met.s.has(k), 'nobody wore ' + k);
       const all = LABCRATES.flatMap(b => b.f()).map(i => i.k);
       for (const D of [GUNS, SUITS, HATS, PACKS, ITEMS, DRIFT])
         for (const k in D) if (D !== ITEMS || !['gun', 'suit'].includes(D[k].t)) ok(all.includes(k), k + ' is in no crate');
@@ -187,7 +207,7 @@ const tests = {
       ACT.lablv(4);
       ok(perk('vit') === 0 && G.pts === 3 && LIMB.torso[1] === LIMB0.torso, 'points were kept that the level does not pay for');
       ACT.lablv(30);
-      for (const s of labSpots().filter(q => q.k || q.f === 'cord')) {
+      for (const s of every) {
         openPanel({ t: 'labfight', s });
         ACT.labgo(2);
         ok(ents.length === 2, 'nobody to fight: ' + labTitle(s));

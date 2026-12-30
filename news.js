@@ -1,5 +1,13 @@
 // Slack Water: what changed, newest first. The newest is the patch you are playing; the forty before it stay readable.
 const NEWS = [
+  [
+    '0.731',
+    'By the chart',
+    [
+      "The body on your screen is drawn like a river pilot's chart now, shaded inward in bands with a compass behind it. It works exactly as before.",
+      'It is a man or a woman to match your character.'
+    ]
+  ],
   ['0.730', 'Workshop day', ['Work behind the scenes. Nothing has changed in the city.']],
   [
     '0.729',
