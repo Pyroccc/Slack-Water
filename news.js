@@ -1,6 +1,18 @@
 // Slack Water: what changed, newest first. The newest is the patch you are playing; the forty before it stay readable.
 const NEWS = [
   [
+    '0.729',
+    'Somebody wrote this down',
+    [
+      'USB drives open on a black and red screen, books are typed pages, and notes are handwritten on a pad.',
+      'The words arrive as they were typed or written. Tap the page to see all of it at once.',
+      'Pigeons and crows sit on roofs, lamps, walls and open ground. Gunfire sends them up, and so do the sirens.',
+      'The Turn is a storm now: lightning strikes the streets around you, thunder cracks on top of it, and the walls creak.',
+      'The sign that a job is done is a small, thin mark now, with no glow, and it fades sooner.',
+      'The marks pointing to your trader and over their head match it.'
+    ]
+  ],
+  [
     '0.719',
     'Off the shelf',
     [

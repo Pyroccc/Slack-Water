@@ -748,14 +748,13 @@ function readLore(k) {
   delete d.un[e[0]];
   addXp(12);
   foley(k === 'usb' ? 'dial' : 'cloth', 0.7);
-  foley('bell', 0.28, 0.12);
   view = null;
   tab = 'codex';
   cxCat = e[1];
-  cxOpen = e[0];
+  cxOpen = rdNew = e[0];
   sel = null;
   msg = '';
-  setTimeout(() => $('.cxa')?.scrollIntoView({ block: 'start' }), 0);
+  setTimeout(() => $('.rdw')?.scrollIntoView({ block: 'start' }), 0);
   try {
     onLore();
   } catch (e_) {
@@ -774,9 +773,9 @@ ACT.cxcat = v => {
   foley('cloth', 0.4);
 };
 ACT.cxo = v => {
-  cxOpen = v;
+  cxOpen = rdNew = v;
   foley('cloth', 0.5);
-  setTimeout(() => $('.cxa')?.scrollIntoView({ block: 'start' }), 0);
+  setTimeout(() => $('.rdw')?.scrollIntoView({ block: 'start' }), 0);
 };
 ACT.cxb = () => {
   cxOpen = null;
@@ -784,15 +783,14 @@ ACT.cxb = () => {
 };
 TABS.codex = 'Codex';
 const cxMed = e =>
-  `<i class="cxm ${e[2]}">${ART[CXK[e[2]]] ? `<svg viewBox="0 0 40 40">${ART[CXK[e[2]]]()}</svg>` : ''}</i>`;
+  `<i class="cxm ${e[2]}"><svg viewBox="0 0 40 40">${ART[loreAs(e) === 'bok' ? 'booklet' : CXK[e[2]]]()}</svg></i>`;
 PAGE.codex = () => {
   const d = cdx(),
     n = CODEX.filter(e => d.got[e[0]]).length,
     held = ['usb', 'page'].filter(k => count(k)),
     e = cxOpen && d.got[cxOpen] && CXI[cxOpen];
   const top = `<div class="cxh"><div><h2>Codex</h2><small>${n} of ${CODEX.length} found</small></div>${held.map(k => btn('lread', `Read ${ITEMS[k].name.toLowerCase()} <b>${count(k)}</b>`, k, '', 0, 'go')).join('')}</div><div class="cxp"><i style="width:${(n / CODEX.length) * 100}%"></i></div>`;
-  if (e)
-    return `${top}<article class="cxa ${e[2]}">${btn('cxb', 'Back to the list')}<div class="cxt">${cxMed(e)}<div><h3>${e[3]}</h3><small>${e[4]}</small></div></div><p>${e[5]}</p></article>`;
+  if (e) return `${top}<div class="rdw">${btn('cxb', 'Back to the list')}${loreSheet(e)}</div>`;
   const G_ = CODEX.filter(q => q[1] === cxCat),
     have = G_.filter(q => d.got[q[0]]),
     miss = G_.length - have.length;
@@ -821,5 +819,5 @@ PAGE.codex = () => {
 }
 document.head.insertAdjacentHTML(
   'beforeend',
-  `<style>.cxh{display:flex;flex-wrap:wrap;align-items:center;gap:10px}.cxh>div{margin-right:auto}.cxh h2{margin:0}.cxh small{color:#b3a48e}.cxh button b{margin-left:4px}.cxp{height:4px;border-radius:2px;background:#2b2420;margin:10px 0 14px;overflow:hidden}.cxp i{display:block;height:100%;background:#c9a35a}.cxs{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:6px}.cxs button{white-space:nowrap}.cxs u{text-decoration:none;opacity:.65;font-size:.85em;margin-left:3px}.cxl{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px;margin-top:12px}.cxl>button{display:flex;align-items:center;gap:11px;text-align:left;padding:9px 12px;min-height:58px}.cxl span{display:flex;flex-direction:column;min-width:0}.cxl small{color:#b3a48e;font-weight:400}.cxm{flex:none;width:34px;height:34px}.cxm svg{width:100%;height:100%;display:block}.cxn{align-self:center;color:#9d917f;padding:10px 4px}.cxa{max-width:640px;margin:0 auto}.cxt{display:flex;gap:14px;align-items:center;margin:14px 0 4px}.cxt h3{margin:0}.cxt small{color:#b3a48e}.cxt .cxm{width:46px;height:46px}.cxa p{font-size:17px;line-height:1.62;padding:18px 20px;border-radius:4px;white-space:pre-line}.cxa.p p{background:#d2c6a6;color:#2b231b;box-shadow:inset 0 0 40px #8a744633,0 6px 18px #0007}.cxa.u p{background:#111614;color:#bfe3cb;border:1px solid #2c4536}</style>`
+  `<style>.cxh{display:flex;flex-wrap:wrap;align-items:center;gap:10px}.cxh>div{margin-right:auto}.cxh h2{margin:0}.cxh small{color:#b3a48e}.cxh button b{margin-left:4px}.cxp{height:4px;border-radius:2px;background:#2b2420;margin:10px 0 14px;overflow:hidden}.cxp i{display:block;height:100%;background:#c9a35a}.cxs{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:6px}.cxs button{white-space:nowrap}.cxs u{text-decoration:none;opacity:.65;font-size:.85em;margin-left:3px}.cxl{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px;margin-top:12px}.cxl>button{display:flex;align-items:center;gap:11px;text-align:left;padding:9px 12px;min-height:58px}.cxl span{display:flex;flex-direction:column;min-width:0}.cxl small{color:#b3a48e;font-weight:400}.cxm{flex:none;width:34px;height:34px}.cxm svg{width:100%;height:100%;display:block}.cxn{align-self:center;color:#9d917f;padding:10px 4px}.rdw{max-width:640px;margin:0 auto}</style>`
 );

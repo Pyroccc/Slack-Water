@@ -119,10 +119,11 @@ function rainStart() {
 /* ---------- thunder ---------- */
 let thN = 0,
   flashQ = [];
-function thunder(near) {
+function thunder(near, soon) {
   // near: 1 is overhead, 0 is across the county
-  const wait = 0.15 + (1 - near) * 4.6;
-  if (SET.flash) {
+  // soon: seconds until you hear it, for whoever has drawn the flash already
+  const wait = soon ?? 0.15 + (1 - near) * 4.6;
+  if (SET.flash && soon === undefined) {
     const n = near > 0.6 ? RI(2, 4) : RI(1, 2);
     let t = tick;
     for (let i = 0; i < n; i++) {

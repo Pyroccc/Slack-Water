@@ -91,6 +91,9 @@ Anything caught on purpose goes through `oops(error, where)`, which counts it fo
 | `bend.js` | Anomalies beside a building bend up its wall |
 | `hover.js` | On a phone, the crosshair over a cover arrow takes you there |
 | `shelf.js` | Searching a bookshelf: books tumbling out of the ring |
+| `read.js` | What people left behind, as a screen, a typed page or a notepad. Its two fonts are cut from Comic Relief (SIL Open Font License) and TeX Gyre Cursor (GUST Font License) by `tools/art/lore-fonts.py` |
+| `flock.js` | Pigeons and crows, and what scares them |
+| `tempest.js` | The Turn: lightning, thunder and creaking walls |
 | `lab.js` | A room for looking at everything and trying fights |
 | `posts.js` | Who works at a base: taking cover, being replaced, and bases that change hands |
 | `moor.js` | The moorings: the crystal machine in every yard, its light, arcs and hum |

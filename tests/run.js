@@ -159,10 +159,13 @@ const tests = {
     page.evaluate(() => {
       const ok = (v, why) => { if (!v) throw new Error(why); };
       running = false;
+      const jobs = new Set(ents.map(e => e.role).filter(Boolean)); // every trade in the city has to be in the room too
       labWant = 1;
       newGame('pick', { x: G.x, y: G.y });
       ok(DEVR && ROOMS[G.in.r] === LAB, 'the door did not open');
-      ok(ents.length === labSpots().filter(s => s.n !== 9 || !isOut(s.f)).length, 'somebody is missing');
+      ok(ents.length === labSpots().filter(s => !(s.n > 8) || !isOut(s.f)).length, 'somebody is missing');
+      for (const j of jobs) ok(ents.some(e => e.role === j), 'missing from the test room: ' + j);
+      for (const k in BEASTS) ok(k === 'dummy' || ents.some(e => e.k === k), 'missing from the test room: ' + k);
       const all = LABCRATES.flatMap(b => b.f()).map(i => i.k);
       for (const D of [GUNS, SUITS, HATS, PACKS, ITEMS, DRIFT])
         for (const k in D) if (D !== ITEMS || !['gun', 'suit'].includes(D[k].t)) ok(all.includes(k), k + ' is in no crate');
@@ -173,13 +176,15 @@ const tests = {
       ok(ents.length === n - 1, 'it did not fall');
       go(70);
       ok(ents.length === n && ents[1].ang !== a, 'it did not get up again');
-      for (const s of labSpots().filter(q => q.k || (q.f === 'cord' && q.n < 10))) {
+      for (const s of labSpots().filter(q => q.k || q.f === 'cord')) {
         openPanel({ t: 'labfight', s });
         ACT.labgo(2);
         ok(ents.length === 2, 'nobody to fight: ' + labTitle(s));
         go(100);
-        for (const e of [...ents]) for (let q = 0; q < 6 && e.hp > 0; q++) hurt(e, 99999, P0, 9);
-        go(20);
+        for (let k = 0; k < 2; k++) { // twice, for whoever was riding one of them
+          for (const e of [...ents]) for (let q = 0; q < 6 && e.hp > 0; q++) hurt(e, 99999, P0, 9);
+          go(20);
+        }
         ok(labFight.won || labFight.fell, 'no end to it: ' + labTitle(s));
         ok(!G.dead, 'died in the pit');
       }
@@ -230,6 +235,80 @@ const tests = {
       melee();
       ok(e.stun > 0 && !e.par, 'one tap did not parry');
       running = false;
+    }),
+
+  'every lore entry opens as a screen, a page or a pad, with all of its words': page =>
+    page.evaluate(async () => {
+      const ok = (v, why) => { if (!v) throw new Error(why); };
+      for (const e of CODEX) cdx().got[e[0]] = 1;
+      openPanel(null, 'codex');
+      const seen = new Set();
+      for (const e of CODEX) {
+        ACT.cxo(e[0]);
+        render();
+        const el = document.querySelector('.rd');
+        ok(el, 'nothing opened: ' + e[0]);
+        seen.add(loreAs(e));
+        ok(el.classList.contains(e[2] === 'u' ? 'scr' : loreAs(e)), 'the wrong look: ' + e[0]);
+        ok(el.querySelector('p').textContent === e[5], 'words went missing: ' + e[0]);
+      }
+      ok(seen.size === 3, 'only ' + [...seen]);
+      await new Promise(r => setTimeout(r, 120));
+      const el = document.querySelector('.rd');
+      el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+      await new Promise(r => setTimeout(r, 700));
+      ok(calm || el.classList.contains('done'), 'a tap did not finish it');
+    }),
+
+  'birds come and go out of sight, and leave when a gun goes off or the sirens start': page =>
+    page.evaluate(() => {
+      const ok = (v, why) => { if (!v) throw new Error(why); };
+      running = false;
+      hurtMe = () => {};
+      turnHurt = () => {};
+      G.t = 720;
+      G.turn = 0;
+      const go = n => { for (let i = 0; i < n; i++) { ents = []; G.nextTurn = 900; running = true; update(1 / 30); } running = false; };
+      G.x = campOf(G.f).x + 900;
+      G.y = campOf(G.f).y + 700;
+      collide(G, 12);
+      [camx, camy] = [G.x, G.y];
+      FLOCKS = [];
+      for (let k = 0; k < 12 && FLOCKS.length < 3; k++) {
+        const had = new Set(FLOCKS);
+        flockT = 0;
+        go(1);
+        for (const F of FLOCKS) if (!had.has(F)) ok(!flockSeen(F.B[0].x, F.B[0].y, 0), 'one landed in plain view');
+      }
+      ok(FLOCKS.length > 1, 'no birds');
+      const F = FLOCKS[0];
+      fire({ x: F.x + 200, y: F.y }, newGun('tender', 90, 90), 0, P0);
+      ok(F.gone, 'a shot did not scare them');
+      go(200);
+      ok(!FLOCKS.includes(F) || !F.B.length, 'they never left');
+      for (let k = 0; k < 40 && FLOCKS.filter(f => !f.gone).length < 2; k++) { flockT = 0; go(1); }
+      ents = [];
+      G.turn = 1;
+      G.nextTurn = 20;
+      running = true;
+      update(1 / 30);
+      running = false;
+      ok(FLOCKS.every(f => f.gone), 'some sat through the sirens');
+      G.turn = 2;
+      let struck = 0;
+      for (let i = 0; i < 400; i++) {
+        ents = [];
+        G.nextTurn = 15;
+        running = true;
+        const n = STRK.at(-1);
+        update(1 / 30);
+        if (STRK.length && STRK.at(-1) !== n) {
+          struck++;
+          ok(hyp(STRK.at(-1).x - G.x, STRK.at(-1).y - G.y) > 120, 'it landed on you');
+        }
+      }
+      running = false;
+      ok(struck >= 3, 'hardly any lightning: ' + struck);
     }),
 
   'the card for an item in the pack opens on screen, upright and sideways': async page => {

@@ -1107,7 +1107,7 @@ const HUB = (() => {
 })(); // the tutorial's hall, off the edge of the map
 const LAB = (() => {
   const n = ROOMS.length,
-    w = 1330,
+    w = 1460,
     h = 1090,
     x = PX0 + (n % 24) * PGAP,
     y = 1000 + Math.floor(n / 24) * PGAP,

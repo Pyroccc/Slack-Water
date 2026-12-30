@@ -13,7 +13,7 @@ $('#start').addEventListener('click', () => (labWant = labName() ? 1 : 0), true)
 
 /* ---------- who stands where ---------- */
 const LABX = 214,
-  LABCOL = 80,
+  LABCOL = 78,
   LABROW = 98;
 function labFolk(f, n, x, y) {
   const o = isOut(f),
@@ -30,11 +30,13 @@ function labFolk(f, n, x, y) {
     const role = ['trader', 'medic', 'smith', 'tech'][n - 5];
     return man(3, { role, ...(role === 'smith' ? { suit: 'apron' } : {}) });
   }
-  return o ? null : mkTurret(f, 0);
+  if (n === 9) return o ? null : mkTurret(f, 0);
+  return o ? null : man(n === 10 ? 5 : 3, n === 10 ? { role: 'gate' } : { role: 'engraver', suit: 'apron' });
 }
 function labPut(s) {
   // s: {f, n} for people, {k} for creatures, and the spot
-  const e = s.k ? mkBeast(s.k, s.x, s.y) : labFolk(s.f, s.n, s.x, s.y);
+  // Anyone new to the game belongs in labFolk, LABCOLS and labSpots; creatures added to BEASTS turn up by themselves
+  const e = s.ride ? mkRider(s.x, s.y, 4) : s.k ? mkBeast(s.k, s.x, s.y) : labFolk(s.f, s.n, s.x, s.y);
   if (!e) return null;
   Object.assign(e, { x: s.x, y: s.y, dev: s, ang: s.a, home: { x: s.x, y: s.y }, mad: 99, fix: 0, room: LAB.id });
   for (const k of ['guard', 'at', 'hunt', 'plan', 'bi']) delete e[k];
@@ -45,13 +47,17 @@ function labPut(s) {
 const labSpots = () => {
   const L = [];
   [...FK, ...OUT].forEach((f, r) => {
-    for (let n = 0; n < 10; n++) L.push({ f, n, x: LAB.x + LABX + n * LABCOL, y: LAB.y + 104 + r * LABROW, a: 0 });
+    for (let n = 0; n < LABCOLS.length; n++)
+      L.push({ f, n, x: LAB.x + LABX + n * LABCOL, y: LAB.y + 104 + r * LABROW, a: 0 });
   });
-  Object.keys(BEASTS)
-    .filter(k => k !== 'dummy')
-    .forEach((k, i) =>
-      L.push({ k, x: LAB.x + LABX + 10 * LABCOL + 60 + (i % 2) * 128, y: LAB.y + 120 + (i >> 1) * 148, a: 0 })
-    );
+  [...Object.keys(BEASTS).filter(k => k !== 'dummy'), 'rider'].forEach((k, i) =>
+    L.push({
+      ...(k === 'rider' ? { k: 'boar', ride: 1 } : { k }),
+      x: LAB.x + LABX + LABCOLS.length * LABCOL + 40 + (i % 2) * 128,
+      y: LAB.y + 120 + (i >> 1) * 148,
+      a: 0
+    })
+  );
   return L;
 };
 {
@@ -267,9 +273,11 @@ const LABCOLS = [
     'Medic',
     'Smith',
     'Technician',
-    'Turret'
+    'Turret',
+    'Portal master',
+    'Engraver'
   ],
-  labTitle = s => (s.k ? BEASTS[s.k].name : LABCOLS[s.n]),
+  labTitle = s => (s.ride ? 'Boar rider' : s.k ? BEASTS[s.k].name : LABCOLS[s.n]),
   LABSET = 1.6; // seconds to get your bearings before they move
 VIEW.labfight = () => {
   const s = view.s,

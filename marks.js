@@ -145,7 +145,9 @@ function drawMarkers() {
   const due = dueJob();
   if (due) {
     const [x, y] = toScreen(n.x, n.y, 60);
-    if (x < 30 || x > vw - 30 || y < 30 || y > vh - 30) add(n, 'arrow', due.t === 'fetch' ? LIME : GOLD, 'Trader');
+    // the word that the job is done says where to go for a few seconds; this takes over after
+    if (tick - DUEAT > DUELONG && (x < 30 || x > vw - 30 || y < 30 || y > vh - 30))
+      add(n, 'due', due.t === 'fetch' ? LIMEQ : GOLD, 'Trader');
   } else if (n && hyp(n.x - G.x, n.y - G.y) > 230) add(n, 'arrow', '#ffffff', '');
   if (G.pin) {
     const d = hyp(G.pin.x - G.x, G.pin.y - G.y);
@@ -250,7 +252,12 @@ function drawMarkers() {
     X.globalAlpha = 1;
     X.translate(x, y);
     X.lineJoin = 'round';
-    if (o.k === 'arrow') {
+    if (o.k === 'due') {
+      X.save();
+      X.rotate(a);
+      dueMark(o.c, 1.05);
+      X.restore();
+    } else if (o.k === 'arrow') {
       X.save();
       X.rotate(a);
       X.fillStyle = o.c;

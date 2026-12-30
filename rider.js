@@ -102,7 +102,7 @@ function unseat(e, thrown) {
   r.home = e.home;
   r.sq = e.sq;
   ents.push(r);
-  foley('thud', 0.8);
+  foley('thump', 0.8);
   foley('leather', 0.7);
 }
 {

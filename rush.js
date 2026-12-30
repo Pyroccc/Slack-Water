@@ -383,7 +383,7 @@ const turnTile = () =>
       for (let x = 0; x < n * 2; x++, i += 4) {
         const u = x / (n * 2),
           a = saF(u * 5, y / 26 + Math.sin(u * 6.283) * 0.7, 4),
-          b = saF((u - 1) * 5 + 64, y / 26 + Math.sin(u * 6.283) * 0.7, 4),
+          b = saF((u - 1) * 5, y / 26 + Math.sin(u * 6.283) * 0.7, 4),
           q = a * (1 - u) + b * u,
           f = saN(x * 0.33, y * 0.9),
           k = saS(0.44, 0.74, q) * (0.6 + 0.5 * f) * Math.max(0, Math.sin((y / n) * Math.PI)) ** 0.7;

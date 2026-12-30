@@ -324,91 +324,45 @@ function jobDone(t) {
   buzz([30, 60, 60]);
   padBuzz(60);
 }
-const goldArrow = (s, a = 1) => {
-  X.scale(s, s);
-  X.globalAlpha = a;
-  const g = X.createLinearGradient(0, -34, 0, 22);
-  g.addColorStop(0, '#fff0be');
-  g.addColorStop(0.45, '#f0bd4c');
-  g.addColorStop(1, '#a8641c');
-  X.lineJoin = 'round';
-  X.beginPath();
-  X.moveTo(0, 22);
-  X.quadraticCurveTo(5, 6, 23, -5);
-  X.quadraticCurveTo(13, -5, 8, -7);
-  X.lineTo(9.5, -32);
-  X.lineTo(0, -27);
-  X.lineTo(-9.5, -32);
-  X.lineTo(-8, -7);
-  X.quadraticCurveTo(-13, -5, -23, -5);
-  X.quadraticCurveTo(-5, 6, 0, 22);
-  X.closePath();
-  X.strokeStyle = '#120b06';
-  X.lineWidth = 5;
-  X.stroke();
-  X.fillStyle = g;
-  X.fill();
-  X.strokeStyle = '#fff6d8aa';
-  X.lineWidth = 1.2;
-  X.beginPath();
-  X.moveTo(-7.4, -28);
-  X.lineTo(-6, -7);
-  X.stroke();
-};
+const DUELONG = 4.5;
 {
+  // said once, quietly: which way, what, and how far
   drawDueArrows.after(() => {
     const age = tick - DUEAT;
-    if (!running || age > 6 || age < 0 || G.dead) return;
+    if (!running || age > DUELONG || age < 0 || G.dead) return;
     const p = traderAt(DUEF || G.f);
     if (!p) return;
-    const a = Math.min(1, age * 5, (6 - age) * 1.4),
-      pop = age < 0.45 ? 1 + Math.sin((age / 0.45) * 3.1416) * 0.55 : 1,
-      home = hyp(p.x - G.x, p.y - G.y),
+    const u = clamp(age / 0.5, 0, 1),
+      a = u * u * (3 - 2 * u) * clamp((DUELONG - age) / 0.9, 0, 1),
       gx = iso(p.x, p.y),
       me = iso(G.x, G.y),
       an = Math.atan2(gx[1] - me[1], gx[0] - me[0]),
-      R0 = Math.min(vw, vh) * 0.26,
-      bob = calm ? 0 : Math.sin(tick * 2.6) * 4,
+      R0 = Math.min(vw, vh) * 0.23,
       [sx, sy] = toScreen(G.x, G.y, 34),
-      x = sx + Math.cos(an) * (R0 + bob),
-      y = sy + Math.sin(an) * (R0 + bob) * 0.8,
-      S0 = clamp(Math.min(vw, vh) / 430, 0.9, 1.7);
+      x = sx + Math.cos(an) * R0,
+      y = sy + Math.sin(an) * R0 * 0.8,
+      S0 = clamp(Math.min(vw, vh) / 430, 0.95, 1.5),
+      ty = Math.sin(an) > -0.1 ? y + 27 * S0 : y - 29 * S0;
     X.save();
-    X.globalAlpha = a * 0.5;
-    X.globalCompositeOperation = 'lighter';
-    shineAt(x, y, 74 * S0 * pop, '#f0a93c', 0.55 * a);
-    X.restore();
-    if (!calm)
-      for (let i = 1; i < 4; i++) {
-        const u = (tick * 1.5 + i / 3) % 1;
-        X.save();
-        X.translate(sx + Math.cos(an) * R0 * (0.3 + u * 0.55), sy + Math.sin(an) * R0 * 0.8 * (0.3 + u * 0.55));
-        X.rotate(an - Math.PI / 2);
-        goldArrow(0.5 * S0, Math.sin(u * 3.1416) * 0.55 * a);
-        X.restore();
-      }
-    X.save();
-    X.translate(x, y);
-    X.rotate(an - Math.PI / 2);
-    goldArrow(1.55 * S0 * pop, a);
+    X.translate(x - Math.cos(an) * (1 - u) * 7, y - Math.sin(an) * (1 - u) * 7);
+    X.rotate(an);
+    dueMark(GOLD, 1.15 * S0, a);
     X.restore();
     X.save();
-    X.globalAlpha = a;
+    X.globalAlpha = a * 0.92;
     X.textAlign = 'center';
     X.lineJoin = 'round';
-    X.strokeStyle = '#0b090a';
-    const ty = sy + Math.sin(an) * R0 * 0.8 > sy ? y + 56 * S0 : y - 52 * S0;
-    X.font = `700 ${22 * S0}px Rokkitt, Georgia, serif`;
-    X.lineWidth = 5;
-    X.strokeText('Job done', x, ty);
-    X.fillStyle = '#ffe3a0';
-    X.fillText('Job done', x, ty);
-    X.font = `600 ${14 * S0}px Barlow, sans-serif`;
-    X.lineWidth = 4;
-    const s = `Collect at ${BN[DUEF || G.f]}, ${Math.round(home / 12)} m`;
-    X.strokeText(s, x, ty + 18 * S0);
-    X.fillStyle = '#efe4cf';
-    X.fillText(s, x, ty + 18 * S0);
+    X.strokeStyle = '#0b090acc';
+    X.lineWidth = 3;
+    for (const [t, dy, w, c] of [
+      ['Job done', 0, `600 ${14 * S0}px`, '#e4d6b4'],
+      [`${BN[DUEF || G.f]}, ${Math.round(hyp(p.x - G.x, p.y - G.y) / 12)} m`, 16 * S0, `400 ${12.5 * S0}px`, '#c3b79f']
+    ]) {
+      X.font = w + ' Barlow, sans-serif';
+      X.strokeText(t, x, ty + dy);
+      X.fillStyle = c;
+      X.fillText(t, x, ty + dy);
+    }
     X.restore();
   });
 }

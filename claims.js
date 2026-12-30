@@ -139,7 +139,8 @@ const HANDSOFF = [
 }
 
 /* ---------- where to get paid ---------- */
-const GOLD = '#ffcf4a',
+const GOLD = '#cdb478',
+  LIMEQ = '#8fbf9b', // the same green, said quietly
   LIME = '#6fe08f',
   traderOf = p =>
     ents.find(e => e.role === 'trader' && atOf(e) === p && e.hp > 0 && !e.room) || {
@@ -164,8 +165,24 @@ const GOLD = '#ffcf4a',
     return t ? traderAt(t.f) : g0();
   };
 }
+// a thin open chevron, pointing right: all three signs that you are owed something use it
+const dueMark = (c, s = 1, a = 1) => {
+  X.lineCap = X.lineJoin = 'round';
+  X.beginPath();
+  X.moveTo(-4 * s, -9 * s);
+  X.lineTo(5 * s, 0);
+  X.lineTo(-4 * s, 9 * s);
+  X.globalAlpha = a * 0.6;
+  X.strokeStyle = '#0b090a';
+  X.lineWidth = 4.6 * s;
+  X.stroke();
+  X.globalAlpha = a;
+  X.strokeStyle = c;
+  X.lineWidth = 2.1 * s;
+  X.stroke();
+};
 const drawDueArrows = hookable(function drawDueArrows() {
-  // a gold arrow over any trader who owes you
+  // a small mark over any trader who owes you
   if (!running || G.in) return;
   for (const at of FK) {
     const b = baseOf(at),
@@ -173,37 +190,17 @@ const drawDueArrows = hookable(function drawDueArrows() {
     if (Math.abs(b.x - G.x) > 1500 || Math.abs(b.y - G.y) > 1500 || hostile(f) || !dueAt(f)) continue;
     const p = traderOf(at),
       [x, y0] = toScreen(p.x, p.y, 92),
-      y = y0 + Math.sin(tick * 4) * 4;
+      y = y0 + (calm ? 0 : Math.sin(tick * 2) * 1.6),
+      dk_ = dueKind(f);
     if (x < 30 || x > vw - 30 || y < 30 || y > vh - 30) continue;
     X.save();
     X.translate(x, y);
-    X.lineJoin = 'round';
-    X.fillStyle = GOLD;
-    X.strokeStyle = '#0b090a';
-    X.lineWidth = 4;
-    X.beginPath();
-    X.moveTo(0, 13);
-    X.lineTo(12, -3);
-    X.lineTo(4.5, -3);
-    X.lineTo(4.5, -16);
-    X.lineTo(-4.5, -16);
-    X.lineTo(-4.5, -3);
-    X.lineTo(-12, -3);
-    X.closePath();
-    X.stroke();
-    const dk_ = dueKind(f);
-    X.fillStyle = dk_ === 2 ? LIME : GOLD;
-    X.fill();
-    if (dk_ === 3) {
-      X.clip();
-      X.strokeStyle = LIME;
-      X.lineWidth = 4.5;
-      X.beginPath();
-      for (let i = -34; i < 34; i += 10) {
-        X.moveTo(-14, i);
-        X.lineTo(14, i + 16);
-      }
-      X.stroke();
+    X.rotate(Math.PI / 2);
+    // one mark for each kind of pay waiting
+    if (dk_ & 1) dueMark(GOLD, 0.95);
+    if (dk_ & 2) {
+      if (dk_ & 1) X.translate(-9, 0);
+      dueMark(LIMEQ, 0.95);
     }
     X.restore();
   }
