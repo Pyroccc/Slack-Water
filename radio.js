@@ -143,7 +143,7 @@ const STNS = {
 };
 const RSC = { 1: 0, 2: 2, 3: 3, 4: 5, 5: 7, 6: 8, 7: 10, 8: 12, x: -2, y: -4, z: -5 },
   RSR = 22050,
-  RDB = new Map(); // finished songs, two at most
+  RDB = new Map(); // finished songs, a few at most
 function rdBars(slow) {
   const v = 'ABAB',
     c = 'CDCD';
@@ -406,9 +406,9 @@ async function rdMake(f, sl) {
     for (let i = 0; i < bars.length; i++) {
       const p = await rdPart(S, bars, i, 1, sl);
       for (let j = 0, m = Math.min(p.d.length, D.length - p.at); j < m; j++) D[p.at + j] += p.d[j];
-      await new Promise(r => setTimeout(r, 80));
+      await new Promise(r => setTimeout(r, view?.t === 'radio' ? 4 : 80));
     }
-    while (RDB.size > 2) RDB.delete(RDB.keys().next().value);
+    while (RDB.size > 3) RDB.delete(RDB.keys().next().value);
     RDB.set(k, buf);
   } catch (e_) {
     oops(e_, 'radio');
@@ -430,6 +430,25 @@ const RAD = {},
   ],
   STO = ['Not this one.', 'Turn it up a little.', 'My brother knew all the words.', 'Quiet, though. Quiet.'];
 const radState = f => (RAD[f] ??= { on: rnd() < 0.55, t: R(50, 170), at: tickAll() - R(0, 60), sl: rnd() < 0.35 });
+// any set can pick up any station. It opens on its own faction's, and remembers what you leave it on
+const radSong = f => (STNS[G.rdn?.[f]] ? G.rdn[f] : f),
+  radKey = f => radSong(f) + (radState(f).sl ? '~' : ''),
+  RDLIST = Object.keys(STNS);
+function radTune(f, k) {
+  const r = radState(f);
+  (G.rdn ??= {})[f] = k;
+  r.sl = false;
+  r.on = true;
+  r.at = tickAll();
+  r.t = R(260, 420); // they let you have your way for a while
+  if (AC?.state === 'running' && G.vol) {
+    // across the dial: hiss, a scrap of somebody, the click of the knob
+    const t = AC.currentTime;
+    for (let i = 0; i < 5; i++) layerN(t + i * 0.07, R(700, 2100), 0.09, 0.09, 'bandpass', 1.1);
+    layerN(t, 380, 0.04, 0.26, 'lowpass');
+  }
+  rdMake(k, false);
+}
 function radSet(f, on, who) {
   const r = radState(f),
     p = radAt(f);
@@ -547,13 +566,13 @@ function radTick(dt) {
     for (const f of FK) {
       const p = radAt(f);
       if (p && Math.abs(p[0] - G.x) < 70 && Math.abs(p[1] - G.y) < 70 && !hostileAt(f))
-        t(p[0], p[1], { t: 'radio', f, l: radState(f).on ? 'Turn it off' : 'Turn it on' }, 15);
+        t(p[0], p[1], { t: 'radio', f, l: radState(f).on ? 'Radio: change song' : 'Turn on the radio' }, 15);
     }
   });
   const u0 = doUse;
   doUse = () => {
     const o = interact();
-    if (o?.t === 'radio') return radSet(o.f, !radState(o.f).on, P0);
+    if (o?.t === 'radio') return radState(o.f).on ? openPanel({ t: 'radio', f: o.f }) : radSet(o.f, true, P0);
     u0();
   };
   drawExtras.after((Q, vis) => {
@@ -602,6 +621,31 @@ function radDraw(f, p) {
       }
   };
 }
+/* ---------- the dial ---------- */
+VIEW.radio = () => {
+  const f = view.f,
+    on = radState(f).on,
+    k = radSong(f),
+    of = q => FACTIONS[q]?.name || '';
+  return `<div class="rdp_"><div class="rdf ${on ? 'rdlit' : ''}"><small id="rdst"></small><b>${on ? STNS[k].n : 'Off'}</b><span>${on ? of(k) : ''}</span><i style="left:${8 + (RDLIST.indexOf(k) / (RDLIST.length - 1)) * 84}%"></i></div><div class="acts">${btn('rdstep', 'Previous', -1)}${btn('rdstep', 'Next song', 1, '', 0, 'go')}${btn('rdoff', on ? 'Turn it off' : 'Turn it on')}</div><div class="rdl">${RDLIST.map(q => `<button data-a="rdsong" data-v="${q}" class="${on && q === k ? 'on' : ''}"><b>${STNS[q].n}</b><small>${of(q)}</small></button>`).join('')}</div></div>`;
+};
+ACT.rdsong = k => radTune(view.f, k);
+ACT.rdstep = d => {
+  const n = RDLIST.length;
+  radTune(view.f, RDLIST[(RDLIST.indexOf(radSong(view.f)) + +d + n) % n]);
+};
+ACT.rdoff = () => radSet(view.f, !radState(view.f).on, P0);
+document.head.insertAdjacentHTML(
+  'beforeend',
+  `<style>.rdp_{max-width:720px}.rdf{position:relative;overflow:hidden;height:104px;padding:14px 18px;border-radius:7px;border:2px solid #55412c;background:linear-gradient(#1c1712,#120e0b);color:#8d7c62;box-shadow:inset 0 0 22px #000}.rdf.rdlit{background:radial-gradient(120% 150% at 50% 0,#6a4417,#2b1b0c 70%);color:#ffe0a0;text-shadow:0 0 9px #ffb34a80}.rdf small{display:block;height:17px;font-size:13px;opacity:.8}.rdf b{display:block;font:700 25px/1.2 Rokkitt,Georgia,serif}.rdf span{font-size:14px;opacity:.8}.rdf::after{content:"";position:absolute;left:8%;right:8%;bottom:9px;height:9px;background:repeating-linear-gradient(90deg,currentColor 0 1px,#0000 1px 2.500%);opacity:.5}.rdf i{position:absolute;bottom:5px;width:2px;height:19px;margin-left:-1px;background:#e2432c;box-shadow:0 0 6px #e2432c;transition:left .35s cubic-bezier(.4,0,.2,1)}.rdl{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:7px;margin-top:10px}.rdl button{display:grid;gap:1px;text-align:left;min-height:50px;padding:8px 12px}.rdl small{color:#b3a48e;font-weight:400}.rdl .on small{color:#5d4a30}</style>`
+);
+setInterval(() => {
+  const e = $('#rdst');
+  if (!e || view?.t !== 'radio') return;
+  const s = !radState(view.f).on ? '' : RDB.has(radKey(view.f)) ? 'Now playing' : 'Finding the station';
+  if (e.textContent !== s) e.textContent = s;
+}, 200);
+
 /* ---------- what you hear: never the radio and the other music at once ---------- */
 let RDN = null;
 function rdChain() {
@@ -663,9 +707,9 @@ setInterval(() => {
     want = 0,
     mf = 3000;
   const now = AC.currentTime;
+  const dial = view?.t === 'radio' && document.body.className === 'paused'; // you can hear what you are choosing
   if (
-    document.body.className.includes('play') &&
-    running &&
+    (dial || (document.body.className.includes('play') && running)) &&
     !G.dead &&
     !SCH_() &&
     SET.music !== 0 &&
@@ -687,10 +731,10 @@ setInterval(() => {
         continue;
       }
       const d = hyp(p[0] - G.x, p[1] - G.y);
-      if (d > 460) {
-        if (d < 820 && !RDB.has(k + (r.sl ? '~' : ''))) rdMake(k, r.sl);
-        continue;
-      }
+      if (d < 820 && !RDB.has(radKey(k))) rdMake(radSong(k), r.sl);
+      if (d > 460) continue;
+      // while a song is on, the set waits until you are close and it is ready, then keeps the floor until you are well away
+      if ((SG || SGP) && !dial && (d > (X_.want ? 400 : 310) || (!X_.want && !RDB.has(radKey(k))))) continue;
       f = k;
       want = 0.24 * clamp(1 - (d - 34) / 420, 0, 1) ** 1.5;
       mf = los(G.x, G.y, p[0], p[1]) ? 3000 : 1150;
@@ -698,14 +742,15 @@ setInterval(() => {
   if (want < 0.006) want = 0;
   X_.want = want;
   if (want && SG) {
-    songOff(3.4);
-    X_.off = now + 2.6;
+    songPause(2.4);
+    X_.off = now + 1.1;
   }
   if (want && now < X_.off) {
     X_.aud = 1;
     return;
   }
-  X_.aud = want ? 1 : X_.g > 0.008 ? 1 : 0;
+  X_.aud = want ? 1 : X_.g > 0.01 ? 1 : 0;
+  if (!X_.aud && SGP) songBack();
   if (!want && !RDN) return;
   RDN ??= rdChain();
   const N = RDN;
@@ -722,7 +767,7 @@ setInterval(() => {
     N.pan.pan.setTargetAtTime(clamp((p[0] - G.x - (p[1] - G.y)) / 520, -0.7, 0.7), now, 0.15);
   }
   const r = radState(f),
-    k = f + (r.sl ? '~' : ''),
+    k = radKey(f),
     B = RDB.get(k);
   if (G.turn) {
     rdStop();
@@ -732,7 +777,7 @@ setInterval(() => {
   N.hg.gain.setTargetAtTime(B ? 0.012 : 0.04, now, 0.4);
   if (!B) {
     rdStop();
-    rdMake(k.replace('~', ''), r.sl);
+    rdMake(radSong(f), r.sl);
     return;
   }
   const len = B.duration + 7,
@@ -755,9 +800,9 @@ setInterval(() => {
 }, 160);
 {
   const s0 = songOn;
-  songOn = n => {
+  songOn = (n, from) => {
     if (RDX.aud) return;
-    s0(n);
+    s0(n, from);
   };
 }
 {

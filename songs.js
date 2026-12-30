@@ -43,6 +43,7 @@ $('#gearm').addEventListener(
 
 /* ---------- the two songs ---------- */
 let SG = null,
+  SGP = null, // a song set aside: which one, and the beat it had got to
   sgLast = -999;
 const SGN = ['Kept Lamps', 'The Long Pool', 'Ferry Street', 'What the River Keeps', 'Walking Home'];
 function sgVoice(t, n, d, a, ty = 'sine', cut = 2400, atk = 0.01, det = 0, wet = 0.8) {
@@ -196,7 +197,7 @@ const SONGS = [
     }
   }
 ];
-function songOn(n) {
+function songOn(n, from = 0) {
   if (SG || !AC || AC.state !== 'running' || SET.music === 0) return;
   const out = AC.createGain(),
     rev = AC.createConvolver(),
@@ -214,18 +215,29 @@ function songOn(n) {
   rev.buffer = ir;
   wet.gain.value = 0.5;
   out.gain.value = 0.85;
+  if (from) {
+    out.gain.setValueAtTime(0, AC.currentTime);
+    out.gain.linearRampToValueAtTime(0.85, AC.currentTime + 2.6);
+  }
   out.connect(busTo('mus'));
   rev.connect(wet);
   wet.connect(out);
-  SG = { n, out, i: 0, t: AC.currentTime + 0.4, S: SONGS[n] };
+  const S_ = SONGS[n],
+    i0 = Math.ceil(from);
+  SG = { n, out, i: i0, t: AC.currentTime + 0.4 + (i0 - from) * S_.b, S: S_ };
   SG.rev = rev;
+  // coming back partway: whatever was still ringing gets struck again in the past, so it is caught in mid-breath
+  for (let j = Math.max(0, i0 - 16); j < i0; j++) {
+    const t = SG.t - (i0 - j) * S_.b;
+    if (t > 0.1) S_.step(t, j, S_.b);
+  }
   SG.id = setInterval(songStep, 250);
   songStep();
   sgLast = performance.now() / 1000;
 }
 function songStep() {
   if (!SG) return;
-  if (document.hidden) return songOff(1);
+  if (document.hidden) return songPause(1);
   while (SG && SG.t < AC.currentTime + 1) {
     if (SG.i >= SG.S.len) {
       const s = SG;
@@ -238,6 +250,24 @@ function songStep() {
     SG.i++;
     SG.t += SG.S.b;
   }
+}
+const songPos = () => SG.i - (SG.t - AC.currentTime) / SG.S.b; // in beats, as heard
+function songPause(q = 2) {
+  // stop here, and remember the place
+  if (!SG) return;
+  const at = Math.max(0, songPos());
+  SGP = at < SG.S.len - 6 ? { n: SG.n, at } : null; // the last few notes are not worth coming back for
+  songOff(q);
+}
+function songBack() {
+  // pick it up again, once nothing else has the floor
+  if (!SGP || SG || !AC || AC.state !== 'running' || SET.music === 0 || document.hidden) return false;
+  if (!G || !running || G.dead || G.turn || RDX.aud || !document.body.className.includes('play')) return false;
+  if (ents.some(e => e.tgt === P0 && e.see && e.hp > 0)) return false;
+  const p = SGP;
+  SGP = null;
+  songOn(p.n, p.at);
+  return true;
 }
 function songOff(q = 2) {
   if (!SG) return;
@@ -413,10 +443,16 @@ let sgWait = R(35, 60),
 setInterval(() => {
   const play = G && document.body.className.includes('play');
   if (!play || G.dead || SCH_() || G.turn) {
-    if (SG) songOff(3);
+    // a menu only holds the place. The Turn, a death or the title page ends the song
+    if (G && !G.dead && !SCH_() && !G.turn && document.body.className === 'paused') songPause(3);
+    else {
+      songOff(3);
+      SGP = null;
+    }
     return;
   }
   if (SET.music === 0 || !running || SG) return;
+  if (SGP) return songBack();
   sgWait -= 1;
   if (sgWait > 0 || AC?.state !== 'running') return;
   if (ents.some(e => e.tgt === P0 && e.see && e.hp > 0) || fx.some(f => f.t === 'fl')) {
@@ -430,3 +466,6 @@ setInterval(() => {
   songOn(n);
   sgWait = R(75, 170);
 }, 1000);
+startWorld.after(() => {
+  SGP = null;
+});

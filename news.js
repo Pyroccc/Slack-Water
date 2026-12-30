@@ -1,6 +1,15 @@
 // Slack Water: what changed, newest first. The newest is the patch you are playing; the forty before it stay readable.
 const NEWS = [
   [
+    '0.7322',
+    'Your turn on the dial',
+    [
+      'Walk up to a radio and the music hands over to it. Walk away and the music picks up at the same note it stopped on.',
+      'Opening your pack holds your place in the music too, instead of ending the song.',
+      'You can change the song on any radio: ten to choose from, and the set stays on what you picked.'
+    ]
+  ],
+  [
     '0.731',
     'By the chart',
     [

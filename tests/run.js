@@ -342,6 +342,55 @@ const tests = {
       ok(struck >= 3, 'hardly any lightning: ' + struck);
     }),
 
+  'a radio takes over from the music, which comes back to the same beat, and its dial works': async page => {
+    await page.evaluate(() => {
+      hurtMe = () => {};
+      G.vol = 1;
+      SET.music = 1;
+      audioOn();
+      for (const f of FK) Object.assign(radState(f), { on: f === G.f, t: 9999, sl: false });
+      window.testStay = setInterval(() => { G.nextTurn = 900; G.t = 720; ents = ents.filter(e => !e.tgt); if (window.testHold) [G.x, G.y] = testHold; }, 50);
+      window.testStand = d => {
+        const [x, y] = radAt(G.f);
+        for (let a = 0; a < 6.28; a += 0.05) {
+          const u = x + Math.cos(a) * d, v = y + Math.sin(a) * d;
+          if (openAt(u, v, 11)) return void ([G.x, G.y, camx, camy] = [u, v, ...(window.testHold = [u, v])]);
+        }
+        throw new Error('nowhere to stand');
+      };
+      testStand(700);
+    });
+    const until = (f, ms) => page.waitForFunction(f, null, { timeout: ms }).catch(async () => {
+      throw new Error('stuck at ' + (await page.evaluate(() => JSON.stringify([AC.state, RDX, SG?.n, SGP, [...RDB.keys()], radKey(G.f), running, document.body.className, SET.music, G.vol]))));
+    });
+    await until(() => AC.state === 'running' && RDB.has(radKey(G.f)), 40000);
+    await page.evaluate(() => { if (SG) songOff(0.1); SGP = null; songOn(2); });
+    await page.evaluate(() => testStand(430)); // near enough to hear it, not near enough to give it the floor
+    await page.waitForTimeout(3500);
+    if (!(await page.evaluate(() => SG?.n === 2))) throw new Error('the music stopped while the radio was far off');
+    await page.evaluate(() => testStand(80));
+    await until(() => !SG && SGP && RDX.g > 0.05, 9000);
+    const at = await page.evaluate(() => SGP.at);
+    if (at < 2) throw new Error('lost the place: ' + at);
+    await page.waitForTimeout(1500);
+    await page.evaluate(() => testStand(440));
+    await until(() => SG, 9000);
+    const back = await page.evaluate(() => [SG.n, songPos()]);
+    if (back[0] !== 2 || Math.abs(back[1] - at) > 2.5) throw new Error(`stopped at ${at}, came back at ${back}`);
+    await page.evaluate(() => {
+      openPanel({ t: 'radio', f: G.f });
+      const seen = new Set();
+      for (let i = 0; i < RDLIST.length; i++) { ACT.rdstep(1); render(); seen.add(document.querySelector('.rdf b').textContent); }
+      clearInterval(testStay);
+      if (seen.size !== 10) throw new Error('songs on the dial: ' + seen.size);
+      ACT.rdsong('raw');
+      if (radSong(G.f) !== 'raw' || !radState(G.f).on) throw new Error('it did not tune');
+      ACT.rdoff();
+      if (radState(G.f).on) throw new Error('it did not turn off');
+      closePanel();
+    });
+  },
+
   'the card for an item in the pack opens on screen, upright and sideways': async page => {
     const was = page.viewportSize();
     await page.evaluate(() => document.fullscreenElement && document.exitFullscreen());
@@ -675,7 +724,7 @@ async function start(browser, screen) {
 }
 
 (async () => {
-  const only = process.argv[2] || '', browser = await chromium.launch();
+  const only = process.argv[2] || '', browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
   let failed = 0;
   for (const [size, screen] of [['phone', PHONE], ['desktop', DESK]]) {
     for (const [name, test] of Object.entries(tests)) {
