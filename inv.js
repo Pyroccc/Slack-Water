@@ -25,6 +25,8 @@ function layout(L, minRows = 4) {
     if (Number.isInteger(i.gx) && free(i.gx, i.gy, w, h)) put(i, i.gx, i.gy, w, h);
     else late.push(i);
   }
+  const rounds = late.filter(i => ITEMS[i.k]?.t === 'ammo').sort((a, b) => ammoRank(a) - ammoRank(b));
+  if (rounds.length > 1) late.forEach((i, n) => ITEMS[i.k]?.t === 'ammo' && (late[n] = rounds.shift()));
   late.sort((a, b) => sizeOf(b)[0] * sizeOf(b)[1] - sizeOf(a)[0] * sizeOf(a)[1]);
   for (const i of late) {
     const [w, h] = sizeOf(i);

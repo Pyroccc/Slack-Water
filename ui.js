@@ -902,6 +902,9 @@ function detail(i) {
   return `<div class="det">${h}</div></div>`;
 }
 const list = (L, f = i => row(i)) => L.map(i => f(i) + (sameId(sel, i.id || i.k) ? detail(i) : '')).join('');
+// rounds go by caliber, lightest first, and from the weakest load to the best inside each one
+const CALUP = ['38', '9', '12', '30', '556', '308'],
+  ammoRank = i => CALUP.indexOf(String(ITEMS[i.k].cal)) * AMK.length + AMK.indexOf(i.k.at(-1));
 const ORDER = i =>
   i.gun
     ? 0
@@ -926,7 +929,8 @@ const ORDER = i =>
             'quest'
           ].indexOf(ITEMS[i.k]?.t) +
           3 +
-          (i.part ? 9.5 : 0);
+          (i.part ? 9.5 : 0) +
+          (ITEMS[i.k]?.t === 'ammo' ? ammoRank(i) / 100 : 0);
 const sorted = L => [...L].sort((a, b) => ORDER(a) - ORDER(b) || nameOf(a).localeCompare(nameOf(b)));
 const need = n =>
   Object.entries(n)

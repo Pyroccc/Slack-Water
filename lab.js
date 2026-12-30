@@ -205,6 +205,7 @@ const labTier = D => Object.keys(D).sort((a, b) => (D[a].g || 0) - (D[b].g || 0)
   labAll = (t, n = 1) =>
     Object.keys(ITEMS)
       .filter(k => t.includes(ITEMS[k].t))
+      .sort((a, b) => (ITEMS[a].t === 'ammo' && ITEMS[b].t === 'ammo' ? ammoRank({ k: a }) - ammoRank({ k: b }) : 0))
       .map(k => [k, n]),
   labInv = L => {
     const inv = [];

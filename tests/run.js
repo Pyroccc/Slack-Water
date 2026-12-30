@@ -391,6 +391,31 @@ const tests = {
     });
   },
 
+  'ammo sorts from weakest to best in every shop, the pack and the test room': async page => {
+    const bad = await page.evaluate(() => {
+      const rounds = L => L.filter(i => ITEMS[i.k]?.t === 'ammo').sort((a, b) => a.gy - b.gy || a.gx - b.gx),
+        wrong = L => rounds(L).some((i, n, R_) => n && ammoRank(i) < ammoRank(R_[n - 1])),
+        out = [];
+      for (const f of FK.filter(k => !isOut(k))) {
+        openPanel({ t: 'trade', f, mode: 'buy' });
+        const L = stockOf(f).reverse();
+        for (const i of L) delete i.gx;
+        ACT.sort();
+        if (!rounds(L).length || wrong(stockOf(f))) out.push(f);
+      }
+      closePanel();
+      for (const k of Object.keys(ITEMS).reverse()) if (ITEMS[k].t === 'ammo') give(k, 5);
+      openPanel(null, 'pack');
+      ACT.sort();
+      if (wrong(G.inv)) out.push('pack');
+      const crate = LABCRATES.find(c => c.n === 'Ammo').f();
+      layout(crate);
+      if (wrong(crate)) out.push('test room');
+      return out;
+    });
+    if (bad.length) throw new Error('out of order: ' + bad);
+  },
+
   'the card for an item in the pack opens on screen, upright and sideways': async page => {
     const was = page.viewportSize();
     await page.evaluate(() => document.fullscreenElement && document.exitFullscreen());

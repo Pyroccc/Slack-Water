@@ -1,6 +1,14 @@
 // Slack Water: what changed, newest first. The newest is the patch you are playing; the forty before it stay readable.
 const NEWS = [
   [
+    '0.7323',
+    'Rounds in order',
+    [
+      'Ammo now sorts from weakest to best in every trader menu, and in your pack and chest: grouped by caliber, lightest first, then Salvaged, Ball, Hard, Match and Tidewright.',
+      'New trader stock is laid out in that order before you touch Sort.'
+    ]
+  ],
+  [
     '0.7322',
     'Your turn on the dial',
     [
