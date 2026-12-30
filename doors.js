@@ -50,9 +50,9 @@ const DOORL = [],
 }
 const doorOn = o => !(o.mine && !houseOwned(o.b.f)) && !o.gone,
   doorOpen = o => (o.base ? 1 : (G.drs?.[o.id] ?? o.open0)),
-  doorSet = o => {
+  doorSet = hookable(function doorSet(o) {
     o.s.x = !doorOn(o) || o.want || o.a > 0.3 ? -9999 : o.s.x0;
-  };
+  });
 function doorsNear(x, y) {
   const L = [],
     c = Math.floor((x - OX) / CW),

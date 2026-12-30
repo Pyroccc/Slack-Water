@@ -305,6 +305,60 @@ function haulTick(dt) {
   }
   if (booms.length) booms = booms.filter(b => !b.done);
 }
+// where it is going to land: the ground there goes dark, more and more of it
+function spitMark(e, r, q) {
+  X.save();
+  X.translate(e[0], e[1]);
+  X.scale(1, 0.6);
+  const g = X.createRadialGradient(0, 0, 0, 0, 0, r);
+  g.addColorStop(0, `rgba(6,8,5,${0.2 + q * 0.4})`);
+  g.addColorStop(0.72, `rgba(10,13,8,${0.14 + q * 0.38})`);
+  g.addColorStop(0.9, `rgba(128,122,78,${0.08 + q * 0.26})`);
+  g.addColorStop(1, 'rgba(10,12,8,0)');
+  X.fillStyle = g;
+  X.fillRect(-r, -r, r * 2, r * 2);
+  X.restore();
+}
+// a clot of it, stretched by the throw, with strings and beads coming off the back
+function spitArt(b, p) {
+  const L = lit(b.x, b.y).map(v => v + 0.1),
+    o = b.p0 || p,
+    dx = p[0] - o[0],
+    dy = p[1] - o[1],
+    v = Math.hypot(dx, dy) || 1,
+    a = (b.a_ = v > 0.4 ? Math.atan2(dy, dx) : b.a_ || 0),
+    wob = Math.sin(tick * 23 + b.T * 40);
+  b.p0 = p;
+  X.save();
+  X.translate(p[0], p[1]);
+  X.rotate(a);
+  X.fillStyle = tint('#20241a', L);
+  X.beginPath();
+  X.moveTo(8, 0.6);
+  X.bezierCurveTo(8.4, -5 - wob, 0, -6.4, -6, -3.4);
+  X.bezierCurveTo(-11, -1.6, -15, -1.2 + wob, -22, 0.6 * wob);
+  X.bezierCurveTo(-15, 1.2, -11, 2.8, -6, 4.2 + wob * 0.6);
+  X.bezierCurveTo(1, 6.4, 7.6, 5, 8, 0.6);
+  X.fill();
+  X.fillStyle = tint('#4b4a35', L);
+  X.beginPath();
+  X.ellipse(0.5, -2.2, 4.6, 1.7, -0.12, 0, 7);
+  X.ellipse(-7, -0.2, 2.4, 0.8, 0.1, 0, 7);
+  X.fill();
+  X.fillStyle = tint(
+    '#b9b594',
+    L.map(q => q + 0.15)
+  );
+  X.fillRect(2, -3.6, 2.2, 0.9);
+  X.fillStyle = tint('#20241a', L);
+  for (let i = 0; i < 2 + LV; i++) {
+    const r = 1.7 - i * 0.3;
+    X.beginPath();
+    X.arc(-26 - i * 7 + wob, Math.sin(tick * 9 + i * 2) * 2.4 + i, r, 0, 7);
+    X.fill();
+  }
+  X.restore();
+}
 function haulAir() {
   for (const b of globs)
     if (b.x !== undefined) {
@@ -312,23 +366,12 @@ function haulAir() {
         g = iso(b.x, b.y),
         e = iso(b.x1, b.y1),
         q = b.t / b.T;
-      X.strokeStyle = `rgba(190,205,130,${0.25 + q * 0.5})`;
-      X.lineWidth = 2;
-      X.beginPath();
-      X.ellipse(e[0], e[1], (b.r || 44) * 0.82, (b.r || 44) * 0.5, 0, 0, 7);
-      X.stroke();
+      spitMark(e, (b.r || 44) * 0.9, q);
       X.fillStyle = '#0006';
       X.beginPath();
       X.ellipse(g[0], g[1], 7, 4, 0, 0, 7);
       X.fill();
-      X.fillStyle = '#4b5630';
-      X.beginPath();
-      X.arc(p[0], p[1], 8, 0, 7);
-      X.fill();
-      X.fillStyle = '#a7b07a';
-      X.beginPath();
-      X.arc(p[0] - 2, p[1] - 2.5, 4, 0, 7);
-      X.fill();
+      spitArt(b, p);
     }
   for (const b of booms) {
     const e = iso(b.x, b.y),
@@ -489,13 +532,13 @@ function creature3(e, L) {
       tube(
         [P(f, -r, h + 4), P(f - 0.6, 0, h + 10.4 - Math.abs(i - 2.6) * 0.7), P(f, r, h + 4)],
         [0.8, 0.95, 0.8],
-        i % 2 ? '#cdc1aa' : '#a3372b',
+        i % 2 ? '#3a2a22' : '#241b19',
         LL,
         3 + i * 0.1
       );
-    } // wound with mill thread
+    } // ridged plates
     tube([P(-3, 0, h + 2), P(4, 0, h + 2.4), P(10, 0, h + 1)], [3.4, 4.6, 3.4], '#57514b', LL, 2);
-    tube([P(-16, 0, h + 3), P(-22, sw(0) * 2, h - 2), P(-29, sw(0) * 5, h - 9)], [0.6, 0.5, 0.3], '#a3372b', LL);
+    tube([P(-16, 0, h + 3), P(-22, sw(0) * 2, h - 2), P(-29, sw(0) * 5, h - 9)], [0.6, 0.5, 0.3], '#c9c2b8', LL);
     for (const r of [-1, 1]) {
       tube([P(11, r * 2.4, h), P(16.6, r * 3.4, h - 2), P(17.4, r * 1.2, h - 8)], [1.3, 1, 0.25], '#d9d3ca', LL, 4);
       for (const g of [0, 1]) ball(P(11.6, r * (1.3 + g * 1.8), h + 3.6 - g), 0.95, '#ff7450', [1.1, 1.1, 1.1], 6);

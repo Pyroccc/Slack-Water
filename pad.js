@@ -333,6 +333,7 @@ const padRoot = () =>
         '#tcard',
         '#schp',
         '#keep',
+        '#bgn',
         '#turnme',
         '#mirr',
         '#news',
@@ -409,6 +410,7 @@ const FIRST = {
   '#gearm': () => '.seg .on',
   '#saves': () => '#sbody button, #sclose',
   '#tut': () => '#ttabs .on',
+  '#bgn': () => '.go',
   '#turnme': () => '#sideways'
 };
 function padFocus(root) {
@@ -508,6 +510,7 @@ function padBack(root) {
   if (id === 'feats') return $('#ftx').click();
   if (id === 'mirr') return $('#mirx').click();
   if (id === 'gearm') return closeGear();
+  if (id === 'bgn') return closeBegin();
   if (id === 'tip') return $('#tipok').click();
   if (id === 'saves') return $('#sclose').click();
   if (id === 'limbs') return closeLimb('');

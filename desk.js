@@ -538,6 +538,9 @@ const GP_ = {
     `<div class="gset">${segs('Tutorial pop-ups', [
       ['tipoff', 'Off', !SET.tips],
       ['tipon', 'On', !!SET.tips]
+    ])}${segs('Start button asks about tutorials', [
+      ['askoff', 'Off', !SET.ask],
+      ['askon', 'On', !!SET.ask]
     ])}${segs('Fill empty quick slots', [
       ['aqoff', 'Off', SET.autoq === 0],
       ['aqon', 'On', SET.autoq !== 0]

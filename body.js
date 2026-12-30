@@ -1,7 +1,7 @@
 // Slack Water: weight. Nobody jumps from one place to another, nobody stands inside anybody else, guns stay down until there is a reason, and whatever you hit shows it.
 /* ---------- a push is something that happens over time ---------- */
 function shove(e, dx, dy) {
-  if (e?.k === 'dummy') return;
+  if (e?.k === 'dummy' || (e !== G && planted(e))) return;
   e.kvx = clamp((e.kvx || 0) + dx, -60, 60);
   e.kvy = clamp((e.kvy || 0) + dy, -60, 60);
 }
@@ -18,16 +18,20 @@ function shoveTick(e, dt, r) {
   if (collide(e, r) && Math.abs(e.kvx) + Math.abs(e.kvy) < 6) e.kvx = e.kvy = 0;
 }
 /* ---------- elbow room ---------- */
+// power armor stands where it stands. You go round it, and so does everybody else
+const planted = e => !!e && (e.elite || e.sx > 5);
 const heft = e =>
-    e.fix
-      ? 0.55
-      : e.k === 'mule' || e.sx > 5
-        ? 0.3
-        : e.k === 'stoker' || e.k === 'gullet' || e.sx
-          ? 0.5
-          : e.k === 'lark'
-            ? 1.5
-            : 1,
+    planted(e)
+      ? 0.001
+      : e.fix
+        ? 0.55
+        : e.k === 'mule' || e.sx > 5
+          ? 0.3
+          : e.k === 'stoker' || e.k === 'gullet' || e.sx
+            ? 0.5
+            : e.k === 'lark'
+              ? 1.5
+              : 1,
   ghostly = e => e.k === 'orb' || e.k === 'vacant' || e.k === 'dummy';
 const atReach = (e, gx, gy) => {
   const t = e.tgt;
@@ -58,7 +62,7 @@ function roomTick(dt) {
         dx = b.x - a.x;
       if (dx > 44) break;
       const dy = b.y - a.y;
-      if (dx > R_ || dy > R_ || dy < -R_ || (a.fix && b.fix)) continue;
+      if (dx > R_ || dy > R_ || dy < -R_ || (a.fix && b.fix) || (planted(a) && planted(b))) continue;
       let d = hyp(dx, dy);
       if (d >= R_) continue;
       let u = dx / d,
@@ -83,7 +87,12 @@ function roomTick(dt) {
         dx = a.x - G.x,
         dy = a.y - G.y,
         d = hyp(dx, dy);
-      if (d < R_ && !G.dead) {
+      if (d < R_ && !G.dead && planted(a)) {
+        const o = Math.min(R_ - d, 420 * dt) / (d || 1);
+        G.x -= dx * o;
+        G.y -= dy * o;
+        collide(G, 11);
+      } else if (d < R_ && !G.dead) {
         let u = dx / (d || 1),
           v = dy / (d || 1);
         const o = Math.min((R_ - d) * Math.min(1, dt * 11), 210 * dt);

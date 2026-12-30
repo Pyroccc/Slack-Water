@@ -74,7 +74,7 @@ function dyed(c, r, g, b) {
   const k = c.uid * 10648 + r * 484 + g * 22 + b;
   let o = LIT_.get(k);
   if (o) return o;
-  if (LIT_.size >= 210) {
+  if (LIT_.size >= (COARSE ? 210 : 520)) {
     const f = LIT_.keys().next().value;
     LPOOL.push(LIT_.get(f));
     LIT_.delete(f);
@@ -194,6 +194,7 @@ function still(id, ox, oy, A, U, D, fn, snug) {
       go([1, 1, 1], 1)
     );
     o.lu = ++lfid;
+    o.wl = null;
     if (glowsIn('s' + id, w, h, z, q => go([0, 0, 0], q)()))
       bake(o.em || (o.em = document.createElement('canvas')), w, h, null, go([0, 0, 0], 1));
     else o.em = null;
@@ -2099,7 +2100,7 @@ const HUE = e =>
         fitter: '#7d6846',
         toll: '#3a2a18',
         gullet: '#2f3a1c',
-        crab: '#25402c',
+        crab: '#1b2326',
         spindle: '#6b5a48',
         stoker: '#26140c',
         vacant: '#4d2f86',
@@ -2117,7 +2118,7 @@ function bleedFx(e, dmg, dead) {
     n = Math.round((dead ? 22 : 7 + dmg * 0.22) * (m ? 1 : 0.25));
   e.fl = 1;
   if (hitv) {
-    const k = Math.min(9, dmg * 0.13) * (e.k === 'mule' ? 0.15 : 1);
+    const k = planted(e) ? 0 : Math.min(9, dmg * 0.13) * (e.k === 'mule' ? 0.15 : 1);
     e.x += Math.cos(a) * k;
     e.y += Math.sin(a) * k;
     collide(e, e.r);
@@ -2489,6 +2490,23 @@ function drawDecals(vis) {
   }
   X.setTransform(B);
 }
+const HAZE = new Map();
+function hazeOf(c) {
+  let o = HAZE.get(c);
+  if (!o)
+    HAZE.set(
+      c,
+      (o = paint(32, 32, 1, g => {
+        const q = g.createRadialGradient(16, 16, 0, 16, 16, 16);
+        q.addColorStop(0, c);
+        q.addColorStop(0.4, c + '88');
+        q.addColorStop(1, c + '00');
+        g.fillStyle = q;
+        g.fillRect(0, 0, 32, 32);
+      }))
+    );
+  return o;
+}
 const DROPB = new Map(); // drops that share a color and a thickness go down in one stroke
 function drawDrops() {
   if (!drops.length) return;
@@ -2643,32 +2661,45 @@ function groundSheet(cx, cy, z, hw, hh) {
 const LF_ = new Map(),
   LFP = [],
   GLK_ = new Map();
-let lfid = 0;
+let lfid = 0,
+  RELIT = 0;
 function litCopy(c, L) {
   c.lu ??= ++lfid;
   const a = clamp(Math.round(L[0] * 15), 0, 33),
     b = clamp(Math.round(L[1] * 15), 0, 33),
     d = clamp(Math.round(L[2] * 15), 0, 33);
   if (!c.em && a === 15 && b === 15 && d === 15) return c;
+  // a flame wavers all the time: a sixteenth of a change is not worth painting for
+  const wl = c.wl;
+  let o;
+  if (wl && Math.abs(wl[0] - a) < 2 && Math.abs(wl[1] - b) < 2 && Math.abs(wl[2] - d) < 2 && (o = LF_.get(c.lw)))
+    return o;
   const k = c.lu * 39304 + a * 1156 + b * 34 + d;
-  let o = LF_.get(k);
+  o = LF_.get(k);
   if (o) {
+    c.lw = k;
+    c.wl = [a, b, d];
     if (lfT++ % 5 === 0) {
       LF_.delete(k);
       LF_.set(k, o);
     }
     return o;
   }
-  if (LF_.size >= [120, 170, 230][LV]) {
+  // too many to relight in one picture: the rest keep the light they had for one more
+  const was = c.lw && LF_.get(c.lw);
+  if (was && ++RELIT > [2, 3, 5][LV]) return was;
+  c.lw = k;
+  c.wl = [a, b, d];
+  if (LF_.size >= (COARSE ? [120, 170, 230] : [260, 480, 720])[LV]) {
     const f = LF_.keys().next().value;
     LFP.push(LF_.get(f));
     LF_.delete(f);
-    if (LFP.length > 14) LFP.shift();
+    if (LFP.length > (COARSE ? 14 : 40)) LFP.shift();
   }
   const w = c.width,
     h = c.height,
     i = LFP.findIndex(q => q.width === w && q.height === h);
-  o = i >= 0 ? LFP.splice(i, 1)[0] : LFP.length > 9 ? LFP.shift() : document.createElement('canvas');
+  o = i >= 0 ? LFP.splice(i, 1)[0] : LFP.length > (COARSE ? 9 : 30) ? LFP.shift() : document.createElement('canvas');
   const g = fresh(o, w, h);
   g.fillStyle = '#000';
   g.fillRect(0, 0, w, h);
@@ -2845,6 +2876,7 @@ function person1(x, y, a) {
       };
     bake(c, n, n, FIGP(z), go([1, 1, 1], 1), 1);
     c.lu = ++lfid;
+    c.wl = null;
     const lk = [a.f, a.suit, a.hat, a.pk, a.gun, a.me ? cosSig() : ''].join();
     if (LV > 1 && glowsIn(lk, n, n, z, q => go([0, 0, 0], q)()))
       bake(c.em || (c.em = document.createElement('canvas')), n, n, null, go([0, 0, 0], 1), c.box);
@@ -2955,6 +2987,7 @@ function stamp(o, a) {
       };
     bake(c, n_, n_, FIGP(z), go([1, 1, 1], 1), 1);
     c.lu = ++lfid;
+    c.wl = null;
     if (LV > 1 && glowsIn([a.f, a.suit, a.hat, a.role, a.gun].join(), n_, n_, z, q => go([0, 0, 0], q)()))
       bake(c.em || (c.em = document.createElement('canvas')), n_, n_, null, go([0, 0, 0], 1), c.box);
     else c.em = null;
@@ -3123,7 +3156,7 @@ function riverWorks(Q, vis) {
 // the camera trails by the same distance however long a frame took. Moving it a share per frame made you lurch whenever one ran long
 const CAMT = { t: 0, x: 0, y: 0 };
 function camTo(tx, ty, k) {
-  let dt = Math.min(0.05, (last - CAMT.t) / 1000),
+  let dt = last > CAMT.t ? PACE.step : 0, // the same step the people took, or the two pull apart whenever a picture runs late
     vx = 0,
     vy = 0;
   if (!(dt > 0) || !running) dt = 1 / 60;
@@ -3173,6 +3206,7 @@ function draw() {
     cy = c0[1] + (Math.sin(sn * 53 + 1) + Math.sin(sn * 41 + 4) * 0.6) * 0.7 * sh + kick[1] * SET.shake;
   boxF = 0;
   PNT = 0;
+  RELIT = 0;
   BKT = 0;
   M0 = [z, Math.round(cv.width / 2 - cx * z), Math.round(cv.height / 2 - cy * z)];
   subPixel(cv.width / 2 - cx * z - M0[1], cv.height / 2 - cy * z - M0[2]);
@@ -3305,13 +3339,7 @@ function drawQueue(Q, nd) {
           LBL.push([d_ < 260 && !o.solo ? '\u25BC ' + R_ : '\u25BC', o.x, o.y, '#e8543a', o.solo ? top - 9 : top]);
         else if (d_ < 200) LBL.push([R_, o.x, o.y, RKC[o.rk ?? 0], top]);
       }
-      if (o.hp < o.max && !o.fix && !o.co) {
-        const p = iso(o.x, o.y, top - 6);
-        X.fillStyle = '#000a';
-        X.fillRect(p[0] - 14, p[1], 28, 3.5);
-        X.fillStyle = '#c4452c';
-        X.fillRect(p[0] - 14, p[1], (28 * o.hp) / o.max, 3.5);
-      }
+      if (o.hp < o.max && !o.fix && !o.co) healthBar(o, top - 6);
     } else if (t === 3) {
       const L = lit(o.x, o.y).map(v => v * 1.2 + 0.05),
         al = Math.min(1, o.l / 8);
@@ -3497,20 +3525,25 @@ function drawScene({ cx, cy, z, hw, hh }, rm) {
       }
     }
     if (f.t === 'mi') {
-      X.globalAlpha = f.l * 1.5;
-      X.fillStyle = tint(
-        f.c,
-        lit(f.x, f.y).map(v => v * 1.2 + 0.28)
-      );
-      X.beginPath();
-      for (let i = 0; i < 5; i++) {
-        const x_ = p[0] + Math.cos(i * 1.3) * f.s * (0.9 - f.l),
-          y_ = p[1] + Math.sin(i * 1.3) * f.s * (0.7 - f.l),
-          r_ = Math.max(0.1, f.s * (0.75 - f.l));
-        X.moveTo(x_ + r_, y_);
-        X.arc(x_, y_, r_, 0, 6.2832);
+      // spray hanging for a moment where it went in: a haze and a scatter of specks, no two clouds alike
+      const g = 1 - f.l / 0.4,
+        c_ = tint(
+          f.c,
+          lit(f.x, f.y).map(v => v + 0.12)
+        ),
+        h_ = f.s * (0.7 + g * 1.1);
+      X.globalAlpha = (1 - g) * 0.4;
+      X.drawImage(hazeOf(f.c), p[0] - h_ * 1.3, p[1] - h_, h_ * 2.6, h_ * 2);
+      X.globalAlpha = Math.min(1, (1 - g) * 1.7);
+      X.fillStyle = c_;
+      const n_ = 7 + LV * 5,
+        sd = (f.x * 7.3 + f.y * 3.1) % 6.28;
+      for (let i = 0; i < n_; i++) {
+        const a_ = sd + i * 2.4,
+          q_ = f.s * (0.25 + ((i * 7) % 11) / 9) * (0.35 + g * 1.15),
+          w_ = 0.7 + ((i * 5) % 4) * 0.35;
+        X.fillRect(p[0] + Math.cos(a_) * q_ * 1.2, p[1] + Math.sin(a_) * q_ * 0.75 + g * g * 9, w_, w_ * (1 + g));
       }
-      X.fill();
     }
     if (f.t === 'em') {
       X.globalAlpha = Math.min(1, f.l);
@@ -3557,40 +3590,97 @@ function drawScene({ cx, cy, z, hw, hh }, rm) {
   X.globalAlpha = 1;
   X.lineCap = 'round';
   LIFTON = false;
-  for (const b of bullets) {
-    const bz = b.z ?? 38,
-      tz = bz - (b.vz || 0) * 0.03;
-    if (b.v < 900) {
-      const p = iso(b.x, b.y, bz),
-        q = iso(b.x - b.vx * 0.034, b.y - b.vy * 0.034, tz);
-      X.strokeStyle = '#1a120d';
-      X.lineWidth = 4;
-      X.beginPath();
-      X.moveTo(...q);
-      X.lineTo(...p);
-      X.stroke();
-      X.strokeStyle = '#d9b06a';
-      X.lineWidth = 2;
-      X.stroke();
-      X.fillStyle = '#e2672a';
-      X.fillRect(q[0] - 2, q[1] - 2, 5, 4);
-      continue;
-    }
-    const p = iso(b.x, b.y, bz),
-      q = iso(b.x - b.vx * 0.03, b.y - b.vy * 0.03, tz),
-      g = X.createLinearGradient(q[0], q[1], p[0], p[1]);
-    g.addColorStop(0, 'rgba(255,190,110,0)');
-    g.addColorStop(1, b.owner === P0 ? '#fff1c9' : '#ff9d72');
-    X.strokeStyle = g;
-    X.lineWidth = 2.2;
-    X.beginPath();
-    X.moveTo(q[0], q[1]);
-    X.lineTo(p[0], p[1]);
-    X.stroke();
-  }
+  for (const b of bullets) drawShot(b);
   LIFTON = true;
   for (const c of chalks) drawPinch(c);
   drawGlows(glows, cx, cy);
+}
+// health: what is left, what you have just taken off it in a paler color that drains away behind, and a fade once the fight moves on
+function healthBar(o, up) {
+  const f = clamp(o.hp / o.max, 0, 1),
+    dt = clamp(tick - (o.hq ?? tick), 0, 0.1);
+  o.hq = tick;
+  if (o.hb === undefined) {
+    o.hb = o.hs = 1;
+    o.ht = tick;
+  }
+  if (!(f >= o.hl - 0.001)) o.ht = tick; // hit again: the pale part waits a beat before it goes
+  o.hl = f;
+  o.hs += (f - o.hs) * (calm ? 1 : 1 - Math.exp(-dt * 20));
+  if (o.hb < f) o.hb = f;
+  else if (tick - o.ht > 0.32) o.hb += (f - o.hb) * (calm ? 1 : 1 - Math.exp(-dt * 5.5));
+  const old = tick - o.ht,
+    al = old < 5 ? 1 : Math.max(0.45, 1 - (old - 5) * 0.4),
+    big = o.boss || o.solo || o.elite || o.k === 'mule',
+    w = big ? 46 : o.r > 14 || o.man ? 34 : 28,
+    h = big ? 4.6 : 3.6,
+    p = iso(o.x, o.y, up),
+    jolt = calm || old > 0.16 ? 0 : Math.sin(old * 90) * 1.4 * (1 - old / 0.16),
+    x = p[0] - w / 2 + jolt,
+    y = p[1];
+  X.globalAlpha = al;
+  X.fillStyle = 'rgba(6,5,5,.86)';
+  X.fillRect(x - 1.1, y - 1.1, w + 2.2, h + 2.2);
+  X.fillStyle = '#2a1a17';
+  X.fillRect(x, y, w, h);
+  if (o.hb > f + 0.002) {
+    X.fillStyle = old < 0.09 ? '#fff6e2' : '#e9bd8d';
+    X.fillRect(x + w * f, y, w * (o.hb - f), h);
+  }
+  X.fillStyle = f < 0.3 ? '#a82a1c' : '#c03a26';
+  X.fillRect(x, y, w * f, h);
+  X.fillStyle = 'rgba(255,205,180,.34)';
+  X.fillRect(x, y, w * f, h * 0.3);
+  X.fillStyle = 'rgba(0,0,0,.3)';
+  X.fillRect(x, y + h * 0.72, w * f, h * 0.28);
+  if (f > 0.02 && f < 0.995) {
+    X.fillStyle = '#ffe2cc';
+    X.fillRect(x + w * f - 0.7, y, 0.9, h);
+  }
+  X.fillStyle = 'rgba(6,5,5,.55)';
+  for (let i = 1; i < (big ? 6 : 4); i++) X.fillRect(x + (w * i) / (big ? 6 : 4) - 0.3, y, 0.6, h);
+  X.globalAlpha = 1;
+}
+// a shot is a line: hot and thin at the front, gone at the back, with a dark edge so it still reads on snow, fog and fire
+function drawShot(b) {
+  const bz = b.z ?? 38,
+    bolt = b.v < 900,
+    sx = (b.sx ??= b.x - b.vx * 0.004),
+    sy = (b.sy ??= b.y - b.vy * 0.004),
+    back = Math.min(bolt ? 0.03 : 0.05, hyp(b.x - sx, b.y - sy) / b.v), // never longer than the way it has come
+    p = iso(b.x, b.y, bz),
+    q = iso(b.x - b.vx * back, b.y - b.vy * back, bz - (b.vz || 0) * back),
+    line = (a, z, w, c) => {
+      X.strokeStyle = c;
+      X.lineWidth = w;
+      X.beginPath();
+      X.moveTo(a[0], a[1]);
+      X.lineTo(z[0], z[1]);
+      X.stroke();
+    },
+    at = k => [q[0] + (p[0] - q[0]) * k, q[1] + (p[1] - q[1]) * k];
+  X.lineCap = 'butt';
+  if (bolt) {
+    const L = lit(b.x, b.y).map(v => v + 0.2);
+    line(q, p, 2.4, 'rgba(8,6,5,.5)');
+    line(q, p, 1.1, tint('#8d8574', L));
+    line(at(0.86), p, 1.5, tint('#c9ccca', L));
+    line(q, at(0.2), 2.2, tint('#5a5148', L));
+    X.lineCap = 'round';
+    return;
+  }
+  const mine = b.owner === P0,
+    heavy = b.dmg > 45 ? 1.35 : 1,
+    fade = (c0, c1) => {
+      const g = X.createLinearGradient(q[0], q[1], p[0], p[1]);
+      g.addColorStop(0, c0);
+      g.addColorStop(1, c1);
+      return g;
+    };
+  line(q, p, 3 * heavy, fade('rgba(10,6,4,0)', 'rgba(10,6,4,.55)'));
+  line(q, p, 1.6 * heavy, mine ? fade('rgba(255,176,88,0)', '#ffc987') : fade('rgba(255,96,52,0)', '#ff7d4e'));
+  line(at(0.55), p, 0.9 * heavy, mine ? '#fff6df' : '#ffe0cc');
+  X.lineCap = 'round';
 }
 // a pinch of twigs, nuts and filings, each going its own way through the air
 const PINCH = [

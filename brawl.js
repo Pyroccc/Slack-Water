@@ -100,7 +100,7 @@ const rareBlade = () => pick(['hookk', 'hookk', 'hoofk', 'trench', 'trench', 'sk
 /* ---------- parry ---------- */
 const PARW = 0.64,
   PARSTUN = 0.85,
-  PARX = { lark: 1.05, spindle: 1.08, wader: 1.1, toll: 1.13, fitter: 1.15, stoker: 1.18, mule: 1.2 };
+  PARX = { lark: 1.05, spindle: 1.08, wader: 1.1, toll: 1.13, fitter: 1.15, stoker: 1.18, mule: 1.2, crab: 0.9 };
 let parCd = 0,
   meT = -9,
   parPose = 0;
@@ -170,8 +170,9 @@ function tryParry(only) {
     e.bite = Math.max(PARSTUN + 0.25, e.bite || 0);
     e.cd = Math.max(e.cd, PARSTUN + 0.4);
     e.leap = e.wind = e.chg = 0;
-    e.x += Math.cos(a) * (e.k === 'mule' ? 9 : 24);
-    e.y += Math.sin(a) * (e.k === 'mule' ? 9 : 24);
+    const back = planted(e) ? 0 : e.k === 'mule' ? 9 : 24;
+    e.x += Math.cos(a) * back;
+    e.y += Math.sin(a) * back;
     collide(e, e.r);
     parHit(e, a);
   }
@@ -270,6 +271,7 @@ addEventListener(
             e.y += Math.sin(e.ang) * q;
             collide(e, e.r);
             clawMe(e, PARX[e.k]);
+            if (e.k === 'crab') nipped();
           }
         }
       }

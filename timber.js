@@ -240,6 +240,38 @@ const smokeOf = lum => {
   g.fillRect(0, 0, c.width, c.height);
   return (SMK[i] = c);
 };
+// what the crabs let go of: it does not rise, it pours out along the ground and lies there
+function ventArt(g, r, al) {
+  const L = lit(g.x, g.y),
+    m = smokeOf(((L[0] + L[1] + L[2]) / 3) * 0.75),
+    b = iso(g.x, g.y),
+    t = calm ? 0 : tick;
+  X.save();
+  X.save();
+  X.translate(b[0], b[1]);
+  X.scale(1, 0.58);
+  const q = X.createRadialGradient(0, 0, r * 0.2, 0, 0, r * 1.05);
+  q.addColorStop(0, `rgba(30,33,18,${0.5 * al})`);
+  q.addColorStop(0.8, `rgba(44,44,24,${0.38 * al})`);
+  q.addColorStop(1, 'rgba(30,32,18,0)');
+  X.fillStyle = q;
+  X.fillRect(-r * 1.05, -r * 1.05, r * 2.1, r * 2.1);
+  X.restore();
+  if (m)
+    for (let i = 0; i < [6, 9, 13][LV]; i++) {
+      const a = i * 2.4 + t * 0.22 * (i % 2 ? 1 : -1),
+        d = r * (0.2 + ((i * 5) % 7) * 0.105),
+        p = iso(g.x + Math.cos(a) * d, g.y + Math.sin(a) * d, 5 + (i % 3) * 5),
+        w = r * (0.95 + 0.25 * Math.sin(i * 3.1));
+      X.globalAlpha = 0.5 * al;
+      X.translate(p[0], p[1]);
+      X.rotate(Math.sin(t * 0.3 + i) * 0.2);
+      X.drawImage(m, (i % 4) * 128, 0, 128, 128, -w / 2, -w * 0.24, w, w * 0.48);
+      X.rotate(-Math.sin(t * 0.3 + i) * 0.2);
+      X.translate(-p[0], -p[1]);
+    }
+  X.restore();
+}
 function veilArt(v) {
   const L = lit(v.x, v.y),
     m = smokeOf((L[0] + L[1] + L[2]) / 3);

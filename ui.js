@@ -1641,7 +1641,7 @@ function frame(t) {
   if (!paceTick(t)) return;
   const gap_ = t - last,
     w0_ = performance.now();
-  let dt = paceDt(gap_ / 1000 || 0);
+  let dt = (PACE.step = paceDt(gap_ / 1000 || 0));
   const real = Math.min(0.05, gap_ / 1000 || 0);
   if (slowT > 0) {
     slowT -= dt;

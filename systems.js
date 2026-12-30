@@ -329,6 +329,29 @@ const bestKnife = () =>
   sharps().sort(
     (a, b) => BLADES[b.k].dmg * (0.55 + (0.45 * b.cond) / 100) - BLADES[a.k].dmg * (0.55 + (0.45 * a.cond) / 100)
   )[0];
+// what a swing would land on when nobody is there to hit: only things in front of you, and what you are facing beats what is closer
+function thingToHit(reach) {
+  let best = null,
+    bs = 1e9;
+  const look = (x, y, gap, more) => {
+    const q = Math.atan2(y - G.y, x - G.x) - G.ang,
+      off = Math.abs(Math.atan2(Math.sin(q), Math.cos(q))),
+      s = gap + off * 46;
+    if (gap > reach + 20 || off > 1.15 || s >= bs) return;
+    bs = s;
+    best = { x, y, gap, ...more };
+  };
+  for (const c of CRATES) if (!G.broken[c.id]) look(c.x, c.y, hyp(c.x - G.x, c.y - G.y) - 10, { c });
+  if (!G.in)
+    for (const s of ROWB) {
+      if (s.gone) continue;
+      const x = clamp(G.x, s.x + 3, s.x + s.w - 3),
+        y = clamp(G.y, s.y + 3, s.y + s.h - 3),
+        d = hyp(x - G.x, y - G.y);
+      if (d < reach * 0.8) look(x, y, d, { s });
+    }
+  return best;
+}
 function melee() {
   if (mel || melCd > 0 || !G || G.dead) return;
   if (using) stopUse();
@@ -347,23 +370,16 @@ function melee() {
         t = e;
       }
     }
-  if (!t)
-    for (const c of CRATES)
-      if (!G.broken[c.id]) {
-        const d = hyp(c.x - G.x, c.y - G.y) - 10;
-        if (d < Math.min(bd, reach + 20)) {
-          bd = d;
-          t = c;
-        }
-      }
+  if (!t && (t = thingToHit(reach))) bd = t.gap;
   const a0 = G.ang;
   if (t) {
     G.ang = Math.atan2(t.y - G.y, t.x - G.x);
-    const q = clamp(bd - 26, 0, 26);
+    const q = t.s ? 0 : clamp(bd - 26, 0, 26);
     if (q > 1) shove(G, Math.cos(G.ang) * q, Math.sin(G.ang) * q);
   }
   mel = {
     a0,
+    at: t?.c || t?.s,
     kind,
     t: 0,
     T: kind === 'knife' ? 0.3 : kind === 'bash' ? 0.5 : 0.46,
@@ -416,16 +432,24 @@ function meleeHit() {
     foley(m.kind === 'knife' ? 'stab' : 'wet', 1.1);
     if (m.kind === 'bash') smackHit(e, away);
   }
-  for (const c of CRATES)
-    if (!G.broken[c.id]) {
-      const d = hyp(c.x - G.x, c.y - G.y) - 12,
-        a = Math.atan2(c.y - G.y, c.x - G.x) - G.ang;
-      if (d < m.reach && Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) < 1.2) {
-        hitCrate(c, m.kind === 'fist' ? 1 : m.kind === 'knife' && c.v === 4 ? 1.2 : 2);
-        any = 1;
-        break;
+  // the thing the swing was thrown at, or the nearest box in front of it
+  if (!any && !(m.at && !CRATES.includes(m.at))) {
+    let c = null,
+      bd = m.reach;
+    for (const q of m.at ? [m.at] : CRATES) {
+      if (G.broken[q.id]) continue;
+      const d = hyp(q.x - G.x, q.y - G.y) - 12,
+        a = Math.atan2(q.y - G.y, q.x - G.x) - m.a;
+      if (d < bd && Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) < 1.2) {
+        bd = d;
+        c = q;
       }
     }
+    if (c) {
+      hitCrate(c, m.kind === 'fist' ? 1 : m.kind === 'knife' && c.v === 4 ? 1.2 : 2);
+      any = 1;
+    }
+  }
   if (!any) hitThing(m);
   if (any) {
     shake = Math.min(11, shake + (m.kind === 'bash' ? 10 : 4));

@@ -112,7 +112,7 @@ function laneOf(e) {
       if (e.see && d < 92 && e.gas <= 0) {
         e.vent = 0.55;
         e.wind = 0.55;
-        wave(e.x, e.y, '#8fd08a', 0.7);
+        foley('wet', clamp(0.9 - pd / 500, 0.1, 0.6));
         return still_;
       }
       if (
@@ -278,9 +278,31 @@ function dizzy(e, T) {
   const s0 = splash;
   splash = b => {
     if (!b.silt) return s0(b);
-    puff(b.x, b.y, '#6d7a4c', 7);
-    puff(b.x, b.y, '#a7d07a', 4);
-    ring(b.x, b.y, b.r, '#8fd08a');
+    for (let i = 0; i < 8 + LV * 5; i++) {
+      const a = R(0, 6.28),
+        v = R(20, 150);
+      drops.push({
+        x: b.x,
+        y: b.y,
+        z: R(2, 8),
+        vx: Math.cos(a) * v,
+        vy: Math.sin(a) * v,
+        vz: R(30, 130),
+        c: '#23271b',
+        s: R(1, 3)
+      });
+    }
+    for (let i = 0; i < 3; i++)
+      fx.push({
+        t: 'sm',
+        x: b.x + R(-12, 12),
+        y: b.y + R(-12, 12),
+        z: 3,
+        vx: R(-14, 14),
+        vy: R(-14, 14),
+        l: R(0.5, 1)
+      });
+    decal(b.x, b.y, 0.85, '#23271b');
     const d = hyp(b.x - G.x, b.y - G.y);
     foley('wet', clamp(1 - d / 700, 0, 0.8));
     if (inReach() && d < b.r + 4) {
@@ -543,25 +565,7 @@ function drawWild() {
   for (const g of gases) {
     const r = g.r || 20,
       al = Math.min(1, g.l) * Math.min(1, (g.T - g.l) * 3);
-    X.save();
-    for (let i = 0; i < 9; i++) {
-      const a = i * 2.4 + (calm ? 0 : tick * 0.35) * (i % 2 ? 1 : -1),
-        q = r * (i ? 0.25 + (i % 4) * 0.17 : 0),
-        p = iso(g.x + Math.cos(a) * q, g.y + Math.sin(a) * q, 10 + (i % 3) * 9),
-        z = r * (0.42 + (i % 3) * 0.08),
-        h = X.createRadialGradient(p[0], p[1], 0, p[0], p[1], z);
-      h.addColorStop(0, `rgba(150,196,96,${0.3 * al})`);
-      h.addColorStop(1, 'rgba(110,150,80,0)');
-      X.fillStyle = h;
-      X.fillRect(p[0] - z, p[1] - z, z * 2, z * 2);
-    }
-    const p = iso(g.x, g.y);
-    X.strokeStyle = `rgba(170,220,110,${0.5 * al})`;
-    X.lineWidth = 1.5;
-    X.beginPath();
-    X.ellipse(p[0], p[1], r * 0.82 * 1.2, r * 0.5 * 1.2, 0, 0, 7);
-    X.stroke();
-    X.restore();
+    ventArt(g, r, al);
   }
   for (const e of ents)
     if (e.dz > 0 && e.hp > 0) {

@@ -697,7 +697,24 @@ let LV = 2,
   upAt = -99;
 const qPB = () => (slow > (SET.half ? 36 : 19) ? 0 : LV); // how many sprites may be painted afresh in a frame before last frame's will do
 function resOf() {
-  return SCR.res ? SCR.res / Math.min(vw, vh) : (GFXL[SET.gfx] || STEPS[resI])[1];
+  return SCR.res ? SCR.res / Math.min(vw, vh) : (GFXL[SET.gfx] || STEPS[resI])[1] * (SET.gfx ? resK : 1);
+}
+let resK = 1; // on a chosen level the detail stays put, and only the sharpness gives way
+function softer() {
+  // the drawing chip is behind, not the sums: fewer pixels first. A resolution picked by hand is left alone
+  if (SCR.res || COARSE) return false;
+  if (SET.gfx) {
+    if (resK < 0.62) return false;
+    resK *= 0.85;
+    slow = 16;
+    settle = tick + 1.5;
+    size();
+    return true;
+  }
+  if (resI > 0) return false;
+  climbed = 5;
+  step_Q(1);
+  return true;
 }
 function setLevel() {
   const n = (GFXL[SET.gfx] || STEPS[resI])[0];
@@ -705,6 +722,7 @@ function setLevel() {
   document.documentElement.classList.toggle('lowq', n === 0);
   if (n === LV) return;
   LV = n;
+  resK = 1;
   for (const m of [FIGS, PEC, BST, STILL, STLAST, SHC, LF_]) m.clear();
 }
 function step_Q(d) {
@@ -725,7 +743,7 @@ function watchSpeed(ms) {
   slow = slow ? slow * 0.96 + ms * 0.04 : ms;
   jn++;
   if (ms > T * 1.7) jank++; // long frames count even when the average looks fine
-  if (slow > T * 1.26 || (jn >= 150 && jank > jn * 0.1)) {
+  if (slow > T * 1.12 || (jn >= 150 && jank > jn * 0.1)) {
     if (resI < STEPS.length - 1) {
       if (tick - upAt < 40) climbed++;
       step_Q(1);

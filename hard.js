@@ -640,19 +640,22 @@ let QL = [];
 }
 let LTS = [];
 function pinch(e) {
-  e.pin = R(1.7, 2.6);
+  // both claws go up, it flashes green, and then they come together. Every one of these can be turned aside
+  e.pin = PARW + R(1.5, 2.4);
   e.ang = Math.atan2(G.y - e.y, G.x - e.x);
   if (e.safe > 0 || G.in) return;
-  hits.push({ a: Math.atan2(e.y - G.y, e.x - G.x), l: 0.9 });
-  hurtMe(beastDmg(e) * 0.75, 'legs', 0.5, 'a Silt crab');
-  G.snare = 1.4;
-  foley('can', 0.8);
-  foley('chop', 0.7);
+  e.nb = 0;
+  rearUp(e);
+  foley('chop', 0.4);
+}
+function nipped() {
+  // it holds on for a moment
+  G.snare = 1.2;
+  foley('chop', 0.8);
   buzz(40);
-  if (!G.pinT) {
-    G.pinT = 1;
-    note('Pinched. It slows you for a moment, so do not let the others close in.', 5);
-  }
+  if (G.pinT) return;
+  G.pinT = 1;
+  note('Caught in the claw. It slows you for a moment, so do not let the others close in.', 5);
 }
 function quillMove(e, dt, d, dx, dy, pd) {
   // rattles, raises them, and lets three or four go

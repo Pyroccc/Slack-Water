@@ -216,7 +216,7 @@ function wearPx(d, { e = 0.5, n = 0.5, d: D = 1, s = 1, t = 'wall', shade = 0, o
 }
 // paint into plain memory, wear it, and hand the finished picture over once
 let BKT = 0;
-const lateOn = () => BKT > 2 && moving > 5 && running && !LOADING; // enough painting for one frame: while you walk, the rest waits for the next
+const lateOn = () => BKT > Math.min(2, beatNow() * 0.13) && moving > 5 && running && !LOADING; // enough painting for one frame: while you walk, the rest waits for the next
 const BENCH_ = [];
 let benchD = 0;
 function cropOf(d, w, h) {

@@ -3,6 +3,115 @@
 
 const CPAINT = ['#6d7a7b', '#84473a', '#97907f', '#46535a', '#5b6b52', '#a08a55', '#3d4a66', '#7c7f82'];
 const carCol = s => CPAINT[Math.floor(s.car * 997) % CPAINT.length];
+// a pane that has been hit. at(r, q): r runs -1 to 1 across it, q 0 to 1 up it. Laminated glass holds together: it goes white
+// around the blow, cracks run out from it and rings run round it. gone: most of it has dropped out and teeth are left in the frame
+function brokenPane(at, seed, L, gone) {
+  const rn = seeded(seed * 97 + 11);
+  for (let i = 0; i < 3; i++) rn();
+  const cx = (rn() - 0.5) * 0.7,
+    cy = 0.34 + rn() * 0.3,
+    n = 13 + ((rn() * 4) | 0),
+    A = Array.from({ length: n }, (_, i) => ((i + 0.15 + rn() * 0.7) / n) * 6.2832),
+    path_ = pts => {
+      X.beginPath();
+      pts.forEach((p, i) => (i ? X.lineTo(...p) : X.moveTo(...p)));
+    },
+    pt = (a, d) => at(cx + Math.cos(a) * d, cy + Math.sin(a) * d * 0.62),
+    col = (c, k) => tint(c, L, k);
+  X.save();
+  path_([at(-1, 0), at(1, 0), at(1, 1), at(-1, 1)]);
+  X.closePath();
+  X.clip();
+  X.lineJoin = 'miter';
+  X.lineCap = 'butt';
+  if (gone) {
+    // the dark inside, and a ring of teeth
+    X.fillStyle = col('#07080a');
+    const T = [];
+    for (let i = 0; i < 30; i++) {
+      const a = (i / 30) * 6.2832,
+        far = Math.min(1 / Math.max(0.01, Math.abs(Math.cos(a))), 1 / Math.max(0.01, Math.abs(Math.sin(a)))),
+        d = far * (i % 2 ? 0.93 : 0.62 + rn() * 0.26);
+      T.push(at(Math.cos(a) * d, 0.5 + Math.sin(a) * d * 0.5));
+    }
+    path_(T);
+    X.closePath();
+    X.fill();
+    X.strokeStyle = col('#93a9ab');
+    X.lineWidth = 0.35;
+    X.stroke();
+    X.globalAlpha = 0.35;
+    X.fillStyle = col('#8fa5a8');
+    for (let i = 0; i < 9; i++) {
+      const t = T[(i * 2 * 3) % 30],
+        q = T[((i * 2 * 3) % 30) + 1];
+      path_([t, q, [(t[0] + q[0]) / 2 + 1.4, (t[1] + q[1]) / 2 - 0.8]]);
+      X.fill();
+    }
+    X.restore();
+    return;
+  }
+  // crazed white near the blow, a cell at a time
+  const rings = [0.13, 0.26, 0.42, 0.62, 0.9];
+  for (let k = 0; k < rings.length; k++)
+    for (let i = 0; i < n; i++) {
+      const a = A[i],
+        b = A[(i + 1) % n] + (i === n - 1 ? 6.2832 : 0),
+        d0 = k ? rings[k - 1] : 0.05,
+        d1 = rings[k] * (0.92 + rn() * 0.16);
+      X.globalAlpha = [0.62, 0.44, 0.27, 0.14, 0.06][k] * (0.45 + rn() * 0.9);
+      X.fillStyle = col(rn() < 0.3 ? '#dfe8e6' : '#7f9496');
+      path_([pt(a, d0), pt(b, d0), pt(b, d1), pt(a, d1)]);
+      X.fill();
+    }
+  // cracks out to the frame, each with a kink or two and sometimes a fork
+  for (let i = 0; i < n; i++) {
+    let a = A[i];
+    const P_ = [pt(a, 0.05)];
+    for (let d = 0.2; d < 2.2; d += 0.24 + rn() * 0.2) {
+      a += (rn() - 0.5) * 0.13;
+      P_.push(pt(a, d));
+      if (rn() < 0.2 && d > 0.3) {
+        const f = a + (rn() < 0.5 ? -1 : 1) * (0.3 + rn() * 0.3);
+        X.globalAlpha = 0.5;
+        X.strokeStyle = col('#a9bdbd');
+        X.lineWidth = 0.22;
+        path_([pt(a, d), pt(f, d + 0.2), pt(f + 0.1, d + 0.45)]);
+        X.stroke();
+      }
+      if (rn() < 0.12 && d > 0.6) break;
+    }
+    X.globalAlpha = 0.55;
+    X.strokeStyle = '#05070a';
+    X.lineWidth = 0.55;
+    path_(P_.map(p => [p[0] + 0.3, p[1] + 0.3]));
+    X.stroke();
+    X.globalAlpha = 0.9;
+    X.strokeStyle = col('#c9d8d6');
+    X.lineWidth = 0.3;
+    path_(P_);
+    X.stroke();
+  }
+  // rings, broken here and there
+  X.lineWidth = 0.26;
+  X.strokeStyle = col('#b4c6c6');
+  rings.forEach((r, k) => {
+    for (let i = 0; i < n; i++) {
+      if (rn() < 0.12 + k * 0.15) continue;
+      const b = A[(i + 1) % n] + (i === n - 1 ? 6.2832 : 0);
+      X.globalAlpha = 0.85 - k * 0.13;
+      path_([pt(A[i], r * (0.95 + rn() * 0.1)), pt((A[i] + b) / 2, r * 0.93), pt(b, r * (0.95 + rn() * 0.1))]);
+      X.stroke();
+    }
+  });
+  // the hole itself
+  X.globalAlpha = 1;
+  X.fillStyle = '#040405';
+  path_(A.filter((_, i) => i % 2 === 0).map(a => pt(a, 0.045 + rn() * 0.055)));
+  X.closePath();
+  X.fill();
+  X.restore();
+}
 function carFrame(s) {
   // a point on the car: f along it, r across it toward us, u up
   const a = s.yaw || 0,
@@ -185,16 +294,19 @@ function drawCar(s, L) {
       G_ = (r, q) => P(E[0] + (E[1] - E[0]) * q + e * 0.1, r * (1 - q * 0.12), belt + (roof - belt) * q);
     if (!(k === 'van' && !nose)) {
       if (v % 4 === 1) {
-        flatQuad([G_(-3, 0.25), G_(2, 0.7), G_(5, 0.4), G_(1, 0.12)], '#060607', L);
-        for (const [r, q] of [
-          [-7, 0.6],
-          [8, 0.8],
-          [6, 0.1],
-          [-5, 0.05]
-        ])
-          line([G_(1, 0.4), G_(r, q)], 0.5, '#8fa3a3');
+        brokenPane((r, q) => G_(r * h, q), v, L, v % 8 === 5);
       } else flatQuad([G_(-h * 0.7, 0.1), G_(-h * 0.45, 0.1), G_(-h * 0.1, 0.92), G_(-h * 0.35, 0.92)], '#4c5e62', L);
     }
+  }
+  if (v % 5 === 3 && k !== 'van') {
+    const f0 = k === 'pickup' ? 0 : 2,
+      f1 = k === 'pickup' ? c1 - 3 : 11.5;
+    brokenPane(
+      (r, q) => at(f0 + ((r + 1) / 2) * (f1 - f0) * (1 - q * 0.12), belt + 0.6 + (roof - belt - 1.2) * q),
+      v + 7,
+      L,
+      v % 2
+    );
   }
   slab(c0 + lean0, c1 - lean1, b - 3.2, roof, roof + 1.2, c);
   if (v % 5 === 2 && k !== 'pickup')

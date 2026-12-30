@@ -1149,7 +1149,7 @@ $('#coop').addEventListener('click', async e => {
   } else if (c === 'start') {
     chosen = NET.f;
     $('#coop').hidden = true;
-    $('#start').click();
+    startNow();
   } else if (c === 'copy') {
     try {
       await navigator.clipboard.writeText(v);

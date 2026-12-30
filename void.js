@@ -319,71 +319,20 @@ const voidPuff = (x, y) => {
       top = p[1] - 62 - b,
       ch = e.mode === 'charge' ? 1 - clamp(e.ph / (e.ph0 || 1.5), 0, 1) : 0;
     X.save();
+    X.globalCompositeOperation = 'source-over';
     X.globalAlpha = v * 0.35;
     X.fillStyle = '#08060e';
     X.beginPath();
     X.ellipse(p[0], p[1], 15, 7, 0, 0, 7);
     X.fill();
+    // broken slate, holding the shape of somebody
+    const f = ch > 0.45 ? 10 : ch > 0 ? 9 : 1 + (((Math.floor(tick * 3.2 + (e.id || 0)) % 8) + 8) % 8),
+      l = L.map(q => (e.hurt > 0 ? 1.6 : Math.min(0.95, q * 1.1 + 0.06))); // black slate stays black, whatever is burning beside it
+    X.globalAlpha = 1;
+    beastPic('vacant', f, e.ang, l, p[0], p[1] - 3 - b * 0.6, 1, v);
     X.globalAlpha = v;
-    const g = X.createLinearGradient(0, top, 0, p[1]);
-    g.addColorStop(0, '#15121e');
-    g.addColorStop(0.55, '#2b2740');
-    g.addColorStop(1, 'rgba(60,55,90,0)');
-    X.fillStyle = g;
-    X.strokeStyle = `rgba(217,214,240,${0.35 + ch * 0.5})`;
-    X.lineWidth = 1.6;
-    X.beginPath();
-    X.moveTo(p[0] - 5, top + 2);
-    X.bezierCurveTo(p[0] - 17, top + 16, p[0] - 13, top + 34, p[0] - 17, p[1] - 8);
-    for (let i = 0; i < 6; i++)
-      X.quadraticCurveTo(
-        p[0] - 14 + i * 5.6,
-        p[1] - 2 + Math.sin(tick * 5 + i * 1.7) * 6,
-        p[0] - 11 + i * 5.6,
-        p[1] - 11
-      );
-    X.bezierCurveTo(p[0] + 13, top + 34, p[0] + 17, top + 16, p[0] + 5, top + 2);
-    X.closePath();
-    X.fill();
-    X.stroke(); // a coat with nobody in it
-    X.fillStyle = '#d9d6f0';
-    X.beginPath();
-    X.ellipse(p[0], top + 1, 8.5, 10, 0, 0, 7);
-    X.fill();
-    X.fillStyle = '#0a0810';
-    X.beginPath();
-    X.ellipse(p[0], top + 2, 5.6 + ch, 7.4 + ch, 0, 0, 7);
-    X.fill();
-    for (const s of [-1, 1]) {
-      X.strokeStyle = '#2b2740';
-      X.lineWidth = 4.5;
-      X.lineCap = 'round';
-      X.beginPath();
-      X.moveTo(p[0] + s * 9, top + 18);
-      X.quadraticCurveTo(p[0] + s * 20, top + 22 - ch * 10, p[0] + s * (15 - ch * 9), top + 33 - ch * 18);
-      X.stroke();
-    }
-    if (ch > 0) {
-      X.globalCompositeOperation = 'lighter';
-      const r = 5 + ch * 13,
-        q = X.createRadialGradient(p[0], top + 14, 0, p[0], top + 14, r * 1.7);
-      q.addColorStop(0, '#f4f2ff');
-      q.addColorStop(0.35, 'rgba(170,160,255,.75)');
-      q.addColorStop(1, 'rgba(90,80,200,0)');
-      X.fillStyle = q;
-      X.beginPath();
-      X.arc(p[0], top + 14, r * 1.7, 0, 7);
-      X.fill();
-    }
-    if (e.hurt > 0) {
-      X.globalCompositeOperation = 'lighter';
-      X.globalAlpha = 0.6;
-      X.fillStyle = '#fff';
-      X.beginPath();
-      X.ellipse(p[0], top + 28, 14, 30, 0, 0, 7);
-      X.fill();
-    }
     X.restore();
+    if (ch > 0) shineAt(p[0], top + 26, 12 + ch * 22, '#8f7ae0', 0.55 * v);
   };
 }
 
@@ -544,15 +493,28 @@ const voidPuff = (x, y) => {
           () => {
             X.save();
             X.globalCompositeOperation = 'lighter';
-            for (let i = 5; i >= 0; i--) {
-              const p = iso(b.x - b.vx * i * 0.02, b.y - b.vy * i * 0.02, 34),
-                r = (9 - i * 1.2) * (b.sm ? 0.5 : 1);
-              X.globalAlpha = 0.9 - i * 0.14;
-              X.fillStyle = i ? 'rgba(140,130,240,.6)' : '#f4f2ff';
+            const p = iso(b.x, b.y, 34),
+              q = iso(b.x - b.vx * 0.11, b.y - b.vy * 0.11, 34),
+              w = b.sm ? 1 : 1.9,
+              g = X.createLinearGradient(...q, ...p);
+            g.addColorStop(0, 'rgba(88,70,190,0)');
+            g.addColorStop(1, 'rgba(164,146,255,.95)');
+            const n = Math.hypot(p[0] - q[0], p[1] - q[1]) || 1,
+              nx = -(p[1] - q[1]) / n,
+              ny = (p[0] - q[0]) / n;
+            for (const [c, h, k] of [
+              [g, 1.7 * w, 0],
+              ['#f2efff', 0.6 * w, 0.6]
+            ]) {
+              X.fillStyle = c;
               X.beginPath();
-              X.arc(p[0], p[1], r, 0, 7);
+              X.moveTo(q[0] + (p[0] - q[0]) * k, q[1] + (p[1] - q[1]) * k);
+              X.lineTo(p[0] + nx * h, p[1] + ny * h);
+              X.lineTo(p[0] + ny * 2 * w, p[1] - nx * 2 * w);
+              X.lineTo(p[0] - nx * h, p[1] - ny * h);
               X.fill();
             }
+            shineAt(p[0], p[1], 9 * w, '#8f7ae0', 0.5);
             X.restore();
           }
         ]);

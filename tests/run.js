@@ -853,6 +853,211 @@ const tests = {
       return bad;
     });
     if (blocked.length) throw new Error(blocked.slice(0, 5).join('; '));
+  },
+
+  // a fast screen has to be used, evenly, and game time must match real time at any refresh rate
+  async 'frames come evenly on fast screens'(page) {
+    const bad = await page.evaluate(() => {
+      const wrong = [], keep = frame;
+      frame = () => {};
+      running = true;
+      LOADING = 0;
+      SET.gfx = 0;
+      for (const [hz, want] of COARSE ? [[60, 59], [120, 59]] : [[60, 59], [100, 95], [144, 135], [165, 155]]) {
+        const beat = 1000 / hz, seen = [];
+        let t = last + 5000, busy = 0;
+        last = t;
+        Object.assign(PACE, { cb: [], n: 1, late: [], work: [], hold: 0, slow: 0, up: 0, owe: 0, lastCb: 0 });
+        for (let i = 0; i < 15000 / beat; i++) {
+          t += beat;
+          if (t < busy || !paceTick(t)) continue;
+          const gap = t - last, dt = paceDt(gap / 1000);
+          last = t;
+          tick += dt;
+          busy = t + 3;
+          paceDone(1.5, gap, t);
+          seen.push([gap, dt * 1000]);
+        }
+        const tail = seen.slice(-200), mean = tail.reduce((a, q) => a + q[0], 0) / 200;
+        const uneven = tail.filter(q => Math.abs(q[0] - mean) > mean * 0.35).length, drift = tail.reduce((a, q) => a + q[1] - q[0], 0) / (mean * 200);
+        if (1000 / mean < want) wrong.push(`${hz} a second drew ${Math.round(1000 / mean)}`);
+        if (uneven > 6) wrong.push(`${hz} a second was uneven ${uneven} times in 200`);
+        if (Math.abs(drift) > 0.03) wrong.push(`${hz} a second ran ${drift} off real time`);
+      }
+      frame = keep;
+      return wrong;
+    });
+    if (bad.length) throw new Error(bad.join('; '));
+  },
+
+  async 'Start asks about tutorials once, and can be told to stop and to ask again'(page) {
+    const bad = await page.evaluate(async () => {
+      const wrong = [], wait = ms => new Promise(r => setTimeout(r, ms)), begun = [];
+      startWorld.after(() => begun.push(1));
+      const press = async (how, tips, left) => {
+        showTitle();
+        await wait(200);
+        const before = begun.length;
+        $('#start').click();
+        if (left && begun.length !== before) wrong.push('it started without asking');
+        if (left) $(`[data-bg="${how}"]`).click();
+        if (how === 'back') return begun.length !== before && wrong.push('Back started a game');
+        if (begun.length !== before + 1) wrong.push(`${how}: started ${begun.length - before} times`);
+        if (!!SET.tips !== tips) wrong.push(`${how}: tutorials ${SET.tips}`);
+        await wait(300);
+      };
+      SET.ask = 1;
+      await press('back', null, 1);
+      await press('with', true, 1);
+      await press('without', false, 1);
+      await press('with', true, 1);
+      await press('never', false, 1);
+      if (SET.ask) wrong.push('still asking');
+      await press('straight', false, 0);
+      openGear();
+      gtab = 'play';
+      drawGear();
+      $('[data-gr="askon"]').click();
+      if (!SET.ask) wrong.push('the setting did not bring it back');
+      closeGear();
+      return wrong;
+    });
+    if (bad.length) throw new Error(bad.join('; '));
+  },
+
+  async 'a crab raises its claws, can be parried, and holds you if it is not'(page) {
+    const bad = await page.evaluate(() => {
+      const wrong = [];
+      frame = () => {};
+      G.in = null;
+      const real = hurtMe;
+      let hurtN = 0;
+      hurtMe = () => hurtN++;
+      const crab = () => {
+        ents.length = 0;
+        const e = mkBeast('crab', G.x + 30, G.y);
+        Object.assign(e, { tgt: P0, see: 1, mem: 9, lx: G.x, ly: G.y, pin: 0, cd: 99, gas: 99 });
+        ents.push(e);
+        G.snare = 0;
+        return e;
+      };
+      let e = crab();
+      for (let i = 0; i < 90 && !(e.par > 0); i++) update(1 / 60);
+      if (!(e.par > 0)) wrong.push('never raised its claws');
+      tryParry();
+      if (!(e.stun > 0)) wrong.push('could not be parried');
+      for (let i = 0; i < 40; i++) update(1 / 60);
+      if (hurtN) wrong.push('hurt through a parry');
+      e = crab();
+      for (let i = 0; i < 200 && !hurtN; i++) update(1 / 60);
+      if (!hurtN) wrong.push('never landed');
+      if (!(G.snare > 0)) wrong.push('did not hold on');
+      hurtMe = real;
+      return wrong;
+    });
+    if (bad.length) throw new Error(bad.join('; '));
+  },
+
+  async 'nobody shoves power armor, and a swing goes at what you face'(page) {
+    const bad = await page.evaluate(() => {
+      const wrong = [];
+      frame = () => {};
+      hurtMe = () => {};
+      ents.length = 0;
+      const spot = [...Array(4000)].map(() => [R(600, W - 600), R(600, H - 600)]).find(([x, y]) => clear_(x, y, 140));
+      [G.x, G.y] = spot;
+      const e = mkElite('lock', 0);
+      Object.assign(e, { x: G.x + 24, y: G.y });
+      think = () => {};
+      ents.push(e);
+      const at = [e.x, e.y];
+      shove(e, 40, 40);
+      for (let i = 0; i < 60; i++) {
+        G.x += 2;
+        update(1 / 60);
+      }
+      if (hyp(e.x - at[0], e.y - at[1]) > 1.5) wrong.push(`the elite moved ${hyp(e.x - at[0], e.y - at[1])}`);
+      ents.length = 0;
+      [G.x, G.y] = spot;
+      for (const c of CRATES) G.broken[c.id] = 1;
+      const c = CRATES[0];
+      Object.assign(c, { x: G.x - 30, y: G.y });
+      delete G.broken[c.id];
+      const row = ROWB.find(s => !s.gone), was = { x: row.x, y: row.y };
+      row.x = G.x + 26;
+      row.y = G.y - row.h / 2;
+      G.ang = 0.25;
+      if (thingToHit(58)?.s !== row) wrong.push('it did not pick the boxes in front');
+      row.x = -9999;
+      if (thingToHit(58)) wrong.push('it picked the crate behind');
+      Object.assign(row, was);
+      return wrong;
+    });
+    if (bad.length) throw new Error(bad.join('; '));
+  },
+
+  async 'an open door is in the way, gives when you lean on it, and comes apart when shot'(page) {
+    const bad = await page.evaluate(() => {
+      const wrong = [];
+      frame = () => {};
+      hurtMe = () => {};
+      think = () => {};
+      const o = DOORL.find(d => !d.base && !d.mine && d.c === 's' && openAt(d.cx, d.cy + 50, 14) && openAt(d.cx - 60, d.cy + 30, 14));
+      const put = (x, y) => {
+        G.x = x;
+        G.y = y;
+      };
+      const reset = () => {
+        ents.length = 0;
+        o.a = o.want = 1;
+        o.v = 0;
+        o.gone = 0;
+        o.hp = LEAFHP;
+        (G.drs ??= {})[o.id] = 1;
+        doorSet(o);
+      };
+      reset();
+      // straight through the middle is still free
+      put(o.cx + 6, o.cy + 40);
+      for (let i = 0; i < 60; i++) {
+        G.y -= 1.4;
+        update(1 / 60);
+      }
+      if (G.y > o.cy - 10) wrong.push(`could not walk in, ${G.y - o.cy}`);
+      // leaning on the outside of it pushes it shut
+      reset();
+      const E = doorGeo(o), m = E.at(0.7);
+      put(m[0] - 30, m[1]);
+      let through = 0;
+      for (let i = 0; i < 90; i++) {
+        G.x += 1.6;
+        update(1 / 60);
+        const F = doorGeo(o);
+        if (segNear(G.x, G.y, F.at(0), F.at(1)).d < 2) through++;
+      }
+      if (o.want) wrong.push(`it did not swing shut, at ${o.a}`);
+      if (through > 3) wrong.push(`walked through it for ${through} frames`);
+      // shot, open and shut
+      for (const open of [1, 0]) {
+        reset();
+        o.a = o.want = open;
+        doorSet(o);
+        const F = doorGeo(o), q = F.at(0.5);
+        put(o.cx - 60, o.cy + 40);
+        const a = Math.atan2(q[1] - G.y, q[0] - G.x);
+        for (let i = 0; i < 12 && !o.gone; i++) {
+          bullets.push({ x: G.x, y: G.y, vx: Math.cos(a) * 1050, vy: Math.sin(a) * 1050, v: 1050, z: hill(G.x, G.y) + 30, left: 300, dmg: 40, ap: 0, owner: P0 });
+          for (let k = 0; k < 14; k++) update(1 / 60);
+          if (!o.gone) o.a = o.want = open;
+        }
+        if (!o.gone) wrong.push(`${open ? 'open' : 'shut'}: still standing with ${o.hp}`);
+        if (o.s.x > 0) wrong.push('broken but still solid');
+        if (!LEAFW.length) wrong.push('left nothing behind');
+        draw();
+      }
+      return wrong;
+    });
+    if (bad.length) throw new Error(bad.join('; '));
   }
 };
 
@@ -865,6 +1070,7 @@ async function start(browser, screen) {
   await page.evaluate(() => {
     endSplash();
     SET.tips = 0;
+    SET.ask = 0;
     $('#start').click();
     $('#tipok')?.click();
   });

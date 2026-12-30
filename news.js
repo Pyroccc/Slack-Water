@@ -1,6 +1,23 @@
 // Slack Water: what changed, newest first. The newest is the patch you are playing; the forty before it stay readable.
 const NEWS = [
   [
+    '0.7389',
+    'Steady pictures',
+    [
+      'Moving around is far smoother on fast and 4K monitors. The game now draws on every beat of the screen when it can, and gives up a little sharpness before it stumbles.',
+      'The Vacant is broken slate now, close to black, holding the shape of somebody.',
+      'The Spindle has lost its thread. It carries a ridged shell with a barb at the end.',
+      'Silt crabs raise both claws, flash green and snap shut. Turn it aside like any other bite, or it holds you for a moment. Their spit, their gas and what they bleed are redrawn.',
+      'Shots are hot thin lines instead of little bullets, and blood leaves a fine spray.',
+      'Health bars show the piece you just took off in a paler color, then let it drain away.',
+      'Start asks whether you want tutorials, and can be told not to ask again. Settings, Play, brings the question back.',
+      'Nobody can push an elite guard or anyone in power armor out of the way.',
+      'A swing goes at what you are facing, not at the box behind you.',
+      'Doors can be shot or beaten to pieces, open or shut. An open one is in the way now: lean on it and it swings.',
+      'Broken car windows are properly shattered, webbed or knocked out.'
+    ]
+  ],
+  [
     '0.7361',
     'Old bridges',
     [

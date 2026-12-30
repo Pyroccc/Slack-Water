@@ -1,29 +1,25 @@
 // Slack Water: an even heartbeat. The eye forgives a slow picture far sooner than an uneven one, so frames are dealt out at a steady beat of the screen, and time inside the game is smoothed the same way.
-const PACE = { cb: [], ref: 16.67, n: 1, late: [], work: [], up: 0, hold: 0, dt: 0, owe: 0, lastCb: 0 };
+const PACE = { cb: [], ref: 16.67, n: 1, late: [], work: [], up: 0, hold: 0, dt: 0, step: 1 / 60, owe: 0, lastCb: 0 };
 function paceSeen(t) {
+  // how far apart the screen's own beats are, measured rather than guessed, so 100, 165, 180 or 500 a second all come out right
   const P = PACE,
     d = t - P.lastCb;
   P.lastCb = t;
-  if (d > 2 && d < 60) {
+  if (d > 1.2 && d < 60) {
     P.cb.push(d);
     if (P.cb.length > 90) P.cb.shift();
     if (P.cb.length > 30 && P.cb.length % 6 === 0) {
       const s = [...P.cb].sort((a, b) => a - b),
-        q = s[(s.length * 0.3) | 0];
-      let best = 1000 / 60,
-        bd = 9;
-      for (const h of [240, 165, 144, 120, 100, 90, 75, 60]) {
-        const e = Math.abs(1000 / h - q);
-        if (e < bd) {
-          bd = e;
-          best = 1000 / h;
-        }
-      }
-      P.ref = best;
+        q = s[(s.length * 0.3) | 0],
+        near = s.filter(v => Math.abs(v - q) < q * 0.2),
+        m = near.reduce((a, b) => a + b, 0) / near.length;
+      P.ref = Math.abs(m - 1000 / 60) < 0.6 ? 1000 / 60 : m;
     }
   }
 }
-const paceMin = () => Math.max(1, Math.ceil((SET.half ? 30 : 11.5) / PACE.ref - 0.12)); // never faster than it is worth: 60 to 82 a second, or 30 when asked
+// a computer draws on every beat the screen has, up to about 180 a second; a phone keeps to 60 to 82, or 30 when asked
+const paceMin = () => Math.max(1, Math.ceil((SET.half ? 30 : COARSE ? 11.5 : 5.5) / PACE.ref - 0.12)),
+  beatNow = () => PACE.n * PACE.ref;
 function paceTick(t) {
   // is this one of the beats we draw on?
   const P = PACE;
@@ -35,7 +31,7 @@ function paceTick(t) {
 function paceDone(ms, gap, t) {
   // after each picture: did it keep up? If not, settle on the next slower beat instead of stumbling between two
   const P = PACE;
-  if (gap > 200 || !running) {
+  if (gap > 200 || !running || tick < settle) {
     P.late = [];
     P.work = [];
     return;
@@ -49,11 +45,15 @@ function paceDone(ms, gap, t) {
     top = Math.ceil(50 / P.ref);
   P.late = [];
   P.work = [];
-  if (bad > 0.16 && P.n < top && (P.n + 1) * P.ref < 45) {
-    if (t - P.up < 6000) P.hold = Math.min(90000, (P.hold || 8000) * 2);
-    P.n++;
-    P.slow = t;
-  } else if (P.n > m && bad < 0.03 && w < (P.n - 1) * P.ref * 0.62 && t - (P.slow || 0) > (P.hold || 6000)) {
+  if (bad > 0.12) {
+    // a slightly softer picture that moves evenly beats a sharp one that stumbles
+    if (w < beatNow() * 0.7 && softer()) return;
+    if (P.n < top && (P.n + 1) * P.ref < 45) {
+      if (t - P.up < 6000) P.hold = Math.min(600000, (P.hold || 12000) * 2);
+      P.n++;
+      P.slow = t;
+    }
+  } else if (P.n > m && bad < 0.03 && w < (P.n - 1) * P.ref * 0.62 && t - (P.slow || 0) > (P.hold || 9000)) {
     P.n--;
     P.up = t;
   }
@@ -88,8 +88,10 @@ function subPixel(fx, fy) {
 const HUDS = [0.8, 0.9, 1, 1.15, 1.3, 1.45, 1.6, 1.8, 2.1],
   hudAuto = () => (!document.documentElement.classList.contains('desk') ? 1 : LH > 640 ? 1.32 : 1.15),
   hudK = () => clamp(SCR.hud || hudAuto(), 0.7, Math.max(1, Math.min(LW / 760, LH / 430)));
+let hudWas = 0;
 function setHud() {
-  document.documentElement.style.setProperty('--hz', hudK());
+  const k = hudK();
+  if (k !== hudWas) document.documentElement.style.setProperty('--hz', (hudWas = k));
 }
 addEventListener('resize', () => setTimeout(setHud, 20));
 setTimeout(setHud, 0);
