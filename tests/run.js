@@ -176,6 +176,17 @@ const tests = {
       ok(ents.length === n - 1, 'it did not fall');
       go(70);
       ok(ents.length === n && ents[1].ang !== a, 'it did not get up again');
+      const tough = l => { ACT.lablv(l); return ents.length; };
+      for (const l of [1, 60, 10]) {
+        ok(tough(l) === n && G.lvl === l && G.pts === l - 1, 'level ' + l + ' did not take');
+        openPanel(null, 'body');
+        ok(document.querySelectorAll('[data-a=lablv]').length > 8, 'no level buttons');
+        closePanel();
+      }
+      for (let i = 0; i < 9; i++) ACT.perk('vit');
+      ACT.lablv(4);
+      ok(perk('vit') === 0 && G.pts === 3 && LIMB.torso[1] === LIMB0.torso, 'points were kept that the level does not pay for');
+      ACT.lablv(30);
       for (const s of labSpots().filter(q => q.k || q.f === 'cord')) {
         openPanel({ t: 'labfight', s });
         ACT.labgo(2);

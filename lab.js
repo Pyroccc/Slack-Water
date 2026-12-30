@@ -244,7 +244,7 @@ VIEW.labswap = () => {
 };
 document.head.insertAdjacentHTML(
   'beforeend',
-  '<style>.devr #cv{filter:brightness(1.6)}.devr #goal,.devr #mapb::after{display:none}.lbs{display:grid;grid-template-columns:minmax(96px,24%) 1fr;gap:14px;align-items:start}.lbs aside{position:sticky;top:0;display:grid;gap:8px}#lbfig{width:100%;height:min(calc(var(--vh)*48),330px);background:#120e0d;border-radius:6px}.lbg{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:7px;margin-top:10px}.lbg.guns{grid-template-columns:repeat(auto-fill,minmax(132px,1fr))}.lbi{display:grid;gap:4px;padding:6px;min-height:0;background:#1a1513;border:1px solid #3d3431;border-radius:6px;color:#e9dfca;font:500 13px/1.15 Barlow,sans-serif;text-align:center}.lbi .art{width:100%;height:84px;object-fit:contain}.guns .lbi .art{height:44px}.lbi.on{border-color:#e3c17e;background:#2b211a}</style>'
+  '<style>.lblv .acts{margin:6px 0}.lblv .acts button{min-width:58px}.devr #cv{filter:brightness(1.6)}.devr #goal,.devr #mapb::after{display:none}.lbs{display:grid;grid-template-columns:minmax(96px,24%) 1fr;gap:14px;align-items:start}.lbs aside{position:sticky;top:0;display:grid;gap:8px}#lbfig{width:100%;height:min(calc(var(--vh)*48),330px);background:#120e0d;border-radius:6px}.lbg{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:7px;margin-top:10px}.lbg.guns{grid-template-columns:repeat(auto-fill,minmax(132px,1fr))}.lbi{display:grid;gap:4px;padding:6px;min-height:0;background:#1a1513;border:1px solid #3d3431;border-radius:6px;color:#e9dfca;font:500 13px/1.15 Barlow,sans-serif;text-align:center}.lbi .art{width:100%;height:84px;object-fit:contain}.guns .lbi .art{height:44px}.lbi.on{border-color:#e3c17e;background:#2b211a}</style>'
 );
 let labA = 0.8;
 setInterval(() => {
@@ -261,6 +261,42 @@ setInterval(() => {
     G.guns = w0;
   }
 }, 80);
+
+/* ---------- any level you like ---------- */
+const LABLV = 60;
+function labLevel(l) {
+  // the level, the points that come with it, and everyone built again to suit it
+  G.lvl = clamp(Math.round(l), 1, LABLV);
+  G.xp = 0;
+  const spent = Object.keys(PERKS).reduce((a, k) => a + perk(k), 0);
+  if (spent > G.lvl - 1) {
+    for (const k in PERKS) G.perk[k] = 0;
+    applyVit();
+    G.pts = G.lvl - 1;
+  } else G.pts = G.lvl - 1 - spent;
+  stats();
+  if (labFight) return; // the next bout is fought at the new level
+  healAll();
+  ents = ents.filter(e => !e.dev);
+  labDown = [];
+  for (const q of labSpots()) labPut(q);
+}
+const labLvBox = () =>
+  `<div class="lblv"><h3>Your level: ${G.lvl}</h3><div class="acts">${[-10, -1, 1, 10]
+    .map(n => btn('lablv', (n > 0 ? '+' : '\u2212') + Math.abs(n), G.lvl + n, '', n < 0 ? G.lvl <= 1 : G.lvl >= LABLV))
+    .join('')}</div><div class="acts">${[1, 5, 10, 20, 30, 45, LABLV]
+    .map(n => btn('lablv', 'Lv ' + n, n, '', 0, G.lvl === n ? 'on' : ''))
+    .join('')}</div></div>`;
+ACT.lablv = v => {
+  labLevel(+v);
+  foley('ratchet', 0.5);
+};
+{
+  const b0 = PAGE.body;
+  PAGE.body = () =>
+    (DEVR ? labLvBox() + '<p>Enemies in here are rebuilt to match. Your points to spend are just below.</p>' : '') +
+    b0();
+}
 
 /* ---------- the pit ---------- */
 const LABCOLS = [
@@ -282,7 +318,7 @@ const LABCOLS = [
 VIEW.labfight = () => {
   const s = view.s,
     F = labFight;
-  return `<h2>${F?.won ? 'Cleared in ' + F.took.toFixed(1) + ' seconds' : F?.fell ? 'You went down' : 'Fight: ' + labTitle(s)}</h2><p>${s.f ? FACTIONS[s.f].name + '. ' : ''}A hall with plenty of cover. They fight for real here, and so does what hits you. Nothing is lost if you go down.</p><h3>How many</h3><div class="acts">${[1, 2, 3, 5, 8].map(n => btn('labgo', `${n}`, n, '', 0, F?.n === n ? 'on' : '')).join('')}</div>${F ? `<div class="acts">${btn('labgo', 'Again', F.n)}${btn('lableave', 'Back to the test room')}</div>` : ''}`;
+  return `<h2>${F?.won ? 'Cleared in ' + F.took.toFixed(1) + ' seconds' : F?.fell ? 'You went down' : 'Fight: ' + labTitle(s)}</h2><p>${s.f ? FACTIONS[s.f].name + '. ' : ''}A hall with plenty of cover. They fight for real here, and so does what hits you. Nothing is lost if you go down.</p><h3>How many</h3><div class="acts">${[1, 2, 3, 5, 8].map(n => btn('labgo', `${n}`, n, '', 0, F?.n === n ? 'on' : '')).join('')}</div>${F ? `<div class="acts">${btn('labgo', 'Again', F.n)}${btn('lableave', 'Back to the test room')}</div>` : ''}${labLvBox()}`;
 };
 function labClear() {
   ents = [];
@@ -393,7 +429,7 @@ function labOpen() {
   G.hint = G.hintC = 1;
   stats();
   note(
-    'Test room. Nothing here can hurt you. Walk up to anyone to fight them in the pit. Select a gun or armor you have on in your pack to swap it.',
+    'Test room. Nothing here can hurt you. Walk up to anyone to fight them in the pit. Select a gun or armor you have on in your pack to swap it, and set your level on the Body tab.',
     8
   );
 }
