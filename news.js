@@ -21,7 +21,7 @@ const NEWS = [
       'Three new tier 1 guns: the Heddle machine pistol, the Puddler pump gun and the Cadet drill rifle.',
       "Three new tier 1 suits: the Engine house turnout coat, the Stevedore's harness and the Lock hand's slicker.",
       'The new gear also turns up on bodies, in stashes and with traders, and the suits can be sewn.',
-      'The Ninth Cordon, Wheelworks and Collar Row have new faction-only items in the store.',
+      'The Ninth Cordon, Wheelwrights and Detachables have new faction-only items in the store.',
       'Fixed item cards opening below the screen when a phone is held sideways.'
     ]
   ],
