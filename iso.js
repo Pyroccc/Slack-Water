@@ -3589,14 +3589,41 @@ function drawScene({ cx, cy, z, hw, hh }, rm) {
     X.stroke();
   }
   LIFTON = true;
-  X.fillStyle = '#fff';
-  for (const c of chalks) {
-    const p = iso(c.x, c.y, 20 + 60 * c.l * (0.55 - c.l) * 6);
-    X.beginPath();
-    X.arc(p[0], p[1], 3.5, 0, 7);
-    X.fill();
-  }
+  for (const c of chalks) drawPinch(c);
   drawGlows(glows, cx, cy);
+}
+// a pinch of twigs, nuts and filings, each going its own way through the air
+const PINCH = [
+  [3.4, 0.5, '#6d5133'],
+  [2.7, 0.4, '#8a6b45'],
+  [1, 0.8, '#a3a7a8'],
+  [0.8, 0.8, '#7d5a3c'],
+  [1.7, 0.4, '#c3c6c4'],
+  [2.1, 0.45, '#574029'],
+  [0.7, 0.6, '#8f9496']
+];
+function drawPinch(c) {
+  const L = lit(c.x, c.y).map(v => v * 1.15 + 0.12),
+    age = 0.55 - c.l,
+    v = hyp(c.vx, c.vy) || 1,
+    s = (c.sd ??= R(0, 9));
+  PINCH.forEach(([l, w, col], i) => {
+    const q = Math.sin(s + i * 2.3),
+      r = Math.cos(s * 1.7 + i * 1.9),
+      back = i * 2.6 + r * 3,
+      off = q * (2 + age * 16),
+      p = iso(
+        c.x - (c.vx / v) * back - (c.vy / v) * off,
+        c.y - (c.vy / v) * back + (c.vx / v) * off,
+        20 + 60 * c.l * age * 6 + r * (1.5 + age * 9)
+      );
+    X.save();
+    X.translate(p[0], p[1]);
+    X.rotate(s + i + age * (17 + i * 5) * (i % 2 ? 1 : -1));
+    X.fillStyle = tint(col, L);
+    X.fillRect(-l / 2, -w / 2, l, w);
+    X.restore();
+  });
 }
 function drawOverlays(cx, cy) {
   X.setTransform(dpr, 0, 0, dpr, 0, 0);

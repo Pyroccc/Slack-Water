@@ -297,7 +297,7 @@ function itemPages() {
   ]);
   P.push([
     'Drift',
-    `<p>Things the river left behind. Each does something for you on your belt, and leaks silt loose in your pack unless it sits in a lead tin.</p>${Object.keys(
+    `<p>Things the river left behind. Each does something for you on your belt, and leaks silt into you, worn or carried, unless it sits in a lead tin.</p>${Object.keys(
       DRIFT
     )
       .map(k => ti(art({ k, drift: 1, q: 0 }), DRIFT[k].name, fxs({ k, drift: 1, q: 0 })))
@@ -949,7 +949,7 @@ chap(
     {
       t: 'Wear it',
       d: () =>
-        `Loose drift leaks silt into you. Open your pack with ${K3('<b>Menu</b>', '<b>Pack</b>', '<b>{pack}</b>')}, choose the drift and <b>put it on your belt</b>. The other way to stop a leak is to put it in a lead tin.`,
+        `Loose drift leaks silt into you. Open your pack with ${K3('<b>Menu</b>', '<b>Pack</b>', '<b>{pack}</b>')}, choose the drift and <b>put it on your belt</b>. The lead tin in your pack closes round it, and a sealed piece still works.`,
       on() {
         G.snags = [];
         nsG = null;

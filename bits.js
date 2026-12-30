@@ -136,8 +136,7 @@ function carBits(s, n, big) {
         d0 = o.done,
         k0 = o.tick;
       let at = 0.35;
-      o = {
-        ...o,
+      Object.assign(o, {
         tick(...a) {
           k0?.(...a);
           const t = using?.t || 0;
@@ -151,7 +150,7 @@ function carBits(s, n, big) {
           carBits(s, 13, 1);
           d0();
         }
-      };
+      });
     }
   });
   stepWorld.after(dt => {

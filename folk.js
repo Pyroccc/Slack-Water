@@ -21,8 +21,12 @@ const clear_ = (a, b) => {
   return true;
 };
 function byStreet(a, b) {
-  // from a to b, straight if there is room, otherwise along the streets
+  // from a to b, straight if there is room, round whatever is in the way if it is close, otherwise along the streets
   if (clear_(a, b)) return [b];
+  if (Math.abs(a.x - b.x) < 460 && Math.abs(a.y - b.y) < 460) {
+    const P = pathFrom(a, b, 10);
+    if (P && P.near < 30) return [...P, b];
+  }
   const p = nearNode(a.x, a.y),
     q = nearNode(b.x, b.y),
     P = node(p.c, p.r),
@@ -56,9 +60,32 @@ function shelterFor(e) {
   }
   return best;
 }
+// somewhere to stand beside whatever they are pressed against: a bench, a fire, a wall
+function stepOff(e) {
+  for (const r of [14, 24, 36, 50])
+    for (let i = 0; i < 12; i++) {
+      const a = i * 0.5236 + e.id,
+        x = e.x + Math.cos(a) * r,
+        y = e.y + Math.sin(a) * r;
+      if (freeAt(x, y, 11)) return { x, y };
+    }
+  return null;
+}
 function goInside(e) {
-  const s = shelterFor(e);
-  if (!s) return;
+  // the nearest roof they can actually walk to: a door that is cut off from here is crossed out and the next one tried
+  let s, W_;
+  for (let i = 0; i < 4; i++) {
+    s = shelterFor(e);
+    if (!s) return;
+    W_ = byStreet(e, s.d.o);
+    if (W_.length === 1 || clear_(e, W_[0])) break;
+    const o = freeAt(e.x, e.y, 10) ? null : stepOff(e);
+    if (o) {
+      W_ = [o, ...byStreet(o, s.d.o)];
+      break;
+    }
+    (e.bad ??= []).push(s.b.id);
+  }
   const { b, d } = s;
   b.crowd = (b.crowd || 0) + 1;
   let S_ = d.i;
@@ -91,7 +118,7 @@ function goInside(e) {
     }
   }
   e.wallP = S_.a !== undefined ? S_ : null;
-  e.route = [...byStreet(e, d.o), d.i, S_];
+  e.route = [...W_, d.i, S_];
   e.rb = b.id;
   e.rT = 0;
 }
@@ -120,8 +147,17 @@ function routeGo(e, dt) {
     e.stuck = 0;
     e.rT = 0;
     if (G.turn) {
-      (e.bad ??= []).push(e.rb);
-      e.route = null;
+      // caught on something: look for the way round once before giving up on that door
+      const to = e.route.length > 2 ? e.route.at(-3) : e.route[0],
+        o = e.rw === e.rb ? null : freeAt(e.x, e.y, 10) ? e : stepOff(e),
+        P = o && byStreet(o, to);
+      if (P && (P.length === 1 || clear_(o, P[0]))) {
+        e.rw = e.rb;
+        e.route = [...(o === e ? [] : [o]), ...P, ...(e.route.length > 2 ? e.route.slice(-2) : [])];
+      } else {
+        (e.bad ??= []).push(e.rb);
+        e.route = null;
+      }
     } else {
       e.route.shift();
       if (!e.route.length) e.route = null;
@@ -327,6 +363,20 @@ function rainCover(men) {
         sheltered(e.x, e.y) ? goOutside(e) : (e.back = 1);
       }
 }
+// The Turn takes anyone under open sky, except that people who ran for a door and could not reach it get down on
+// the ground with their arms over their heads. It leaves them hurt, not dead.
+function turnMan(e) {
+  const d = (e.max * 0.068) / (1 - (e.arm || 0) / 100),
+    low = e.max * 0.22;
+  if (!hostile(e.f) || e.guard || inCamp(e.f, e.x, e.y)) {
+    e.low = 1;
+    if (e.hp <= low + e.max * 0.07) {
+      e.hp = Math.max(e.hp, low);
+      return;
+    }
+  }
+  hurt(e, d);
+}
 let folkT = 0,
   turnWas = 0;
 function folkTick(dt) {
@@ -352,6 +402,7 @@ function folkTick(dt) {
       for (const b of BLD) b.crowd = 0;
       for (const e of men) {
         e.bad = null;
+        e.rw = null;
         e.route = null;
         if (!e.crew && sheltered(e.x, e.y)) goOutside(e);
         else if (e.guard) e.back = 1;
@@ -362,8 +413,7 @@ function folkTick(dt) {
   }
   if (G.turn === 2)
     for (const e of ents.filter(e => e.man && !e.fix && !e.tur))
-      if (!sheltered(e.x, e.y) && Math.abs(e.x - here().x) < 1300 && Math.abs(e.y - here().y) < 1300)
-        hurt(e, (e.max * 0.068) / (1 - (e.arm || 0) / 100));
+      if (!sheltered(e.x, e.y) && Math.abs(e.x - here().x) < 1300 && Math.abs(e.y - here().y) < 1300) turnMan(e);
   turnWas = G.turn;
 }
 {

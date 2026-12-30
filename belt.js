@@ -6,7 +6,13 @@
     'pointerup',
     () => {
       if (typeof drag !== 'undefined' && drag?.on && drag.g) {
-        const at = inPanel(drag.g);
+        // where the hand let go: the ghost is moved by a transform, which its offsets know nothing about
+        const at = {
+          x: drag.x - drag.ox,
+          y: drag.y - drag.oy - (drag.touch ? 26 : 0),
+          w: drag.g.offsetWidth,
+          h: drag.g.offsetHeight
+        };
         DROP = { i: drag.r.i, at, t: performance.now() };
       }
     },
@@ -59,7 +65,7 @@
       d.style.cssText = `left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px`;
       d.innerHTML = art(i);
       document.body.append(d);
-      els.forEach(e => (e.style.opacity = 0));
+      els.forEach(e => e.classList.add('fly1'));
       const an = d.animate(
         [
           { transform: `translate(${dx}px,${dy}px) scale(${k})` },
@@ -73,7 +79,7 @@
         if (over++) return;
         d.remove();
         for (const e of bump ? [bump] : els) {
-          e.style.opacity = '';
+          e.classList.remove('fly1');
           e.animate?.(
             [
               { transform: 'scale(1.1)', filter: 'brightness(1.45)' },
@@ -171,5 +177,5 @@
 }
 document.head.insertAdjacentHTML(
   'beforeend',
-  '<style>.blt{z-index:60;filter:drop-shadow(0 8px 7px #000a)}.blt>*{width:100%;height:100%}</style>'
+  '<style>.fly1{visibility:hidden!important;transition:none!important}.blt{z-index:60;filter:drop-shadow(0 8px 7px #000a)}.blt>*{width:100%;height:100%}</style>'
 );

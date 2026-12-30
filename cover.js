@@ -271,6 +271,7 @@ function drawCover(o, L) {
     return;
   }
   if (s.cv === 'jersey') {
+    if (coverCast('jer', o, L)) return;
     prism(x, y, w, h, 0, 8, '#8b8880', L);
     along
       ? prism(x + 1, y + h * 0.28, w - 2, h * 0.44, 8, 27, '#a09c92', L)

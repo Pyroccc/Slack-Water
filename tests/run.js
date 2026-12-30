@@ -213,6 +213,7 @@ const tests = {
         ok(ents.length === 2, 'nobody to fight: ' + labTitle(s));
         go(100);
         for (let k = 0; k < 2; k++) { // twice, for whoever was riding one of them
+          for (const e of ents) e.hid = 0; // one you cannot see cannot be hit
           for (const e of [...ents]) for (let q = 0; q < 6 && e.hp > 0; q++) hurt(e, 99999, P0, 9);
           go(20);
         }
@@ -414,6 +415,129 @@ const tests = {
       return out;
     });
     if (bad.length) throw new Error('out of order: ' + bad);
+  },
+
+  'drift leaks on the belt too, unless it is in a lead tin, and a tinned piece still works': async page => {
+    const r = await page.evaluate(() => {
+      G.inv = [];
+      G.belt = [];
+      G.suit = newSuit('coat', 100);
+      const d = newDrift('hush', 0);
+      G.inv.push(d);
+      stats();
+      const pack = S.loose;
+      ACT.equip(d.id);
+      stats();
+      const worn = S.loose;
+      give('tin', 1);
+      ACT.tinin(d.id);
+      stats();
+      const sealed = [S.loose, G.belt.includes(d), S.stealth];
+      G.belt = [];
+      stats();
+      return [pack, worn, ...sealed, S.stealth];
+    });
+    if (r[0] !== 1 || r[1] !== 1 || r[2] !== 0 || !r[3]) throw new Error('leaks: ' + r);
+  },
+
+  'you walk up to a dead tree before you swing, and searching a car throws bits': async page => {
+    await page.evaluate(() => {
+      hurtMe = () => {};
+      window.testStay = setInterval(() => (ents = ents.filter(e => !e.tgt)), 50);
+      G.inv.push({ id: 'axt', k: 'axe', cond: 100 });
+      for (const t of FELL)
+        for (let a = 0; a < 6.2 && !window.testTree; a += 0.4) {
+          const x = t.x + Math.cos(a) * 60,
+            y = t.y + Math.sin(a) * 60;
+          if (t.x < 0 || nearFolk(t.x, t.y) || !openAt(x, y, 12)) continue;
+          [G.x, G.y] = [x, y];
+          if (besideTree(t)) window.testTree = t;
+        }
+      if (!window.testTree) throw new Error('no tree to try');
+      [camx, camy] = [G.x, G.y];
+      chopTree(testTree);
+      if (using) throw new Error('swung from across the street');
+    });
+    await page.waitForFunction(() => using?.chop, null, { timeout: 9000 });
+    const d = await page.evaluate(() => hyp(testTree.x - G.x, testTree.y - G.y));
+    if (d > 34) throw new Error('chopping from ' + d);
+    await page.evaluate(() => {
+      stopUse('');
+      const c = CARS.find(c => c.x < W && !nearFolk(c.x, c.y) && openAt(c.x, c.s.y + c.s.h + 16, 12));
+      [G.x, G.y] = [c.x, c.s.y + c.s.h + 16];
+      searchCar(c);
+    });
+    await page.waitForFunction(() => BITS.length > 5, null, { timeout: 15000 });
+    await page.evaluate(() => clearInterval(testStay));
+  },
+
+  'people caught in the yard by the sirens get under a roof': async page => {
+    const r = await page.evaluate(() => {
+      hurtMe = () => {};
+      turnHurt = () => {};
+      const m = campOf(G.f),
+        F = campFire(G.f),
+        mine = [],
+        go = s => {
+          for (let i = 0; i < s * 30; i++) {
+            [G.x, G.y] = [m.x + 30, m.y + 150];
+            update(1 / 30);
+          }
+        };
+      go(1);
+      for (let i = 0; i < 10; i++) {
+        const a = i * 0.628;
+        mine.push(mkMan(G.f, F.x + Math.cos(a) * 34, F.y + Math.sin(a) * 34));
+      }
+      ents.push(...mine);
+      G.nextTurn = turnWarn() - 0.1;
+      go(G.nextTurn + 0.5);
+      const out = mine.filter(e => !sheltered(e.x, e.y)).length;
+      go(20);
+      return [out, mine.filter(e => !(e.hp > 0)).length];
+    });
+    if (r[0] > 1 || r[1]) throw new Error(`${r[0]} left outside, ${r[1]} dead`);
+  },
+
+  'a Vacant fights back in the pit': async page => {
+    const shots = await page.evaluate(() => {
+      DEVR = 1;
+      labOpen();
+      openPanel({ t: 'labfight', s: { k: 'vacant' } });
+      ACT.labgo(2);
+      let most = 0;
+      for (let i = 0; i < 600 && !labFight.fell; i++) {
+        [G.x, G.y] = [PIT.x + PIT.w * 0.45, PIT.y + PIT.h * 0.5];
+        update(1 / 30);
+        most = Math.max(most, VB.length);
+      }
+      DEVR = 0;
+      labFight = null;
+      G.in = null;
+      return most;
+    });
+    if (!shots) throw new Error('it never fired');
+  },
+
+  'nothing grows through a campfire, and birds go up early': async page => {
+    const r = await page.evaluate(() => {
+      const out = [],
+        T = [...new Set([...grid.values()].flat())].filter(s => s.t === 'tree' && s.x > 0);
+      for (const p of PYRES) {
+        if (T.some(s => hyp(s.x + 8 - p.x, s.y + 8 - p.y) < 50)) out.push('tree in fire ' + p.id);
+        for (const L of [FELL, CRATES, STICKS])
+          if (L.some(o => o.x > 0 && hyp(o.x - p.x, o.y - p.y) < 40)) out.push('something in fire ' + p.id);
+      }
+      hurtMe = () => {};
+      const F = { x: G.x + 170, y: G.y, k: 'crow', low: 1, B: [{ x: G.x + 170, y: G.y, t: 9, z: 0, f: 1 }] };
+      FLOCKS = [F];
+      moving = 150;
+      flockTick(1 / 30);
+      if (!F.gone) out.push('birds stayed put');
+      FLOCKS = [];
+      return out;
+    });
+    if (r.length) throw new Error(r.slice(0, 4).join('; '));
   },
 
   'the card for an item in the pack opens on screen, upright and sideways': async page => {

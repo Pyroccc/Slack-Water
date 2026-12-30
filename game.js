@@ -1118,6 +1118,8 @@ const LAB = (() => {
   for (let i = first; i < solids.length; i++) solids[i].b = b;
   return r;
 })(); // the test room, beside it (lab.js)
+// what lives outside can only get at you outside, or in the pit, where it is let in to fight
+const inReach = () => !G.in || !!labFight;
 let DEVR = 0, // 1 while you are in the test room
   labFight = null; // and the bout you are in, in the pit next door
 const PIT = (() => {
@@ -1522,7 +1524,7 @@ const stats = hookable(function stats() {
   s.used = layout(G.inv, 1);
   s.crowd = Math.max(0, s.used - s.rows);
   s.kg += G.back ? PACKS[G.back.k].kg : 0;
-  s.loose = Math.max(0, G.inv.filter(i => i.drift && !i.tin).length);
+  s.loose = [...G.inv, ...G.belt].filter(i => i.drift && !i.tin).length; // worn or carried, it leaks until it is in lead
   s.sound = Math.max(0, ...G.inv.map(i => ITEMS[i.k]?.reach || 0));
   S = s;
 });

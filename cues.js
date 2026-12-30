@@ -210,7 +210,7 @@ let leakT = -99,
   const c0 = cell;
   cell = (i, src, o) => {
     const h = c0(i, src, o);
-    return i.drift && !i.tin && src === 'inv' && G?.inv.includes(i)
+    return i.drift && !i.tin && ((src === 'inv' && G?.inv.includes(i)) || (src === 'eq' && G?.belt.includes(i)))
       ? h
           .replace('class="ci ', 'class="ci lk ')
           .replace(/<\/button>$/, '<span class="lkr" aria-hidden="true"></span></button>')

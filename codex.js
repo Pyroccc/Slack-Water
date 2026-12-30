@@ -579,8 +579,7 @@ let onShelf = 0;
   timed.before(o => {
     if (o.label === 'Searching the shelf') {
       const d0 = o.done;
-      o = {
-        ...o,
+      Object.assign(o, {
         done() {
           onShelf = 1;
           try {
@@ -589,7 +588,7 @@ let onShelf = 0;
             onShelf = 0;
           }
         }
-      };
+      });
     }
   });
 }

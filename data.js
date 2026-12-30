@@ -477,7 +477,13 @@ const ITEMS = {
     d: 'Shows drift from across a street.'
   },
   sound3: { name: 'Sounder, deep', kg: 0.6, val: 6800, t: 'sound', reach: 360, d: 'Shows drift a block away.' },
-  tin: { name: 'Lead tin', kg: 0.5, val: 160, t: 'gear', d: 'Holds one piece of drift. Loose drift leaks silt.' },
+  tin: {
+    name: 'Lead tin',
+    kg: 0.5,
+    val: 160,
+    t: 'gear',
+    d: 'Holds one piece of drift. Without one, drift leaks silt, even on your belt.'
+  },
   fork: { name: 'Tuning fork', kg: 0.3, val: 2600, t: 'gear', d: 'Needed to temper drift at a bench.' },
   tool1: { name: 'Hand tools', kg: 1.2, val: 900, t: 'tool', d: 'Opens basic recipes.' },
   tool2: { name: "Machinist's roll", kg: 2, val: 3200, t: 'tool', d: 'Opens advanced recipes.' },

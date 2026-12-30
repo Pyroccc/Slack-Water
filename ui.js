@@ -294,9 +294,9 @@ const ACT = {
   },
   equip(v, slot) {
     const i = find(v);
-    if (i.drift && i.tin && G.belt.length < S.slots) {
-      i.tin = 0;
-      give('tin');
+    if (i.drift && !i.tin && G.belt.length < S.slots && take('tin')) {
+      i.tin = 1;
+      msg = `${nameOf(i)} is on your belt, sealed in lead.`;
     }
     if (i.gun) {
       const s = +slot;
@@ -870,7 +870,7 @@ function detail(i) {
     if (count('sk2')) h += btn('fix', 'Plate kit', v, 'sk2', i.cond >= 100);
   } else if (i.drift) {
     h +=
-      `<p>${D.d}</p><p>${fxs(i)}</p>${i.tin ? '<p>Sealed in lead: it leaks nothing and does nothing.</p>' : ''}<div class="acts">${on ? '' : i.tin ? btn('tinout', 'Take out of tin', v) : btn('tinin', 'Put in tin', v, '', !count('tin'))}` +
+      `<p>${D.d}</p><p>${fxs(i)}</p>${i.tin ? `<p>Sealed in lead: it leaks nothing.${on ? '' : ' It works once it is on your belt.'}</p>` : '<p class="bad">Not in a lead tin: it leaks silt into you, in your pack or on your belt.</p>'}<div class="acts">${i.tin ? btn('tinout', 'Take out of tin', v) : btn('tinin', 'Put in tin', v, '', !count('tin'))}` +
       (on ? btn('off', 'Take off belt', v) : btn('equip', 'Put on belt', v));
     if (!on && atBench()) h += btn('temper', 'Temper', v) + btn('melt', 'Break down', v);
     else if (!on) h += '<small>Temper drift at a bench or with a technician.</small>';

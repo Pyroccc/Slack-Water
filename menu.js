@@ -364,7 +364,7 @@ const ITG = [
   [
     'Finding drift',
     ['sound1', 'sound2', 'sound3', 'chalk', 'tin', 'fork', 'matches'],
-    'Drift is what the hazards leave behind. On your belt it works. Loose in your pack it leaks silt, so seal it in a lead tin: drag one onto the other. Small snags you set off with scrap leave one behind 3 times in 100.'
+    'Drift is what the hazards leave behind. On your belt it works. Out of a lead tin it leaks silt, in your pack or on your belt, so give each piece a tin: drag one onto the other. Small snags you set off with scrap leave one behind 3 times in 100.'
   ],
   [
     'Repairs',

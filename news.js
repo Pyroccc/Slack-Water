@@ -1,6 +1,22 @@
 // Slack Water: what changed, newest first. The newest is the patch you are playing; the forty before it stay readable.
 const NEWS = [
   [
+    '0.7361',
+    'Old bridges',
+    [
+      'Lanes cross the creeks on old bridges now: rotted planks in the country, cracked concrete and iron in town.',
+      'Logs, log piles and road barriers carved again, with bark, moss, chipped edges and worn paint.',
+      'Whatever stands in an anomaly goes with it: dragged round and half swallowed, pressed flat, rocked or torn in two. Trees bend toward it.',
+      "The mooring and its crystal, the Stray Charge, the Silt Veil and the Carousel's rising water all redrawn.",
+      'Drift leaks silt on your belt as well as in your pack unless it is in a lead tin. A sealed piece still works when worn, and what you were already wearing has been given a tin.',
+      'You walk up to a dead tree before you chop it, and thrown scrap is a pinch of twigs and filings.',
+      'Bits fly out of cars again when you search them, and leaves out of bushes.',
+      'When the sirens go, people find their way round benches, fires and walls to a door instead of getting stuck and dying.',
+      'Birds take off much sooner. No more trees growing through campfires.',
+      'Things dragged onto your belt land from where you let go instead of flying in from the corner.'
+    ]
+  ],
+  [
     '0.7323',
     'Rounds in order',
     [

@@ -163,7 +163,7 @@ function laneOf(e) {
             return dizzy(e, 3.2);
           }
         }
-        if (hyp(e.x - G.x, e.y - G.y) < e.r + 20 && !G.in) {
+        if (hyp(e.x - G.x, e.y - G.y) < e.r + 20 && inReach()) {
           hits.push({ a: Math.atan2(e.y - G.y, e.x - G.x), l: 0.9 });
           shove(G, c * 34, s * 34);
           shake = Math.min(12, shake + 8);
@@ -283,7 +283,7 @@ function dizzy(e, T) {
     ring(b.x, b.y, b.r, '#8fd08a');
     const d = hyp(b.x - G.x, b.y - G.y);
     foley('wet', clamp(1 - d / 700, 0, 0.8));
-    if (!G.in && d < b.r + 4) {
+    if (inReach() && d < b.r + 4) {
       const n = 7 * (1 - clamp(S.env, 0, 80) / 100);
       G.silt = Math.min(100, G.silt + n);
       siltHit = 0.9;
@@ -299,7 +299,7 @@ function dizzy(e, T) {
       const k = Math.min(1, (g.T - g.l) * 2.4) * Math.min(1, g.l),
         r = GASR * (0.45 + 0.55 * Math.min(1, (g.T - g.l) * 1.8));
       g.r = r;
-      if (!G.in && k > 0.3 && hyp(g.x - G.x, g.y - G.y) < r) {
+      if (inReach() && k > 0.3 && hyp(g.x - G.x, g.y - G.y) < r) {
         G.silt = Math.min(100, G.silt + dt * 7 * (1 - clamp(S.env, 0, 80) / 100));
         g.h = (g.h || 0) + dt;
         if (g.h > 0.5) {
@@ -827,7 +827,7 @@ function orbBlow(o) {
   }
   for (let i = 0; i < 26; i++)
     fx.push({ t: 'em', x: o.x, y: o.y, z: R(8, 70), vx: R(-260, 260), vy: R(-260, 260), l: R(0.2, 0.7) });
-  if (!G.in && pd < ORBR && los(o.x, o.y, G.x, G.y)) {
+  if (inReach() && pd < ORBR && los(o.x, o.y, G.x, G.y)) {
     envHurt(18 + 34 * (1 - pd / ORBR), pick(['torso', 'arms', 'legs']), 'a Stray Charge');
     red = 0.7;
     slowT = Math.max(slowT, 0.1);
@@ -858,7 +858,7 @@ let bangs = [];
       e.look = 0.4;
       let b = null,
         bd = 460;
-      if (!G.in && !G.dead && pd < bd && los(e.x, e.y, G.x, G.y)) {
+      if (inReach() && !G.dead && pd < bd && los(e.x, e.y, G.x, G.y)) {
         b = P0;
         bd = pd;
       }
@@ -872,7 +872,7 @@ let bangs = [];
         }
       e.want = b;
     }
-    const w = e.want && e.want.hp > 0 && !(e.want === P0 && G.in) ? e.want : null;
+    const w = e.want && e.want.hp > 0 && !(e.want === P0 && !inReach()) ? e.want : null;
     if (w) {
       const d = hyp(w.x - e.x, w.y - e.y);
       e.wa = Math.atan2(w.y - e.y, w.x - e.x);
@@ -1076,97 +1076,10 @@ const veilHit = (x, y) => {
     drawVeils();
   });
 }
-function orbArt(e) {
-  const p = iso(e.x, e.y),
-    hot = Math.min(1, e.fl || 0),
-    pu = 0.5 + 0.5 * Math.sin(e.ph || 0),
-    y = p[1] - 38 + Math.sin(tick * 1.6 + e.id) * 5,
-    r = 13 + pu * (2 + hot * 8);
-  X.save();
-  X.globalAlpha = 0.4;
-  X.fillStyle = '#06121f';
-  X.beginPath();
-  X.ellipse(p[0], p[1], 14, 7, 0, 0, 7);
-  X.fill();
-  X.globalCompositeOperation = 'lighter';
-  X.globalAlpha = 0.45 + 0.35 * pu;
-  let g = X.createRadialGradient(p[0], p[1], 0, p[0], p[1], 46);
-  g.addColorStop(0, 'rgba(70,150,255,.5)');
-  g.addColorStop(1, 'rgba(40,90,220,0)');
-  X.fillStyle = g;
-  X.save();
-  X.translate(p[0], p[1]);
-  X.scale(1, 0.55);
-  X.translate(-p[0], -p[1]);
-  X.beginPath();
-  X.arc(p[0], p[1], 46, 0, 7);
-  X.fill();
-  X.restore();
-  X.globalAlpha = 1;
-  g = X.createRadialGradient(p[0], y, 1, p[0], y, r * 2.7);
-  g.addColorStop(0, '#fff');
-  g.addColorStop(0.18, hot > 0.3 && pu > 0.5 ? '#ffffff' : '#cfe8ff');
-  g.addColorStop(0.4, `rgba(${(70 + 120 * hot) | 0},150,255,.75)`);
-  g.addColorStop(1, 'rgba(40,70,220,0)');
-  X.fillStyle = g;
-  X.beginPath();
-  X.arc(p[0], y, r * 2.7, 0, 7);
-  X.fill();
-  for (let i = 0; i < 5 + hot * 5; i++) {
-    const a = i * 1.257 + (calm ? 0 : Math.floor(tick * 11) * 1.7),
-      l = r * (1.3 + ((i * 37) % 10) / 12 + hot * 0.7);
-    bolt_([p[0], y], [p[0] + Math.cos(a) * l, y + Math.sin(a) * l], 1.6, i % 2 ? '#8fc8ff' : '#eef7ff', 5);
-  }
-  if (!calm && Math.sin(tick * 7 + e.id) > 0.55)
-    bolt_([p[0], y + r * 0.6], [p[0] + R(-20, 20), p[1] + R(-5, 5)], 1.5, '#9fd4ff', 6);
-  X.globalCompositeOperation = 'source-over';
-  X.strokeStyle = `rgba(230,244,255,${0.5 + hot * 0.5})`;
-  X.lineWidth = 1.5;
-  X.beginPath();
-  X.arc(p[0], y, r * 1.05, 0, 7);
-  X.stroke();
-  X.restore();
-}
 function drawVeils() {
   // tall banks, thinner where you are standing so you can still see
   for (const v of veils) {
-    const tall = v.st ? 70 : 150,
-      n = v.st ? 20 : 17,
-      inn = hyp(v.x - G.x, v.y - G.y) < v.r + 20 ? 0.6 : 1;
-    X.save();
-    const b = iso(v.x, v.y);
-    X.globalAlpha = 0.55 * v.k;
-    X.strokeStyle = '#c3c98f';
-    X.lineWidth = 1.4;
-    X.setLineDash([5, 8]);
-    X.beginPath();
-    X.ellipse(b[0], b[1], v.r * 0.984, v.r * 0.6, 0, 0, 7);
-    X.stroke();
-    X.setLineDash([]);
-    for (let i = 0; i < n; i++) {
-      const a = i * 2.4 + (calm ? 0 : tick * 0.22 * (i % 2 ? 1 : -1)),
-        f = i / n,
-        q = v.r * (0.15 + 0.7 * (((i * 7) % n) / n)) * (v.st ? 1 : 1 - f * 0.3),
-        p = iso(v.x + Math.cos(a) * q, v.y + Math.sin(a) * q, 8 + f * tall + (calm ? 0 : Math.sin(tick * 0.8 + i) * 5)),
-        z = v.r * (v.st ? 0.5 : 0.62) * (0.8 + (i % 3) * 0.16),
-        g = X.createRadialGradient(p[0], p[1], 0, p[0], p[1], z),
-        c = i % 3 === 0 ? '176,178,128' : i % 3 === 1 ? '128,134,92' : '96,104,78';
-      g.addColorStop(0, `rgba(${c},${0.27 * v.k * inn})`);
-      g.addColorStop(1, `rgba(${c},0)`);
-      X.globalAlpha = 1;
-      X.fillStyle = g;
-      X.fillRect(p[0] - z, p[1] - z, z * 2, z * 2);
-    }
-    X.fillStyle = '#ded9a6';
-    for (let i = 0; i < 16; i++) {
-      const u = ((calm ? 0 : tick * 0.09) + i * 0.0625) % 1,
-        a = i * 2.1 + tick * 0.3,
-        q = v.r * (0.2 + ((i * 3) % 7) / 9),
-        p = iso(v.x + Math.cos(a) * q, v.y + Math.sin(a) * q, u * tall * 1.1);
-      X.globalAlpha = Math.sin(u * 3.14) * 0.7 * v.k;
-      X.fillRect(p[0], p[1], 2.4, 2.4);
-    }
-    X.restore();
+    veilArt(v);
     if (v.st) LBL.push([`${Math.ceil(v.l)} s`, v.x, v.y, '#c9ce96', 40]);
   }
   for (const b of bangs) {

@@ -430,7 +430,8 @@ function greenOver(o, b) {
       p0 = iso(x + w / 2, y + h / 2);
     X.fillStyle = 'rgba(5,4,6,.34)';
     X.beginPath();
-    X.ellipse(p0[0], p0[1], len * 0.72, len * 0.38, 0, 0, 7);
+    const tl = !(len > 34 && k < 0.55) && CAST.log1?.im ? 0.5 : 1; // carved timber brings the ground it lies on
+    X.ellipse(p0[0], p0[1], len * 0.72 * tl, len * 0.38 * tl, 0, 0, 7);
     X.fill();
     if (len > 34 && k < 0.55) {
       const n = Math.round(len / 9);
@@ -448,7 +449,8 @@ function greenOver(o, b) {
             ['#7f7a6c', '#8d8674', '#6d6a5e', '#75705f'][(i * 3 + t) % 4]
           );
         }
-    } else if (k < 0.82) {
+    } else if (coverCast(k < 0.82 ? 'log' : 'pil', o, L, ((k * 40) | 0) % 2)) return;
+    else if (k < 0.82) {
       const r = Math.min(13, dp * 0.5 + 5),
         a = along ? [x + 3, y + h / 2] : [x + w / 2, y + 3],
         b = along ? [x + w - 3, y + h / 2] : [x + w / 2, y + h - 3],

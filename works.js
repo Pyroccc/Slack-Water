@@ -326,6 +326,29 @@ function searchShelf(h) {
     }
   });
 }
+/* ---------- going up to a thing before you work on it ---------- */
+let WALKUP = null;
+function besideTree(t) {
+  // an axe length from the trunk on the side you came from, or nothing if you are there already
+  const d = hyp(t.x - G.x, t.y - G.y),
+    a0 = Math.atan2(G.y - t.y, G.x - t.x);
+  if (d < 30) return null;
+  for (let i = 0; i < 13; i++) {
+    const a = a0 + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.35;
+    for (const r of [25, 29]) {
+      const x = t.x + Math.cos(a) * r,
+        y = t.y + Math.sin(a) * r;
+      if (!openAt(x, y, 9)) continue;
+      let ok = 1;
+      for (let u = 0.15; u < 1 && ok; u += 0.15) if (!openAt(G.x + (x - G.x) * u, G.y + (y - G.y) * u, 8)) ok = 0;
+      if (ok) return { x, y };
+    }
+  }
+  return null;
+}
+function walkUp(at, then) {
+  WALKUP = { ...at, then, t: 0, b: 9e9 };
+}
 const bestAxe = () => G.inv.filter(i => i.k === 'axe' && i.cond >= 1).sort((a, b) => b.cond - a.cond)[0];
 function chopTree(t) {
   const ax = bestAxe();
@@ -333,6 +356,8 @@ function chopTree(t) {
     return note(
       count('axe') ? 'The axe is blunt. Sharpen it with a whetstone.' : 'You need an axe to bring this down.'
     );
+  const at = besideTree(t);
+  if (at) return walkUp(at, () => chopTree(t));
   G.ang = Math.atan2(t.y - G.y, t.x - G.x);
   timed({
     T: 4.5,

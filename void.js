@@ -128,7 +128,7 @@ function voidTick(dt) {
         voidPuff(b.x, b.y);
         break;
       }
-      if (!G.in && hyp(b.x - G.x, b.y - G.y) < 15) {
+      if (inReach() && hyp(b.x - G.x, b.y - G.y) < 15) {
         b.l = 0;
         voidPuff(b.x, b.y);
         hits.push({ a: Math.atan2(-b.vy, -b.vx), l: 0.9 });
@@ -199,8 +199,18 @@ const voidPuff = (x, y) => {
     if (e.hurt > 0) e.hurt -= dt;
     const pd = hyp(e.x - G.x, e.y - G.y);
     if (pd > 1300) return;
+    // one that was put here rather than drawn to a Quiet: this spot is its own
+    if (e.qx === undefined)
+      Object.assign(e, {
+        qx: e.x,
+        qy: e.y,
+        vis: e.vis ?? 1,
+        ph: e.ph || 1.2,
+        mode: e.mode || 'hide',
+        side: e.side || 1
+      });
     e.ph -= dt;
-    const see = !G.in && pd < 430 && los(e.x, e.y, G.x, G.y),
+    const see = inReach() && pd < 430 && los(e.x, e.y, G.x, G.y),
       home = hyp(e.x - e.qx, e.y - e.qy),
       T_ = 1 - threat() * 0.3;
     const go = (a, s) => {

@@ -200,7 +200,7 @@ function nadeTick(dt) {
   NADES = NADES.filter(n => !n.x);
   for (const p of FIELDS_) {
     p.l -= dt;
-    const inn = !G.in && hyp(p.x - G.x, p.y - G.y) < p.r;
+    const inn = inReach() && hyp(p.x - G.x, p.y - G.y) < p.r;
     if (p.k === 'fire') {
       if (rnd() < dt * 26)
         fx.push({
@@ -278,7 +278,7 @@ function burst(n) {
         vy: R(-40, 40),
         l: R(0.8, 1.6)
       });
-    if (!G.in && pd < r && los(x, y, G.x, G.y)) {
+    if (inReach() && pd < r && los(x, y, G.x, G.y)) {
       hurtMe(
         (14 + 46 * (1 - pd / r)) * (coverOf(G.x, G.y, x, y, stance) ? 0.6 : 1),
         pick(['legs', 'legs', 'torso', 'arms']),
@@ -702,7 +702,7 @@ function quillTick(dt) {
   for (const q of QL) {
     q.l -= dt;
     q.hom -= dt;
-    if (q.hom > 0 && !G.in) {
+    if (q.hom > 0 && inReach()) {
       const w = Math.atan2(G.y - q.y, G.x - q.x) - q.a,
         k = Math.atan2(Math.sin(w), Math.cos(w));
       q.a += clamp(k, -2.1 * dt, 2.1 * dt);
@@ -716,7 +716,7 @@ function quillTick(dt) {
         break;
       }
       const d = hyp(q.x - G.x, q.y - G.y);
-      if (!G.in && d < 34 && !q.cv && !G.dead) {
+      if (inReach() && d < 34 && !q.cv && !G.dead) {
         q.cv = 1;
         if (rnd() < coverOf(G.x, G.y, q.x - Math.cos(q.a) * 60, q.y - Math.sin(q.a) * 60, stance)) {
           q.l = 0;
@@ -725,7 +725,7 @@ function quillTick(dt) {
           break;
         }
       }
-      if (!G.in && d < 13 && !G.dead) {
+      if (inReach() && d < 13 && !G.dead) {
         q.l = 0;
         hits.push({ a: Math.atan2(-Math.sin(q.a), -Math.cos(q.a)), l: 0.9 });
         hurtMe(q.q, pick(['legs', 'torso', 'arms']), 0.35, 'a Quillback');

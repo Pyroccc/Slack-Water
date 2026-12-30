@@ -34,8 +34,7 @@ function leafy(t, n, v = 1) {
       const b = o.at,
         d0 = o.done,
         k0 = o.tick;
-      o = {
-        ...o,
+      Object.assign(o, {
         tick() {
           k0?.();
           leafy(b, 4, 0.55);
@@ -47,7 +46,7 @@ function leafy(t, n, v = 1) {
           shake = Math.min(6, shake + 2);
           d0();
         }
-      };
+      });
     }
   });
   stepWorld.after(dt => {

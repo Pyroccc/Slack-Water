@@ -142,7 +142,7 @@ let doesWhat = i => {
       i.drift
         ? i.tin
           ? 'Sealed in lead: it leaks nothing and does nothing. Take it out to use it.'
-          : 'Loose in your pack, it leaks silt into you. Put it in a lead tin to stop that.'
+          : 'Out of a lead tin it leaks silt into you, in your pack or on your belt.'
         : ''
     ];
   if (isBlade(k)) return [k === 'axe' ? DOES.axe : DOES.knife, bladeNote(k)];

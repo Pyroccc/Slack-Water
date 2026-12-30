@@ -189,72 +189,101 @@ function moorBase(g, L, C) {
   X.stroke();
 }
 
+// what light it lets out: a slot round the drum, and the bowl under the crystal
+function moorSeam(g, C) {
+  const e = iso(g.x, g.y, 13.2);
+  shineAt(e[0], e[1], 12, C.c, 0.5);
+  X.strokeStyle = C.c;
+  X.lineWidth = 0.8;
+  X.globalAlpha = 0.85;
+  X.beginPath();
+  X.ellipse(e[0], e[1], 5.4, 2.6, 0, 0, 7);
+  X.stroke();
+  const A = octa(g, 17.9, 9.2);
+  X.beginPath();
+  for (let i = 0; i < 8; i++) {
+    const p = A[i],
+      q = A[(i + 1) % 8];
+    if (p[1] + q[1] <= iso(g.x, g.y, 9.2)[1] * 2) continue;
+    X.moveTo(p[0] + (q[0] - p[0]) * 0.3, p[1] + (q[1] - p[1]) * 0.3);
+    X.lineTo(p[0] + (q[0] - p[0]) * 0.7, p[1] + (q[1] - p[1]) * 0.7);
+  }
+  X.stroke();
+  X.globalAlpha = 1;
+}
+
 /* ---------- the crystal ---------- */
-const MCRY = [
-    [0, 15, 0], // height above the middle, how wide
-    [1, 5.5, 5.6],
-    [2, -4.5, 4.6],
-    [3, -14, 0]
-  ],
-  MSIDES = 6;
+const CRYF = 32, // sides it was carved from
+  CRYW = 90,
+  CRYH = 132,
+  CRYT = new Map();
+function crysTint(C) {
+  // the quartz is kept grey: here it takes the holder's color, dark where it is thick and white where it splits the light
+  let c = CRYT.get(C.c);
+  if (c || !REELS.crys) return c;
+  c = document.createElement('canvas');
+  c.width = REELS.crys.width;
+  c.height = REELS.crys.height;
+  const g = c.getContext('2d', { willReadFrequently: true }),
+    hexed = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)),
+    lo = hexed(C.deep).map(v => v * 0.55),
+    mid_ = hexed(C.c).map(v => v * 0.8 + 8),
+    hi = hexed(C.hot).map(v => v * 0.55 + 112);
+  g.drawImage(REELS.crys, 0, 0);
+  const D = g.getImageData(0, 0, c.width, c.height),
+    d = D.data;
+  for (let i = 0; i < d.length; i += 4) {
+    if (!d[i + 3]) continue;
+    const l = clamp((d[i] / 255 - 0.16) / 0.72, 0, 1),
+      a = l < 0.55 ? lo : mid_,
+      b = l < 0.55 ? mid_ : hi,
+      k = l < 0.55 ? l / 0.55 : (l - 0.55) / 0.45;
+    for (let j = 0; j < 3; j++) d[i + j] = a[j] + (b[j] - a[j]) * k;
+    d[i + 3] *= 0.7 + 0.3 * l;
+  }
+  g.putImageData(D, 0, 0);
+  CRYT.set(C.c, c);
+  return c;
+}
 function moorCrystal(g, C, dim) {
   const z0 = MOORZ + Math.sin(tick * 1.1 + g.ph) * 1.7,
-    a0 = tick * 0.42 + g.ph,
     c = iso(g.x, g.y, z0),
     lit_ = g.arc > 0 ? 1 : 0,
-    ring = k => {
-      const [, z, r] = MCRY[k];
-      return Array.from({ length: MSIDES }, (_, i) => {
-        const a = a0 + (i * 6.2832) / MSIDES,
-          w = r * (1 + 0.16 * Math.sin(i * 2.7));
-        return [iso(g.x + Math.cos(a) * w, g.y + Math.sin(a) * w, z0 + z + Math.sin(i * 4.1) * 1.2), a];
-      });
-    },
-    top = iso(g.x, g.y, z0 + MCRY[0][1]),
-    bot = iso(g.x, g.y, z0 + MCRY[3][1]),
-    U = ring(1),
-    V = ring(2);
-  shineAt(c[0], c[1], 27 + Math.sin(tick * 2.3 + g.ph) * 2 + lit_ * 9, C.c, (0.42 + lit_ * 0.34) * dim);
-  const face = (P, k) => {
-    X.fillStyle = k > 0.72 ? C.hot : C.c;
-    X.globalAlpha = 1;
-    X.beginPath();
-    P.forEach((p, i) => (i ? X.lineTo(...p) : X.moveTo(...p)));
-    X.closePath();
-    X.fill();
-    if (k <= 0.72) {
-      X.fillStyle = C.deep;
-      X.globalAlpha = clamp(0.92 - k * 1.25, 0, 0.8);
-      X.fill();
+    m = crysTint(C),
+    one = (a, x, y, s) => {
+      const f = ((Math.round((a / 6.2832) * CRYF) % CRYF) + CRYF) % CRYF;
+      X.drawImage(m, f * CRYW, 0, CRYW, CRYH, x - 15 * s, y - 19.4 * s, 30 * s, 44 * s);
+    };
+  shineAt(c[0], c[1], 25 + Math.sin(tick * 2.3 + g.ph) * 2 + lit_ * 9, C.c, (0.24 + lit_ * 0.34) * dim);
+  if (!m) return;
+  const chips = back => {
+    // what has come off it, still going round
+    for (let i = 0; i < 5; i++) {
+      const a = -tick * (0.55 + i * 0.07) + i * 1.257 + g.ph;
+      if (Math.cos(a) + Math.sin(a) < 0 !== back) continue;
+      const p = iso(
+        g.x + Math.cos(a) * 9.6,
+        g.y + Math.sin(a) * 9.6,
+        z0 - 4 + i * 2.6 + Math.sin(tick * 1.3 + i * 2) * 2.5
+      );
+      X.save();
+      X.translate(p[0], p[1]);
+      X.rotate(a * 0.8 + i);
+      one(a * 2 + i, 0, 0, 0.09 + (i % 3) * 0.03);
+      X.restore();
     }
-    X.globalAlpha = 0.5;
-    X.strokeStyle = C.hot;
-    X.lineWidth = 0.6;
-    X.stroke();
-    X.globalAlpha = 1;
   };
-  for (let i = 0; i < MSIDES; i++) {
-    const j = (i + 1) % MSIDES,
-      m = U[i][1] + 3.1416 / MSIDES;
-    if (Math.cos(m) + Math.sin(m) < 0.02) continue; // the far side
-    const k = 0.5 + 0.5 * Math.cos(m - 2.2); // light from the upper left
-    face([top, U[i][0], U[j][0]], Math.min(1, k + 0.2));
-    face([U[i][0], U[j][0], V[j][0], V[i][0]], k);
-    face([V[i][0], V[j][0], bot], k * 0.62);
-  }
-  // a core that breathes, and splinters going round it
-  shineAt(c[0], c[1] - 1, 7.5 + Math.sin(tick * 3.1 + g.ph) * 1.2, '#ffffff', (0.3 + lit_ * 0.5) * dim);
-  for (let i = 0; i < 3; i++) {
-    const a = -tick * 0.9 + i * 2.094 + g.ph,
-      p = iso(g.x + Math.cos(a) * 10.5, g.y + Math.sin(a) * 10.5, z0 + Math.sin(tick * 1.7 + i * 2) * 5);
-    X.fillStyle = i ? C.c : C.hot;
-    X.beginPath();
-    X.moveTo(p[0], p[1] - 2.7);
-    X.lineTo(p[0] + 1.2, p[1]);
-    X.lineTo(p[0], p[1] + 2.2);
-    X.lineTo(p[0] - 1.2, p[1]);
-    X.fill();
-  }
+  chips(true);
+  // two neighbouring sides, one fading into the next, so it turns without a tick
+  const a = (((tick * 0.42 + g.ph) / 6.2832) * CRYF) % CRYF,
+    f = Math.floor(a),
+    ga = X.globalAlpha;
+  one((f / CRYF) * 6.2832, c[0], c[1], 1);
+  X.globalAlpha = ga * (a - f);
+  one(((f + 1) / CRYF) * 6.2832, c[0], c[1], 1);
+  X.globalAlpha = ga;
+  shineAt(c[0], c[1] + 1, 6.5 + Math.sin(tick * 3.1 + g.ph), C.hot, (0.2 + lit_ * 0.5) * dim);
+  chips(false);
 }
 function moorRing(g, C, front, L) {
   // the hoop that turns about it, near half and far half
@@ -275,10 +304,14 @@ function moorRing(g, C, front, L) {
     X.stroke();
   };
   X.lineCap = 'butt';
-  go(3.2, tint('#15181a', L));
-  go(1.9, tint('#838b90', L));
+  go(2.5, tint('#0f1113', L));
+  go(1.7, tint('#5d6163', L));
+  X.save();
+  X.translate(0, -0.45);
+  go(0.5, tint('#b5b2a8', L));
+  X.restore();
   const q = P[Math.floor(((tick * 0.35 + (front ? 0 : 0.5)) % 1) * n)];
-  if (q) shineAt(q[0], q[1], 4, C.c, 0.8);
+  if (q) shineAt(q[0], q[1], 3.4, C.c, 0.55);
 }
 function moorArc(g, C) {
   // a fork of it, thrown from the crystal to whichever arm is nearest, never the same shape twice
@@ -468,6 +501,11 @@ function moorSnap(d) {
             L = lift(lit(g.x, g.y));
           still('mra' + p + f, g.x, g.y, 34, 66, 24, () => {
             const l = lift(lit(g.x, g.y));
+            if (CAST.moora.im) {
+              underIt(g.x, g.y, 30, 15);
+              cast('moora', g.x, g.y, l);
+              return moorSeam(g, C);
+            }
             moorBase(g, l, C);
             for (const a of back) moorArm(g, a, l, C);
           });
@@ -477,6 +515,7 @@ function moorSnap(d) {
           if (g.arc > 0 && g.L.length) moorArc(g, C);
           still('mrb' + p + f, g.x, g.y, 34, 66, 24, () => {
             const l = lift(lit(g.x, g.y));
+            if (CAST.moorb.im) return cast('moorb', g.x, g.y, l);
             for (const a of fore) moorArm(g, a, l, C);
           });
         },

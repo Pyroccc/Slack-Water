@@ -234,7 +234,8 @@ function flockTick(dt) {
       const d = hyp(F.x - G.x, F.y - G.y);
       if (
         F.low &&
-        (d < 58 + moving * 0.28 || ents.some(e => e.go > 0.2 && Math.abs(e.x - F.x) < 62 && Math.abs(e.y - F.y) < 62))
+        (d < (stance ? 120 : 185) + moving * 0.55 + (F.shy ??= R(-25, 45)) ||
+          ents.some(e => e.go > 0.2 && Math.abs(e.x - F.x) < 115 && Math.abs(e.y - F.y) < 115))
       )
         flockUp(F, G.x, G.y, 1.6);
       for (const b of F.B) {

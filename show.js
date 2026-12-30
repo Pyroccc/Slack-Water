@@ -335,12 +335,12 @@ ACT.tinout = v => {
   if (!i?.tin) return;
   i.tin = 0;
   give('tin');
-  msg = 'Out of the tin. It leaks silt until you wear it or put it back.';
+  msg = 'Out of the tin. It leaks silt until you put it back, even on your belt.';
   foley('can', 0.8);
 };
 ACT.tinall = () => {
   let n = 0;
-  for (const i of G.inv)
+  for (const i of [...G.belt, ...G.inv])
     if (i.drift && !i.tin && take('tin')) {
       i.tin = 1;
       n++;
@@ -368,6 +368,12 @@ for (const k of ['sell', 'temper', 'melt']) {
 }
 {
   startWorld.after(() => {
+    if (!G.tinb) {
+      // belts from before the rule changed: what you already wore comes with its tin
+      G.tinb = 1;
+      for (const i of G.belt) if (i.drift) i.tin = 1;
+      stats();
+    }
     if (!G.tinv) {
       G.tinv = 1;
       for (const L of [G.inv, ...Object.values(G.chest || {})])

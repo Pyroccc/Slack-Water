@@ -153,6 +153,7 @@ function drawEdge(o) {
         );
       }
     } else if (o.k === 'log') {
+      if (cast(al ? 'pil1' : 'pil2', x, y, L, 1.12)) return;
       for (let i = 0; i < 3; i++) {
         const e = 26 + i * 3,
           z = 5 + (i > 1 ? 8 : 0),

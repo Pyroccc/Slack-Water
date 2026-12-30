@@ -424,7 +424,7 @@ function targetAt(x, y) {
     }
   }
   for (const el of els) {
-    const s = el.closest?.('.slot');
+    const s = el.closest?.('.slot[data-slot]'); // a slot your suit does not have is not a slot
     if (s) return { s };
     const g = el.closest?.('.grid');
     if (g) return { g };
