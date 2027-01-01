@@ -8,6 +8,10 @@ document.head.insertAdjacentHTML(
 #bgn button{display:block;width:100%;min-height:56px;padding:9px 18px;text-align:left;line-height:1.2}
 #bgn button b{display:block;font-size:18px}
 #bgn button small{display:block;margin-top:2px;font-size:14px;opacity:.82}
+#bgn .go2,#bgn .go3{background:none;border:0 solid #0000;border-radius:0;border-image:var(--p-go2) 32 fill/16px/0 repeat;color:#fff3e0;font-weight:700;text-shadow:0 1px 1px #000,0 0 3px #0009;filter:drop-shadow(0 2px 2px #0009)}
+#bgn .go3{border-image-source:var(--p-go3)}
+#bgn .go2:active,#bgn .go3:active{filter:brightness(.78)}
+#bgn .go2 small,#bgn .go3 small{color:#f2dcc2;opacity:1;font-weight:600}
 #bgn .go small{color:#1c0d06;opacity:1;font-weight:600;text-shadow:none}
 #bgn #bgno{min-height:44px;text-align:center}
 @keyframes bgf{from{opacity:0}}
@@ -19,8 +23,8 @@ document.body.insertAdjacentHTML(
   'beforeend',
   `<div id="bgn" role="dialog" aria-modal="true" aria-label="How to start" hidden><div>
 <button class="go" data-bg="with"><b>Start with tutorials</b><small>Short cards explain things the first time they matter</small></button>
-<button data-bg="without"><b>Start without tutorials</b><small>No cards this time</small></button>
-<button data-bg="never"><b>Start without tutorials, don't ask again</b><small>You can bring this back in Settings, Play</small></button>
+<button class="go2" data-bg="without"><b>Start without tutorials</b><small>No cards this time</small></button>
+<button class="go3" data-bg="never"><b>Start without tutorials, don't ask again</b><small>You can bring this back in Settings, Play</small></button>
 <button id="bgno" data-bg="back">Back</button></div></div>`
 );
 let asked = 0; // set while the real start is going through
