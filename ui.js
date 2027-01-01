@@ -225,9 +225,11 @@ const valOf = i =>
               ? [420, 1500, 4200, 9800][i.q] * (0.8 + (i.k.length % 4) * 0.15)
               : i.part
                 ? (115 * GUNS[i.k].g * i.cond) / 100
-                : ITEMS[i.k].cond
-                  ? (ITEMS[i.k].val * (i.cond ?? 100)) / 100
-                  : ITEMS[i.k].val;
+                : i.k === 'dtool'
+                  ? ITEMS.dtool.val * (0.85 + (0.15 * i.cond) / 100) // flat, it only wants batteries
+                  : ITEMS[i.k].cond
+                    ? (ITEMS[i.k].val * (i.cond ?? 100)) / 100
+                    : ITEMS[i.k].val;
 const isHome = () => !!houseHere();
 const atBench = () => isHome() || view?.role === 'tech';
 let healLimb = null;

@@ -1510,6 +1510,15 @@ const tests = {
       ok(has(d) && toolLeft() === 46, 'valuable, and it did not ask');
       ACT.strip(d.id);
       ok(!has(d) && toolLeft() === 45, 'said yes twice');
+      // a pack of batteries fills it, from either end, and a full one takes none
+      ITEMS.batt ??= { name: 'Pack of batteries', kg: 0.2, val: 60, t: 'gear', d: '' };
+      give('batt', 2);
+      const b = G.inv.find(i => i.k === 'batt');
+      ok(combo(b, G.dtool)?.[0] === 'toolcharge', 'cannot be dropped on it');
+      ACT.toolcharge(G.dtool.id);
+      ok(toolLeft() === 50 && count('batt') === 1, 'did not fill');
+      ACT.toolcharge(G.dtool.id);
+      ok(count('batt') === 1, 'wasted a pack');
       // out of a body: cheap first, the valuable left, and nothing lost when the charge runs out
       const c = { x: G.x, y: G.y, inv: [newGun('ninth', 95, 95), newHat('hardhat', 50), newHat('cap', 50), newPack('satchel')], name: 'Bag', bag: 1 };
       corpses.push(c);
