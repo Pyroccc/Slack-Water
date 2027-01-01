@@ -119,6 +119,19 @@ const tests = {
       }
     }),
 
+  'no room has the same thing on its walls twice': page =>
+    page.evaluate(() => {
+      const bad = [];
+      for (const k in DECKS) for (const n of DECKS[k]) if (!HANG[n]) bad.push(`${k} draws ${n}, which is not there`);
+      for (const r of ROOMS) {
+        const L = r.segs.filter(o => o.k === 'wall' && (o.base === 'pl' || o.base === 'win'));
+        for (const o of L) facade(o.k, o.v, o.ey ? o.w : o.h, o.z, o.ey ? 0 : 1, o.base, o.col, o);
+        const hung = L.filter(o => o.base === 'pl' && o.hg.inside.includes(true)).map(o => o.hg.it);
+        if (new Set(hung).size < hung.length) bad.push(`room ${r.id}: ${hung}`);
+      }
+      if (bad.length) throw new Error(bad.slice(0, 4).join('; '));
+    }),
+
   'no two files use the same name for a function': async page => {
     const twice = await page.evaluate(async () => {
       const seen = {}, bad = [];

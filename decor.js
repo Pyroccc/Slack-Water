@@ -374,8 +374,8 @@ function floorLook(g, h, f, rr) {
     }
   g.restore();
 }
-const wallLook = hookable(function wallLook(g, w, h, f, v, r, win) {
-  // one stretch of wall, about five meters long
+const wallLook = hookable(function wallLook(g, w, h, f, v, r) {
+  // one stretch of wall, about five meters long. What hangs on it is in walls.js
   const K_ = HOMELOOK[f],
     C = K_.wall,
     B = (x, y, a, b, c) => {
@@ -402,8 +402,6 @@ const wallLook = hookable(function wallLook(g, w, h, f, v, r, win) {
       }
     };
   B(0, 0, w, h, C);
-  const m = w / 2,
-    wide = w > 40;
   if (f === 'pick') {
     for (let x = 4; x < w; x += 10) {
       B(x, 3, 4, h - 16, '#5f6b52');
@@ -411,19 +409,6 @@ const wallLook = hookable(function wallLook(g, w, h, f, v, r, win) {
     }
     B(0, h - 14, w, 14, '#3d2a1c');
     B(0, h - 15, w, 2, '#8a6236');
-    if (wide && !win) {
-      for (const [a, b, c, d] of v % 2
-        ? [
-            [m - 20, 8, 17, 20],
-            [m + 3, 11, 20, 14]
-          ]
-        : [[m - 12, 6, 24, 24]]) {
-        B(a - 2, b - 2, c + 4, d + 4, '#b08a34');
-        B(a, b, c, d, '#2b2a22');
-        B(a + 2, b + d * 0.55, c - 4, d * 0.3, '#5a6b52');
-        O(a + c * 0.5, b + d * 0.38, d * 0.16, '#c9a26b');
-      }
-    }
   }
   if (f === 'lock') {
     for (let y = 0; y < h; y += 10)
@@ -433,60 +418,16 @@ const wallLook = hookable(function wallLook(g, w, h, f, v, r, win) {
     B(0, h - 20, w, 1.6, '#b9c7a588');
     B(0, 7, w, 4, '#3b4648');
     B(0, 7, w, 1.2, '#8a9a9c');
-    if (wide && !win) {
-      if (v % 2) {
-        O(m, 24, 9, '#c9d3cf');
-        O(m, 24, 9, '#2b3234', 2);
-        L('#a3322a', 1.6, m, 24, m + 5, 19);
-        B(m - 1.5, 11, 3, 5, '#3b4648');
-      } else {
-        B(m - 13, 15, 26, 18, '#d6cfb4');
-        for (let i = 0; i < 5; i++) L('#4b5553', 0.9, m - 11, 18 + i * 3, m + 10 - r() * 8, 18 + i * 3);
-      }
-    }
   }
   if (f === 'cord') {
     B(0, h * 0.5, w, h * 0.5, '#3f4631');
     B(0, h * 0.5 - 1.5, w, 2.5, '#a8882c');
     for (let x = 0; x < w; x += 20) L('#0003', 0.8, x, 0, x, h);
-    if (wide && !win) {
-      if (v % 3 === 0) {
-        g.fillStyle = '#d8d4b8cc';
-        g.font = '700 22px Rokkitt, serif';
-        g.textAlign = 'center';
-        g.fillText('9', m, h * 0.5 - 5);
-      } else if (v % 3 === 1) {
-        B(m - 15, 5, 30, 18, '#cdbf9a');
-        L('#4f7f8a', 2, m - 9, 6, m - 4, 13, m - 8, 22);
-        for (const [a, b] of [
-          [0, 9],
-          [7, 15],
-          [10, 8]
-        ])
-          O(m + a, b, 1.6, '#a3322a');
-      } else {
-        B(m - 9, 7, 7, 14, '#d8d4b8');
-        B(m + 2, 7, 7, 14, '#d8d4b8');
-      }
-    }
   }
   if (f === 'surv') {
     B(0, 0, w, h, C);
     for (let x = 0; x < w; x += 24) B(x, 0, 1, h, '#0002');
     B(0, h - 9, w, 9, '#3a3d46');
-    if (wide && !win) {
-      B(m - 21, 5, 42, 25, '#d9dde0');
-      B(m - 21, 29, 42, 2.5, '#8d9196');
-      if (v % 2) {
-        L('#8f7fc0', 1.5, m - 17, 24, m - 9, 17, m - 2, 20, m + 6, 11, m + 16, 9);
-        L('#3a3d46', 1, m - 17, 9, m - 17, 26, m + 17, 26);
-      } else {
-        O(m - 9, 17, 6, '#a3322a', 1.3);
-        O(m + 4, 14, 4, '#2f5d8a', 1.3);
-        L('#3a3d46', 1, m - 3, 17, m, 15);
-        for (let i = 0; i < 4; i++) L('#3a3d46', 0.9, m + 9, 10 + i * 4, m + 18, 10 + i * 4);
-      }
-    }
   }
   if (f === 'whel') {
     for (let y = 0; y < h; y += 6)
@@ -499,40 +440,11 @@ const wallLook = hookable(function wallLook(g, w, h, f, v, r, win) {
       g.fillStyle = q;
       g.fillRect(0, 0, w, h);
     }
-    if (wide && !win) {
-      B(4, 9, w - 8, 3, '#8a8f90');
-      for (let i = 0, x = 9; x < w - 9; i++, x += 10) {
-        const k = (v + i) % 4;
-        k === 0
-          ? (B(x, 12, 2.5, 15, '#7a5a38'), B(x - 3, 24, 8.5, 5, '#8d9294'))
-          : k === 1
-            ? O(x + 1, 19, 5, '#a8a49c', 2.4)
-            : k === 2
-              ? (B(x, 12, 2.5, 17, '#8d9294'), O(x + 1.2, 30, 3, '#8d9294', 2))
-              : ((g.strokeStyle = '#8d9294'),
-                (g.lineWidth = 2.6),
-                g.beginPath(),
-                g.arc(x + 1, 21, 5, 2.6, 6.9),
-                g.stroke());
-      }
-    }
   }
   if (f === 'coll') {
     for (let x = 0; x < w; x += 13) B(x, 0, 1, h - 12, '#0001');
     B(0, h - 12, w, 12, '#6b5a45');
     B(0, h - 13, w, 1.5, '#cfc7b3');
-    if (wide && !win) {
-      B(3, 7, w - 6, 2.5, '#5a4632');
-      for (let i = 0, x = 9; x < w - 5; i++, x += 11) {
-        L('#5a4632', 1, x, 9, x, 13);
-        g.strokeStyle = i % 5 === v % 5 ? '#a3322a' : '#f4f0e6';
-        g.lineWidth = 3.4;
-        g.beginPath();
-        g.arc(x, 19, 4.6, -0.9, 4.1);
-        g.stroke();
-      }
-      B(3, 27, w - 6, 1, '#0002');
-    }
   }
   if (f === 'meri') {
     for (let x = 0; x < w; x += 31) {
@@ -541,12 +453,6 @@ const wallLook = hookable(function wallLook(g, w, h, f, v, r, win) {
     }
     B(0, h * 0.62, w, 5, '#d2553f');
     B(0, h - 6, w, 6, '#33383f');
-    if (wide && !win) {
-      B(m - 11, 5, 22, 22, '#23272d');
-      B(m - 9.5, 6.5, 19, 12, ['#7f9aa6', '#c98a4a', '#5a7a68'][v % 3]);
-      B(m - 6, 21, 12, 1.6, '#e9e4d8');
-      B(m - 4, 23.5, 8, 1, '#8d9196');
-    }
   }
   if (f === 'calm') {
     for (let i = 0; i < 9; i++) {
@@ -560,30 +466,6 @@ const wallLook = hookable(function wallLook(g, w, h, f, v, r, win) {
       1.5,
       ...Array.from({ length: 18 }, (_, i) => (i % 2 ? h - 15 + Math.sin(i * 1.5) * 2 : (i / 17) * w))
     );
-    if (wide && !win)
-      for (let i = 0; i < 4; i++) {
-        const x = 9 + (i * (w - 18)) / 3,
-          y = 10 + ((v * 7 + i * 5) % 14);
-        g.fillStyle = '#d8e6da99';
-        g.beginPath();
-        g.ellipse(x, y + 3, 3.2, 3.8, 0, 0, 7);
-        g.fill();
-        for (let k = -2; k < 3; k++) L('#d8e6da99', 1.5, x + k * 1.3, y + 1, x + k * 1.9, y - 5 + Math.abs(k));
-      }
-  }
-  if (win) {
-    const x = m - 12;
-    B(x - 3, 7, 30, 29, '#2f2620');
-    const q = g.createLinearGradient(0, 10, 0, 33);
-    q.addColorStop(0, '#b6cbd2');
-    q.addColorStop(1, '#4b6470');
-    g.fillStyle = q;
-    g.fillRect(x, 10, 24, 23);
-    B(x, 27, 9, 6, '#3a2c2a');
-    B(x + 13, 23, 8, 10, '#3a2c2a');
-    B(x + 11, 10, 2, 23, '#2f2620');
-    B(x, 20, 24, 2, '#2f2620');
-    if (f === 'cord') for (let y = 11; y < 33; y += 7) B(x - 2, y, 28, 3.5, '#6a5a3e');
   }
 });
 function smithFit(r) {
