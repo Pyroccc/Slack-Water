@@ -1064,8 +1064,9 @@ function render() {
     .join('');
   b.innerHTML = (msg ? `<p class="msg" role="status">${msg}</p>` : '') + (view ? VIEW[view.t]() : PAGE[tab]());
   p.classList.toggle('loot', view?.t === 'loot');
-  b.scrollTop = top;
   p.hidden = false;
+  fillRoom(); // the page takes its real size here, before anything measures where things are
+  b.scrollTop = top;
   const sh = $('.sheet');
   if (sh) sh.scrollTop = stop;
   if (!view && tab === 'map') drawMap();

@@ -231,21 +231,7 @@ for (const n of ['loot', 'loot1', 'lootall', 'lootammo']) {
         flyOne(g, x, y, 0.16, 330, n * step);
       });
       if (took.length) setTimeout(() => foley('cloth', 0.35), 300);
-    } else if (took.length)
-      queueMicrotask(() => {
-        if (P.hidden) return;
-        for (const g of took) {
-          const t = [...P.querySelectorAll('.grid[data-g="inv"] .ci')].find(e => {
-            const i = REG[e.dataset.n]?.i;
-            return i && (g.id ? i.id === g.id : i.k === g.k && !i.id);
-          });
-          if (!t) continue;
-          const a = inPanel(t);
-          flyOne(g, a.x + a.w / 2, clamp(a.y + a.h / 2, 0, vh), Math.min(1, a.w / g.at.w), 240, 0, () =>
-            t.animate?.([{ transform: 'scale(1.12)' }, { transform: 'none' }], { duration: 130 })
-          );
-        }
-      });
+    } // while the bag stays open, belt.js carries them across
     return r;
   };
 }

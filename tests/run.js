@@ -428,6 +428,60 @@ const tests = {
     if (bad.length) throw new Error('out of order: ' + bad);
   },
 
+  'things that trade places have one picture each in the air, and none of it off the screen': async page => {
+    const wrong = await page.evaluate(async () => {
+      frame = () => {};
+      const nap = ms => new Promise(r => setTimeout(r, ms)),
+        [s1, s2] = Object.keys(SUITS).slice(1, 3).map(k => newSuit(k, 90)),
+        [g1, g2, g3] = Object.keys(GUNS).slice(1, 4).map(k => newGun(k, 80, 90)),
+        bad = new Set(),
+        air = () => [...document.querySelectorAll('.swf,.wfly,.flyb:not(.pk)')],
+        swap = async (name, f, again) => {
+          G.suit = s1;
+          G.guns = [g1, g2];
+          G.belt = [];
+          G.inv = [s2, g3];
+          for (const i of G.inv) delete i.gx;
+          openPanel(null, 'pack');
+          $('#pb').scrollTop = 0;
+          await nap(450);
+          const t0 = performance.now();
+          let most = 0, twice = !again;
+          f();
+          render();
+          while (performance.now() - t0 < 800) {
+            if (!twice && performance.now() - t0 > 120) {
+              twice = true;
+              again();
+              render();
+            }
+            const A = air();
+            most = Math.max(most, A.length);
+            for (const e of A) {
+              const b = boxOf(e), x = b.left + b.width / 2, y = b.top + b.height / 2;
+              if (x < 0 || y < 0 || x > LW || y > LH) bad.add(name + ': off the screen');
+            }
+            for (const e of document.querySelectorAll('#pb .ci')) {
+              const i = REG[e.dataset.n].i, p = e.querySelector('.art');
+              if (i.id && A.some(q => q.dataset.i === String(i.id)) && getComputedStyle(p).visibility !== 'hidden') bad.add(name + ': seen twice');
+            }
+            await new Promise(requestAnimationFrame);
+          }
+          if (most !== 2) bad.add(name + ': ' + most + ' pictures for two things');
+          if (air().length) bad.add(name + ': left one hanging');
+          closePanel();
+          await nap(200);
+        };
+      await swap('armor', () => ACT.equip(s2.id, 0));
+      await swap('guns', () => ACT.equip(g3.id, 0));
+      await swap('hand to hand', () => G.guns.reverse());
+      await swap('armor and straight back', () => ACT.equip(s2.id, 0), () => ACT.equip(s1.id, 0));
+      await swap('armor, and the page redrawn', () => ACT.equip(s2.id, 0), () => {});
+      return [...bad];
+    });
+    if (wrong.length) throw new Error(wrong.join('; '));
+  },
+
   'drift leaks on the belt too, unless it is in a lead tin, and a tinned piece still works': async page => {
     const r = await page.evaluate(() => {
       G.inv = [];

@@ -14,16 +14,18 @@ let BROKEN = [],
 const inPanel = e => {
   let x = 0,
     y = 0;
-  const P = $('#panel');
+  const P = $('#panel'),
+    u = P.currentCSSZoom || 1,
+    z = q => (q.currentCSSZoom || u) / u; // a page scaled to fill a big monitor counts its own pixels, not the panel's
   for (let q = e; q && q !== P; q = q.offsetParent) {
-    x += q.offsetLeft;
-    y += q.offsetTop;
+    x += (q.offsetLeft + (q === e ? 0 : q.clientLeft)) * z(q);
+    y += (q.offsetTop + (q === e ? 0 : q.clientTop)) * z(q);
   }
   for (let q = e.parentNode; q && q !== P; q = q.parentNode) {
-    x -= q.scrollLeft || 0;
-    y -= q.scrollTop || 0;
+    x -= (q.scrollLeft || 0) * z(q);
+    y -= (q.scrollTop || 0) * z(q);
   }
-  return { x, y, w: e.offsetWidth, h: e.offsetHeight };
+  return { x, y, w: e.offsetWidth * z(e), h: e.offsetHeight * z(e) };
 }; // measured in the page's own space, so a turned screen does not matter
 const cellKey = r => r.src + '|' + (r.i.id || r.i.k + (['loot', 'inv', 'chest', 'shop'].includes(r.src) ? '' : r.idx));
 function layNow() {
