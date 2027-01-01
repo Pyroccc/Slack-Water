@@ -226,7 +226,7 @@ DOES.amk =
 ART.amk = () =>
   `<path d="M3 13l4-5h66l4 5v19l-4 4H7l-4-4z" fill="#2b2f33" stroke="#17100e" stroke-width="1.5"/><path d="M7 11h35v22H7z" fill="#14171a" stroke="#17100e"/><path d="M10 30V18l2.500-6 2.500 6v12zM18 30V18l2.500-6 2.500 6v12zM26 30V18l2.500-6 2.500 6v12zM34 30V18h5v12z" fill="#c9973f" stroke="#17100e"/><path d="M46 11h26v12H46z" fill="#3a1f06" stroke="#17100e"/><path d="M50 20v-3M54 20v-5M58 20v-7M62 20v-5M66 20v-3" stroke="#ffab2e" stroke-width="2"/><path d="M8 34h64" stroke="#ff9a1f" stroke-width="1.500"/><circle cx="66" cy="28" r="2.600" fill="#ffab2e"/>`;
 const smithKit = () => G.inv.filter(i => i.k === 'amk' && i.cond >= 1).sort((a, b) => a.cond - b.cond)[0];
-// What n rounds give: with a kit, all the powder they take to make and half the scrap and wire. That is never worth what the rounds cost.
+// What n rounds give: with a kit, all the powder they take to make and half the scrap and wire. At list prices that is never worth what the rounds cost.
 function roundParts(k, n, kit) {
   const need = RECIPES.find(r => r.out === k)?.need || { powder: 1 },
     part = (m, share) => Math.floor((((need[m] || 0) * n) / ROUNDS.n) * share);
