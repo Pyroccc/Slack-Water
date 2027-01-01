@@ -940,15 +940,7 @@ const PAGE = {
     return `<p class="sum">${money(G.cash)}<span class="${S.kg > S.carry ? 'bad' : ''}">${S.kg.toFixed(1)} of ${S.carry.toFixed(0)} kg</span></p>${S.loose ? `<p class="bad">${S.loose} loose drift is leaking silt into you. Carry a lead tin for each.</p>` : ''}<h3>On you</h3>${list([...G.guns.filter(Boolean), G.suit, ...G.belt].filter(Boolean))}<h3>In the pack</h3>${list(sorted(G.inv)) || '<p>Empty.</p>'}`;
   },
   body() {
-    return `<h3>Limbs</h3><div class="parts">${Object.keys(LIMB).map(limbRow).join('')}</div><p>Bandages heal the ${INJ} layer. Above 50 it slowly fades back to 50, so while a part is at 70 or more, take ibuprofen or antibiotics. One dose makes every part at 70 or more ${SND} again.</p><h3>Condition</h3><div class="parts">${[
-      ['Food', G.food],
-      ['Water', G.water],
-      ['Rest', G.rest]
-    ]
-      .map(([l, v]) => `<div><span>${l}</span>${bar(v, 100, condC(v))}<small>${Math.round(v)}</small></div>`)
-      .join(
-        ''
-      )}<div><span>Silt</span>${bar(G.silt, 100, 'bad')}<small>${Math.round(G.silt)}</small></div><div><span>Bleeding</span>${bar(G.bleed, 6, 'bad')}<small>${G.bleed > 0.1 ? 'yes' : 'no'}</small></div></div><h3>Protection</h3><p>Armor ${S.armor.toFixed(0)}, snag resist ${S.env.toFixed(0)}, speed ${S.speed >= 0 ? '+' : ''}${S.speed.toFixed(0)}%, quiet ${S.stealth.toFixed(0)}.</p><h3>Medicine and food</h3>${list(sorted(G.inv.filter(i => ['med', 'food'].includes(ITEMS[i.k]?.t)))) || '<p>None.</p>'}`;
+    return `<h3>Limbs</h3><div class="parts">${Object.keys(LIMB).map(limbRow).join('')}</div><p>Bandages heal the ${INJ} layer. Above 50 it slowly fades back to 50, so while a part is at 70 or more, take ibuprofen or antibiotics. One dose makes every part at 70 or more ${SND} again.</p><h3>Protection</h3><p>Armor ${S.armor.toFixed(0)}, snag resist ${S.env.toFixed(0)}, speed ${S.speed >= 0 ? '+' : ''}${S.speed.toFixed(0)}%, quiet ${S.stealth.toFixed(0)}.</p><h3>Medicine and food</h3>${list(sorted(G.inv.filter(i => ['med', 'food'].includes(ITEMS[i.k]?.t)))) || '<p>None.</p>'}`;
   },
   make() {
     const at = atBench();
@@ -1085,7 +1077,7 @@ function openPanel(v, t) {
   filt = 'all';
   msg = '';
   render();
-  $('#pb').scrollTop = 0;
+  $('#pb').scrollTop = !view && tab === 'body' && G.pts ? Math.max(0, $('#lvpts').offsetTop - 6) : 0; // straight to the points, if there are any
   document.body.className = 'paused';
 }
 function closePanel() {
@@ -1298,7 +1290,6 @@ function hud() {
     $('#fig').innerHTML = figure(1);
   }
   put('#purse', money(G.cash));
-  put('#worst', `P/S ${pcOf(psOf() / 100)}%`);
   const qs = G.quick.map(k => k + count(k)).join();
   if (qs !== hud.q) {
     hud.q = qs;
@@ -1329,7 +1320,16 @@ function hud() {
                 : '')
           : STORY[storyNow()][0]
   );
-  wid($('#h-st').firstChild, clamp(G.stam, 0, 100));
+  {
+    // stamina drains from both ends to the middle. Faint while full, clearer as it goes
+    const v = clamp(G.stam / (100 + S.stam), 0, 1).toFixed(2);
+    if (hud.sm !== v) {
+      hud.sm = v;
+      $('#quick').style.setProperty('--stam', v);
+      $('#quick').style.setProperty('--stamo', v > 0.99 ? 0.45 : 0.9);
+    }
+    if (hud.su !== !!SET.stamup) document.documentElement.classList.toggle('stamup', (hud.su = !!SET.stamup)); // below the quick slots, or above
+  }
   const g = gun();
   put(
     '#ammo',
@@ -1343,9 +1343,6 @@ function hud() {
   cls('#ammo', g && (jammed || g.mag <= magOf(g) * 0.25) ? 'bad' : '');
   const st = [];
   if (G.bleed > 0.2) st.push('Bleeding');
-  if (G.food < 25) st.push('Hungry');
-  if (G.water < 25) st.push('Thirsty');
-  if (G.rest < 20) st.push('Tired');
   if (S.kg > S.carry) st.push('Overloaded');
   else if (S.crowd) st.push('Out of pack space');
   put('#hst', st.join(', '));

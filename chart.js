@@ -1,5 +1,6 @@
 // Slack Water: the body, drawn as a river pilot's chart. A compass behind, and every part stepped inward in bands, the way a
-// chart shades from the bank to the channel. Its color is its health, the blue line is magic while a Psychic Relay is on the belt, and the outline is yours.
+// chart shades from the bank to the channel. Its color is its health, the blue line is magic while
+// a Psychic Relay is on the belt, the ring behind is P/S, and the outline is yours.
 const CHBODY = [
     {
       legs: 'M62 114Q72 111 81 105Q84.8 122 80 143Q81.5 150 79.5 157Q83 170 77.3 187Q80.5 194 86 199Q85 203.5 69.5 203.5Q66.5 197 68.8 187Q65 172 67 157Q65 150 66.5 143Q61.5 128 62 114.0zM58 114Q48 111 39 105Q35.2 122 40 143Q38.5 150 40.5 157Q37 170 42.7 187Q39.5 194 34 199Q35 203.5 50.5 203.5Q53.5 197 51.2 187Q55 172 53 157Q55 150 53.5 143Q58.5 128 58 114.0z',
@@ -18,12 +19,26 @@ const CHBODY = [
   ], // him, her
   CHBAND = { head: [7, 14, 22], torso: [9, 19, 30], arms: [4, 8], legs: [5, 11] },
   CHROSE = (() => {
+    // --r is the color of the ring, and the ring is P/S
     const q = (r, a) => `${(60 + Math.sin(a) * r).toFixed(1)} ${(76 - Math.cos(a) * r).toFixed(1)}`,
-      ray = Array.from({ length: 16 }, (_, i) => `M60 76L${q(62, i * 0.3927)}`).join(''),
-      pt = i =>
-        `<path d="M${q(59, i * 1.5708)}L${q(43, i * 1.5708 + 0.09)}L${q(43, i * 1.5708 - 0.09)}z" fill="${i ? '#a8986e' : '#c8432f'}"/>`;
-    return `<g fill="none" stroke="#a8986e"><path d="${ray}" stroke-width=".7" stroke-opacity=".5"/><circle cx="60" cy="76" r="56" stroke-width="1.3"/><circle cx="60" cy="76" r="52.5" stroke-width="3" stroke-dasharray="1 4.5" stroke-opacity=".8"/></g>${[0, 1, 2, 3].map(pt).join('')}`;
+      ray = Array.from({ length: 16 }, (_, i) => `M60 76L${q(52, i * 0.3927)}`).join(''),
+      pt = i => `<path d="M${q(52, i * 1.5708)}L${q(38, i * 1.5708 + 0.09)}L${q(38, i * 1.5708 - 0.09)}z"/>`;
+    return `<path d="${ray}" stroke-width=".8" stroke-opacity=".4"/><g stroke="none" fill-opacity=".75" style="fill:var(--r)">${[0, 1, 2, 3].map(pt).join('')}</g><circle class="psk" cx="60" cy="76" r="56" stroke-width="12.5"/><circle class="psc" cx="60" cy="76" r="56" stroke-width="8"/>`;
   })(),
+  // white, yellow at half, red at a quarter. Below PSCRIT it is dark red and blinks
+  PSRING = [
+    [1, [255, 255, 255]],
+    [0.5, [255, 212, 26]],
+    [0.25, [232, 42, 30]]
+  ],
+  PSCRIT = 0.15,
+  psRing = v => {
+    const i = v > 0.5 ? 0 : 1,
+      [a, c] = PSRING[i],
+      [b, d] = PSRING[i + 1],
+      t = clamp((a - v) / (a - b), 0, 1);
+    return `rgb(${c.map((n, k) => Math.round(n + (d[k] - n) * t))})`;
+  },
   chMix = (c, to, a) => `rgb(${c.match(/\d+/g).map((v, i) => Math.round(+v + (to[i] - v) * a))})`,
   CHDK = [16, 12, 12],
   CHLT = [255, 250, 235];
@@ -42,7 +57,7 @@ figure = lab => {
     mg = G?.relay ? clamp((G.magic || 0) / 100, 0, 1) : -1,
     y = 3 + (1 - mg) * 198,
     P = CHBODY[G?.look?.fem ? 1 : 0],
-    low = v < 0.25 || ['head', 'torso'].some(k => !isWhite(k) && partPc(k) < 0.3),
+    low = ['head', 'torso'].some(k => !isWhite(k) && partPc(k) < 0.3),
     tx = k => (isWhite(k) ? (partPc(k) < 0.35 ? '#a5a39f' : '#dcdad5') : partPc(k) < 0.4 ? '#ff7a62' : '#ffe01a'),
     num = (k, at) => `<text x="122" y="${at}" fill="${tx(k)}">${LIMB[k][0][0]}${pcOf(partPc(k))}</text>`,
     B = Object.keys(P)
@@ -52,7 +67,9 @@ figure = lab => {
     LIMB
   )
     .map(k => `${LIMB[k][0]} ${isWhite(k) ? 'sound' : 'injured'} ${pcOf(partPc(k))}`)
-    .join(', ')}">${CHROSE}${
+    .join(
+      ', '
+    )}"><g class="psr${v < PSCRIT ? ' crit' : ''}" fill="none" style="--r:${psRing(v)};--d:-${Math.round(performance.now() % 6300)}ms">${CHROSE}</g>${
     mg >= 0
       ? `${B}<path d="M6 ${y.toFixed(1)}H114" stroke="#06101c" stroke-width="7"/><path d="M6 ${y.toFixed(1)}H114" stroke="#2f8cff" stroke-width="4.6"/><path d="M8 ${y.toFixed(1)}H112" stroke="#b9dcff" stroke-width="1.4"/>`
       : B

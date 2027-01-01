@@ -508,7 +508,10 @@ const GP_ = {
         ['set:half:0', '60', !SET.half],
         ['set:half:1', '30, saves battery', !!SET.half]
       ]
-    )}${onoff('Film grain', 'grain')}${onoff('Screen shake', 'shake')}${onoff('Lightning', 'flash')}${segs('Blood', [
+    )}${segs('Stamina bar', [
+      ['set:stamup:0', 'Below slots', !SET.stamup],
+      ['set:stamup:1', 'Above slots', !!SET.stamup]
+    ])}${onoff('Film grain', 'grain')}${onoff('Screen shake', 'shake')}${onoff('Lightning', 'flash')}${segs('Blood', [
       ['set:blood:0', 'Reduced', !SET.blood],
       ['set:blood:1', 'Full', !!SET.blood]
     ])}</div>${scrBox()}`,
