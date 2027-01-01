@@ -175,6 +175,7 @@ Anything caught on purpose goes through `oops(error, where)`, which counts it fo
 | `gore.js`, `fog.js`, `radio.js` | Blood on the glass and the heartbeat; fog; the radio in each base and its songs |
 | `litter.js`, `lead.js` | Crates, opened and unopened; map arrows for the first job |
 | `zoom.js` | Zooming the camera in play: mouse wheel, keys and a two-finger pinch |
+| `tags.js` | Names over people: shown close by or in a fight, faded in and out |
 | `notice.js` | Messages along the top edge; repainting after a graphics restart; what the game was doing if it was cut off |
 | `boot.js` | Start-up |
 

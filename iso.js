@@ -3233,34 +3233,30 @@ function drawQueue(Q, nd) {
       const top =
         lift + (o.man ? 72 : { lark: 24, mule: 78, wader: 66, gullet: 44, spindle: 40, crab: 34, boar: 52 }[o.k] || 72);
       if (questFoe(o)) QM.push(o);
-      if (o.solo) LBL.push([o.solo[0].toUpperCase() + o.solo.slice(1), o.x, o.y, '#ffb38f', top + 4]);
+      if (o.solo) nameTag(o, o.solo[0].toUpperCase() + o.solo.slice(1), '#ffb38f', top + 4);
       if (o.man) {
-        const d_ = hyp(o.x - G.x, o.y - G.y),
-          bad = !o.crew && !o.role && (hostile(o.f) || o.mad > 0),
+        const bad = !o.crew && !o.role && (hostile(o.f) || o.mad > 0),
           R_ = RANKS[o.rk ?? 0];
         if (o.role) {
-          if (d_ < 230)
-            LBL.push([
-              o.role === 'leader'
-                ? o.nm
-                : {
-                    trader: 'Trader',
-                    tech: 'Technician',
-                    smith: 'Smith',
-                    medic: 'Medic',
-                    gate: 'Portal master',
-                    engraver: 'Engraver'
-                  }[o.role] + (o.role === 'gate' || o.role === 'engraver' ? '' : ', ' + R_),
-              o.x,
-              o.y,
-              '',
-              top
-            ]);
+          nameTag(
+            o,
+            o.role === 'leader'
+              ? o.nm
+              : {
+                  trader: 'Trader',
+                  tech: 'Technician',
+                  smith: 'Smith',
+                  medic: 'Medic',
+                  gate: 'Portal master',
+                  engraver: 'Engraver'
+                }[o.role] + (o.role === 'gate' || o.role === 'engraver' ? '' : ', ' + R_),
+            '',
+            top
+          );
         } else if (o.co) LBL.push([o.nm, o.x, o.y, '#9fe8ff', top + 4]);
-        else if (o.crew) LBL.push([o.nm.split(' ')[0] + ', ' + R_, o.x, o.y, '#8fe0a4', top]);
-        else if (bad)
-          LBL.push([d_ < 260 && !o.solo ? '\u25BC ' + R_ : '\u25BC', o.x, o.y, '#e8543a', o.solo ? top - 9 : top]);
-        else if (d_ < 200) LBL.push([R_, o.x, o.y, RKC[o.rk ?? 0], top]);
+        else if (o.crew) nameTag(o, o.nm.split(' ')[0] + ', ' + R_, '#8fe0a4', top);
+        else if (bad) nameTag(o, o.solo ? '\u25BC' : '\u25BC ' + R_, '#e8543a', o.solo ? top - 9 : top);
+        else nameTag(o, R_, RKC[o.rk ?? 0], top);
       }
       if (o.hp < o.max && !o.fix && !o.co) healthBar(o, top - 6);
     } else if (t === 3) {
