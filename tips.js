@@ -1,5 +1,5 @@
 // Slack Water: the full-screen map with a controller pointer, first-time pop-ups, quick-slot arrows, and the patch number.
-const PATCH = 'Patch 0.7405';
+const PATCH = 'Patch 0.7406';
 
 /* ---------- the full map ---------- */
 let FLIST = 0,
