@@ -148,7 +148,7 @@ function glideOf(root) {
   let c = 0;
   for (const e of root.querySelectorAll(GLT)) {
     if (c++ > 240) break;
-    if (e.closest('.grid,.mz,.lt_,svg') || (!e.offsetParent && !e.offsetWidth)) continue;
+    if (e.closest('.grid,.slot,.mz,.lt_,svg') || (!e.offsetParent && !e.offsetWidth)) continue;
     const d = e.dataset,
       t =
         d.a || d.gr || d.gt || d.tt || d.ks || d.md
