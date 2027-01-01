@@ -1,4 +1,4 @@
-// Slack Water: Spindle venom. In a pack, one or two hang back and let go seven dark green needles at a time while the rest close in, a turn each.
+// Slack Water: Spindle venom. In a pack, one or two hang back and let go seven needles of pea-soup venom at a time while the rest close in, a turn each.
 const VENOM = {
   needles: 7,
   gap: 0.085, // seconds between needles
@@ -79,7 +79,7 @@ function venomVolley(e, dt, d, dx, dy) {
         vx: R(-14, 14),
         vy: R(-14, 14),
         vz: 0,
-        c: pick(['#1f5a2a', '#2f7a38']),
+        c: pick(['#6f7528', '#8d9238']),
         s: R(1.4, 2.6),
         l: 0.45
       });
@@ -133,7 +133,7 @@ function venomVolley(e, dt, d, dx, dy) {
     if (ready) {
       e.vw = VENOM.windup;
       venT = VENOM.windup + VENOM.needles * VENOM.gap + VENOM.between;
-      wave(e.x, e.y, '#2f7a38', 0.8);
+      wave(e.x, e.y, '#8d9238', 0.8);
       heard('creature:venom_windup', e, { duration_s: VENOM.windup });
       if (t === P0 && !G.venT) {
         G.venT = 1;
@@ -180,12 +180,12 @@ function shatter(q, you) {
       vx: Math.cos(a) * v,
       vy: Math.sin(a) * v,
       vz: R(10, 90),
-      c: pick(['#1f5a2a', '#2f7a38', '#173f22', '#7fbf6a']),
-      s: R(1.2, 2.8),
+      c: pick(['#6f7528', '#8d9238', '#565c20', '#b9b766']),
+      s: R(0.9, 2.2),
       l: R(0.18, 0.42)
     });
   }
-  if (rnd() < 0.5) decal(q.x, q.y, 0.22, '#16331c');
+  if (rnd() < 0.5) decal(q.x, q.y, 0.22, '#3b3f18');
   heard('creature:venom_shatter', q, { hit_player: !!you });
 }
 function venomTick(dt) {
@@ -227,6 +227,55 @@ function venomTick(dt) {
   }
   if (NL.length) NL = NL.filter(q => q.l > 0);
 }
+// a thin spine of pea-soup venom: a hard point with two barbs, a wet see-through body, and a string of drops coming off the back
+function needleArt(q) {
+  const z = (q.h0 ?? hill(q.x, q.y)) + 24 - hill(q.x, q.y),
+    p = iso(q.x, q.y, z),
+    o = iso(q.x - Math.cos(q.a) * 10, q.y - Math.sin(q.a) * 10, z),
+    age = VENOM.life - q.l,
+    wob = Math.sin(tick * 34 + q.n * 40);
+  X.save();
+  X.translate(p[0], p[1]);
+  X.rotate(Math.atan2(p[1] - o[1], p[0] - o[0]));
+  const tail = Math.min(14, 5 + age * 90),
+    g = X.createLinearGradient(0, 0, -tail, 0);
+  g.addColorStop(0, 'rgba(150,148,72,.8)');
+  g.addColorStop(0.45, 'rgba(122,124,56,.55)');
+  g.addColorStop(1, 'rgba(100,104,44,0)');
+  X.fillStyle = g;
+  X.beginPath();
+  X.moveTo(3.5, 0);
+  X.quadraticCurveTo(-1, -1.5, -5, -1.1 - wob * 0.3);
+  X.quadraticCurveTo(-10, -0.3 + wob * 0.9, -tail, wob * 0.9);
+  X.quadraticCurveTo(-10, 0.7 + wob * 0.9, -5, 1.1 - wob * 0.3);
+  X.quadraticCurveTo(-1, 1.5, 3.5, 0);
+  X.fill();
+  X.strokeStyle = 'rgba(84,86,34,.9)';
+  X.lineWidth = 0.7;
+  X.beginPath();
+  X.moveTo(4.5, 0);
+  X.lineTo(-4, 0);
+  for (const [x, y] of [
+    [1.5, -2.3],
+    [-1, 2.5],
+    [-4, -2]
+  ]) {
+    X.moveTo(x, 0);
+    X.lineTo(x - 3.2, y);
+  }
+  X.stroke();
+  X.fillStyle = 'rgba(232,230,160,.75)';
+  X.fillRect(-1.5, -0.8, 2.6, 0.6);
+  X.fillStyle = 'rgba(130,132,60,.5)';
+  for (let i = 0; i < 1 + LV; i++) {
+    const back = tail + 3 + i * 5;
+    if (age * VENOM.speed < back + 12) break;
+    X.beginPath();
+    X.arc(-back, Math.sin(tick * 15 + i * 2.1 + q.n * 9) * 1.3, 1 - i * 0.22, 0, 7);
+    X.fill();
+  }
+  X.restore();
+}
 CUTS.add('Spindle venom');
 BEASTD['Spindle venom'] = 'Stitched full of venom by a Spindle';
 BEASTLORE.spindle =
@@ -261,39 +310,6 @@ BEASTLORE.spindle =
       );
   };
   drawExtras.after((Q, vis) => {
-    for (const q of NL)
-      if (vis(q.x, q.y))
-        Q.push([
-          q.x + q.y + 10,
-          7,
-          () => {
-            const z = (q.h0 ?? hill(q.x, q.y)) + 24 - hill(q.x, q.y),
-              p = iso(q.x, q.y, z),
-              b = iso(q.x - Math.cos(q.a) * 21, q.y - Math.sin(q.a) * 21, z),
-              n = Math.hypot(p[0] - b[0], p[1] - b[1]) || 1,
-              nx = -(p[1] - b[1]) / n,
-              ny = (p[0] - b[0]) / n,
-              mx = p[0] + (b[0] - p[0]) * 0.35,
-              my = p[1] + (b[1] - p[1]) * 0.35;
-            for (const [c, w] of [
-              ['#0c2413', 2.5],
-              ['#27682f', 1.5]
-            ]) {
-              X.fillStyle = c;
-              X.beginPath();
-              X.moveTo(...p);
-              X.lineTo(mx + nx * w, my + ny * w);
-              X.lineTo(...b);
-              X.lineTo(mx - nx * w, my - ny * w);
-              X.fill();
-            }
-            X.strokeStyle = '#86c872';
-            X.lineWidth = 0.7;
-            X.beginPath();
-            X.moveTo(...p);
-            X.lineTo(mx, my);
-            X.stroke();
-          }
-        ]);
+    for (const q of NL) if (vis(q.x, q.y)) Q.push([q.x + q.y + 10, 7, () => needleArt(q)]);
   });
 }
