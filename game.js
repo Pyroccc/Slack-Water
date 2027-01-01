@@ -301,7 +301,7 @@ function landmark(k, x, y, w, h, chest, tree, car, b) {
       M(10, 8, 300, 96, undefined, 0.6);
       building(x + 14, y + 114, 206, 206, 'es', '#6f6a5c', { st: 'works', k: 'work' });
       for (const e of [130, 190, 250]) P(236, e, 60, 26, 'cannon', 28);
-      chest(x + 216, y + h - 24);
+      chest(x + 190, y + h - 44);
     },
     flight() {
       water(120, 0, 84, h);
@@ -1654,7 +1654,7 @@ const spawnStaff = hookable(function spawnStaff() {
       [330, 0],
       [0, 340],
       [150, 150],
-      [130, 90],
+      [130, 74],
       [30, 300],
       [300, 40]
     ]) {

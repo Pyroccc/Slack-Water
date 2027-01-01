@@ -1,6 +1,23 @@
 // Slack Water: what changed, newest first. The newest is the patch you are playing; the forty before it stay readable.
 const NEWS = [
   [
+    '0.7409',
+    "Nobody's walls are the same",
+    [
+      'Roll the mouse wheel to zoom the street in and out. On a phone, spread or pinch two fingers. Trackpads and the + and - keys work too. Settings, Screen has a button for the normal size.',
+      'The wheel used to swap guns. F still does, and you can give the wheel back to guns in Settings, Controls.',
+      'Rooms have their own walls now. Ninety-nine different things hang on them or have happened to them, no room has the same one twice, and each faction puts up its own.',
+      'Spindles no longer come at you all at once. One hangs back, or two if there are four or more, and spits dark green needles that do a little damage and leave a little silt. Get behind something solid, or knock the spitter to make it stop.',
+      'Swapping guns, armor, hats and belt pieces is one clean move: the two things trade places, and each of them is there once. Change your mind halfway and it turns round.',
+      'Trees on the map are never cut off, and where no street parts them, grass, pavement, woods, marsh and graveyard run into each other.',
+      'The Millrace minigun is drawn the way every other gun is, in the pack and in the hands.',
+      'In the main hall of any base the rain goes soft and low overhead. Thunder and birdsong are duller in there too.',
+      'Exosuit and power armor kits can be found now, if rarely: on somebody wearing a suit, or in a purple stash.',
+      'The Guide said to hold Shift to walk through the Loom. Shift runs. It names the right key now, whatever you have set it to.',
+      'One guard at each base no longer stands in a heap of scrap, and a chest at the Arsenal came out of the wall.'
+    ]
+  ],
+  [
     '0.7408',
     'Money in hand',
     [

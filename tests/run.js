@@ -1420,6 +1420,57 @@ const tests = {
       });
       if (bad) throw new Error(`with ${cash}: ${bad}`);
     }
+  },
+
+  'guards and chests stand clear of walls and furniture': async page => {
+    const bad = await page.evaluate(() => {
+      const inside = (x, y) => solids.some(s => x > s.x && x < s.x + s.w && y > s.y && y < s.y + s.h),
+        out = [];
+      for (const e of ents) if (e.guard && e.home && inside(e.home.x, e.home.y)) out.push(`guard at ${e.home.x}, ${e.home.y}`);
+      for (const c of chests) if (!c.room && inside(c.x, c.y)) out.push(`chest ${c.id}`);
+      return out;
+    });
+    if (bad.length) throw new Error(bad.join('; '));
+  },
+
+  'suited bodies and purple stashes sometimes hold a fitting kit': async page => {
+    const r = await page.evaluate(() => {
+      const share = (n, roll) => {
+          let k = 0;
+          for (let i = 0; i < n; i++) if (roll(i).some(q => q.k === 'xk' || q.k === 'wk')) k++;
+          return k / n;
+        },
+        body = n => {
+          const e = mkMan('meri', G.x + 300, G.y);
+          wearFrame(e, n);
+          die(e);
+          const c = corpses.pop();
+          return c.inv;
+        };
+      let wrong = 0;
+      const five = share(1500, () => body(5)),
+        six = share(1500, () => {
+          const v = body(6);
+          if (v.some(q => q.k === 'xk')) wrong++;
+          return v;
+        });
+      return { five, six, wrong, purple: share(3000, () => stashLoot(4)), blue: share(300, () => stashLoot(3)) };
+    });
+    for (const k of ['five', 'six', 'purple']) if (r[k] < 0.03 || r[k] > 0.075) throw new Error(`${k}: ${r[k]}`);
+    if (r.blue || r.wrong) throw new Error(JSON.stringify(r));
+  },
+
+  'the Guide names the key that walks, whatever it is set to': async page => {
+    const r = await page.evaluate(() => {
+      const say = () => PAGE.help().match(/The Loom\.<\/b>([^<]*)/)[1],
+        was = KB.walk,
+        a = say();
+      KB.walk = ['KeyN', ''];
+      const b = say();
+      KB.walk = was;
+      return [a, b];
+    });
+    if (!/hold Z\./.test(r[0]) || !/hold N\./.test(r[1])) throw new Error(r.join(' | '));
   }
 };
 

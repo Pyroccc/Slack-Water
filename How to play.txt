@@ -1,0 +1,102 @@
+SLACK WATER
+An original survival shooter set in a sealed-off Troy, New York.
+A work of fiction. Contains blood and gun violence.
+
+TO START
+1. Unzip this folder first. Don't run the game from inside the zip.
+2. Double-click "index.html". It opens in your web browser.
+3. Chrome, Edge, Firefox or a recent Safari on a computer works best.
+Nothing to install, and it works offline.
+
+FIRST GAME
+Press Tutorial on the menu, pick a faction, a starting block and your gear, then press Start.
+You start by the fire at your base, unless you pick somewhere else on the starting map. Starting further away gives you more points to spend.
+Follow the white arrow to the job board at your base. Finished jobs mark stashes on your map.
+
+KEYBOARD AND MOUSE
+WASD      move                 Mouse     aim and fire
+Shift     run (hold)           Z         walk quietly (hold)
+C         shooting stance      Space     parry, or run to cover in stance
+V         melee, twice parries X         strafe
+R         reload, clear a jam  B         swap ammo type
+F         swap gun             Q         throw scrap
+E         use, talk, loot      H         heal
+1 to 5    quick slots          L         lamp
+Wheel     zoom in and out      + and -   zoom in and out
+Tab or I  pack                 M         map
+J         tasks                K         crafting
+P         body and skills      O         factions
+G         gestures (hold)
+Every key can be changed in Settings, Controls. The right mouse button is melee too.
+
+GOOD TO KNOW
+SAVING: nothing saves by itself. Stand beside a lit bonfire and choose Save your game. You can save every 5 minutes at a base or every 10 at any other fire, in ten slots.
+Every faction keeps a fire burning in its yard. Matches light the others.
+Tap the round i on the title screen, or in the bonfire window, to back up your saves or move them to another device.
+Before you switch to a newer copy of the game, make a backup, then bring it in on the new one.
+Saves stay in the browser you play in. Keep the file in the same place, or your saves may not be found.
+Walk up to people who are not hostile to talk, barter or hire them. Jobs raise your rank, and better ranks mean better prices and better company.
+H, T, A and L are your head, torso, arms and legs. Each is sound first (black to light grey), then injured (black, red, yellow). Bandage an injury to 70 or more, then one ibuprofen makes every such part sound again.
+P/S is pain and sanity, the white line across your body. Fires, sleep and food bring it back. At 0% you die.
+Green flash on a creature: tap the flash itself on a phone, X twice on a controller, or Space (or V twice) on a keyboard. Wait for the green.
+Your chest and the beds are on the second floor of your base. The leader is on the third, and sells you a building of your own for $9,000.
+Throw scrap at a snag to see it, and to set off Live Wires, Updrafts and Pilot Lights from a distance.
+The brown meter is silt. The fuller it is, the harder you are hit. At 90% it starts to kill you.
+Hitting friendly or neutral people by accident in a fight is forgiven up to a point. Shoot them for no reason and the whole faction turns on you.
+The Undertow and the Rawbone attack everyone. Their camps are red on the map.
+In stance on a controller: hold the left stick to face that way with a laser that stops where your shot would. Let go and the crosshair takes over there, and the right stick moves it. While the laser is on, push the right stick toward cover to light it up, then press A. Put the crosshair on cover and press A to run there (up to 12 m).
+Markers: the white arrow is your job, the green arrow is the spot or base you picked on the map, and the ring is the stash you picked, in its own color.
+Tap a base on the map to mark it green. Tap a stash to track it. Tap again to clear.
+Each base has a portal master beside a stone altar. Pay to open a way to another base for five minutes, then step on the slab. Portals are shut during the Turn.
+Everyone runs indoors when the sirens sound. You should too.
+Gunshots draw enemies nearby. Close thunder hides them.
+In shooting stance on a phone, tap the ring round the stance button to run to cover that way.
+Bullets break crates and bins. A gun kit has four charges, one for each part you mend.
+Traders have a one-tap button for junk and trinkets. Mark anything as Junk or Keep from its details.
+The gear button has volume sliders for effects, rain and music.
+Hover over an item to see what it does. On a phone, press and hold it.
+Tap the round count to swap ammo type (B on a keyboard, hold X on a controller).
+Ammo, worst to best: Salvaged, Ball, Hard, Match, Tidewright. Better tools craft better rounds.
+Drag loose drift onto a lead tin to stop it leaking silt.
+The void takes only your P/S. Back out, or throw scrap at it.
+Tutorial pop-ups can be turned off with the gear button.
+New jobs are only handed out inside a base, from the board or the map. You can hold five jobs and four supply jobs at once.
+A gold arrow marks a trader who owes you for a finished job. Green means you can hand over a fetch job there, and stripes mean both.
+Faint green > < marks around someone mean your job is about them.
+Silt crabs spit silt from a distance and vent gas up close. Keep changing direction.
+A boar shows a red lane before it charges. Step out of it. It is dizzy after hitting a wall.
+Play the tutorial from the main menu. A guide waits in a hall of portals, and each one teaches one part of the game from start to finish.
+An Arc Field is a big patch of lightning. Every three and a half minutes it lets go of a Stray Charge. Thrown scrap shorts it out for 50 seconds.
+A Stray Charge drifts toward people and goes off when it touches one. Shoot it from a distance.
+You get a red warning when you step onto enemy ground. Jobs never go deeper than its edge, and stay clear of every base.
+The Equip button in the loot window puts something on right away. On a controller, press RT.
+Loose drift glows light blue in your pack until you wear it or put it in a lead tin.
+A Silt Veil is a tall wandering gas cloud. Thrown scrap breaks it up, but it leaves a wider cloud for 50 seconds.
+Tier III and better gear that you find is always in bad shape. Mend it with a kit of its tier.
+If someone else made a kill, the body is theirs. They walk over and search it, and you can have what they leave.
+Guns come in tiers I to IV, colored like stashes. A gun repair kit mends its own tier or lower.
+Breaking rounds down for powder needs an ammo smithing kit.
+The game sizes itself to your screen. The gear button has interface size, resolution and full screen if you want to change it.
+Tool sets build on each other: green needs white, blue needs white and green, and purple needs all of them.
+If your gun jams, reload to clear it (RB on a controller). Use an empty quick slot to choose something for it.
+Supply jobs show on the map once you zoom in.
+Every base has a smith with guns and armor of every tier. Better tiers need a higher rank with that faction.
+Packs add weight and rows. If you run out of rows you slow down, even when you are under weight.
+Supply jobs hang on their own green board beside the job board, and on the map anywhere in the base. If you already have the goods, hand them over right there.
+Every creature shows you what it is about to do: a crouch, opened wings, a rearing head. Move sideways when you see it.
+The zone gets harder with each day and each job. Three Wardens on day one are a reason to leave.
+Some fetch jobs are on a second or third floor. Follow the yellow arrow to the stairs.
+You can only sleep when rest is 15% or less. Medics sell sleeping pills.
+Blood, brightness, screen shake and lightning can be changed in the Guide tab.
+When the sirens sound, get inside any walled building.
+
+ON A PHONE
+The gear button beside Map turns the game sideways or upright.
+
+XBOX CONTROLLER
+Pair it with your device and press any button on it. It takes over by itself. Touch the screen to go back.
+Left stick move, right stick aim, RT fire, hold LT for stance, A runs to the cover your laser crosses, X melee, A use, RB reload, Y swap gun, Menu pack, View map.
+Click left stick for the flashlight, right stick for crafting, and both together to level up. LB turns strafing on and off.
+On the map: left stick moves the pointer, A chooses, LB and RB jump between jobs, LT and RT zoom, B goes back to the menu.
+The full list is in the Tutorial, under Controller.
+A save from the last version moves into slot 1.

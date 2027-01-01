@@ -995,7 +995,7 @@ const PAGE = {
     return `<h3>Controls</h3><p>One thumb moves, anywhere on that side of the screen; push further to run. Your other hand taps <b>Fire</b> and <b>Reload</b>. Aim locks to the nearest enemy in view. Tap an enemy to prefer them, or drag from Fire to aim by hand. Mouse, keyboard and controller controls are in Settings, under Controls.</p><h3>Light</h3><p>After dark, enemies spot you from twice as far while your lamp is on. Walls block light, so a glow around a corner means a fire, a lamp or a patrol.</p><h3>Staying alive</h3><p>Every eight to ten minutes the river surges. Sirens give you 45 seconds to get inside any walled building. After each Turn the snags move, new drift appears and stashes refill.</p><p>Found guns are worn out. Take spares apart, fit the best parts, then use a kit on what is left, one charge for each part. The barrel sets damage and the other four parts set jams.</p><p>Drift hides until a sounder is close enough. Carry one lead tin per piece. Two matching pieces, a tuning fork and trophies temper it into something stronger.</p><h3>Snags</h3>${Object.values(
       SNAGS
     )
-      .map(s => `<p><b>${s.name}.</b> ${s.text}</p>`)
+      .map(s => `<p><b>${s.name}.</b> ${kx(s.text)}</p>`)
       .join('')}<h3>Things that live here</h3>${Object.keys(BEASTS)
       .map(k => `<p><b>${BEASTS[k].name}.</b> ${BEASTLORE[k]}</p>`)
       .join(
