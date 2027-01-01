@@ -1,6 +1,13 @@
 // Slack Water: what changed, newest first. The newest is the patch you are playing; the forty before it stay readable.
 const NEWS = [
   [
+    '0.7408',
+    'Money in hand',
+    [
+      'What money you have is at the upper left while you play, in gold above your armor. It changes the moment you earn or spend, so there is no need to open the pack to check.'
+    ]
+  ],
+  [
     '0.7407',
     'The same map, nearer',
     [
