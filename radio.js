@@ -708,14 +708,7 @@ setInterval(() => {
     mf = 3000;
   const now = AC.currentTime;
   const dial = view?.t === 'radio' && document.body.className === 'paused'; // you can hear what you are choosing
-  if (
-    (dial || (document.body.className.includes('play') && running)) &&
-    !G.dead &&
-    !SCH_() &&
-    SET.music !== 0 &&
-    G.vol &&
-    !document.hidden
-  )
+  if (musicPlace() && !G.dead && !SCH_() && SET.music !== 0 && G.vol && !document.hidden)
     for (const k of FK) {
       if (isOut(k)) continue;
       const p = radAt(k),
