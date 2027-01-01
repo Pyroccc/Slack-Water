@@ -1473,6 +1473,46 @@ const tests = {
     if (!/hold Z\./.test(r[0]) || !/hold N\./.test(r[1])) throw new Error(r.join(' | '));
   },
 
+  'the ground keeps still under what stands on it as you walk, at every zoom': async page => {
+    const bad = await page.evaluate(() => {
+      const P = CanvasRenderingContext2D.prototype,
+        d0 = P.drawImage,
+        [x0, y0, by] = [G.x, G.y, zoomBy],
+        out = [];
+      let at = null;
+      P.drawImage = function (c, ...a) {
+        if (c === GS && this.canvas === cv) at = a;
+        return d0.call(this, c, ...a);
+      };
+      running = false;
+      shake = 0;
+      try {
+        for (const k of [ZMIN, 1, 1.3, ZMAX]) {
+          zoomBy = k;
+          zoom = zoomFor();
+          let moved = 0;
+          for (let i = 0; i < 60; i++) {
+            G.x = camx = x0 + i * 1.7;
+            G.y = camy = y0 + i * 0.6;
+            draw();
+            // the middle of the sheet was painted for one place on the land: that place must sit where the camera puts it
+            const dx = at[0] + GSK.ox - M0[1],
+              dy = at[1] + GSK.oy - M0[2];
+            if (dx || dy || at[0] % 1 || at[1] % 1) moved++;
+          }
+          if (moved) out.push(`zoom ${k}: the ground slipped in ${moved} of 60 pictures`);
+        }
+      } finally {
+        P.drawImage = d0;
+        [G.x, G.y, zoomBy] = [x0, y0, by];
+        zoom = zoomFor();
+        running = true;
+      }
+      return out;
+    });
+    if (bad.length) throw new Error(bad.join('; '));
+  },
+
   'taking a thing apart still breaks it into pieces': async page => {
     const r = await page.evaluate(() => [shatter.length, String(shatter).includes('wait'), typeof breakNeedle]);
     if (r[0] < 2 || !r[1] || r[2] !== 'function') throw new Error(JSON.stringify(r));

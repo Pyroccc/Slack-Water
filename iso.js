@@ -2505,27 +2505,27 @@ function groundSheet(cx, cy, z, hw, hh) {
       h = Math.ceil(cv.height + PAD * 2 * z),
       oX = X,
       oM = M0;
-    let strips = null;
+    let strips = null,
+      ox = Math.round(w / 2 - cx * z), // whole pixels, like the camera's own, so the two can never round apart
+      oy = Math.round(h / 2 - cy * z);
     if (GS.width !== w || GS.height !== h) {
       GS.width = GS2.width = w;
       GS.height = GS2.height = h;
     }
     if (far < PAD) {
       // slide what is already painted, by whole pixels, and paint only the edge that came into view
-      const dx = Math.round((cx - GSK.x) * z),
-        dy = Math.round((cy - GSK.y) * z);
+      const dx = GSK.ox - ox,
+        dy = GSK.oy - oy;
       GSX2.globalAlpha = 1;
       GSX2.setTransform(1, 0, 0, 1, 0, 0);
       GSX2.drawImage(GS, -dx, -dy);
       [GS, GS2] = [GS2, GS];
       [GSX, GSX2] = [GSX2, GSX];
-      cx = GSK.x + dx / z;
-      cy = GSK.y + dy / z;
       strips = [];
       if (dx) strips.push([dx > 0 ? w - dx - 1 : 0, 0, Math.abs(dx) + 1, h]);
       if (dy) strips.push([0, dy > 0 ? h - dy - 1 : 0, w, Math.abs(dy) + 1]);
     }
-    GSK = { k, x: cx, y: cy };
+    GSK = { k, x: cx, y: cy, ox, oy };
     X = GSX;
     if (strips) {
       X.save();
@@ -2534,7 +2534,7 @@ function groundSheet(cx, cy, z, hw, hh) {
       for (const q of strips) X.rect(...q);
       X.clip();
     }
-    M0 = [z, w / 2 - cx * z, h / 2 - cy * z];
+    M0 = [z, ox, oy];
     X.setTransform(1, 0, 0, 1, 0, 0);
     X.globalAlpha = 1;
     X.fillStyle = '#1b3336';
@@ -2573,11 +2573,7 @@ function groundSheet(cx, cy, z, hw, hh) {
     cy = cy0;
   }
   X.setTransform(1, 0, 0, 1, 0, 0);
-  X.drawImage(
-    GS,
-    Math.round(cv.width / 2 - GS.width / 2 + (GSK.x - cx) * z),
-    Math.round(cv.height / 2 - GS.height / 2 + (GSK.y - cy) * z)
-  );
+  X.drawImage(GS, M0[1] - GSK.ox, M0[2] - GSK.oy); // locked to what stands on it: rounding this by itself made the ground shake as you walked
 }
 // A picture is painted and worn once, in full light. What the light does to it afterwards is three cheap strokes, so walking past a lamp no longer means painting the whole street again.
 const LF_ = new Map(),
