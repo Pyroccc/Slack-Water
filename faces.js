@@ -94,16 +94,16 @@ function faceNum(K_) {
     tip,
     bulb,
     e0: 1.5 * apart,
-    ew: 0.87 * wide * (0.92 + eye * 0.08) * (fem ? 1.05 : 1),
-    eh: 0.44 * Math.pow(open, 0.75) * (0.75 + eye * 0.25) * (fem ? 1.1 : 0.95),
+    ew: 0.93 * wide * (0.92 + eye * 0.08) * (fem ? 1.05 : 1),
+    eh: 0.51 * Math.pow(open, 0.75) * (0.75 + eye * 0.25) * (fem ? 1.1 : 0.95),
     et: et * 0.34 + tilt * 0.16,
     lid,
-    nb: -1.5 - (nl - 1) * 1.4,
-    mu: -2.74 - chin * 1.5 - (nl - 1) * 0.8,
-    mw: (fem ? 1.06 : 1.16) * (0.45 + mw * 0.55),
+    nb: -1.36 - (nl - 1) * 1.4,
+    mu: -2.62 - chin * 1.5 - (nl - 1) * 0.8,
+    mw: (fem ? 1.2 : 1.26) * (0.45 + mw * 0.55),
     lu: 0.11 + up * (fem ? 0.23 : 0.15),
     ll: 0.15 + low * (fem ? 0.27 : 0.19),
-    smile: smile + 0.22
+    smile: smile + 0.85
   };
 }
 function features(r, u, Z_) {
@@ -126,11 +126,9 @@ function features(r, u, Z_) {
     t = (top - u) / (top - nb);
   if (t > -0.3 && t < 1.5) {
     const q = Math.max(0, Math.min(1, t)),
-      under = t > 1 ? Math.max(0, 1 - (t - 1) / 0.26) : 1,
+      under = 1 - smooth(0.98, 1.3, t),
       hi =
-        (0.24 + 1.12 * Math.pow(q, 1.5) + Z_.hump * 0.28 * hump_(q - 0.42, 0.28)) *
-        (t < 0 ? 1 + t / 0.3 : 1) *
-        Math.sqrt(under),
+        (0.13 + 1.02 * Math.pow(q, 1.35) + Z_.hump * 0.28 * hump_(q - 0.42, 0.28)) * (t < 0 ? 1 + t / 0.3 : 1) * under,
       w = (0.56 + 0.3 * q * q) * (0.5 + Z_.nw * 0.5);
     d += hi * Math.exp(-Math.pow(x / w, 1.8) * 0.9) * (0.86 + Z_.nl * 0.14);
     d +=
@@ -147,17 +145,18 @@ function features(r, u, Z_) {
   d -= 0.09 * hump_(r, 0.2) * hump_(u - mu - 0.85, 0.36);
   const mx = Math.pow(Math.max(0, 1 - Math.pow(x / (Z_.mw * 1.12), 2)), 1.6),
     line = mu + Z_.smile * 0.16 * (x / Z_.mw) * (x / Z_.mw);
-  d += (0.16 + Z_.lu * 0.42) * mx * hump_(u - line - Z_.lu * 0.62, 0.13 + Z_.lu * 0.45);
-  d += (0.17 + Z_.ll * 0.46) * mx * hump_(u - line + Z_.ll * 0.66, 0.13 + Z_.ll * 0.45);
-  d -= 0.17 * Math.sqrt(mx) * hump_(u - line, 0.085);
+  d += (0.09 + Z_.lu * 0.42) * mx * hump_(u - line - Z_.lu * 0.62, 0.22 + Z_.lu * 0.4);
+  d += (0.13 + Z_.ll * 0.46) * mx * hump_(u - line + Z_.ll * 0.66, 0.18 + Z_.ll * 0.42);
+  d -= 0.12 * Math.sqrt(mx) * hump_(u - line, 0.1);
   d -= 0.07 * hump_(x - Z_.mw * 1.1, 0.3) * hump_(u - line, 0.26);
   // chin
   d -= 0.13 * hump_(r, 1) * hump_(u - mu + 0.84, 0.3);
   d += (0.26 + 0.1 * male + Z_.chin * 2) * hump_(r, 0.95) * hump_(u - mu + 1.5, 0.5);
   // years: folds from nose to mouth, bags, a lined forehead
-  const y = Z_.years * 0.85 + 0.1,
+  const y = Z_.years * 0.72 + 0.03,
     fx = 0.98 * Z_.nw * 0.6 + 0.42 + (nb - u) * 0.42;
-  if (u < nb + 0.3 && u > mu - 0.5) d -= 0.16 * y * hump_(x - fx, 0.17) * smooth(mu - 0.5, mu + 0.1, u);
+  if (u < nb + 0.3 && u > mu - 0.5)
+    d -= 0.15 * y * hump_(x - fx, 0.22) * smooth(mu - 0.5, mu + 0.1, u) * (1 - smooth(nb - 0.2, nb + 0.3, u));
   if (y > 0.3) {
     d -= 0.1 * y * hump_(x - Z_.e0, 0.75) * hump_(u + 0.12, 0.13);
     if (u > 2.2)
@@ -196,24 +195,51 @@ const NETS = [
   [84, 76],
   [132, 124]
 ];
+// flesh is soft: what the light sees is part way to the plain shape under the features. by(i): how far
+function softN(M_, nu, nv, Z_, by) {
+  const S = headNet(nu, nv, (th, u, v, P, A, k) => {
+      const b = v ? skull(th, u, Z_) : [1.6, 0, -4.85];
+      for (let i = 0; i < 3; i++) P[k + i] = b[i];
+    }).N,
+    N = M_.N;
+  for (let i = 0; i < N.length; i += 3) {
+    const t = by(i),
+      x = N[i] + (S[i] - N[i]) * t,
+      y = N[i + 1] + (S[i + 1] - N[i + 1]) * t,
+      z = N[i + 2] + (S[i + 2] - N[i + 2]) * t,
+      l = Math.hypot(x, y, z) || 1;
+    N[i] = x / l;
+    N[i + 1] = y / l;
+    N[i + 2] = z / l;
+  }
+}
 function faceMesh(Z_, lod) {
-  const [nu, nv] = NETS[lod];
-  return headNet(nu, nv, (th, u, v, P, A, k) => {
-    if (!v) {
-      P[k] = 1.6;
-      P[k + 1] = 0;
-      P[k + 2] = -4.85;
-    } else {
-      const p = facePt(th, u, Z_);
-      P[k] = p[0];
-      P[k + 1] = p[1];
-      P[k + 2] = p[2];
-    }
-    const b = skull(th, u, Z_);
-    A[k] = b[1];
-    A[k + 1] = u;
-    A[k + 2] = b[0];
-  });
+  const [nu, nv] = NETS[lod],
+    M_ = headNet(nu, nv, (th, u, v, P, A, k) => {
+      if (!v) {
+        P[k] = 1.6;
+        P[k + 1] = 0;
+        P[k + 2] = -4.85;
+      } else {
+        const p = facePt(th, u, Z_);
+        P[k] = p[0];
+        P[k + 1] = p[1];
+        P[k + 2] = p[2];
+      }
+      const b = skull(th, u, Z_);
+      A[k] = b[1];
+      A[k + 1] = u;
+      A[k + 2] = b[0];
+    });
+  const { A } = M_;
+  softN(M_, nu, nv, Z_, i =>
+    A[i + 2] > 1
+      ? 0.42 -
+        0.24 * hump_(A[i], 1.1) * hump_(A[i + 1] - Z_.nb - 0.5, 0.7) +
+        0.4 * hump_(A[i], 2.2) * hump_(A[i + 1] - Z_.nb + 0.42, 0.36)
+      : 0.42
+  );
+  return M_;
 }
 function earMesh(q, lod) {
   const n = [8, 14, 22][lod],
@@ -789,7 +815,7 @@ const beardAt = (x, u, f, Z_) => {
   const { mu, nb, mw } = Z_,
     cheek = mu + 0.35 + Math.max(0, x - 1.5) * 0.52 + Math.max(0, 1.9 - f) * 0.75,
     jaw = (cheek - u) * 1.5,
-    lip = 1 - Math.hypot(x / (mw * 1.02), u > mu ? (u - mu) / (Z_.lu * 1.2 + 0.03) : (mu - u) / (Z_.ll * 1.35 + 0.05)),
+    lip = 1 - Math.hypot(x / (mw * 0.96), u > mu ? (u - mu) / (Z_.lu * 1.05 + 0.02) : (mu - u) / (Z_.ll * 1.15 + 0.03)),
     tash = 1.5 * (1 - Math.hypot(x / (mw * 1.5), (u - (mu + nb) * 0.5 + 0.12 + x * x * 0.24) / ((nb - mu) * 0.52)));
   return Math.min(Math.max(jaw, tash), -lip * 1.1, (f + 0.3) * 1.4 + 1);
 };
@@ -801,7 +827,7 @@ function beardMesh(Z_, lod) {
         m = u < 1 ? beardAt(x, u, b[0], Z_) : -3,
         t =
           0.06 +
-          0.5 * smooth(0, 1.6, m) +
+          0.5 * smooth(0, 1.6, m) * (1 - 0.55 * hump_(u - (Z_.mu + Z_.nb) * 0.5, 0.5) * hump_(b[1], 1.4)) +
           0.3 * (nz(b[1] * 9 + 3, u * 1.6) - 0.5) * smooth(0, 0.8, m) +
           0.35 * hump_(b[1], 1.5) * hump_(u + 4.5, 0.9),
         p = facePt(th, Math.max(-4.85, u), Z_),
@@ -813,6 +839,7 @@ function beardMesh(Z_, lod) {
       A[k + 1] = P[k + 2];
       A[k + 2] = m * 0.9;
     });
+  softN(M_, nu, nv, Z_, () => 0.5);
   M_.shell = 0.9;
   return M_;
 }
@@ -828,7 +855,7 @@ function skinDot(m, nx, ny, nw, a, b, c, sh, px, d) {
   let r = m.r,
     g = m.g,
     bl = m.b,
-    oil = 0.2,
+    oil = 0.1,
     dark = 1,
     gloss = 0;
   const lt = m.light,
@@ -840,13 +867,13 @@ function skinDot(m, nx, ny, nw, a, b, c, sh, px, d) {
       // coarse blotches, then pores
       n1 = nz(a * 3.1 + 50, u * 3.1 + f * 2) - 0.5,
       n2 = nz(a * 17 + 7, u * 17 + f * 11) - 0.5;
-    let k = 1 + n1 * 0.13 + n2 * 0.1;
+    let k = 1 + n1 * 0.07 + n2 * 0.06;
     // blood near the surface: cheeks, nose, ears
     let red = 0.07 * n1;
     if (f > 1) {
       const nose = hump_(x, 0.75) * hump_(u - Z_.nb - 0.45, 0.6);
       red += (0.04 + 0.02 * Z_.fem) * hump_(x - 2.1, 1) * hump_(u + 0.95, 0.9) + 0.07 * nose;
-      oil += 0.24 * nose + 0.1 * hump_(x, 1.4) * hump_(u - 2.9, 1);
+      oil += 0.14 * nose + 0.06 * hump_(x, 1.4) * hump_(u - 2.9, 1);
       // the eye sits in a little shade
       const so = hump_(x - Z_.e0 + 0.15, 1) * hump_(u - 0.85, 0.7);
       k *= 1 - so * (0.07 + 0.08 * Z_.years);
@@ -884,9 +911,9 @@ function skinDot(m, nx, ny, nw, a, b, c, sh, px, d) {
         const e = x / Z_.mw,
           line = Z_.mu + Z_.smile * 0.16 * e * e,
           q = Math.sqrt(Math.max(0, 1 - e * e)),
-          bow = 1 - 0.3 * hump_(x, 0.16) + 0.1 * hump_(x - 0.34, 0.2),
-          hi = line + Z_.lu * 1.5 * Math.pow(q, 1.15) * bow,
-          lo = line - Z_.ll * 1.62 * Math.pow(q, 0.9),
+          bow = 1 - 0.13 * hump_(x, 0.2) + 0.05 * hump_(x - 0.36, 0.24),
+          hi = line + Z_.lu * 1.5 * Math.pow(q, 1.7) * bow,
+          lo = line - Z_.ll * 1.62 * Math.pow(q, 1.35),
           in_ = Math.min(smooth(-soft, soft * 1.6, hi - u), smooth(-soft, soft * 2.2, u - lo)) * smooth(1.04, 0.9, e);
         const mask =
           e < 1.04
@@ -894,24 +921,24 @@ function skinDot(m, nx, ny, nw, a, b, c, sh, px, d) {
               (1 - smooth(0.9, 1.04, e))
             : in_ * 0;
         if (mask > 0) {
-          const s = mask * (Z_.fem ? 0.62 : 0.4) * (1 - Z_.years * 0.35),
+          const s = mask * (Z_.fem ? 0.52 : 0.34) * (1 - Z_.years * 0.35),
             up = u > line ? 0.8 : 1;
           r += (r * 0.55 + 74 * m.L[0] * (0.45 + lt * 0.55) * 0.9 - r) * s;
           r *= 1 - mask * (1 - up) * 0.9;
           g *= 1 - s * 0.42 - mask * (1 - up) * 0.9;
           bl *= 1 - s * 0.3 - mask * (1 - up) * 0.9;
-          gloss = mask * (Z_.fem ? 0.3 : 0.12);
+          gloss = u < line ? mask * (Z_.fem ? 0.2 : 0.06) : 0;
           dark *= 1 - 0.14 * mask * nz(a * 34, 5);
         }
         // the line between them
-        dark *= 1 - 0.78 * hump_((u - line) / (0.05 + px * 0.45), 1) * (1 - smooth(0.92, 1.1, e));
+        dark *= 1 - 0.62 * hump_((u - line) / (0.055 + px * 0.45), 1) * (1 - smooth(0.7, 1.08, e));
       }
       // nostrils
       if (x < 1.2 * Z_.nw && Math.abs(u - Z_.nb) < 0.5)
         dark *=
           1 -
-          0.66 *
-            hump_((x - 0.38 * Z_.nw) / (0.17 * Z_.nw), 1) *
+          0.46 *
+            hump_((x - 0.38 * Z_.nw) / (0.2 * Z_.nw), 1) *
             hump_((u - Z_.nb - 0.02 - 0.1 * (x - 0.36)) / (0.085 + px * 0.3), 1);
       // brows
       if (u > 1 && x > 0.3 && x < 3.2) {
@@ -919,17 +946,17 @@ function skinDot(m, nx, ny, nw, a, b, c, sh, px, d) {
           mid =
             1.74 +
             Z_.fem * 0.14 +
-            0.13 * (1 - smooth(0, 0.5, e)) +
-            (0.08 + 0.06 * Z_.fem) * Math.sin(Math.min(1, Math.max(0, e)) * 2.6) +
+            (0.03 + 0.08 * Z_.fem) * (1 - smooth(0, 0.5, e)) +
+            (0.13 + 0.06 * Z_.fem) * Math.sin(Math.min(1, Math.max(0, e)) * 2.6) +
             Z_.arch * 0.34 * Math.sin(Math.min(1.1, Math.max(0, e)) * 2.5) +
             e * (Z_.et * 0.7 + 0.03) -
             0.34 * Math.max(0, e - 0.72),
           wide = (0.26 - 0.05 * Z_.fem) * (0.5 + Z_.brow * 0.5) * (1 - 0.62 * smooth(0.35, 1.05, e)),
           hairs = nz(x * 11 - u * 9, u * 15 + x * 5),
           t = 1 - Math.abs(u - mid) / wide + (hairs - 0.5) * 1.15,
-          s = smooth(0.05, 0.6 + soft, t) * smooth(-0.1, 0.1, e) * (1 - smooth(0.96, 1.14, e));
+          s = smooth(-0.15, 0.95 + soft, t) * smooth(-0.16, 0.24, e) * (1 - smooth(0.96, 1.14, e));
         if (s > 0) {
-          const q = s * 0.86;
+          const q = s * 0.8;
           r += (m.br - r) * q;
           g += (m.bg - g) * q;
           bl += (m.bb - bl) * q;
@@ -941,14 +968,14 @@ function skinDot(m, nx, ny, nw, a, b, c, sh, px, d) {
       if (e > -1.45 && e < 1.5 && u > -0.4 && u < 1.9) {
         const yc = 0.72 + e * Z_.et,
           in_ = Math.max(0, 1 - e * e),
-          hi = yc + Z_.eh * Math.pow(in_, 0.62) * (1 - 0.16 * e) * (1 - Z_.lid * 0.16),
+          hi = yc + 0.88 * Z_.eh * Math.pow(in_, 0.62) * (1 - 0.16 * e) * (1 - Z_.lid * 0.16),
           lo = yc - Z_.eh * 0.62 * Math.pow(in_, 0.8) * (1 + 0.16 * e),
           open = e > -1 && e < 1 ? Math.min(smooth(-soft, soft, hi - u), smooth(-soft, soft, u - lo)) : 0;
         // the fold above the lid, and the rim below
         const fold = hi + 0.17 - Z_.lid * 0.1 + 0.05 * (1 - in_);
         dark *=
           1 -
-          (0.5 - Z_.lid * 0.16) *
+          (0.34 - Z_.lid * 0.12) *
             hump_((u - fold) / (0.055 + px * 0.4), 1) *
             smooth(-1.25, -0.7, e) *
             (1 - smooth(1, 1.35, e));
@@ -960,26 +987,26 @@ function skinDot(m, nx, ny, nw, a, b, c, sh, px, d) {
         if (open > 0) {
           // a wet ball with an iris set in it
           const ex = e * Z_.ew - m.gaze * (a > 0 ? 1 : -1) * 0.12,
-            ey = u - 0.74 - Z_.eh * 0.16,
+            ey = u - 0.74 - Z_.eh * 0.1,
             di = Math.hypot(ex, ey),
-            ri = 0.37;
-          const cap = 1 - 0.5 * smooth(0.3, 0, (hi - u) / 1); // the lid's shade
+            ri = 0.49 + 0.03 * Z_.fem;
+          const cap = 1 - 0.55 * smooth(0.34, 0, hi - u); // the lid's shade
           let er = 206 - 26 * Math.abs(e),
             eg = 196 - 40 * Math.abs(e),
             eb = 186 - 44 * Math.abs(e);
-          const ball = 0.62 + 0.38 * Math.sqrt(Math.max(0, 1 - Math.pow(di / 1.15, 2)));
-          er *= ball * 0.82;
-          eg *= ball * 0.82;
-          eb *= ball * 0.82;
+          const ball = (0.84 + 0.16 * lt) * (0.62 + 0.38 * Math.sqrt(Math.max(0, 1 - Math.pow(di / 1.15, 2))));
+          er *= ball * 0.77;
+          eg *= ball * 0.76;
+          eb *= ball * 0.74;
           const iw = 1 - smooth(ri - soft * 0.7, ri + soft * 0.7, di);
           if (iw > 0) {
             const an = Math.atan2(ey, ex),
               ray = 0.72 + 0.56 * nz(an * 9 + 30, di * 9),
               t = di / ri,
               lim = 1 - 0.62 * smooth(0.72, 1, t),
-              lit_ = 1.05 + 0.65 * hump_(t - 0.62, 0.3) * (ey < 0 ? 1.25 : 0.7),
-              pu = smooth(0.34, 0.46, t),
-              q = ray * lim * lit_ * pu;
+              lit_ = 1.05 + 0.65 * hump_(t - 0.62, 0.3) * (1 - 0.9 * smooth(-0.3, 0.3, ey)),
+              pu = smooth(0.38, 0.54, t),
+              q = ray * lim * lit_ * pu * 0.84;
             er += (m.ir * q + 5 - er) * iw;
             eg += (m.ig * q + 5 - eg) * iw;
             eb += (m.ib * q + 6 - eb) * iw;
@@ -1026,7 +1053,7 @@ function skinDot(m, nx, ny, nw, a, b, c, sh, px, d) {
   }
   // light gets into skin a little way, so its shadows are warm. What a cheek throws back fills in under the nose
   const fill = Z_ && c > 1 ? 0.85 * hump_(a, 1.5) * hump_(b - Z_.nb + 0.36, 0.5) : 0,
-    lx = d + (0.36 - d) * fill;
+    lx = d + Math.max(0, 0.5 - d) * fill;
   sh *= 1 - fill;
   const s_ = 1 - sh * (Z_ ? 0.42 : 0.72),
     w0 = Math.max(0, (lx + 0.5) / 1.5) * s_,
@@ -1034,13 +1061,13 @@ function skinDot(m, nx, ny, nw, a, b, c, sh, px, d) {
     hemi = 0.5 - ny * 0.5,
     e1 = 1 - nw,
     rim = 1 - e1 * e1 * 0.5 * (1 - fill),
-    amb = 0.27 + 0.1 * hemi,
+    amb = 0.36 + 0.08 * hemi,
     hs = nx * HFX + ny * HFY + nw * HFZ,
     hp = hs > 0 ? hs : 0,
     sp = (Math.pow(hp, 14) * oil * 0.5 + Math.pow(hp, 46) * (oil * 0.55 + gloss)) * s_ * (62 + 40 * lt);
-  r = r * (amb * 1.04 + 0.86 * Math.pow(w0, 1.15)) * rim * dark + sp * m.L[0];
-  g = g * (amb + 0.86 * Math.pow(w1, 1.18)) * rim * dark + sp * 0.9 * m.L[1];
-  bl = bl * (amb * 1.02 + 0.85 * Math.pow(w1, 1.22)) * rim * dark + sp * 0.8 * m.L[2];
+  r = r * (amb * 1.04 + 0.76 * w0) * rim * dark + sp * m.L[0];
+  g = g * (amb + 0.75 * Math.pow(w1, 1.04)) * rim * dark + sp * 0.9 * m.L[1];
+  bl = bl * (amb * 1.02 + 0.74 * Math.pow(w1, 1.08)) * rim * dark + sp * 0.8 * m.L[2];
   if (m.mix) {
     const t = m.mix;
     r += (m.er - r) * t;
@@ -1054,7 +1081,7 @@ function skinDot(m, nx, ny, nw, a, b, c, sh, px, d) {
 }
 const lash = (d, e, Z_, px) => {
   const w = (0.045 + 0.035 * Z_.fem) * (0.75 + 0.5 * smooth(-0.6, 1, e)) + px * 0.35;
-  return 1 - (0.8 + 0.12 * Z_.fem) * hump_(d / w, 1) * (e > 1 ? 1 - smooth(1, 1.28, e) : 1);
+  return 1 - (0.8 + 0.12 * Z_.fem) * hump_(d / w, 1) * (e > 1 ? 1 - smooth(1, 1.14, e) : 1);
 };
 
 /* ---------- the whole head, kept once made ---------- */
@@ -1086,9 +1113,9 @@ function headParts(P, K_, L, o) {
       hr: hc[0] * L[0],
       hg: hc[1] * L[1],
       hb: hc[2] * L[2],
-      br: bc[0] * 0.62 * L[0],
-      bg: bc[1] * 0.62 * L[1],
-      bb: bc[2] * 0.62 * L[2],
+      br: bc[0] * 0.78 * L[0],
+      bg: bc[1] * 0.78 * L[1],
+      bb: bc[2] * 0.78 * L[2],
       ir: ic[0] * 0.86 + 3,
       ig: ic[1] * 0.86 + 3,
       ib: ic[2] * 0.86 + 3,
