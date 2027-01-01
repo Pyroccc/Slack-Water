@@ -730,7 +730,7 @@ function ruralLand(g, B, X1, Y1, k) {
       if (ink === 'field' || ink === 'orchard') {
         // a hedge or a wall round it
         g.strokeStyle = '#15170fb0';
-        g.lineWidth = Math.max(0.8, 9 * k);
+        g.lineWidth = 9 * k;
         g.stroke(p);
       }
     }
@@ -762,10 +762,10 @@ function ruralLand(g, B, X1, Y1, k) {
 // still water: a muddy rim, the deep part, and ripples
 function svWater(g, p, X1, Y1, k) {
   g.strokeStyle = '#1a1f17';
-  g.lineWidth = Math.max(1.5, 36 * k);
+  g.lineWidth = 36 * k;
   g.stroke(p);
   g.strokeStyle = '#54665d';
-  g.lineWidth = Math.max(0.8, 13 * k);
+  g.lineWidth = 13 * k;
   g.stroke(p);
   g.fillStyle = '#1d3a3e';
   g.fill(p);
@@ -786,8 +786,8 @@ function ruralRoads(g, X1, Y1, k) {
         const [c, r] = q.split(',').map(Number),
           P = lanePts(c, r, v, 2.9, 12);
         g.strokeStyle = pass ? (t === 2 ? '#a3998a' : '#8d7c5c') : '#15130f';
-        g.lineWidth = (t === 2 ? 62 : 40) * k + (pass ? 0.4 : 2);
-        if (pass && t === 1 && k > 0.06) g.setLineDash([9, 3]);
+        g.lineWidth = ((t === 2 ? 62 : 40) + (pass ? 3 : 16)) * k;
+        if (pass && t === 1) g.setLineDash([72 * k, 24 * k]);
         g.beginPath();
         P.forEach((p, i) => (i ? g.lineTo(X1(p[0]), Y1(p[1])) : g.moveTo(X1(p[0]), Y1(p[1]))));
         g.stroke();

@@ -8,6 +8,7 @@ const STRRATE = 30000,
   GUITARS = {
     // bright: how much edge the pick leaves. ring: seconds to die away. pick: where along the string it is plucked
     nylon: { bright: 0.22, ring: 3.6, pick: 0.27, dull: 0.5, len: 3.2, body: 2.6 },
+    felt: { bright: 0.07, ring: 5, pick: 0.42, dull: 0.5, len: 4.4, body: 1.5 }, // the side of a thumb, through a cloth
     twang: { bright: 0.92, ring: 5, pick: 0.12, dull: 0.26, len: 4, body: 0.9 },
     upright: { bright: 0.16, ring: 1.6, pick: 0.3, dull: 0.5, len: 1.8, body: 2.5 }
   };
@@ -87,7 +88,7 @@ const seat = (node, pan, wet) => {
   s.connect(w);
   w.connect(MU.rev);
 };
-function strum(kind, t, n, a, { d = 3, pan = 0, wet = 0.5, slide = 0, shake = 0 } = {}) {
+function strum(kind, t, n, a, { d = 3, pan = 0, wet = 0.5, slide = 0, shake = 0, soft = 0 } = {}) {
   const s = AC.createBufferSource(),
     g = AC.createGain();
   s.buffer = strung(kind, n);
@@ -108,10 +109,21 @@ function strum(kind, t, n, a, { d = 3, pan = 0, wet = 0.5, slide = 0, shake = 0 
     o.stop(t + d + 0.2);
   }
   MU.wow?.connect(s.detune);
-  g.gain.setValueAtTime(a, t);
+  if (soft) {
+    // no click at the front of the note, and no scrape on top of it
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(a, t + soft);
+  } else g.gain.setValueAtTime(a, t);
   g.gain.setValueAtTime(a, t + Math.max(0.05, d - 0.35));
   g.gain.linearRampToValueAtTime(0.0001, t + d);
-  s.connect(g);
+  if (soft) {
+    const q = AC.createBiquadFilter();
+    q.type = 'lowpass';
+    q.Q.value = 0.3;
+    q.frequency.value = 1300;
+    s.connect(q);
+    q.connect(g);
+  } else s.connect(g);
   if (kind === 'twang') g.connect(MU.amp);
   else seat(g, pan, wet);
   s.start(t);
@@ -146,29 +158,72 @@ function bowed(t, n, d, a, { cut = 900, atk = 0.5, pan = 0, wet = 0.8, shake = 5
   v.start(t);
   v.stop(t + d + 0.6);
 }
-function keysAt(t, n, a, d, pan = 0) {
-  // an old electric piano, played softly: one tone bending another, and the bend dies first
-  const c = AC.createOscillator(),
-    m = AC.createOscillator(),
-    mg = AC.createGain(),
-    g = AC.createGain(),
-    f = NOTE(n);
-  c.frequency.value = f;
-  m.frequency.value = f;
-  mg.gain.setValueAtTime(f * 1.1, t);
-  mg.gain.exponentialRampToValueAtTime(f * 0.08, t + 0.7);
-  m.connect(mg);
-  mg.connect(c.frequency);
-  MU.wow?.connect(c.detune);
-  g.gain.setValueAtTime(0.0001, t);
-  g.gain.linearRampToValueAtTime(a, t + 0.012);
-  g.gain.exponentialRampToValueAtTime(0.0004, t + d);
-  c.connect(g);
-  seat(g, pan, 0.45);
-  for (const o of [c, m]) {
+function hum(t, n, d, a, { pan = 0, wet = 1, atk = 0.22 } = {}) {
+  // somebody humming a room away: nearly a plain tone, with a breath in front and a slow waver
+  const g = fading(t, atk, d - 0.2, d + 0.9, a),
+    v = AC.createOscillator(),
+    vg = AC.createGain();
+  v.frequency.value = 4.3;
+  vg.gain.setValueAtTime(0, t);
+  vg.gain.linearRampToValueAtTime(5, t + Math.min(d * 0.7, 1.4));
+  v.connect(vg);
+  for (const [k, w] of [
+    [1, 1],
+    [2, 0.13],
+    [3, 0.04]
+  ]) {
+    const o = AC.createOscillator(),
+      m = AC.createGain();
+    o.frequency.value = NOTE(n) * k;
+    m.gain.value = w;
+    vg.connect(o.detune);
+    MU.wow?.connect(o.detune);
+    o.connect(m);
+    m.connect(g);
     o.start(t);
-    o.stop(t + d + 0.05);
+    o.stop(t + d + 1);
   }
+  seat(g, pan, wet);
+  v.start(t);
+  v.stop(t + d + 1);
+}
+function haze(t, n, d, a, pan = 0) {
+  // a chord with no beginning: two slow tones a hair apart that swell in and leak into the next
+  const q = AC.createBiquadFilter(),
+    g = fading(t, d * 0.4, d * 0.65, d * 1.35, a);
+  q.type = 'lowpass';
+  q.Q.value = 0.3;
+  q.frequency.value = 520;
+  for (const k of [-5, 4]) {
+    const o = AC.createOscillator();
+    o.type = 'triangle';
+    o.frequency.value = NOTE(n);
+    o.detune.value = k;
+    MU.wow?.connect(o.detune);
+    o.connect(q);
+    o.start(t);
+    o.stop(t + d * 1.35 + 0.1);
+  }
+  q.connect(g);
+  seat(g, pan, 1);
+}
+function lapping(t, d, a, pan = 0) {
+  // water coming up a shore and going back
+  const s = AC.createBufferSource(),
+    q = AC.createBiquadFilter(),
+    g = fading(t, d * 0.45, d * 0.5, d, a);
+  s.buffer = noise;
+  s.loop = true;
+  q.type = 'lowpass';
+  q.Q.value = 0.2;
+  q.frequency.setValueAtTime(240, t);
+  q.frequency.linearRampToValueAtTime(620, t + d * 0.45);
+  q.frequency.linearRampToValueAtTime(220, t + d);
+  s.connect(q);
+  q.connect(g);
+  seat(g, pan, 0.3);
+  s.start(t, rnd() * 0.5);
+  s.stop(t + d + 0.05);
 }
 function thump(t, a, f0 = 84, f1 = 42) {
   const o = AC.createOscillator(),
@@ -203,7 +258,7 @@ function swish(t, a, d, f = 1900, pan = 0.15) {
 /* ---------- the pieces. A step is an eighth note, eight to the bar ---------- */
 // a tune is written bar by bar: [step, note, steps held]
 const sung = (T, bar, k) => T[bar]?.filter(q => q[0] === k) || [];
-const JAR = {
+const PORCH = {
     // bass, its answer, then the four strings the fingers find
     A: [
       [38, 45, 57, 62, 64, 66],
@@ -385,47 +440,60 @@ const JAR = {
 const TITLES = [
   { name: 'Slack Water', beat: 60 / 66, len: 192, wind: 0.12, level: 0.5, step: titleSlow },
   {
-    // Firefly in a Jar: a nylon guitar on a worn tape, in D, that keeps remembering a warmer summer
-    name: 'Firefly in a Jar',
-    beat: 60 / 152,
+    // Last Warm Night: a muffled guitar, somebody humming and water below the porch, in D, remembering a warmer summer.
+    // Nothing in it starts hard, and only a few far lights sit above the voice
+    name: 'Last Warm Night',
+    beat: 60 / 118,
     len: 320,
-    wind: 0.05,
-    wow: 5,
-    level: 0.95,
+    wind: 0.1,
+    wow: 3,
+    level: 0.8,
     step(t, i, B) {
       const bar = i >> 3,
         k = i & 7,
         part = bar < 4 ? 0 : bar < 12 ? 1 : bar < 20 ? 2 : bar < 28 ? 3 : bar < 36 ? 4 : 5,
         at = part === 0 ? bar : part === 5 ? bar - 36 : (bar - 4) % 8,
-        c = (part === 3 ? JAR.B : JAR.A)[at],
-        last = bar === 39,
-        late = () => rnd() * 0.012; // nobody plays exactly on it
-      if (last) {
-        if (k === 0) [38, 45, 57, 62, 66, 69].forEach((n, j) => strum('nylon', t + j * 0.05, n, 0.3, { d: 3.1 }));
+        c = (part === 3 ? PORCH.B : PORCH.A)[at],
+        long = 8 * B,
+        late = () => rnd() * 0.03; // nobody plays exactly on it
+      if (k === 0 && bar % 2 === 0) lapping(t + rnd() * B, long * 1.9, 0.05, bar & 2 ? 0.45 : -0.45);
+      if (bar === 39) {
+        if (k === 0) {
+          [38, 45, 57, 62, 66].forEach((n, j) =>
+            strum('felt', t + j * 0.11, n, 0.24, { d: 4.3, soft: 0.02, wet: 0.9 })
+          );
+          for (const [j, n] of [50, 57, 66].entries()) haze(t, n, 4, 0.065, j * 0.4 - 0.4);
+        }
         return;
       }
-      if (k === 0) strum('nylon', t, c[0], 0.42, { d: 2.4, pan: -0.12 });
-      if (k === 4) strum('nylon', t + late(), c[1], 0.32, { d: 1.6, pan: -0.12 });
-      const pick = [0, 0, 4, 3, 0, 5, 3, 4][k];
-      if (pick) strum('nylon', t + late(), c[pick], 0.2 + (k === 2 ? 0.07 : 0), { d: 1.9, pan: 0.16 });
-      if (part > 1 && part < 5 && k === 0)
-        for (const [j, n] of c.slice(2, 5).entries()) keysAt(t + 0.02 + j * 0.014, n, 0.05, 8 * B, -0.3);
-      if (part === 5 && k === 0) keysAt(t, c[4], 0.055, 8 * B, -0.3);
-      if (part >= 3 && k === 0) {
-        bowed(t, c[0] + 12, 8 * B, 0.03, { cut: 420, atk: 0.9, pan: 0.3 });
-        if (part === 4) bowed(t, c[3], 8 * B, 0.017, { cut: 800, atk: 1.1, pan: -0.35 });
+      // the chord underneath, from the first bar to the last
+      if (k === 0) {
+        haze(t, c[0] + 12, long, 0.085);
+        haze(t, c[2], long, 0.062, -0.5);
+        haze(t, c[3], long, 0.056, 0.5);
+        if (part > 1) haze(t, c[4], long, 0.042, 0.15);
       }
+      // the guitar leaves room: a low string, its answer, and two or three others
+      if (k === 0) strum('felt', t, c[0], 0.34, { d: 4, pan: -0.12, soft: 0.014, wet: 0.5 });
+      if (k === 4) strum('felt', t + late(), c[1], 0.2, { d: 2.6, pan: -0.12, soft: 0.014, wet: 0.6 });
+      const pick = [0, 0, 3, 0, 0, 4, 0, part > 1 ? 2 : 0][k];
+      if (pick) strum('felt', t + late(), c[pick], 0.19, { d: 3, pan: 0.2, soft: 0.016, wet: 0.9 });
       if (part > 0 && part < 5)
-        for (const [, n, d] of sung(part === 3 ? JAR.tuneB : JAR.tuneA, at, k)) {
-          // the guitar has the tune first, then hands it to a cello, then they share it
-          if (part !== 2 && part !== 3)
-            strum('nylon', t, n + 12, 0.36, { d: Math.min(3, d * B + 1.1), pan: 0.05, slide: d > 3 ? -1 : 0 });
-          if (part > 1) bowed(t, n, d * B, part === 4 ? 0.05 : 0.075, { cut: 1100, atk: 0.16, pan: 0.12, shake: 9 });
+        for (const [, n, d] of sung(part === 3 ? PORCH.tuneB : PORCH.tuneA, at, k)) {
+          // the guitar has the tune first, then it is hummed, then they share it with a cello under both
+          const hold = d * B;
+          if (part === 1 || part === 4) {
+            strum('felt', t, n, 0.34, { d: Math.min(4.2, hold + 1.6), pan: 0.05, soft: 0.014, wet: 0.9 });
+            if (d > 2) strum('felt', t + 3 * B, n, 0.09, { d: 2.4, pan: -0.5, soft: 0.03, wet: 1.2 }); // back off the far bank
+          }
+          if (part > 1) hum(t, n, hold, part === 4 ? 0.06 : 0.085, { pan: 0.08 });
+          if (part === 4 && d > 2) bowed(t, n - 12, hold, 0.03, { cut: 420, atk: 0.5, pan: -0.2, shake: 4, wet: 1 });
         }
-      if (part === 3 || part === 4) {
-        if (k === 0) thump(t, 0.3, 70, 44);
-        if (k === 4) swish(t, 0.035, 0.22, 1500);
-      }
+      // far lights, one at a time, and never on the beat
+      if ((part === 0 || part === 2 || part === 5) && k === 3 && bar & 1)
+        hum(t + rnd() * B, c[5] + 12, 0.5, 0.011, { pan: rnd() * 1.4 - 0.7, wet: 1.6, atk: 0.3 });
+      // a slow pulse, felt more than heard
+      if (part > 2 && part < 5 && k === 0) thump(t, 0.13, 58, 42);
     }
   },
   {
