@@ -82,6 +82,9 @@ Anything caught on purpose goes through `oops(error, where)`, which counts it fo
 | `sense.js` | Backpacks, long-range stance aim, off-screen cues, timed item use |
 | `stash.js` | Tiered stashes, tools and recipes |
 | `figures.js` | Isometric projection, skeletal people and creatures |
+| `flesh.js` | People as lit surfaces: meshes, a depth buffer, shading for skin, hair, cloth and leather |
+| `faces.js` | Heads: skull, face, eyes, the 14 hairstyles, beards |
+| `limbs.js` | Arms, hands, legs, boots and the trunk |
 | `gear.js` | Extra armor and helmets, technician upgrade trees |
 | `light.js` | Light map, ray-cast shadows, weather, adaptive resolution |
 | `iso.js` | Scene drawing and render caches |
