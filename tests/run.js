@@ -1183,6 +1183,21 @@ const tests = {
       return wrong;
     });
     if (bad.length) throw new Error(bad.join('; '));
+  },
+
+  'your money is at the upper left, keeps up with you and stays off the body figure': async page => {
+    for (const cash of [0, 450, 1284500]) {
+      await page.evaluate(c => { G.cash = c; }, cash);
+      await page.waitForTimeout(300);
+      const bad = await page.evaluate(() => {
+        const e = $('#purse'), b = boxOf(e), f = boxOf($('#fig')), p = boxOf($('#worst'));
+        if (e.textContent !== money(G.cash)) return `it says ${e.textContent}, not ${money(G.cash)}`;
+        if (b.width < 5 || b.left > LW / 4 || b.top > LH / 8) return 'it is not at the upper left';
+        if (b.bottom > f.top && b.right > f.left) return 'it covers the body figure';
+        if (b.right > p.left && b.bottom > p.top) return 'it covers the P/S line';
+      });
+      if (bad) throw new Error(`with ${cash}: ${bad}`);
+    }
   }
 };
 
