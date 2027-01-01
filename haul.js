@@ -641,7 +641,7 @@ function stow(i) {
 const BASIC = i =>
   ['med', 'food'].includes(ITEMS[i.k]?.t) ||
   isBlade(i.k) ||
-  ['matches', 'whet', 'chalk', 'tin', 'alcohol', 'perox'].includes(i.k) ||
+  ['matches', 'batt', 'whet', 'chalk', 'tin', 'alcohol', 'perox'].includes(i.k) ||
   ITEMS[i.k]?.t === 'sound' ||
   (ITEMS[i.k]?.t === 'ammo' && G.guns.some(g => g && GUNS[g.k].cal === ITEMS[i.k].cal));
 function stowAll(keep) {

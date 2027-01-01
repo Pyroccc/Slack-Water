@@ -20,6 +20,7 @@ const BLOOT = [
     ['bread', 1, 1],
     ['water', 1, 1],
     ['matches', 1, 1],
+    ['batt', 1, 1],
     ['chalk', 2, 4]
   ],
   [
@@ -59,6 +60,7 @@ const BLOOT = [
     ['amk', 1, 1],
     ['aspirin', 1, 4],
     ['a9s', 8, 16],
+    ['batt', 1, 1],
     ['tin', 1, 1]
   ]
 ];
@@ -278,6 +280,7 @@ const SHLOOT = [
   ['aspirin', 1, 4],
   ['kit', 1, 1],
   ['matches', 1, 1],
+  ['batt', 1, 1],
   ['a38s', 4, 10],
   ['a9s', 5, 12],
   ['a12s', 2, 6],

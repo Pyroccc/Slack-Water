@@ -738,6 +738,7 @@ function stockOf(f) {
   if (rnd() < 0.6) add('amk', 1);
   if (rnd() < 0.7) add('axe', 1);
   add('matches', 2);
+  add('batt', RI(2, 4));
   add('sound1', 1);
   add('scrap', 3, 5);
   add('cloth', 3, 5);
@@ -1206,6 +1207,7 @@ function doUse() {
         give(k, scavN(RI(a, b)), inv);
       }
       if (rnd() < 0.2) give('matches', 1, inv);
+      if (rnd() < 0.15) give('batt', 1, inv);
       if (rnd() < 0.22)
         inv.push(
           newGun(
@@ -1310,7 +1312,7 @@ function hud() {
       )
       .join('');
   }
-  cls('#lamp', 'ib' + (G.lamp ? ' on' : ''));
+  cls('#lamp', 'ib' + (G.lamp ? ' on' : '') + (G.torch <= 10 ? ' bad' : G.torch <= 25 ? ' low' : ''));
   const sup = G.tasks.filter(t => t.t === 'fetch'),
     tk = G.tasks.find(t => t.id === G.track && t.t !== 'fetch');
   put(
@@ -1560,10 +1562,7 @@ const HB = {
   stance: () => setStance(),
   strafe: () => setStrafe(),
   reload: () => startReload(),
-  lamp: () => {
-    G.lamp = G.lamp ? 0 : 1;
-    sfx('click');
-  },
+  lamp: () => torchToggle(),
   swap: swapGun,
   use: () => doUse(),
   menu: () => openPanel(null, 'pack'),

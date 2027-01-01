@@ -462,7 +462,7 @@ chap('Getting around', () => toYard(230), [
   {
     t: 'Lamp',
     d: () =>
-      `${K3('Click the <b>left stick</b>', 'Tap the <b>lamp</b>', 'Press <b>{lamp}</b>')} to turn your lamp on or off. It helps you see, and it helps them see you.`,
+      `${K3('Click the <b>left stick</b>', 'Tap the <b>lamp</b>', 'Press <b>{lamp}</b>')} to turn your flashlight on or off. It helps you see, and it helps them see you. The icon empties as the battery does: a full one gives 20 hours of light, and a pack of batteries fills it again.`,
     hl: '#lamp',
     on() {
       SCH.l0 = G.lamp;

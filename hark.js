@@ -20,6 +20,16 @@ const audioMap = {
       layerN(t, 5200, 0.03, 0.13 * v, 'highpass');
       for (let i = 0; i < 3; i++) layerT(t + i * 0.012, 2600 + rnd() * 1700, 0.05, 0.035 * v, 'sine');
     }
+  },
+  'player:flashlight_low': { reach: 1, play: (t, v) => layerT(t, 360, 0.3, 0.09 * v, 'triangle', 250) },
+  'player:flashlight_empty': { reach: 1, play: (t, v) => layerT(t, 240, 0.7, 0.13 * v, 'triangle', 60) },
+  'player:flashlight_dead_click': { reach: 1, play: (t, v) => layerN(t, 1900, 0.03, 0.22 * v, 'bandpass', 3) },
+  'player:flashlight_recharge': {
+    reach: 1,
+    play: (t, v) => {
+      layerN(t, 1500, 0.05, 0.3 * v, 'bandpass', 3);
+      layerT(t + 0.08, 300, 0.22, 0.1 * v, 'triangle', 520);
+    }
   }
 };
 eventBus.on('audio:event', d => {

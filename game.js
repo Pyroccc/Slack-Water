@@ -1378,7 +1378,7 @@ const newGame = hookable(function newGame(f, at) {
     cash: 450,
     inv: [],
     marks: [],
-    lamp: 1,
+    lamp: 0, // it is morning, and the battery runs down while it is on
     quick: ['bandage', 'kit', 'aspirin', 'bread', 'water'],
     stash: [],
     furn: {},

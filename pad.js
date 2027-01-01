@@ -877,7 +877,7 @@ TP.phone = () =>
     ]
   )}<h3>The rest</h3>${pmap([
     ['Two fingers', 'Spread them on the street to zoom in, pinch to zoom out.'],
-    ['Flashlight', 'On the left. Enemies see you from further away while it is on.'],
+    ['Flashlight', 'On the left. Enemies see you from further away while it is on. It empties as the battery does: 20 hours of light, then it needs a pack of batteries.'],
     ['Four slots', 'Along the bottom. Tap one to use it.'],
     ['Weight', 'The last bar by your health. Red means you are overloaded and slow.'],
     ['Gear', 'Turn the screen, switch to a controller, or open this.'],

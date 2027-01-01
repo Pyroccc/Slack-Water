@@ -478,7 +478,7 @@ function lightPass(sx, sy, vis) {
       r = 470,
       P = castPoly(G.x, G.y, r, G.ang - 0.46, G.ang + 0.46, e),
       c = [255, 238, 206],
-      k = 0.25 + need_ * 0.3;
+      k = (0.25 + need_ * 0.3) * torchBeam();
     for (const q of [0.46, 0.32, 0.19]) shine(P, G.x, G.y, r, c, k, q);
   }
   if (!lowQ && dim < 0.3) {
