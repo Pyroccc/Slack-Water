@@ -1476,6 +1476,112 @@ const tests = {
   'taking a thing apart still breaks it into pieces': async page => {
     const r = await page.evaluate(() => [shatter.length, String(shatter).includes('wait'), typeof breakNeedle]);
     if (r[0] < 2 || !r[1] || r[2] !== 'function') throw new Error(JSON.stringify(r));
+  },
+
+  'a robot follows, fires in threes at enemies only, and breaks without being lost': page =>
+    page.evaluate(() => {
+      const ok = (v, why) => { if (!v) throw new Error(why); },
+        run = s => { for (let i = 0; i < s * 30; i++) update(1 / 30); };
+      const own = G.f, bad = FK.find(f => f !== own), pal = FK.find(f => f !== own && f !== bad);
+      [G.x, G.y] = [node(8, 20).x, node(8, 20).y];
+      G.snags = [];
+      ents = [];
+      G.rep[bad] = -90;
+      G.rep[pal] = 20;
+      G.cash = 6500;
+      view = { t: 'robo', f: own };
+      for (const k of ['jacquard', 'treadle', 'bobbin']) ACT.botbuy(k);
+      view = null;
+      ok(G.bots.length === 2 && G.cash === 1500, 'bought the wrong thing: ' + G.cash);
+      ok(ents.filter(e => e.bot).length === 2 && !crew().length, 'they are not out, or count as hired hands');
+      const b = botOf(G.bots[0]);
+      // it keeps up with somebody running down the street
+      for (let i = 0; i < 90; i++) { G.y += 7; update(1 / 30); }
+      run(2);
+      ok(hyp(b.x - G.x, b.y - G.y) < 110, 'left behind by ' + hyp(b.x - G.x, b.y - G.y));
+      // one enemy, and a friend standing in the way
+      ents = ents.filter(e => e.bot);
+      const at = d => { for (let i = 0; i < 64; i++) { const a = i * 0.0982, x = G.x + Math.cos(a) * d, y = G.y + Math.sin(a) * d; if (openAt(x, y, 14) && los(G.x, G.y, x, y) && ents.every(e => los(e.x, e.y, x, y))) return [x, y, a]; } throw new Error('no room'); },
+        [x, y, a] = at(200),
+        foe_ = mkMan(bad, x, y, { fix: 0, hp: 4000, max: 4000, arm: 0 }),
+        pal_ = mkMan(pal, G.x + Math.cos(a) * 110, G.y + Math.sin(a) * 110, { hp: 500, max: 500 }),
+        rep0 = G.rep[pal],
+        sound = pal_.hp;
+      const t0 = think;
+      think = (e, dt) => (e === foe_ || e === pal_ ? 0 : t0(e, dt)); // both stand still and take it
+      ents.push(foe_, pal_);
+      const shots = [], f = d => d.name === 'robot:fire' && d.robot_type === 'jacquard' && shots.push(tick);
+      eventBus.on('audio:event', f);
+      run(5);
+      eventBus.off('audio:event', f);
+      think = t0;
+      ok(foe_.hp < 4000, 'never hit the enemy');
+      ok(pal_.hp === sound && G.rep[pal] === rep0, 'hurt a friend: ' + [sound, pal_.hp, rep0, G.rep[pal]]);
+      ok(shots.length >= 6, 'only fired ' + shots.length);
+      const gaps = shots.slice(1).map((t, i) => t - shots[i]), long = gaps.map((g, i) => (g > 0.5 ? i + 1 : 0)).filter(Boolean);
+      ok(long.every(n => n % 3 === 0), 'not in threes: ' + gaps.map(g => g.toFixed(2)));
+      // the weather does nothing, and neither do you. An enemy does
+      hurt(b, 50);
+      hurt(b, 50, P0);
+      ok(b.hp === 240, 'hurt by the wrong things');
+      hurt(b, 100, foe_);
+      ok(b.hp < 240 && G.bots[0].hp === b.hp, 'not hurt');
+      hurt(b, 9999, foe_);
+      ents = ents.filter(e => e.bot);
+      run(1);
+      ok(!botOf(G.bots[0]) && G.bots.length === 2 && G.bots[0].hp === 0, 'a broken one is gone for good');
+      // it comes back from a save broken, and is mended for a price
+      const o = JSON.parse(JSON.stringify(packState()));
+      ok(load(o), 'did not load');
+      running = true;
+      run(0.5);
+      ok(G.bots[0].hp === 0 && ents.filter(e => e.bot).length === 1, 'the save changed it');
+      view = { t: 'robo', f: own };
+      const c = G.cash;
+      ACT.botfix(0);
+      view = null;
+      ok(c - G.cash === 900 && G.bots[0].hp === 240 && botOf(G.bots[0]), 'repair: ' + (c - G.cash));
+    }),
+
+  'a robot waits where it is told, and finds you after a portal or a flight of stairs': page =>
+    page.evaluate(() => {
+      const ok = (v, why) => { if (!v) throw new Error(why); },
+        run = s => { for (let i = 0; i < s * 30; i++) update(1 / 30); };
+      G.snags = [];
+      const m = baseOf(G.f);
+      [G.x, G.y] = [m.x + 150, m.y + 160];
+      G.bots = [{ k: 'bobbin', hp: 90, order: 'near' }];
+      run(1);
+      botOrder(G.bots[0], 'wait');
+      const e = botOf(G.bots[0]), [x, y] = [e.x, e.y];
+      const p = baseOf(FK.find(f => f !== G.f));
+      [G.x, G.y] = [p.x + 150, p.y + 160];
+      run(2);
+      ok(botOf(G.bots[0]) === e && hyp(e.x - x, e.y - y) < 20, 'did not wait');
+      botOrder(G.bots[0], 'near');
+      run(2);
+      ok(hyp(e.x - G.x, e.y - G.y) < 120, 'did not come through');
+      const r = ROOMS.find(r => r.fl === 2 && r.b?.f === G.f) || ROOMS.find(r => r.fl);
+      G.in = { r: r.id, gate: { x: G.x, y: G.y } };
+      [G.x, G.y] = [r.x + r.w / 2, r.y + r.h / 2];
+      run(3);
+      ok(e.room === r.id && hyp(e.x - G.x, e.y - G.y) < 140, 'did not come upstairs');
+    }),
+
+  'every base has a tech vendor you can walk up to, and the shop opens': async page => {
+    await page.evaluate(() => {
+      for (const f of FK) {
+        const e = tradeAt(f, 'robo'), m = baseOf(f);
+        if (!e) throw new Error('nobody at ' + f);
+        if (!sheltered(e.x, e.y) || !openAt(e.x, e.y, 11) || !openAt(e.x + 30, e.y + 10, 11)) throw new Error('boxed in at ' + f);
+        if (openAt(m.x + 52, m.y + 128, 5)) throw new Error('no bench at ' + f);
+      }
+      G.bots = [{ k: 'treadle', hp: 0, order: 'near' }];
+      openPanel({ t: 'robo', f: G.f });
+      if (!/Repair, \$600/.test($('#pb').textContent) || !/Buy, \$3,000/.test($('#pb').textContent)) throw new Error($('#pb').textContent.slice(0, 300));
+    });
+    await page.waitForTimeout(200);
+    await page.evaluate(() => { openPanel({ t: 'bot', b: G.bots[0] }); closePanel(); });
   }
 };
 

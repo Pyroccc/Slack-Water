@@ -1208,7 +1208,7 @@ function figure_(x, y, o) {
     const g = Math.sin(tick * 1.1 + (o.seed || 0));
     h1 = o.role === 'trader' ? Q(11, 4, H + 6 + g) : Q(2.6 + sw * 0.6, 9.6, H - 4.4 + Math.abs(sw) * 0.3);
     h2 = o.role ? Q(10, -4, H + 5 - g) : Q(2.6 - sw * 0.6, -9.6, H - 4.4 + Math.abs(sw) * 0.3);
-    if (o.role === 'tech' || o.role === 'smith') seg(h1, Q(15, 5, H + 10 + g), 2, '#9a958f', L, 3);
+    if (o.role === 'tech' || o.role === 'robo' || o.role === 'smith') seg(h1, Q(15, 5, H + 10 + g), 2, '#9a958f', L, 3);
     if (o.role === 'medic') {
       quad([Q(11, -3, H + 8), Q(11, 3, H + 8), Q(14, 3, H + 3), Q(14, -3, H + 3)], '#cfc6b2', L, 1, 4);
     }

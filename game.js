@@ -2456,9 +2456,11 @@ function interact() {
           l:
             e.role === 'gate'
               ? 'Talk to the portal master'
-              : e.role === 'leader'
-                ? 'Talk to ' + e.nm
-                : 'Talk: ' + e.role
+              : e.role === 'robo'
+                ? 'Talk to the tech vendor'
+                : e.role === 'leader'
+                  ? 'Talk to ' + e.nm
+                  : 'Talk: ' + e.role
         },
         e.role === 'leader' ? 34 : 8
       );
@@ -2681,7 +2683,7 @@ function update(dt) {
         b.left -= 60;
       }
       if (b.owner !== P0 && hyp(b.x - G.x, b.y - G.y) < 12 && Math.abs(b.z - hill(G.x, G.y) - 34) < 30) {
-        if (b.owner.man && (hostile(b.owner.f) || b.owner.mad > 0)) {
+        if (b.owner.man && !b.owner.bot && (hostile(b.owner.f) || b.owner.mad > 0)) {
           if (rnd() < coverOf(G.x, G.y, b.owner.x, b.owner.y, stance)) {
             caught(b);
             break;
