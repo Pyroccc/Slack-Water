@@ -1595,6 +1595,7 @@ const tests = {
       openPanel(null, 'pack');
       ACT.sel(smithKit().id);
       render();
+      ok(/50 of 50 charges left/.test($('#panel .sheet').textContent), 'the kit does not show its charges');
       ok(!$('#panel .kitj') && /Ammo disassembly kit/.test($('#panel').textContent), 'the kit still has buttons of its own');
       ACT.sel(K);
       render();

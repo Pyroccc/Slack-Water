@@ -288,6 +288,9 @@ function roundsBtn(i, v) {
   };
   const b0 = brief;
   brief = i => (i.k === 'amk' ? `${smithLeft(i)} of ${SMITHN} charges left` : b0(i));
+  const c0 = cell;
+  cell = (i, src, o) =>
+    i.k === 'amk' ? c0(i, src, o).replace('</button>', `<u>${smithLeft(i)}</u></button>`) : c0(i, src, o);
 }
 RECIPES.splice(
   RECIPES.findIndex(r => r.out === 'whet'),

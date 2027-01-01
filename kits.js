@@ -33,7 +33,8 @@ function kitJobs(i) {
         add('fix', `${k === 'sk1' ? 'Sew' : 'Plate'} ${nm(s)}, ${Math.round(s.cond)}%`, s.id, k);
     }
     none = 'Nothing you wear or carry needs this right now.';
-  } else if (k === 'tin') {
+  } else if (k === 'amk') return `<small>${brief(i)}.</small>`;
+  else if (k === 'tin') {
     for (const d of [...G.belt, ...G.inv]) if (d.drift && !d.tin) add('tinin', `Seal ${nameOf(d)}`, d.id);
     none = 'You are not carrying any loose drift.';
   } else return '';
