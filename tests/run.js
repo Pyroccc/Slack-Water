@@ -1103,6 +1103,67 @@ const tests = {
     if (bad.length) throw new Error(bad.join('; '));
   },
 
+  async 'a pack of Spindles sends one or two back to spit needles, and the needles go past the others'(page) {
+    const bad = await page.evaluate(() => {
+      const wrong = [], F = 1 / 60;
+      frame = () => {};
+      populate = () => {};
+      onDeath = () => {};
+      Object.assign(G, { x: 890, y: 10370, silt: 0, day: 1, in: null });
+      const put = L => {
+          NL = [];
+          SPT = [];
+          venT = venPack = 0;
+          G.dead = 0;
+          for (const l of Object.values(G.limb)) Object.assign(l, { hp: 9999, w: 0 });
+          ents = L.map(([x, y]) => Object.assign(mkBeast('spindle', G.x + x, G.y + y), { tgt: P0, see: 1, mem: 99, lx: G.x, ly: G.y }));
+        },
+        step = () => {
+          G.snags = [];
+          ents = ents.filter(e => e.k === 'spindle');
+          running = true;
+          update(F);
+        };
+      for (const [n, want] of [[1, 0], [2, 1], [3, 1], [4, 2], [6, 2]]) {
+        put(Array.from({ length: n }, (_, i) => [250 + i * 6, i * 14]));
+        step();
+        const got = ents.filter(e => e.spit).length;
+        if (got !== want) wrong.push(`${got} of ${n} hang back, not ${want}`);
+      }
+      // one volley: seven, walking slowly all the while
+      put([[250, 0]]);
+      const e = ents[0];
+      e.vcd = 0;
+      let shot = 0, far = 0, T = 0;
+      const n0 = venomNeedle;
+      venomNeedle = (...a) => { shot++; n0(...a); };
+      step();
+      while ((e.vw > 0 || e.vn > 0) && T < 3) {
+        const x = e.x, y = e.y;
+        step();
+        far += hyp(e.x - x, e.y - y);
+        T += F;
+      }
+      venomNeedle = n0;
+      if (shot !== 7) wrong.push(`${shot} needles, not 7`);
+      if (far < 8 || far / T > BEASTS.spindle.sp * 0.4) wrong.push(`moved at ${Math.round(far / T)} while firing`);
+      // another Spindle in the line of fire does not stop a needle; you do, and it costs health and silt
+      put([[200, 0], [70, 0]]);
+      const [back, mid] = ents, hp = mid.hp, limbs = () => Object.values(G.limb).reduce((s, l) => s + l.hp, 0), was = limbs();
+      ents = [];
+      G.silt = 0;
+      ents.push(mid);
+      mid.tgt = null;
+      venomNeedle(back.x, back.y, Math.PI, back);
+      for (let i = 0; i < 40 && NL.length; i++) venomTick(F);
+      if (mid.hp !== hp) wrong.push('it hurt the other Spindle');
+      if (!(limbs() < was)) wrong.push('it did not reach you');
+      if (!(G.silt > 0)) wrong.push('no silt');
+      return wrong;
+    });
+    if (bad.length) throw new Error(bad.join('; '));
+  },
+
   async 'the pack fills a big monitor and dragging still lands where you let go'(page) {
     const bad = await page.evaluate(() => {
       if (COARSE) return [];

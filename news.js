@@ -1,6 +1,16 @@
 // Slack Water: what changed, newest first. The newest is the patch you are playing; the forty before it stay readable.
 const NEWS = [
   [
+    '0.7411',
+    'Needles',
+    [
+      'A pack of Spindles no longer comes at you all at once. One hangs back, or two if there are four or more, and the rest close in and take turns.',
+      'The ones at the back spit venom: seven dark green needles, one after another, that shatter on what they hit. Each does a little damage and leaves a little silt.',
+      'They slow right down while they spit, and the needles go past the other Spindles. Keep moving, get behind something solid, or knock the spitter to make it stop.',
+      'A Spindle on its own spits now and then too, in place of a leap.'
+    ]
+  ],
+  [
     '0.7405',
     'One file',
     [
