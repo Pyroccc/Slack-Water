@@ -46,9 +46,18 @@ const roofKind = () => {
     return r.fl === r.b.floors - 1 ? 'roof' : 'mid';
   }
   const h = inBld(blockAt(G.x, G.y), G.x, G.y);
-  return !h ? 'open' : (h.floors || 1) === 1 ? 'tin' : 'mid';
+  // a base hall is drawn open so you can see into it, but it has a roof as far as your ears are concerned
+  if (!h) return sheltered(G.x, G.y) ? 'hall' : 'open';
+  return (h.floors || 1) === 1 ? 'tin' : 'mid';
 };
-const RMIX = { open: [1, 0, 7000], tin: [0.3, 0.8, 900], roof: [0.2, 0.62, 700], mid: [0.32, 0.18, 420] }; // street, roof, and how muffled the street is
+// street, roof, how muffled the street is, and how muffled the roof is
+const RMIX = {
+  open: [1, 0, 7000, 900],
+  hall: [0.26, 0.4, 480, 520],
+  tin: [0.3, 0.8, 900, 900],
+  roof: [0.2, 0.62, 700, 900],
+  mid: [0.32, 0.18, 420, 260]
+};
 function rainStart() {
   if (RB) return;
   RB = {};
@@ -107,12 +116,12 @@ function rainStart() {
     const T = AC.currentTime,
       on = G.vol && running && !inJar(G.x, G.y) && !riding,
       r = on ? clamp(w.rain * (1 + 0.22 * Math.sin(tick * 0.21) + 0.1 * Math.sin(tick * 0.73)), 0, 1.2) : 0,
-      [s, t, f] = RMIX[roofKind()];
+      [s, t, f, rf] = RMIX[roofKind()];
     RN.lp.frequency.setTargetAtTime(f, T, 0.18);
     RN.lo.gain.setTargetAtTime(r * s * 0.32, T, 0.3);
     RN.hi.gain.setTargetAtTime(Math.max(0, r - 0.25) * s * 0.34, T, 0.3);
     RN.tin.gain.setTargetAtTime(r * t * 0.42, T, 0.22);
-    RN.roof.frequency.setTargetAtTime(roofKind() === 'mid' ? 260 : 900, T, 0.2);
+    RN.roof.frequency.setTargetAtTime(rf, T, 0.2);
   };
 }
 

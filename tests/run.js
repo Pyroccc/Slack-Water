@@ -138,6 +138,23 @@ const tests = {
     if (twice.length) throw new Error(twice.join(', '));
   },
 
+  'rain is muffled in every base hall, and only under its roof': page =>
+    page.evaluate(() => {
+      running = false;
+      G.in = null;
+      const at = (x, y, want) => {
+        [G.x, G.y] = [x, y];
+        if (roofKind() !== want) throw new Error(`${roofKind()} at ${Math.round(x)}, ${Math.round(y)}, wanted ${want}`);
+      };
+      for (const f of FK) {
+        const b = baseOf(f);
+        for (const [x, y] of [HALLAT.trader, HALLAT.medic, HALLAT.fire, HALLAT.board]) at(b.x + x, b.y + y, 'hall');
+        at(b.x - 20, b.y + b.h / 2, 'open');
+        at(b.x + b.w / 2, b.y - 20, 'open');
+      }
+      for (const k in RMIX) if (RMIX[k].length !== 4) throw new Error('no full mix for ' + k);
+    }),
+
   'running to cover gets you there': page =>
     page.evaluate(() => {
       running = false;
