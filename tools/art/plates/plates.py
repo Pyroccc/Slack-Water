@@ -50,10 +50,10 @@ def big(n,col,s,k,seed,**q): j=k*.5+12; put(n,plate(s,s,octo(s,s,k),col,[(j,j),(
 big('ta',OR,240,66,3,rim=10,rr=6.5); big('fire',RD,240,66,41,rim=10,rr=6.5); big('firen','#d9754f',240,66,41,rim=10,rr=6.5)
 big('sm',ST,160,44,77,rim=7,rr=4.4,steel=True,rust=.8); big('sm2',ST,160,44,90,rim=7,rr=4.4,steel=True,rust=.8); big('sm3',ST,160,44,118,rim=7,rr=4.4,steel=True,rust=.8)
 s=150; put('disc',plate(s,s,disc(s),ST,[],200,rim=8,steel=True,rust=.8)); put('discn',plate(s,s,disc(s),BN,[],204,rim=8,wear=.7,rust=.7))
-# go, go2, go3: one copper in three shades, for the choices behind Start (begin.js)
+# go, go2, go3: one copper in three shades, for the choices behind Start (begin.js); go4: the same in black, for Back
 C,T=32,224; N=T+2*C
-for n,col,q in [('go',OR,dict(wear=.75,rust=.8)),('go2','#a04624',dict(wear=.75,rust=.8)),('go3','#743019',dict(wear=.75,rust=.8)),('st',ST,dict(steel=True,rust=.6)),('bn',BN,dict(wear=.6,rust=.5)),('bd',GN,dict(rust=.6))]:
-    put(n,plate(N,N,octo(N,N,17),col,[(14.5,14.5),(N-14.5,14.5),(14.5,N-14.5),(N-14.5,N-14.5)],{'go':300,'go2':315,'go3':345,'st':330,'bn':360,'bd':390}[n],P=T,off=C,rim=5,rr=3.1,**q))
+for n,col,q in [('go',OR,dict(wear=.75,rust=.8)),('go2','#a04624',dict(wear=.75,rust=.8)),('go3','#743019',dict(wear=.75,rust=.8)),('go4','#211c1a',dict(wear=.6,rust=.3)),('st',ST,dict(steel=True,rust=.6)),('bn',BN,dict(wear=.6,rust=.5)),('bd',GN,dict(rust=.6))]:
+    put(n,plate(N,N,octo(N,N,17),col,[(14.5,14.5),(N-14.5,14.5),(14.5,N-14.5),(N-14.5,N-14.5)],{'go':300,'go2':315,'go3':345,'go4':375,'st':330,'bn':360,'bd':390}[n],P=T,off=C,rim=5,rr=3.1,**q))
 print({k:len(v) for k,v in OUT.items()})
 css=open('plates.css').read(); I=open('icons.js').read()
 open('../slack/plates.js','w').write("// Slack Water: buttons as things: cut steel and chipped enamel, riveted on. Pictures made by tools/art/plates.py\n{ const P = "+__import__('json').dumps(OUT)+";\n  document.head.insertAdjacentHTML('beforeend', '<style>:root{' + Object.entries(P).map(([k, v]) => `--p-${k}:url(${v})`).join(';') + `}"+css.replace('\n','')+"</style>`); }\n"+I)
