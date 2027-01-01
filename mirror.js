@@ -40,7 +40,7 @@ const wearing = () => {
 // how close to stand and how high to look: units across, then where the head sits
 const FRAMES = {
   body: [66, 0.9],
-  head: [15.5, 0.52],
+  head: [18.5, 0.56],
   fc_: [17.5, 0.55],
   hair: [21, 0.58],
   beard: [13, 0.38],
@@ -48,11 +48,11 @@ const FRAMES = {
   ey: [8.5, 0.6],
   mo: [8.5, 0.25]
 };
-const HEADZ = 47.7;
+const HEADZ = 46.5;
 let noGear = false;
-function drawLook(cvs, k, ang, z, key) {
+function drawLook(cvs, k, ang, z, key, rough) {
   // z: 0 the whole figure, 1 the face; or a key for one of the small pictures
-  const d = Math.min(key ? 2 : 2.5, dpr || 2),
+  const d = Math.min(key ? 2 : 2.5, dpr || 2) * (rough ? 0.5 : 1),
     n = Math.max(24, Math.round((cvs.clientWidth || 40) * d)),
     m = Math.max(24, Math.round((cvs.clientHeight || 40) * d)),
     [across, up] = key ? FRAMES[key] : FRAMES.body.map((v, i) => v + (FRAMES.head[i] - v) * z),
@@ -68,40 +68,35 @@ function drawLook(cvs, k, ang, z, key) {
   }
   const foot = key ? m * up + HEADZ * fit : m * (0.94 + (up - 0.9) * z) + HEADZ * fit * z;
   try {
-    bake(
-      cvs,
-      n,
-      m,
-      { e: 0.42, n: 0.3, d: Math.max(1, (fit * 0.5) | 0), s: fit * 0.4, t: 'cloth', shade: 0.2, rim: 1 },
-      () => {
-        M0 = [fit, n / 2, foot];
-        upright();
-        LITO = [1, 1, 1];
-        if (!face) {
-          X.fillStyle = '#0006';
-          X.beginPath();
-          X.ellipse(0, 0, 15, 7, 0, 0, 7);
-          X.fill();
-        }
-        person(0, 0, {
-          f: w.f,
-          me: 1,
-          look: k,
-          ang,
-          step: 0,
-          mv: 0,
-          seed: 3,
-          wound: 0,
-          aim: 0,
-          L: [1.5, 1.42, 1.32],
-          plain: noGear,
-          suit: w.suit,
-          hat: face || noGear ? undefined : w.hat,
-          pk: face || noGear ? undefined : w.pk,
-          gun: face || noGear ? undefined : bestGun(w.guns)
-        });
+    bake(cvs, n, m, null, () => {
+      M0 = [fit, n / 2, foot];
+      upright();
+      LITO = [1, 1, 1];
+      if (!face) {
+        X.fillStyle = '#0006';
+        X.beginPath();
+        X.ellipse(0, 0, 15, 7, 0, 0, 7);
+        X.fill();
       }
-    );
+      person(0, 0, {
+        f: w.f,
+        me: 1,
+        look: k,
+        ang,
+        step: 0,
+        mv: 0,
+        seed: 3,
+        wound: 0,
+        aim: 0,
+        L: [1.5, 1.42, 1.32],
+        plain: noGear,
+        tilt: key ? 0.4 : 0.14 + 0.26 * z,
+        suit: w.suit,
+        hat: face || noGear ? undefined : w.hat,
+        pk: face || noGear ? undefined : w.pk,
+        gun: face || noGear ? undefined : bestGun(w.guns)
+      });
+    });
   } finally {
     X = oX;
     M0 = oM;
@@ -332,7 +327,8 @@ function lookEd(el, k, done, fold) {
       const c = cv();
       return !!c && c.isConnected && c.offsetParent !== null && c.clientWidth > 0;
     };
-  let due = 0;
+  let due = 0,
+    slow = 0; // how long a fine picture takes: where that is too long to turn by, it is coarse until you let go
   const shot = () => {
     // once a frame at most, however fast the finger moves
     due ||= requestAnimationFrame(() => {
@@ -340,7 +336,10 @@ function lookEd(el, k, done, fold) {
       if (!seen()) return;
       sig = worn_();
       try {
-        drawLook(cv(), k, ang, zoom * zoom * (3 - 2 * zoom));
+        const t = performance.now(),
+          rough = (down || anim) && slow > 22;
+        drawLook(cv(), k, ang, zoom * zoom * (3 - 2 * zoom), undefined, rough);
+        if (!rough) slow = performance.now() - t;
       } catch (e_) {
         oops(e_, 'mirror');
       }

@@ -2771,9 +2771,10 @@ const calmL = (o, L, k, m) => {
   return N;
 }; // held until it changes by more than a step
 const FIGP = z => ({ e: 0.62, n: 0.5, d: Math.max(1, (z * 0.8) | 0), s: z * 0.4, t: 'cloth', shade: 0.34, rim: 1 }),
+  FIGH = z => ({ ...FIGP(z), e: 0.14, n: 0.14, shade: 0.14 }), // people are lit already, and only want a little grain
   MEC = document.createElement('canvas');
 const WRN = new WeakMap();
-function worn(x, y, S_, fn, who) {
+function worn(x, y, S_, fn, who, wear = FIGP) {
   // anyone moving too freely to be kept by pose: painted afresh about 25 times a second, and carried along in between
   const z = M0[0],
     n = Math.ceil(S_ * z),
@@ -2791,7 +2792,7 @@ function worn(x, y, S_, fn, who) {
   const c = who ? W_?.c || document.createElement('canvas') : MEC;
   const oM = M0,
     ga = X.globalAlpha;
-  bake(c, n, n, FIGP(z), () => {
+  bake(c, n, n, wear(z), () => {
     M0 = [z, Math.round((S_ / 2 - p[0]) * z), Math.round((S_ * 0.72 - p[1]) * z)];
     upright();
     try {
@@ -2822,7 +2823,7 @@ function person1(x, y, a) {
   // you, and anyone being hit: kept for as long as the pose holds
   const lively = a.emo || a.fall || a.use || a.mel || a.reload || a.flinch > 0 || (a.wound > 0.25 && LV > 1 && a.me),
     z = M0[0];
-  if (lively) return worn(x, y, 170, () => person(x, y, a), a.bash ? undefined : a.me && !a.co ? G : a.who);
+  if (lively) return worn(x, y, 170, () => person(x, y, a), a.bash ? undefined : a.me && !a.co ? G : a.who, FIGH);
   const wk = a.mv > 0.06,
     NA = [24, 32, 40][LV],
     NP = [8, 10, 12][LV],
@@ -2874,7 +2875,7 @@ function person1(x, y, a) {
           tick = oT;
         }
       };
-    bake(c, n, n, FIGP(z), go([1, 1, 1], 1), 1);
+    bake(c, n, n, FIGH(z), go([1, 1, 1], 1), 1);
     c.lu = ++lfid;
     c.wl = null;
     const lk = [a.f, a.suit, a.hat, a.pk, a.gun, a.me ? cosSig() : ''].join();
@@ -2985,7 +2986,7 @@ function stamp(o, a) {
           tick = oT;
         }
       };
-    bake(c, n_, n_, FIGP(z), go([1, 1, 1], 1), 1);
+    bake(c, n_, n_, FIGH(z), go([1, 1, 1], 1), 1);
     c.lu = ++lfid;
     c.wl = null;
     if (LV > 1 && glowsIn([a.f, a.suit, a.hat, a.role, a.gun].join(), n_, n_, z, q => go([0, 0, 0], q)()))
