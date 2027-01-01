@@ -1,13 +1,28 @@
 // Slack Water: what changed, newest first. The newest is the patch you are playing; the forty before it stay readable.
 const NEWS = [
   [
-    '0.7411',
-    'Needles',
+    '0.7408',
+    'Money in hand',
     [
-      'A pack of Spindles no longer comes at you all at once. One hangs back, or two if there are four or more, and the rest close in and take turns.',
-      'The ones at the back spit venom: seven dark green needles, one after another, that shatter on what they hit. Each does a little damage and leaves a little silt.',
-      'They slow right down while they spit, and the needles go past the other Spindles. Keep moving, get behind something solid, or knock the spitter to make it stop.',
-      'A Spindle on its own spits now and then too, in place of a leap.'
+      'What money you have is at the upper left while you play, in gold above your armor. It changes the moment you earn or spend, so there is no need to open the pack to check.'
+    ]
+  ],
+  [
+    '0.7407',
+    'The same map, nearer',
+    [
+      'The map is one drawing at every zoom. A wood keeps the same trees in the same places as you go in and out, instead of turning from a cluster into single trees.',
+      'The same goes for orchards, plowed fields, marsh, graves, grass, pavement, water, roofs, streets, bridges and hill lines.',
+      'Roofs and hill lines show from the farthest zoom now, where they used to drop out.'
+    ]
+  ],
+  [
+    '0.7406',
+    'Last Warm Night',
+    [
+      'The title piece for guitar and worn-out tape is called Last Warm Night now, and it has been played again from the start: slower, softer, and easier on the ears.',
+      'Its guitar is muffled and no longer clicks, the brushes are gone, and the tune came down an octave. Somebody hums it where the cello used to cut through.',
+      'There is more air around it: long chords that swell and fade, an echo off the far bank, and water coming and going underneath.'
     ]
   ],
   [
@@ -189,9 +204,9 @@ const NEWS = [
   ],
   [
     '0.676',
-    'Firefly in a Jar',
+    'Last Warm Night',
     [
-      'Two new pieces for the title screen: Firefly in a Jar, for nylon guitar, cello and a worn-out tape, and Mile Marker Zero, a western for baritone guitar and pedal steel',
+      'Two new pieces for the title screen: Last Warm Night, for nylon guitar, cello and a worn-out tape, and Mile Marker Zero, a western for baritone guitar and pedal steel',
       'The title screen picks one of its three pieces at random when you arrive, and a different one each time a piece ends',
       'Claim a supply job and its card is carried to the right-hand end of the line while the others close up. It used to vanish and the whole line jumped',
       'Claimed supply jobs are green, like the things they ask for, and stay on the board until you hand them over',
