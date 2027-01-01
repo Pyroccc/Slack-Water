@@ -21,7 +21,7 @@ const KSTORE = 'slackwater-keys',
         ['dash', 'Parry, or run to cover in stance', ['Space', '']],
         ['reload', 'Reload or clear a jam', ['KeyR', '']],
         ['ammo', 'Swap ammo type', ['KeyB', '']],
-        ['swap', 'Swap guns', ['KeyF', 'Wheel']],
+        ['swap', 'Swap guns', ['KeyF', '']],
         ['melee', 'Melee (twice to parry)', ['Mouse2', 'KeyV']],
         ['strafe', 'Strafe', ['KeyX', '']],
         ['scrap', 'Throw scrap', ['KeyQ', 'Mouse1']]
@@ -48,7 +48,9 @@ const KSTORE = 'slackwater-keys',
         ['jobs', 'Tasks', ['KeyJ', '']],
         ['make', 'Crafting', ['KeyK', '']],
         ['body', 'Body and skills', ['KeyP', '']],
-        ['folk', 'Factions', ['KeyO', '']]
+        ['folk', 'Factions', ['KeyO', '']],
+        ['zin', 'Zoom in', ['WheelUp', 'Equal']],
+        ['zout', 'Zoom out', ['WheelDown', 'Minus']]
       ]
     ]
   ];
@@ -75,6 +77,16 @@ let KB = {};
   }
   store.set('slackwater-ctrl', 1);
 }
+// turning the wheel either way, or only one way: the whole wheel cannot do one thing and half of it another
+const sameKey = (a, b) =>
+  a === b || (!!a && !!b && /^Wheel/.test(a) && /^Wheel/.test(b) && (a === 'Wheel' || b === 'Wheel'));
+if (!Array.isArray(store.get(KSTORE, {}).zin)) {
+  // The wheel used to change guns. Keys saved before it zoomed hand it over, unless it was all they had for that, and keep everything else
+  const other = c => Object.keys(KB).some(a => a !== 'zin' && a !== 'zout' && KB[a].some(k => sameKey(k, c)));
+  if (!KB.swap[0] && KB.swap[1] === 'Wheel' && !other('KeyF')) KB.swap[0] = 'KeyF';
+  if (KB.swap[0] && KB.swap[1] === 'Wheel') KB.swap[1] = '';
+  for (const a of ['zin', 'zout']) KB[a] = KB[a].map(k => (other(k) ? '' : k));
+}
 const keepKeys = () => {
   store.set(KSTORE, KB);
 };
@@ -85,6 +97,8 @@ const KNAME = {
   Mouse3: 'Mouse 4',
   Mouse4: 'Mouse 5',
   Wheel: 'Mouse wheel',
+  WheelUp: 'Wheel up',
+  WheelDown: 'Wheel down',
   ShiftLeft: 'Shift',
   ShiftRight: 'Right Shift',
   ControlLeft: 'Ctrl',
