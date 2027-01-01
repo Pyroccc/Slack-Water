@@ -695,6 +695,7 @@ function shadeDot(m, nx, ny, nw, a, b, c, sh, px) {
     ny += (nz(u, v + e) - n0) * f * 6;
     d = nx * LTX + ny * LTY + nw * LTZ;
     wear = DETAIL ? 0.8 + nz(u * 5 + 13, v * 5) * 0.28 + nz(u * 19, v * 19) * 0.12 : 1;
+    wear *= 1 - 0.34 * smooth(0.52, 0.72, nz(u * 2.3 + 71, v * 2.3 + 20)); // grime, where it settles
   }
   const kd = d > 0 ? d * (1 - sh) : 0,
     hemi = 0.5 - ny * 0.5;
@@ -767,7 +768,7 @@ function flushFlesh() {
     h = Y1 - at.y;
     if (w < 1 || h < 1) any = 0;
     else {
-      ss = w * h > 420000 ? 1 : 2;
+      ss = w * h > 420000 || (!LV && !DETAIL) ? 1 : 2; // on Low the street is drawn plainly
       ox = (at.x - e) * ss;
       oy = (at.y - f) * ss;
       if (FLCV.width < w || FLCV.height < h) {

@@ -2771,7 +2771,7 @@ const calmL = (o, L, k, m) => {
   return N;
 }; // held until it changes by more than a step
 const FIGP = z => ({ e: 0.62, n: 0.5, d: Math.max(1, (z * 0.8) | 0), s: z * 0.4, t: 'cloth', shade: 0.34, rim: 1 }),
-  FIGH = z => ({ ...FIGP(z), e: 0.14, n: 0.14, shade: 0.14 }), // people are lit already, and only want a little grain
+  FIGH = z => ({ ...FIGP(z), e: 0.14, n: 0.32, shade: 0.16 }), // people are lit already, and only want a little grain
   MEC = document.createElement('canvas');
 const WRN = new WeakMap();
 function worn(x, y, S_, fn, who, wear = FIGP) {
