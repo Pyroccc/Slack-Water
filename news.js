@@ -1,6 +1,15 @@
 // Slack Water: what changed, newest first. The newest is the patch you are playing; the forty before it stay readable.
 const NEWS = [
   [
+    '0.7407',
+    'The same map, nearer',
+    [
+      'The map is one drawing at every zoom. A wood keeps the same trees in the same places as you go in and out, instead of turning from a cluster into single trees.',
+      'The same goes for orchards, plowed fields, marsh, graves, grass, pavement, water, roofs, streets, bridges and hill lines.',
+      'Roofs and hill lines show from the farthest zoom now, where they used to drop out.'
+    ]
+  ],
+  [
     '0.7405',
     'One file',
     [

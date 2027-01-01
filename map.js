@@ -114,7 +114,7 @@ function paintMap(c, { own, st, me, sel, way, home, snags, marks, tasks, jobs })
     [18, '#23201f']
   ]) {
     g.fillStyle = c_;
-    const e = clamp(m * k, m / 18, m / 7);
+    const e = m * k;
     g.fillRect(X1(0) - e, Y1(0) - e, W * k + e * 2, H * k + e * 2);
   }
   {
@@ -147,14 +147,14 @@ function paintMap(c, { own, st, me, sel, way, home, snags, marks, tasks, jobs })
       x1_ = X1(OX + bankAt(q) * CW + 30),
       y = Y1(r * CH + 50);
     g.strokeStyle = n ? '#a79e92' : '#77706a';
-    g.lineWidth = n ? 3 : 5;
+    g.lineWidth = (n ? 60 : 80) * k;
     g.beginPath();
     g.moveTo(x0_, y);
     g.lineTo(x1_, y);
     g.stroke();
     if (r === 22) {
       g.fillStyle = '#8fb39c';
-      for (const x of [x0_ + 10, x1_ - 12]) g.fillRect(x - 2, y - 5, 4, 10);
+      for (const x of [x0_ + 110 * k, x1_ - 110 * k]) g.fillRect(x - 24 * k, y - 60 * k, 48 * k, 120 * k);
     }
   }
   const RB_ = blocks.filter(b => isRural(b.c, b.r) && !own[b.c + ',' + b.r]);
@@ -237,13 +237,13 @@ function paintMap(c, { own, st, me, sel, way, home, snags, marks, tasks, jobs })
     cellPath(g, b, X1, Y1, k);
     g.clip();
     g.strokeStyle = '#e2563a99';
-    g.lineWidth = 1.4;
-    for (let i = -bh * 1.6; i < bw * 1.6; i += 7) {
-      g.beginPath();
+    g.lineWidth = 11 * k;
+    g.beginPath();
+    for (let i = -bh * 1.6; i < bw * 1.6; i += 56 * k) {
       g.moveTo(x + i, y + bh * 1.4);
       g.lineTo(x + i + bh * 1.8, y - bh * 0.4);
-      g.stroke();
     }
+    g.stroke();
     g.restore();
   }
   cityRoads(g, X1, Y1, k, lw, lh);
@@ -268,13 +268,7 @@ function paintMap(c, { own, st, me, sel, way, home, snags, marks, tasks, jobs })
   for (const s of solids)
     if (opaque(s) && s.x > OX && s.x < W && !s.b && inL(X1(s.x), Y1(s.y), 60)) {
       const [bx, by] = bent(s);
-      RFS.push([
-        X1(s.x) + bx * k,
-        Y1(s.y) + by * k,
-        Math.max(1, s.w * k),
-        Math.max(1, s.h * k),
-        (s.x * 3 + s.y * 7) | 0
-      ]);
+      RFS.push([X1(s.x) + bx * k, Y1(s.y) + by * k, s.w * k, s.h * k, (s.x * 3 + s.y * 7) | 0]);
     }
   for (const q of BLD) {
     if (!inL(X1(q.x), Y1(q.y), q.w * k + 60)) continue;
