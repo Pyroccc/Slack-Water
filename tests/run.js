@@ -1422,6 +1422,45 @@ const tests = {
     }
   },
 
+  'nothing inside a building shows through its roof until the roof is half gone': async page => {
+    const bad = await page.evaluate(async () => {
+      const out = [],
+        rest = t => new Promise(r => setTimeout(r, t)),
+        big = BLD.filter(h => h.w > 200 && h.st !== 'glass'),
+        d0 = drawLow;
+      let now, low = 0, faint = 0;
+      drawLow = o => {
+        if (o.ib && o.ib === now) veiling ? faint++ : low++;
+        d0(o);
+      };
+      ents = [];
+      // the smith's in Green Island, where a shelf was seen through the roof, and a spread of others
+      for (const h of [BLD.find(h => h.st === 'hq' && streetAt(h.x - 30, h.y - 30) === 'Paine Street'), ...big.filter((h, i) => i % 45 === 0)]) {
+        [G.x, G.y, G.hp] = [h.x + h.w * 0.3, h.y - 50, 100];
+        let f = 0.8;
+        Object.defineProperty(h, 'fa', { get: () => f, set() {}, configurable: true });
+        const look = async v => {
+          f = v;
+          faders.add(h);
+          await rest(60);
+          now = h;
+          low = faint = 0;
+          await rest(120);
+          now = null;
+          return [low, faint];
+        };
+        const shut = await look(0.8), half = await look(0.3), open = await look(0.13);
+        if (shut[0] + shut[1]) out.push(`${h.st} at ${h.x}, ${h.y}: furniture over a solid roof`);
+        if (half[0]) out.push(`${h.st} at ${h.x}, ${h.y}: furniture not faded with the roof`);
+        if (!open[0]) out.push(`${h.st} at ${h.x}, ${h.y}: nothing inside once the roof is gone`);
+        delete h.fa;
+      }
+      drawLow = d0;
+      return out;
+    });
+    if (bad.length) throw new Error(bad.join('; '));
+  },
+
   'guards and chests stand clear of walls and furniture': async page => {
     const bad = await page.evaluate(() => {
       const inside = (x, y) => solids.some(s => x > s.x && x < s.x + s.w && y > s.y && y < s.y + s.h),
