@@ -10,6 +10,7 @@ const NEWS = [
       'Spindles no longer come at you all at once. One hangs back, or two if there are four or more, and spits dark green needles that do a little damage and leave a little silt. Get behind something solid, or knock the spitter to make it stop.',
       'Swapping guns, armor, hats and belt pieces is one clean move: the two things trade places, and each of them is there once. Change your mind halfway and it turns round.',
       'Trees on the map are never cut off, and where no street parts them, grass, pavement, woods, marsh and graveyard run into each other.',
+      'Everyone has been drawn again from the bones up: faces that catch the light, thirty new faces, fourteen hairstyles and new beards, hands with fingers and boots with soles. Your own face is the one you chose.',
       'The Millrace minigun is drawn the way every other gun is, in the pack and in the hands.',
       'In the main hall of any base the rain goes soft and low overhead. Thunder and birdsong are duller in there too.',
       'Exosuit and power armor kits can be found now, if rarely: on somebody wearing a suit, or in a purple stash.',
