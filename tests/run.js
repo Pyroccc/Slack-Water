@@ -838,6 +838,32 @@ const tests = {
       if (bad.length) throw new Error(bad.join('; '));
     }),
 
+  'on the map, every tree is whole and no two kinds of land meet in a line': page =>
+    page.evaluate(() => {
+      const S = gdSheets(G.own), bad = [];
+      if (S.trees.length < 1000) bad.push('only ' + S.trees.length + ' trees');
+      const roofs = [...BLD, ...solids.filter(s => opaque(s) && s.x > OX && s.x < W && !s.b)];
+      for (const [x, y, m] of S.trees) {
+        if (roofs.some(b => x + m > b.x && x - m < b.x + b.w && y + m > b.y && y - m < b.y + b.h)) bad.push(`tree under a roof at ${x | 0},${y | 0}`);
+        const c = Math.floor((x - OX - 50) / CW), r = Math.floor((y - 50) / CH), u = x - OX - 50 - c * CW, v = y - 50 - r * CH;
+        if ([[u, c, r, 1], [CW - u, c + 1, r, 1], [v, c, r, 0], [CH - v, c, r + 1, 0]].some(([d, i, j, n]) => d < m + 10 && !gdOpen(i, j, n))) bad.push(`tree in a street at ${x | 0},${y | 0}`);
+      }
+      // walk over every side with no street on it: the color has to change a little at a time
+      const D = S.col.getContext('2d').getImageData(0, 0, S.col.width, S.col.height), at = new Map(blocks.map(b => [b.c + ',' + b.r, b]));
+      let sides = 0;
+      for (const b of blocks) {
+        if (!at.has(b.c - 1 + ',' + b.r) || !gdOpen(b.c, b.r, 1)) continue;
+        sides++;
+        const j = Math.floor((50 + (b.r + 0.5) * CH) / GDQ), i0 = Math.floor((OX + 50 + b.c * CW) / GDQ);
+        for (let i = i0 - 5; i < i0 + 5; i++) {
+          const o = (j * D.width + i) * 4, d = Math.max(...[0, 1, 2].map(n => Math.abs(D.data[o + n] - D.data[o + 4 + n])));
+          if (d > 14) bad.push(`a line in the ground beside block ${b.c},${b.r}: ${d}`);
+        }
+      }
+      if (sides < 50) bad.push('only ' + sides + ' open sides');
+      if (bad.length) throw new Error(bad.length + ': ' + bad.slice(0, 4).join('; '));
+    }),
+
   'on the map, a claimed supply job goes to the end of the row and cannot be picked': async page => {
     const r = await page.evaluate(async () => {
       const [x, y] = spotOf(G.f, 'sboard');

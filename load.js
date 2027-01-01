@@ -126,7 +126,7 @@ let lastMe = null;
   };
 }
 function loadJobs() {
-  const J = Object.keys(SAK).map(k => () => sa(k)), // what the anomalies are painted with
+  const J = [...Object.keys(SAK).map(k => () => sa(k)), () => gdSheets(G.own)], // what the anomalies are painted with, and the ground on the map
     o = here(),
     on = () => AC?.state === 'running';
   J.push(() => {
