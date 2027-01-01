@@ -637,6 +637,8 @@ function sleepFor(h) {
     G.t -= 1440;
     G.day++;
   }
+  // the river does not wait for you to wake, but it lets you get your boots on
+  if (!G.turn) G.nextTurn = Math.max(Math.min(G.nextTurn, turnWarn() + 30), G.nextTurn - (h / 24) * DAYSEC);
   G.rest = Math.min(100, G.rest + h * 13);
   G.food = Math.max(5, G.food - h * 2.3);
   G.water = Math.max(5, G.water - h * 2.8);

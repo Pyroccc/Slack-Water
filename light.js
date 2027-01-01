@@ -240,7 +240,7 @@ function power(l) {
   // flicker
   if (l.k === 'fire') return 0.86 + Math.sin(tick * 11 + l.s) * 0.06 + Math.sin(tick * 23 + l.s * 3) * 0.05;
   if (l.k === 'oil') return 0.95 + Math.sin(tick * 6 + l.s) * 0.04;
-  if (G.turn === 2) return calm ? 0.4 : Math.sin(tick * 31 + l.s) > 0.2 ? 0.7 : 0.12;
+  if (G.turn === 2) return 1 - turnForce() * (calm ? 0.6 : Math.sin(tick * 31 + l.s) > 0.2 ? 0.3 : 0.88);
   if (l.bad && !calm) return Math.sin(tick * 2.1 + l.s) + Math.sin(tick * 17 + l.s) * 0.5 > 0.1 ? 1 : 0.1;
   return 1;
 }
@@ -272,8 +272,8 @@ function ambient() {
       c.map(v => v * 0.8),
       w.rain
     );
-  if (G.turn === 1) c = mix(c, [120, 52, 46], 0.22 + 0.1 * Math.sin(tick * 2));
-  if (G.turn === 2) c = [30, 92 + 18 * Math.sin(tick * 3), 96];
+  if (G.turn === 1 || turnPhase() === 'build') c = mix(c, [120, 52, 46], 0.22 + 0.1 * Math.sin(tick * 2));
+  if (G.turn === 2) c = mix(c, [30, 92 + 18 * Math.sin(tick * 3), 96], turnForce());
   if (bolt > 0) c = mix(c, [210, 220, 235], bolt);
   return c.map(v => Math.min(255, v * SET.bright));
 }
@@ -788,5 +788,5 @@ function ambience(w) {
     T = AC.currentTime;
   AMB.wind.gain.setTargetAtTime(j ? 0.13 + 0.06 * Math.sin(tick * 0.3) : 0, T, 0.4);
   AMB.rain.gain.setTargetAtTime(j ? w.rain * (G.in ? 0.012 : 0.035) : 0, T, 0.5);
-  AMB.air.gain.setTargetAtTime(j && G.turn === 2 ? 0.2 : 0, T, 0.6);
+  AMB.air.gain.setTargetAtTime(j ? 0.2 * turnForce() : 0, T, 0.6);
 }

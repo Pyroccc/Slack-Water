@@ -3,7 +3,11 @@
 let STRK = [],
   tmpT = 3,
   crkT = 1,
-  CRKB = [];
+  CRKB = [],
+  skyFlash = 0,
+  whiteAt = 0;
+// a strike this close lights the whole screen; further off it only lights the street. Never two white-outs close together
+const WHITE = { near: 0.75, gap: 4, out: 0.78, ins: 0.42, fade: 1.9 };
 const insNow = () => !!G.in || sheltered(G.x, G.y);
 /* ---------- walls ---------- */
 function creakBuf() {
@@ -157,6 +161,10 @@ function strikeAt(x, y, z = 0) {
   // two flashes, well apart: hard on the nerves, not on the eyes
   if (SET.flash) flashQ.push([tick, 0.5 + near * 0.46], [tick + 0.36, 0.26 + near * 0.22]);
   flashQ.sort((a, b) => a[0] - b[0]);
+  if (SET.flash && near > WHITE.near && tick > whiteAt) {
+    skyFlash = near * (ins ? WHITE.ins : WHITE.out);
+    whiteAt = tick + WHITE.gap;
+  }
   skyTear(wait, near, ins);
   thunder(near, wait);
   setTimeout(() => {
@@ -205,19 +213,25 @@ function skyPick() {
 }
 stepWorld.after(dt => {
   for (const s of STRK) s.t += dt;
+  skyFlash = Math.max(0, skyFlash - dt * WHITE.fade);
+  if (whiteAt > tick + WHITE.gap) whiteAt = 0; // the clock started again with a new game
   if (STRK.length && STRK[0].t > 0.62) STRK = STRK.filter(s => s.t < 0.62);
   if (!running || G.dead || !G.turn) {
     tmpT = 2.5;
     return;
   }
   const two = G.turn === 2,
+    force = turnForce(),
     ins = insNow();
   if ((tmpT -= dt) <= 0) {
-    // before it: far off, then nearer. During it: on top of you
-    if (two) {
+    // before it: far off, then nearer. During it: on top of you, more often the harder it blows
+    if (two && rnd() > 0.25 + 0.75 * force) {
+      thunder(R(0.45, 0.75));
+      tmpT = R(2.5, 5);
+    } else if (two) {
       const p = skyPick();
       if (p) strikeAt(...p);
-      tmpT = p ? R(1.3, 3.1) : 0.2;
+      tmpT = p ? R(1.3, 3.1) * (2.4 - 1.4 * force) : 0.2;
     } else {
       const near = clamp(1 - G.nextTurn / 60, 0.1, 0.8);
       thunder(near * R(0.7, 1));
@@ -226,11 +240,11 @@ stepWorld.after(dt => {
   }
   if ((crkT -= dt) <= 0) {
     const wall = ins || solids_(G.x, G.y);
-    crkT = two ? R(0.8, 2.1) : R(2.2, 4.6);
+    crkT = two ? R(0.8, 2.1) * (2 - force) : R(2.2, 4.6);
     if (wall) {
-      creak((ins ? 0.95 : 0.4) * (two ? 1 : 0.62) * R(0.6, 1));
-      if (rnd() < (two ? 0.4 : 0.2)) groan(ins ? 1 : 0.45);
-      if (ins && two && rnd() < 0.5) dustFall(LV + 2);
+      creak((ins ? 0.95 : 0.4) * (two ? 0.62 + 0.38 * force : 0.62) * R(0.6, 1));
+      if (rnd() < 0.2 + 0.2 * force) groan(ins ? 1 : 0.45);
+      if (ins && two && rnd() < 0.5 * force) dustFall(LV + 2);
     }
   }
 });

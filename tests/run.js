@@ -448,7 +448,7 @@ const tests = {
       let struck = 0;
       for (let i = 0; i < 400; i++) {
         ents = [];
-        G.nextTurn = 15;
+        G.nextTurn = 70;
         running = true;
         const n = STRK.at(-1);
         update(1 / 30);
@@ -832,6 +832,61 @@ const tests = {
     await page.evaluate(() => levelMoment((G.lvl || 1) + 1));
     await page.waitForTimeout(2400);
   },
+
+  'the Turn builds, blows and dies away, and comes every one to three days': page =>
+    page.evaluate(() => {
+      const ok = (v, why) => { if (!v) throw new Error(why); };
+      running = false;
+      hurtMe = () => {};
+      checkDead = () => {};
+      for (let i = 0; i < 300; i++) {
+        const days = (turnGap() + TURN.len) / DAYSEC;
+        ok(days >= 1 && days <= 3, 'a gap of ' + days);
+      }
+      // a night's sleep counts toward the next one, and never lands you in the middle of it
+      G.turn = 0;
+      G.nextTurn = 1000;
+      sleepFor(8);
+      ok(Math.abs(G.nextTurn - 680) < 1, 'sleep left it at ' + G.nextTurn);
+      G.nextTurn = 200;
+      sleepFor(8);
+      ok(G.nextTurn > turnWarn(), 'woke up in it');
+      const said = [], dose = { build: 0, peak: 0, ease: 0 }, secs = { build: 0, peak: 0, ease: 0 };
+      eventBus.on('audio:event', d => { if (d.name.startsWith('world:turn_')) said.push(d.name.slice(11)); });
+      turnHurt = d => { dose[turnPhase()] += d; };
+      const at = [campOf(G.f).x + 900, campOf(G.f).y + 700];
+      let flashes = 0, last_ = -99, was = 0, clock = 0, top = 0;
+      G.turn = 0;
+      G.nextTurn = turnWarn() - 0.1;
+      for (let i = 0; i < 300 * 30 && !(said.at(-1) === 'end'); i++) {
+        ents = [];
+        [G.x, G.y] = at;
+        G.silt = 0;
+        running = true;
+        update(1 / 30);
+        running = false;
+        clock += 1 / 30;
+        const p = turnPhase();
+        if (p) secs[p] += 1 / 30;
+        top = Math.max(top, turnForce());
+        if (skyFlash > was) {
+          flashes++;
+          ok(clock - last_ > 3.5, 'two white-outs in a row');
+          last_ = clock;
+        }
+        was = skyFlash;
+      }
+      ok(said.join() === 'warning,start,peak,ease,end', said.join());
+      ok(Math.abs(secs.build - 30) < 1 && Math.abs(secs.peak - 80) < 1 && Math.abs(secs.ease - 30) < 1, JSON.stringify(secs));
+      for (const k of ['build', 'ease']) ok(Math.abs(dose[k] / secs[k] / (dose.peak / secs.peak) - 0.5) < 0.03, k + ' hits wrong');
+      ok(top > 0.99, 'it never got going');
+      ok(flashes >= 3, 'hardly a flash: ' + flashes);
+      ok(G.turn === 0 && G.nextTurn > 700, 'the next one is too soon');
+      SET.flash = 0;
+      skyFlash = 0;
+      for (let i = 0; i < 8; i++) { whiteAt = 0; strikeAt(G.x + 160, G.y); }
+      ok(!skyFlash, 'it flashed with lightning off');
+    }),
 
   'rain, night and the Turn': async page => {
     await page.evaluate(() => { G.wx.rain = 1; G.wx.rt = 1; G.t = 1400; });

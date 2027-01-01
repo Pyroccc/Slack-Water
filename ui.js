@@ -1356,7 +1356,11 @@ function hud() {
   put(
     '#turn',
     G.turn === 2
-      ? 'The Turn'
+      ? {
+          build: `The Turn is building${sheltered(G.x, G.y) ? '' : ', find walls'}`,
+          peak: 'The Turn',
+          ease: 'The Turn is easing'
+        }[turnPhase()]
       : G.turn === 1
         ? `Turn in ${Math.ceil(G.nextTurn)}s${sheltered(G.x, G.y) ? ', sheltered' : ', find walls'}`
         : ''
