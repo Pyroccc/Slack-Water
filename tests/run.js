@@ -1050,6 +1050,53 @@ const tests = {
     if (r.wide !== 5 || r.still !== 5 || !r.last || r.picked || r.tracked) throw new Error(JSON.stringify(r));
   },
 
+  'on the map, a job takes one round and then only glows, and the hole stays on its pin': async page => {
+    const r = await page.evaluate(async () => {
+      const wait = ms => new Promise(done => setTimeout(done, ms)), out = { shots: 0, glows: 0, off: 0, seen: 0 };
+      const [x, y] = spotOf(G.f, 'jboard') || spotOf(G.f, 'sboard'), s0 = shotSound;
+      G.x = x + 30;
+      G.y = y + 10;
+      shotSound = () => out.shots++;
+      eventBus.on('audio:event', d => d.name === 'ui:task_glow' && out.glows++);
+      SET.bmap = 1;
+      openPanel({ t: 'board', f: G.f });
+      const job = mapJobs().find(q => !q.has && q.t.t !== 'fetch' && !jfull(q.t)).t, id = job.id;
+      // how far the middle of the hole is from the middle of its pin, as drawn on the screen
+      const gap = () => {
+        const h = $('.mhole'), c = $('#mapc'), q = c._jobs.find(q => q.id === id);
+        if (!h || h.hidden || !q) return;
+        const a = h.getBoundingClientRect(), b = c.getBoundingClientRect(), u = b.width / c.clientWidth;
+        out.seen++;
+        out.off = Math.max(out.off, Math.hypot(a.x - b.x - q.x * u, a.y - b.y - q.y * u));
+      };
+      ACT.mlist();
+      render();
+      $(`.jl[data-v="${id}"]`).click(); // the map flies to it
+      for (let i = 0; i < 30; i++) {
+        await wait(33);
+        if (!FLY.id) gap();
+      }
+      await wait(1600);
+      out.left = document.querySelectorAll('.mhole').length;
+      const pin = () => $('#mapc')._jobs.find(q => q.id === id);
+      for (let i = 0; i < 4; i++) {
+        mapTap($('#mapc'), pin().x, pin().y);
+        await wait(520);
+        out.most = Math.max(out.most || 0, document.querySelectorAll('.mglow').length);
+      }
+      out.free = [out.shots, out.glows];
+      $('.jcard [data-a=mtake]').click();
+      await wait(300);
+      mapTap($('#mapc'), pin().x, pin().y);
+      await wait(100);
+      out.mine = [out.shots, out.glows];
+      shotSound = s0;
+      return out;
+    });
+    if (r.seen < 5 || r.off > 1.5 || r.left || r.most !== 1 || String(r.free) !== '1,4' || String(r.mine) !== '1,5')
+      throw new Error(JSON.stringify(r));
+  },
+
   'the title music takes turns': async page => {
     const names = await page.evaluate(() => {
       const L = [];

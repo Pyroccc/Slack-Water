@@ -103,47 +103,152 @@ function shotSound(k = 1) {
   layerN(t + 0.012, 900, 0.05, 0.3 * k, 'bandpass', 0.8);
   layerN(t + 0.05, 420, 0.16, 0.22 * k, 'lowpass');
 }
-function mapShot(id) {
-  shotSound();
-  buzz(20);
-  setTimeout(() => {
-    const c = $('#mapc'),
-      q = c?._jobs?.find(q => q.id === id);
-    if (!c || !q || c.offsetParent === null) return;
-    const P = c.parentElement,
-      d = document.createElement('div');
-    if (getComputedStyle(P).position === 'static') P.style.position = 'relative';
-    document.querySelectorAll('.mhole').forEach(e => e.remove());
-    const r = seeded((Number(id) * 31 + 7) | 0),
-      cr = Array.from({ length: 9 }, (_, i) => {
-        const a = (i / 9) * 6.283 + r() * 0.5,
-          l = 14 + r() * 20,
-          b = a + (r() - 0.5) * 0.7;
-        return `M${(Math.cos(a) * 7).toFixed(1)} ${(Math.sin(a) * 7).toFixed(1)}L${(Math.cos(a) * l * 0.6).toFixed(1)} ${(Math.sin(a) * l * 0.6).toFixed(1)}L${(Math.cos(b) * l).toFixed(1)} ${(Math.sin(b) * l).toFixed(1)}`;
-      }).join(''),
-      rim = Array.from({ length: 15 }, (_, i) => {
-        const a = (i / 15) * 6.283,
-          l = 8.5 + r() * 4.5;
-        return `${(Math.cos(a) * l).toFixed(1)},${(Math.sin(a) * l).toFixed(1)}`;
-      }).join(' ');
+/* A mark on a pin: the round through it, or a soft glow. It is held to the job and not to the glass, so it stays put while the map flies, drags or zooms. */
+const PINFX = [];
+let pinRaf = 0;
+function pinAt(id) {
+  const c = $('#mapc'),
+    q = c?._jobs?.find(q => q.id === id);
+  if (!q || !c._k || c.offsetParent === null) return null;
+  // _jobs is from the last full painting; the view may have moved since
+  const [k, x, y] = c._k,
+    V = c._v;
+  return { c, x: (q.x / k + x - V.x) * V.k, y: (q.y / k + y - V.y) * V.k };
+}
+function pinFx(kind, id, life, make) {
+  for (const p of PINFX) if (p.kind === kind) p.end = 0;
+  PINFX.push({ kind, id, life, make, born: performance.now(), end: Infinity, d: null });
+  pinRaf ||= requestAnimationFrame(pinStep);
+}
+function pinPlace(p, at) {
+  p.d.hidden = !at;
+  if (!at) return;
+  if (p.d.parentElement !== at.c.parentElement) {
+    // the page was drawn again: carry on from where it was
+    p.d.style.setProperty('--d', `${Math.round(p.born - performance.now())}ms`);
+    at.c.after(p.d);
+  }
+  p.d.style.left = at.c.offsetLeft + at.x + 'px';
+  p.d.style.top = at.c.offsetTop + at.y + 'px';
+}
+// the map calls this each time it moves, so a mark never trails a frame behind
+function pinsPlace() {
+  for (const p of PINFX) if (p.d) pinPlace(p, pinAt(p.id));
+}
+function pinStep() {
+  const now = performance.now();
+  for (const p of [...PINFX]) {
+    const at = $('#panel').hidden ? null : pinAt(p.id);
+    if (!p.d && at && at.x > 4 && at.y > 4 && at.x < at.c.clientWidth - 4 && at.y < at.c.clientHeight - 4 && p.end) {
+      p.born = now;
+      p.end = now + p.life;
+      p.d = p.make(at.c);
+    }
+    // a pick from the list waits for its pin to come into view, but not forever
+    if (now > p.end || $('#panel').hidden || (!p.d && !FLY.id && now - p.born > 1500)) {
+      p.d?.remove();
+      PINFX.splice(PINFX.indexOf(p), 1);
+      continue;
+    }
+    if (!p.d) continue;
+    if (p.kind === 'hole' && !p.claimed && G.tasks.some(t => t.id === p.id)) {
+      // claimed: the stamp has the place now
+      p.claimed = 1;
+      p.d.animate?.([{ opacity: 1 }, { opacity: 0 }], { duration: 170, fill: 'forwards' });
+      p.end = Math.min(p.end, now + 160);
+    }
+    pinPlace(p, at);
+  }
+  pinRaf = PINFX.length ? requestAnimationFrame(pinStep) : 0;
+}
+// the first pick of a job on the board puts a round through it. After that, and for anything already yours, it only glows
+function jobMark({ t, has }) {
+  if (has || t.shot) return jobGlow(t.id);
+  if (!PINFX.some(p => p.kind === 'hole' && p.id === t.id && p.end)) mapShot(t);
+}
+function jobGlow(id) {
+  const q = jobBy(id);
+  if (!q) return;
+  const col = !q.has ? '239,230,214' : q.t.t === 'fetch' ? '111,224,143' : '240,196,101';
+  eventBus.emit('audio:event', { name: 'ui:task_glow', task_id: id, claimed: !!q.has });
+  pinFx('glow', id, 640, () => {
+    const d = document.createElement('div');
+    d.className = 'mglow';
+    d.style.setProperty('--c', col);
+    return d;
+  });
+  requestAnimationFrame(() => {
+    const row = $(`#pb .jl[data-v="${id}"],#pb .jl[data-job="${id}"]`);
+    row?.animate?.([{ boxShadow: `0 0 12px rgba(${col},.55)` }, { boxShadow: `0 0 12px rgba(${col},0)` }], {
+      duration: 560,
+      easing: 'ease-out'
+    });
+  });
+}
+function holeArt(id) {
+  const r = seeded((Number(id) * 31 + 7) | 0),
+    n1 = v => v.toFixed(1),
+    at = (a, l) => `${n1(Math.cos(a) * l)} ${n1(Math.sin(a) * l)}`;
+  let cracks = '',
+    flaps = '',
+    chips = '';
+  // cracks: wide at the hole, nothing at the tip, some of them forked
+  for (let i = 0; i < 9; i++) {
+    const a = (i / 9) * 6.283 + r() * 0.5,
+      l = 17 + r() * 19,
+      b = a + (r() - 0.5) * 0.5,
+      w = 0.1 + r() * 0.05;
+    cracks += `M${at(a - w, 7)}L${at((a + b) / 2 + 0.05, l * 0.55)}L${at(b, l)}L${at((a + b) / 2 - 0.02, l * 0.55)}L${at(a + w, 7)}Z`;
+    if (r() > 0.45) {
+      const f = b + (r() > 0.5 ? 0.5 : -0.5);
+      cracks += `M${at((a + b) / 2 - 0.04, l * 0.5)}L${at(f, l * 0.82)}L${at((a + b) / 2 + 0.05, l * 0.56)}Z`;
+    }
+  }
+  // torn paper, bent outward, each flap lit from the upper left
+  const N = 11;
+  for (let i = 0; i < N; i++) {
+    const a = ((i + r() * 0.7) / N) * 6.283,
+      w = (3.1416 / N) * (0.9 + r() * 0.7),
+      l = 8.6 + r() * r() * 8.5,
+      lit = 0.5 - 0.5 * Math.cos(a - 0.785),
+      c = [
+        [96, 134],
+        [74, 136],
+        [52, 124]
+      ].map(([lo, up]) => Math.round(lo + up * lit));
+    flaps += `<path d="M${at(a - w, 6.2)}L${at(a - w * 0.5, l * 0.86)}L${at(a + w * 0.15, l)}L${at(a + w * 0.7, l * 0.8)}L${at(a + w, 6.2)}Z" fill="rgb(${c})"/>`;
+  }
+  if (!calm)
+    for (let i = 0; i < 7; i++) {
+      const a = (i / 7) * 6.283 + r() * 0.7,
+        l = 24 + r() * 26,
+        s = 1.2 + r() * 1.5;
+      chips += `<path class="chp" style="--x:${n1(Math.cos(a) * l)}px;--y:${n1(Math.sin(a) * l)}px;--r:${Math.round(r() * 500 - 250)}deg" d="M${n1(-s)} ${n1(-s * 0.6)}L${n1(s)} ${n1(-s)}L${n1(s * 0.5)} ${n1(s)}Z" fill="${i % 2 ? '#d9c9a6' : '#a8946f'}"/>`;
+    }
+  return `<svg viewBox="-40 -40 80 80"><defs><radialGradient id="mhs"><stop offset=".25" stop-color="#120a06" stop-opacity=".8"/><stop offset=".6" stop-color="#2a170c" stop-opacity=".32"/><stop offset="1" stop-color="#2a170c" stop-opacity="0"/></radialGradient><radialGradient id="mhd" cx=".6" cy=".62" r=".62"><stop offset=".55" stop-color="#020101"/><stop offset=".86" stop-color="#1d120c"/><stop offset="1" stop-color="#4c3625"/></radialGradient><radialGradient id="mhf"><stop offset="0" stop-color="#fffdf2"/><stop offset=".4" stop-color="#ffe2a0" stop-opacity=".85"/><stop offset="1" stop-color="#ff9a3c" stop-opacity="0"/></radialGradient></defs><circle r="24" fill="url(#mhs)"/><path d="${cracks}" fill="#f0e4cb" opacity=".38" transform="translate(.7 .8)"/><path d="${cracks}" fill="#0b0807" opacity=".92"/><g opacity=".5" transform="translate(1.1 1.5)" style="filter:brightness(0)">${flaps}</g><g stroke="#33251a" stroke-width=".55" stroke-linejoin="round">${flaps}</g><circle r="6.9" fill="url(#mhd)"/><path d="M-4.7 4.9A6.800 6.800 0 0 0 4.900 4.700" fill="none" stroke="#a98d68" stroke-width=".8" stroke-linecap="round" opacity=".75"/>${calm ? '' : `<circle class="rng" r="16" fill="none" stroke="#f3e6c8" stroke-width="1.2"/><circle class="fl" r="30" fill="url(#mhf)"/>`}${chips}</svg>${calm ? '' : '<i></i><i></i><i></i>'}`;
+}
+function mapShot(t) {
+  const id = t.id;
+  pinFx('hole', id, 2000, c => {
+    t.shot = 1;
+    shotSound();
+    buzz(20);
+    const d = document.createElement('div');
     d.className = 'mhole';
-    d.style.left = c.offsetLeft + q.x + 'px';
-    d.style.top = c.offsetTop + q.y + 'px';
-    d.innerHTML = `<svg viewBox="-40 -40 80 80"><circle class="fl" r="30"/><path d="${cr}" fill="none" stroke="#0b0807" stroke-width="1.5" stroke-linejoin="round" opacity=".85"/><path d="${cr}" fill="none" stroke="#e8dcc4" stroke-width=".5" transform="translate(.8 .9)" opacity=".5"/><polygon points="${rim}" fill="#cdbb98" stroke="#3a2c20" stroke-width=".8"/><circle r="6.4" fill="#1b1310"/><circle r="4.6" cx=".5" cy=".6" fill="#030202"/></svg>${calm ? '' : '<i></i><i></i><i></i>'}`;
-    P.append(d);
+    d.innerHTML = holeArt(id);
     if (!calm)
-      c.animate?.(
-        [
-          { transform: 'translate(0,0)' },
-          { transform: 'translate(2px,3px)' },
-          { transform: 'translate(-2px,-1px)' },
-          { transform: 'none' }
-        ],
-        { duration: 130 }
-      );
-    setTimeout(() => d.classList.add('out'), 1100);
-    setTimeout(() => d.remove(), 1700);
-  }, 20);
+      for (const e of [c, d])
+        e.animate?.(
+          [
+            { transform: 'translate(0,0)' },
+            { transform: 'translate(2px,3px)' },
+            { transform: 'translate(-2px,-1px)' },
+            { transform: 'none' }
+          ],
+          { duration: 130 }
+        );
+    return d;
+  });
 }
 /* ---------- a Stray Charge lets go ---------- */
 let ARCS = [];
@@ -487,7 +592,7 @@ let YELL = [];
 }
 document.head.insertAdjacentHTML(
   'beforeend',
-  `<style>#gun.hols{opacity:.45}#gun.hols::after{content:' (holstered)'}.mhole{position:absolute;width:0;height:0;z-index:5;pointer-events:none}.mhole svg{position:absolute;left:-46px;top:-46px;width:92px;height:92px;overflow:visible;animation:mho .16s cubic-bezier(.1,1.6,.4,1)}.mhole .fl{fill:#fff3cf;animation:mfl .16s ease-out forwards}.mhole i{position:absolute;width:26px;height:26px;border-radius:50%;background:radial-gradient(#cfc4b0aa,#cfc4b000 70%);animation:msm 1s ease-out forwards;left:-13px;top:-13px}.mhole i:nth-of-type(2){animation-delay:.08s;--x:16px}.mhole i:nth-of-type(3){animation-delay:.16s;--x:-14px}.mhole.out{opacity:0;transition:opacity .5s}@keyframes mho{0%{transform:scale(2.2)}}@keyframes mfl{0%{opacity:1;transform:scale(.4)}100%{opacity:0;transform:scale(1.7)}}@keyframes msm{0%{opacity:.8;transform:translate(0,0) scale(.4)}100%{opacity:0;transform:translate(var(--x,4px),-38px) scale(2)}}</style>`
+  `<style>#gun.hols{opacity:.45}#gun.hols::after{content:' (holstered)'}.mhole,.mglow{position:absolute;width:0;height:0;pointer-events:none;--d:0ms}.mhole{animation:mhx .5s calc(var(--d) + 1.5s) ease-in both}.mhole svg{position:absolute;left:-46px;top:-46px;width:92px;height:92px;overflow:visible;animation:mho .18s var(--d) cubic-bezier(.1,1.6,.4,1) both}.mhole .fl{animation:mfl .18s var(--d) ease-out both}.mhole .rng{animation:mrg .34s var(--d) ease-out both}.mhole .chp{animation:mch .62s var(--d) cubic-bezier(.1,.7,.4,1) both}.mhole i{position:absolute;width:26px;height:26px;border-radius:50%;background:radial-gradient(#cfc4b0aa,#cfc4b000 70%);animation:msm 1.1s var(--d) ease-out both;left:-13px;top:-13px}.mhole i:nth-of-type(2){animation-delay:calc(var(--d) + .08s);--x:16px}.mhole i:nth-of-type(3){animation-delay:calc(var(--d) + .16s);--x:-14px}.mglow::before{content:'';position:absolute;left:-36px;top:-36px;width:72px;height:72px;border-radius:50%;background:radial-gradient(closest-side,rgba(var(--c),.3) 0,rgba(var(--c),.62) 42%,rgba(var(--c),.2) 64%,rgba(var(--c),0) 100%);animation:mgl .62s var(--d) ease-out both}@keyframes mhx{to{opacity:0}}@keyframes mho{0%{transform:scale(2.2)}}@keyframes mfl{0%{opacity:1;transform:scale(.4)}100%{opacity:0;transform:scale(1.7)}}@keyframes mrg{0%{opacity:.8;transform:scale(.5)}100%{opacity:0;transform:scale(2.1)}}@keyframes mch{0%{opacity:1;transform:none}60%{opacity:1}100%{opacity:0;transform:translate(var(--x),var(--y)) rotate(var(--r))}}@keyframes msm{0%{opacity:.8;transform:translate(0,0) scale(.4)}100%{opacity:0;transform:translate(var(--x,4px),-38px) scale(2)}}@keyframes mgl{0%{opacity:.35;transform:scale(.8)}25%{opacity:.85}100%{opacity:0;transform:scale(1.12)}}</style>`
 );
 /* ---------- getting better at this ---------- */
 let LVF = 0;

@@ -20,7 +20,8 @@ const audioMap = {
       layerN(t, 5200, 0.03, 0.13 * v, 'highpass');
       for (let i = 0; i < 3; i++) layerT(t + i * 0.012, 2600 + rnd() * 1700, 0.05, 0.035 * v, 'sine');
     }
-  }
+  },
+  'ui:task_glow': { reach: 1, play: (t, v) => layerT(t, 620, 0.07, 0.035 * v, 'sine', 540) }
 };
 eventBus.on('audio:event', d => {
   const s = audioMap[d?.name];
