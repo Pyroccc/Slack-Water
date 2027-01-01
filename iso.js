@@ -2093,7 +2093,7 @@ function goreTick(dt) {
           d.vx *= 0.5;
           d.vy *= 0.5;
           if (d.b === 1) sfx('brass', 0.5);
-        } else fx.push({ t: 'cs', x: d.x, y: d.y, l: 25, a: R(0, 6) });
+        } else fx.push({ t: 'cs', x: d.x, y: d.y, l: 25, a: R(0, 6), mg: d.mg });
       } else if (rnd() < 0.45) decal(d.x, d.y, R(0.05, 0.16), d.c);
     }
   }
@@ -2437,6 +2437,11 @@ function drawDrops() {
     const L = lit(d.x, d.y),
       lv = Math.round((L[0] + L[1] + L[2]) * 1.4),
       p = iso(d.x, d.y, d.z);
+    if (d.mg) {
+      X.fillStyle = tint('#55585c', L);
+      X.fillRect(p[0] - 1.2 * d.mg, p[1] - 3 * d.mg, 2.4 * d.mg, 6 * d.mg);
+      continue;
+    }
     if (d.brass) {
       X.fillStyle = tint(
         '#e0b566',
@@ -3199,7 +3204,7 @@ function drawQueue(Q, nd) {
                 L,
                 wound: 1 - soundPc('torso'),
                 seed: 3,
-                reload: reload > 0,
+                reload: reload > 0 ? RL : 0,
                 flinch: red
               }
             : {
@@ -3329,8 +3334,9 @@ function drawScene({ cx, cy, z, hw, hh }, rm) {
       X.translate(f.x, f.y);
       X.rotate(f.a);
       X.globalAlpha = 1;
-      X.fillStyle = '#c29a55';
-      X.fillRect(-3, -1, 6, 2.2);
+      X.fillStyle = f.mg ? '#34363a' : '#c29a55';
+      if (f.mg) X.fillRect(-4 * f.mg, -1.6 * f.mg, 8 * f.mg, 3.2 * f.mg);
+      else X.fillRect(-3, -1, 6, 2.2);
       X.restore();
     } else if (f.t === 'r') {
       X.globalAlpha = f.l * 2;

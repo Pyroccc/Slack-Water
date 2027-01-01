@@ -657,6 +657,10 @@ const faceKd = K => {
   if (K.mo !== undefined) f[10] = (m[2] + m[3]) * 0.6;
   return f;
 };
+// how the pieces of the gun being drawn stand right now. reload.js moves them
+const RLP0 = { rack: 0, cyl: 0, pull: 0, mag: 1, md: null, arrow: 1 };
+let RLP = RLP0; // how the pieces of the gun being drawn stand right now
+const rlMv = p => (RLP.md ? p.map((v, i) => v + RLP.md[i]) : p);
 function gunShape(Q, k, L, aim, rec, bob) {
   // the gun in the hands: returns hand positions
   const D = GUNS[k],
@@ -678,14 +682,24 @@ function gunShape(Q, k, L, aim, rec, bob) {
       return Q(a[0], a[1], a[2] - h);
     };
   if (pistol) {
-    seg(p(0), p(len), 3, st, L, 2);
-    seg(dn(0.5, -1.3), dn(len * 0.8, -1.3), 1, '#77736d', L, 2.6);
+    const s = RLP.rack * 4.4; // how far back the slide is
+    if (s > 0.1) seg(p(len - 5), p(len + 0.4), 1.9, '#a8a49c', L, 1.8);
+    seg(p(-s), p(len - s), 3, st, L, 2);
+    seg(dn(0.5 - s, -1.3), dn(len * 0.8 - s, -1.3), 1, '#77736d', L, 2.6);
     seg(dn(3, 1), dn(3.4, 3.4), 1, '#2a2728', L, 1.4);
-    seg(p(len - 1.4), p(len + 0.8), 3.3, '#2f2d2c', L, 2.4);
+    seg(p(len - 1.4 - s), p(len + 0.8 - s), 3.3, '#2f2d2c', L, 2.4);
     seg(p(1), dn(-0.5, 5), 2.8, k === 'tender' || k === 'pepper' || k === 'drayman' ? wd : '#2a2728', L, 1);
-    if (k === 'tender' || k === 'pepper') ball(p(4), 2.2, '#5d5856', L, 2.5);
-    if (k === 'trolley') seg(p(5), dn(5, 9), 2.2, '#2c2a2a', L, 1.2);
-    if (k === 'verdict') seg(p(0), p(len), 4, '#6b6f73', L, 2.2);
+    if (k === 'tender' || k === 'pepper') {
+      const a = at(4);
+      ball(Q(a[0], a[1] - RLP.cyl * 4, a[2]), 2.2, '#5d5856', L, 2.5);
+      if (RLP.cyl > 0.1) seg(p(4), Q(a[0], a[1] - RLP.cyl * 4, a[2]), 0.9, '#8b8780', L, 2);
+    }
+    if (k === 'trolley') RLP.mag && seg(rlMv(p(5)), rlMv(dn(5, 9)), 2.2, '#2c2a2a', L, 1.2);
+    else if (RLP.md) {
+      seg(rlMv(dn(0.3, 1.4)), rlMv(dn(-0.6, 6.6)), 2, '#55585c', L, 1.4);
+      seg(rlMv(dn(-1.4, 6.4)), rlMv(dn(0.5, 6.9)), 1.3, '#2b2a29', L, 1.5);
+    }
+    if (k === 'verdict') seg(p(-s), p(len - s), 4, '#6b6f73', L, 2.2);
   } else longGun(k, len, p, dn, L);
   return pistol ? [p(0), p(1)] : [dn(4, 2), dn(mx_(12.5, 17.5), 1)];
 }
@@ -1182,28 +1196,29 @@ function figure_(x, y, o) {
   } else if (o.gun) {
     const B = o.bash,
       gq = (f, r, u) => Q(f + hunch * 0.6, r, u + H - 27 - fl * 4 + cr * 3);
-    [h1, h2] = gunShape(
-      B
-        ? (f, r, u) => {
-            const a = f - 13,
-              b = r - 3,
-              c = u - 41,
-              x = a * Math.cos(B.p) - c * Math.sin(B.p),
-              z = a * Math.sin(B.p) + c * Math.cos(B.p);
-            return gq(
-              13 + B.f + x * Math.cos(B.y) - b * Math.sin(B.y),
-              3 + B.r + x * Math.sin(B.y) + b * Math.cos(B.y),
-              41 + B.u + z
-            );
-          }
-        : gq,
-      o.gun,
-      L,
-      B ? 1 : o.aim,
-      B ? 0 : o.rec || 0,
-      0
-    );
-    if (o.reload) h2 = Q(8 + hunch, -2 + Math.sin(tick * 9) * 3, H + 3 + Math.cos(tick * 9) * 4);
+    if (o.reload && !B) [h1, h2] = reloadHold(o.reload, gq, Q, H, L, o.gun, +o.aim || 0);
+    else
+      [h1, h2] = gunShape(
+        B
+          ? (f, r, u) => {
+              const a = f - 13,
+                b = r - 3,
+                c = u - 41,
+                x = a * Math.cos(B.p) - c * Math.sin(B.p),
+                z = a * Math.sin(B.p) + c * Math.cos(B.p);
+              return gq(
+                13 + B.f + x * Math.cos(B.y) - b * Math.sin(B.y),
+                3 + B.r + x * Math.sin(B.y) + b * Math.cos(B.y),
+                41 + B.u + z
+              );
+            }
+          : gq,
+        o.gun,
+        L,
+        B ? 1 : o.aim,
+        B ? 0 : o.rec || 0,
+        0
+      );
   } else {
     const g = Math.sin(tick * 1.1 + (o.seed || 0));
     h1 = o.role === 'trader' ? Q(11, 4, H + 6 + g) : Q(2.6 + sw * 0.6, 9.6, H - 4.4 + Math.abs(sw) * 0.3);

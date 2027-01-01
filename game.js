@@ -2347,7 +2347,8 @@ let moving = 0,
 function tryFire() {
   if (using || mel) return;
   const g = gun();
-  if (!g || cool > 0 || reload > 0) return;
+  if (!g || cool > 0) return;
+  if (reload > 0) return rlStop(g);
   if (inJar(G.x, G.y)) {
     note('Nothing fires inside a Bell Jar.');
     cool = 0.8;
@@ -2396,10 +2397,7 @@ const reloadT = g => (1.2 + GUNS[g.k].mag * 0.018 + (GUNS[g.k].kg > 5 ? 1.5 : 0)
 function startReload() {
   const g = gun();
   if (!g || reload > 0) return;
-  if (jammed) {
-    reload = 1.1;
-    return;
-  }
+  if (jammed) return rlBegin(g, 1);
   const D = GUNS[g.k];
   if (g.mag >= magOf(g)) return;
   const c = D.cal;
@@ -2412,8 +2410,7 @@ function startReload() {
     }
     g.am = o;
   }
-  reload = reloadT(g);
-  reloadFoley(g.k);
+  rlBegin(g);
 }
 function endReload() {
   if (jammed) {
@@ -2422,6 +2419,14 @@ function endReload() {
   }
   const g = gun();
   if (!g) return;
+  if (RL?.one) {
+    // the shells went in one by one on the way here
+    while (!RL.cut && RL.got < RL.n) rlPut(g);
+    const shot = RL.cut;
+    RL = null;
+    if (shot) tryFire();
+    return;
+  }
   const D = GUNS[g.k],
     k = 'a' + D.cal + g.am,
     n = Math.min(magOf(g) - g.mag, count(k));
@@ -2630,7 +2635,8 @@ function update(dt) {
   cool -= dt;
   if (reload > 0) {
     reload -= dt;
-    if (reload <= 0) endReload();
+    rlTick();
+    if (reload <= 0 && RL) endReload();
   }
   if (inp.fire) tryFire();
   snagTick(dt);

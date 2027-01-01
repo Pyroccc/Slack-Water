@@ -28,7 +28,9 @@ function longGun(k, len, p, dn, L) {
     hi = '#8b8780',
     end = 14 + len,
     hg = 14 + len * g.hg,
-    up = (d, h) => dn(d, -h);
+    up = (d, h) => dn(d, -h),
+    back = RLP.rack * 4.5,
+    lift = Math.min(1, RLP.rack * 4);
   if (g.st === 2) {
     tube([dn(-6, 1.6), p(2)], [0.8, 0.8], hi, L, 1.5);
     tube([dn(-6, 1.6), dn(-6.4, 5)], [0.9, 0.9], hi, L, 1.5);
@@ -44,11 +46,23 @@ function longGun(k, len, p, dn, L) {
   tube([up(2, 1.7), up(13, 1.7)], [0.65, 0.65], hi, L, 2.5);
   tube([dn(3.2, 1.6), dn(1.6, 6.4)], [1.35, 1.2], g.st ? D : g.b, L, 1.6);
   tube([dn(4.6, 2), dn(5.6, 4), dn(7.4, 2)], [0.45, 0.45, 0.45], hi, L, 1.5);
-  if (g.lever) tube([dn(3.6, 2.4), dn(3, 5.6), dn(7.4, 5.4), dn(8.2, 2.2)], [0.6, 0.6, 0.6, 0.6], '#c79a4c', L, 2.1);
+  if (g.lever)
+    tube(
+      [
+        dn(3.6 + back * 0.5, 2.4 + back * 0.4),
+        dn(3 + back * 0.9, 5.6 + back * 0.8),
+        dn(7.4 + back * 0.5, 5.4 + back),
+        dn(8.2, 2.2)
+      ],
+      [0.6, 0.6, 0.6, 0.6],
+      '#c79a4c',
+      L,
+      2.1
+    );
   tube([p(13.6), p(hg)], [2, 1.75], g.b, L, 1.8);
   if (g.rail)
     for (let i = 0; i < 3; i++) tube([up(16 + i * 2.6, 0.3), up(17.2 + i * 2.6, 0.3)], [0.55, 0.55], '#15161a', L, 3);
-  if (g.pump) tube([dn(17, 1.8), dn(23, 1.8)], [2.1, 2], g.b, L, 2.2);
+  if (g.pump) tube([dn(17 - back, 1.8), dn(23 - back, 1.8)], [2.1, 2], g.b, L, 2.2);
   if (g.two) for (const a of [-1.1, 1.1]) tube([up(13, a), up(end, a)], [1.15, 1.1], '#5a5652', L, 1.7);
   else tube([p(hg - 1), p(end)], [1.15, 1], '#5a5652', L, 1.6);
   if (g.tubeM) tube([dn(14, 2.1), dn(14 + len * 0.8, 2.1)], [0.95, 0.9], M, L, 1.5);
@@ -58,17 +72,21 @@ function longGun(k, len, p, dn, L) {
     if (g.br > 1) tube([p(end + 1), p(end + 1.8)], [2.1, 2.1], hi, L, 2);
   }
   tube([up(end - 2, 0.6), up(end - 2, 2.6)], [0.45, 0.4], D, L, 2);
-  if (g.mg === 2) {
-    tube([dn(9.4, 1.4), dn(10.4, 6), dn(12.4, 10)], [1.55, 1.5, 1.4], '#34363a', L, 1.4);
-    tube([dn(12, 9.4), dn(12.6, 10.4)], [1.6, 1.5], hi, L, 1.5);
-  } else if (g.mg === 3) tube([dn(9, 1.4), dn(9.4, 11.4)], [1.3, 1.25], '#3a3a3a', L, 1.4);
-  else if (g.mg === 4) tube([dn(8.6, 1.6), dn(9.6, 8)], [2, 1.9], '#8a2f26', L, 1.4);
-  else if (g.mg) tube([dn(8.8, 1.4), dn(9.4, 5.6)], [1.6, 1.5], '#34363a', L, 1.4);
-  if (g.drum) {
-    ball(dn(9.6, 6), 5.2, '#474440', L, 1.5);
-    ball(dn(9.6, 6), 2, g.glow || '#b08a4c', L, 6.4);
+  const mn = (d, h) => rlMv(dn(d, h));
+  if (RLP.mag) {
+    if (g.mg === 2) {
+      tube([mn(9.4, 1.4), mn(10.4, 6), mn(12.4, 10)], [1.55, 1.5, 1.4], '#34363a', L, 1.4);
+      tube([mn(12, 9.4), mn(12.6, 10.4)], [1.6, 1.5], hi, L, 1.5);
+    } else if (g.mg === 3) tube([mn(9, 1.4), mn(9.4, 11.4)], [1.3, 1.25], '#3a3a3a', L, 1.4);
+    else if (g.mg === 4) tube([mn(8.6, 1.6), mn(9.6, 8)], [2, 1.9], '#8a2f26', L, 1.4);
+    else if (g.mg) tube([mn(8.8, 1.4), mn(9.4, 5.6)], [1.6, 1.5], '#34363a', L, 1.4);
+    if (g.drum) {
+      ball(mn(9.6, 6), 5.2, '#474440', L, 1.5);
+      ball(mn(9.6, 6), 2, g.glow || '#b08a4c', L, 6.4);
+    }
   }
-  if (g.belt) for (let i = 0; i < 5; i++) ball(dn(7 - i * 1.8, 1.4 + i * i * 0.55), 0.95, '#d0a44e', L, 3.2);
+  if (g.belt && RLP.mag && !RLP.md)
+    for (let i = 0; i < 5; i++) ball(dn(7 - i * 1.8, 1.4 + i * i * 0.55), 0.95, '#d0a44e', L, 3.2);
   if (g.carry) tube([up(6, 2), up(6.4, 5), up(12, 5), up(12.6, 2)], [0.6, 0.6, 0.6, 0.6], hi, L, 2.6);
   if (g.sc) {
     const a = g.sc > 1 ? 1 : 3.4,
@@ -79,8 +97,8 @@ function longGun(k, len, p, dn, L) {
     ball(up(b + 1.9, 4.5), 1.35, g.glow || '#79a7b8', [1.15, 1.15, 1.15], 3.4);
   } else if (g.glow && !g.drum) ball(up(8, 1.4), 0.9, g.glow, [1.2, 1.2, 1.2], 3.4);
   if (g.bolt) {
-    tube([dn(6, -0.4), dn(5, 1.8)], [0.6, 0.6], hi, L, 3.4);
-    ball(dn(4.8, 2.2), 1, hi, L, 3.6);
+    tube([dn(6 - back, -0.4), dn(5 - back, 1.8 - lift * 3)], [0.6, 0.6], hi, L, 3.4);
+    ball(dn(4.8 - back, 2.2 - lift * 3.4), 1, hi, L, 3.6);
   }
   if (g.pod) for (const s of [0, 1]) tube([dn(hg - 1, 1.4), dn(hg - 9 - s, 3.2 + s * 1.2)], [0.6, 0.55], hi, L, 2.1);
 }

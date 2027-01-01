@@ -1476,6 +1476,113 @@ const tests = {
   'taking a thing apart still breaks it into pieces': async page => {
     const r = await page.evaluate(() => [shatter.length, String(shatter).includes('wait'), typeof breakNeedle]);
     if (r[0] < 2 || !r[1] || r[2] !== 'function') throw new Error(JSON.stringify(r));
+  },
+
+  'every gun can be loaded full, empty or not, and a jam cleared': page =>
+    page.evaluate(() => {
+      const bad = [];
+      G.in = null;
+      for (const k in GUNS)
+        for (const [mag, jam] of [[0, 0], [1, 0], [1, 1]]) {
+          const g = newGun(k, 90, 90), a = 'a' + GUNS[k].cal + g.am;
+          G.guns = [g, null];
+          G.cur = 0;
+          G.inv = G.inv.filter(i => i.k !== a);
+          give(a, 400);
+          g.mag = mag;
+          if (!jam && mag >= magOf(g)) continue;
+          jammed = !!jam;
+          inp.fire = reload = 0;
+          startReload();
+          const had = count(a), steps = [], hear = d => d.name === 'weapon:reload_step' && steps.push(d.step);
+          eventBus.on('audio:event', hear);
+          let t = 0;
+          while (reload > 0 && t < 12) {
+            // the whole picture at every step, so a hand that has nowhere to go shows up
+            if (Math.round(t * 60) % 12 === 0) {
+              const c = document.createElement('canvas').getContext('2d'), x = X;
+              X = c;
+              try {
+                person(G.x, G.y, { me: 1, ang: 1, step: 0, mv: 0, f: G.f, gun: k, aim: 0, L: [1, 1, 1], wound: 0, seed: 3, reload: RL });
+              } finally {
+                X = x;
+              }
+            }
+            reload -= 1 / 60;
+            t += 1 / 60;
+            rlTick();
+            if (reload <= 0) endReload();
+          }
+          eventBus.off('audio:event', hear);
+          const want = jam ? mag : magOf(g);
+          if (g.mag !== want || jammed || had - count(a) !== want - mag) bad.push(`${k} ${mag} ${jam}: ${g.mag} of ${want}`);
+          // a slide, pump or handle is worked only when there was nothing left to fire
+          const racks = steps.includes('rack_home');
+          if (!jam && rlKind(k) === 'mag' && racks !== !mag) bad.push(`${k} ${mag}: ${steps}`);
+        }
+      if (bad.length) throw new Error(bad.join('; '));
+    }),
+
+  'a shotgun takes one shell at a time, and firing stops it': async page => {
+    const r = await page.evaluate(() => {
+      running = false;
+      G.in = null;
+      const g = newGun('sexton', 100, 100), a = 'a12' + g.am, seen = [];
+      G.guns = [g, null];
+      G.cur = 0;
+      give(a, 20);
+      g.mag = 0;
+      cool = inp.fire = reload = 0;
+      jammed = false;
+      const step = n => {
+        for (let i = 0; i < n; i++) {
+          cool -= 1 / 60;
+          if (reload > 0) {
+            reload -= 1 / 60;
+            rlTick();
+            if (reload <= 0 && RL) endReload();
+          }
+          if (inp.fire) tryFire();
+          if (seen.at(-1) !== g.mag) seen.push(g.mag);
+        }
+      };
+      // the trigger that found it empty is still down: it must not cut the reload short
+      inp.fire = 1;
+      step(50);
+      const held = [g.mag, reload > 0];
+      inp.fire = 0;
+      step(20);
+      const before = count(a) + g.mag, mag = g.mag, shots = bullets.length;
+      inp.fire = 1;
+      step(1);
+      inp.fire = 0;
+      step(40);
+      const cut = [mag, g.mag, reload > 0, bullets.length > shots, count(a) + g.mag - before];
+      startReload();
+      step(300);
+      const full = g.mag;
+      g.mag = 1;
+      startReload();
+      step(45);
+      melee();
+      const left = g.mag;
+      step(60);
+      return { seen, held, cut, full, max: magOf(g), left, after: g.mag };
+    });
+    const [mag, now, busy, fired, lost] = r.cut;
+    if (
+      !r.held[1] ||
+      r.held[0] < 1 ||
+      now !== mag - 1 ||
+      busy ||
+      !fired ||
+      lost !== -1 ||
+      r.full !== r.max ||
+      r.left < 2 ||
+      r.after !== r.left ||
+      r.seen.some((v, i) => i && v - r.seen[i - 1] > 1)
+    )
+      throw new Error(JSON.stringify(r));
   }
 };
 

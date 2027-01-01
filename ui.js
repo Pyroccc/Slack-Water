@@ -1334,7 +1334,13 @@ function hud() {
   const g = gun();
   put(
     '#ammo',
-    g ? (reload > 0 ? 'Reloading' : jammed ? 'Jammed' : g.mag + ' / ' + count('a' + GUNS[g.k].cal + g.am)) : 'No gun'
+    g
+      ? reload > 0 && !RL?.one
+        ? 'Reloading'
+        : jammed
+          ? 'Jammed'
+          : g.mag + ' / ' + count('a' + GUNS[g.k].cal + g.am)
+      : 'No gun'
   );
   put('#gun', g ? GUNS[g.k].name + ' ' + ROMAN[GUNS[g.k].g] + ', ' + gunAvg(g) + '%' : '');
   if (hud.gt !== g?.k) {

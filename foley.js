@@ -372,22 +372,3 @@ function foley(i, v = 1, delay = 0) {
     oops(e_, 'foley');
   }
 }
-function reloadFoley(k) {
-  const D = GUNS[k];
-  if (k === 'tender') {
-    foley('metal', 0.7);
-    foley('brass', 1, 0.3);
-    foley('gun', 0.9, 0.95);
-  } else if (D.pel) {
-    for (let i = 0; i < Math.min(4, D.mag); i++) foley('shells', 0.5, 0.15 + i * 0.22);
-    foley('gun', 1.1, 1.05);
-  } else if (D.cal === '30' || k === 'ridge') {
-    foley('gun', 0.8);
-    foley('brass', 0.7, 0.35);
-    foley('gun', 1, 0.95);
-  } else {
-    foley('gun', 0.7);
-    foley('can', 0.6, 0.4);
-    foley('gun', 1.1, D.kg > 5 ? 2.1 : 1);
-  }
-}
