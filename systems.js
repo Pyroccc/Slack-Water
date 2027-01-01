@@ -8,7 +8,7 @@ Object.assign(ITEMS, {
     val: 45,
     t: 'gear',
     cond: 1,
-    d: 'Lights bonfires. Eight matches to a box.'
+    d: 'Lights a bonfire once there is wood in it. Eight matches to a box.'
   },
   docs: { name: 'Sealed documents', kg: 0.2, val: 0, t: 'quest', d: 'Somebody is paying to have these back.' },
   relic: {
@@ -1409,7 +1409,7 @@ const offerActions = hookable(function offerActions(tryIt) {
           { t: 'save', p, l: saveWait(p) > 0 ? 'Save again in ' + mmss(saveWait(p)) : 'Save your game' },
           8
         );
-    } else tryIt(p.x, p.y, { t: 'pyre', p, l: count('matches') ? 'Light bonfire' : 'Bonfire: needs matches' });
+    } else tryIt(p.x, p.y, { t: 'pyre', p, l: pitLabel(p) });
   for (const f of FK) {
     const b = baseOf(f);
     if (Math.abs(b.x + 160 - G.x) > 260 || Math.abs(b.y + 165 - G.y) > 260 || hostileAt(f)) continue;
@@ -1434,7 +1434,7 @@ doUse = () => {
   if (o.t === 'board') return openPanel({ t: 'board', f: o.f, sup: o.sup, sec: o.sup ? 1 : 0 });
   if (o.t === 'supply') return openSupply(o.f);
   if (o.t === 'bed') return openPanel({ t: 'bed', f: o.f });
-  if (o.t === 'pyre') return lightPyre(o.p);
+  if (o.t === 'pyre') return pitNeeds(o.p) ? layFire(o.p) : lightPyre(o.p);
   if (o.t === 'quest')
     return timed({
       T: 2.4,

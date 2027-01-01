@@ -20,6 +20,14 @@ const audioMap = {
       layerN(t, 5200, 0.03, 0.13 * v, 'highpass');
       for (let i = 0; i < 3; i++) layerT(t + i * 0.012, 2600 + rnd() * 1700, 0.05, 0.035 * v, 'sine');
     }
+  },
+  'world:fire_stick': { reach: 480, play: (t, v) => FOLEY.wood(t, 0.75 * v) },
+  'world:fire_laid': {
+    reach: 480,
+    play: (t, v) => {
+      FOLEY.wood(t, 0.6 * v);
+      layerN(t + 0.05, 700, 0.22, 0.14 * v, 'lowpass');
+    }
   }
 };
 eventBus.on('audio:event', d => {

@@ -2815,7 +2815,7 @@ const POSE = { k: 0, b: 0, d: 0, low: 0 },
 let kneel = null;
 function poseTick(dt) {
   const u = using,
-    w = u ? (u.skin ? 'skin' : u.chop ? 'chop' : u.k === 'act' ? 'work' : u.k) : kneel ? 'work' : 0,
+    w = u ? (u.skin ? 'skin' : u.chop ? 'chop' : u.pit ? 'lay' : u.k === 'act' ? 'work' : u.k) : kneel ? 'work' : 0,
     low = u ? !!u.low : !!kneel;
   if (w) {
     POSE.k = w;
@@ -2827,7 +2827,7 @@ function poseTick(dt) {
   const to = go && low ? 1 : 0,
     s = dt / 0.27;
   POSE.d += clamp(to - POSE.d, -s, s);
-  if (!w && (POSE.b <= 0 || !['work', 'skin'].includes(POSE.k))) {
+  if (!w && (POSE.b <= 0 || !['work', 'skin', 'lay'].includes(POSE.k))) {
     POSE.k = 0;
     POSE.b = 0;
   }
