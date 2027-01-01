@@ -406,7 +406,7 @@ const glowOf = c =>
 function lightPass(sx, sy, vis) {
   const flash = fx.some(f => f.t === 'fl'),
     moved = Math.abs(sx - LZ[3]) + Math.abs(sy - LZ[4]) > 14;
-  if (LB && !flash && !moved && lightN++ % ([4, 3, 2][LV] * (CLIMBING ? 2 : 1))) {
+  if (LB && !flash && !moved && LZ[0] === zoom / LS && lightN++ % ([4, 3, 2][LV] * (CLIMBING ? 2 : 1))) {
     blitLight(sx, sy);
     return LG;
   }
@@ -434,7 +434,7 @@ function lightPass(sx, sy, vis) {
   LX.setTransform(z * K, (z * K) / 2, -z * K, (z * K) / 2, LZ[1], LZ[2]);
   // what you can see gets the sky's light; what walls hide from you stays murky
   LX.globalCompositeOperation = 'lighter';
-  const R0 = Math.min(1600, Math.min(860, hyp(hw / K, (2 * hh) / K) / 1.41 + 50) + hyp(camx - G.x, camy - G.y)),
+  const R0 = Math.min(1600, Math.min(1250, hyp(hw / K, (2 * hh) / K) / 1.41 + 50) + hyp(camx - G.x, camy - G.y)),
     vk = `${Math.round(G.x / 3)},${Math.round(G.y / 3)},${Math.ceil(R0 / 120)}`;
   if (!OVER && VC.k !== vk) {
     VC.k = vk;

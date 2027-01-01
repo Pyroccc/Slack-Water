@@ -193,6 +193,7 @@ function still(id, ox, oy, A, U, D, fn, snug) {
       { e: 0.66, n: 0.42, d: Math.max(1, (z * 0.7) | 0), s: z * 0.5, ox: (ox * 7) % 256, oy: (oy * 5) % 256 },
       go([1, 1, 1], 1)
     );
+    o.z_ = z;
     o.lu = ++lfid;
     o.wl = null;
     if (glowsIn('s' + id, w, h, z, q => go([0, 0, 0], q)()))
@@ -200,7 +201,9 @@ function still(id, ox, oy, A, U, D, fn, snug) {
     else o.em = null;
     STILL.set(k, o);
   }
-  blit(litCopy(o, l), p[0] + B[0], p[1] + B[1]);
+  const c = litCopy(o, l);
+  if (o.z_ === z) blit(c, p[0] + B[0], p[1] + B[1]);
+  else X.drawImage(c, p[0] + B[0], p[1] + B[1], c.width / o.z_, c.height / o.z_); // painted for another zoom, until its turn comes
 }
 let stT = 0;
 const blit = (o, x, y) => {

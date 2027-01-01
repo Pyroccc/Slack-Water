@@ -119,6 +119,83 @@ const tests = {
       }
     }),
 
+  'the wheel, the keys and two fingers zoom the street, and aiming stays true': async page => {
+    const size = page.viewportSize(), cx = size.width / 2, cy = size.height / 2,
+      state = () => page.evaluate(() => ({ want: CAMZ.want, seen: CAMZ.seen, by: zoomBy, st: zoomSeen, zoom, fit: zoomFor(), cur: G.cur, x: G.x, y: G.y, mx: inp.mx, L: !!L_ })),
+      rest = () => page.waitForFunction(() => zoomSeen === 1 && CAMZ.seen === CAMZ.want && zoomBy === CAMZ.want, null, { timeout: 20000 }),
+      ok = (v, why) => { if (!v) throw new Error(why); };
+    await page.evaluate(() => { G.guns[1] ??= newGun('stoop', 60, 60); ents = []; zoomTo(1); });
+    await rest();
+    const phone = size.width < 1000;
+    if (!phone) {
+      await page.mouse.move(cx + 300, cy - 120);
+      const gun = (await state()).cur;
+      for (let i = 0; i < 4; i++) { await page.mouse.wheel(0, 100); await page.waitForTimeout(40); }
+      await rest();
+      let s = await state();
+      ok(s.want < 0.72 && s.want >= 0.7 && Math.abs(s.zoom - s.fit) < 1e-9, 'four clicks out gave ' + s.want);
+      ok(s.cur === gun, 'the wheel still changes guns');
+      const off = await page.evaluate(() => { const p = toWorld(inp.ax, inp.ay), q = toScreen(p.x, p.y); return Math.hypot(q[0] - inp.ax, q[1] - inp.ay); });
+      ok(off < 1, 'the crosshair is off by ' + off);
+      for (let i = 0; i < 12; i++) { await page.mouse.wheel(0, -100); await page.waitForTimeout(30); }
+      await rest();
+      s = await state();
+      ok(s.want === 1.6, 'no nearest limit: ' + s.want);
+      ok(await page.evaluate(() => Math.abs(inp.ax - innerWidth / U / 2 - 300 / U) < 1), 'the pointer moved on its own');
+      await page.keyboard.press('Minus');
+      await rest();
+      ok((await state()).want < 1.6, 'the minus key does nothing');
+      const kept = await page.evaluate(() => [SET.zoom, CAMZ.want]);
+      ok(kept[0] === kept[1], 'the zoom was not remembered');
+      return;
+    }
+    const c = await page.context().newCDPSession(page),
+      send = (type, pts) => c.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y], id) => ({ x, y, id })) }),
+      two = async (from, to, wait = 30) => {
+        const at = d => [[cx - d, cy - 50], [cx + d, cy - 50]];
+        await send('touchStart', [at(from)[0]]);
+        await page.waitForTimeout(wait);
+        await send('touchStart', at(from));
+        for (let i = 1; i <= 8; i++) { await send('touchMove', at(from + ((to - from) * i) / 8)); await page.waitForTimeout(25); }
+      };
+    await two(50, 75);
+    let s = await state();
+    ok(s.mx === 0 && !s.L, 'you walk while pinching');
+    await send('touchEnd', []);
+    await rest();
+    s = await state();
+    ok(s.want > 1.15 && s.want < 1.6, 'spreading two fingers gave ' + s.want);
+    await two(100, 40);
+    await send('touchEnd', []);
+    await rest();
+    s = await state();
+    ok(s.want === 0.7, 'pinching gave ' + s.want);
+    await two(60, 110, 600); // a thumb that has been walking for a while, and a second touch
+    s = await state();
+    ok(s.want === 0.7 && s.L, 'walking was taken for a pinch');
+    await send('touchEnd', []);
+  },
+
+  'keys saved when the wheel changed guns hand it over to the zoom': async page => {
+    const got = await page.evaluate(() => {
+      const wheel = a => KB[a].filter(k => /^Wheel/.test(k)).join();
+      const out = [wheel('swap'), wheel('zin'), wheel('zout')];
+      CAP = { a: 'swap', i: 1 };
+      bindTo('Wheel');
+      out.push(wheel('swap'), wheel('zin'), wheel('zout'));
+      CAP = { a: 'zin', i: 0 };
+      bindTo('WheelUp');
+      out.push(wheel('swap'), wheel('zin'));
+      store.set(KSTORE, { swap: ['KeyT', 'Wheel'], melee: ['Equal', ''] });
+      return out.join('|');
+    });
+    if (got !== '|WheelUp|WheelDown|Wheel||||WheelUp') throw new Error(got);
+    await page.reload();
+    await page.waitForTimeout(1200);
+    const old = await page.evaluate(() => [KB.swap, KB.zin, KB.zout, KB.melee].map(k => k.join('+')).join('|'));
+    if (old !== 'KeyT+|WheelUp+|WheelDown+Minus|Equal+') throw new Error(old);
+  },
+
   'no two files use the same name for a function': async page => {
     const twice = await page.evaluate(async () => {
       const seen = {}, bad = [];

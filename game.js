@@ -1672,6 +1672,9 @@ function nearNode(x, y) {
   return { c, r };
 }
 let spawnT = 0;
+// on the screen, or close enough to its edge that a group standing there would show
+const inSight = (x, y) =>
+  Math.abs(x - G.x - (y - G.y)) * K < vw / 2 / zoom + 90 && (Math.abs(x - G.x + y - G.y) * K) / 2 < vh / 2 / zoom + 90;
 function populate(dt) {
   spawnT -= dt;
   if (spawnT > 0) return;
@@ -1696,7 +1699,7 @@ function populate(dt) {
   if (!okN(nc, nr)) return;
   const n = node(nc, nr),
     d = hyp(n.x - O.x, n.y - O.y);
-  if (d < 700 || d > 1500) return;
+  if (d < 700 || d > 1500 || inSight(n.x, n.y)) return;
   const night = isNight();
   if (siltAt(n.x, n.y)) return siltSpawn(n, night);
   if (onRoute(n.x, n.y)) return;
@@ -3043,7 +3046,9 @@ let X = cv.getContext('2d', { alpha: false });
 let vw = 0,
   vh = 0,
   dpr = 1,
-  zoom = 1;
+  zoom = 1,
+  zoomBy = 1, // how close the player has chosen to be, and how far the finished picture is stretched on the way there: zoom.js
+  zoomSeen = 1;
 function size() {
   vw = LW;
   vh = LH;
@@ -3058,7 +3063,8 @@ const zoomFor = () => {
     h = vh * s;
   return (
     ((h < 560 && w > h ? clamp(w / 800, 0.98, 1.3) : clamp(Math.max(w, h) / 640, 1.22, 1.85)) / s) *
-    (G?.in && !ROOMS[G.in.r].fl ? 1.28 : 1)
+    (G?.in && !ROOMS[G.in.r].fl ? 1.28 : 1) *
+    zoomBy
   );
 }; // the city stays the same size whatever the interface does; closer in for the tutorial hall
 addEventListener('resize', () => size());

@@ -75,13 +75,11 @@ function paceDt(raw) {
 function subPixel(fx, fy) {
   const k = dpr / DPR() > 0.99 ? 1 / dpr : 1 / dpr;
   if (calm) {
-    if (subPixel.on) {
-      cv.style.transform = '';
-      subPixel.on = 0;
-    }
+    if (subPixel.on || zoomSeen !== 1) cv.style.transform = zoomSeen === 1 ? '' : `scale(${zoomSeen.toFixed(4)})`;
+    subPixel.on = zoomSeen === 1 ? 0 : 1;
     return;
   }
-  cv.style.transform = `translate3d(${(fx * k).toFixed(3)}px,${(fy * k).toFixed(3)}px,0) scale(1.0016)`;
+  cv.style.transform = `translate3d(${(fx * k * zoomSeen).toFixed(3)}px,${(fy * k * zoomSeen).toFixed(3)}px,0) scale(${(1.0016 * zoomSeen).toFixed(4)})`;
   subPixel.on = 1;
 }
 /* ---------- how big the readouts are ---------- */

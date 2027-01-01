@@ -876,6 +876,7 @@ TP.phone = () =>
       ['Strafe', 'Keep facing one way while you move.']
     ]
   )}<h3>The rest</h3>${pmap([
+    ['Two fingers', 'Spread them on the street to zoom in, pinch to zoom out.'],
     ['Flashlight', 'On the left. Enemies see you from further away while it is on.'],
     ['Four slots', 'Along the bottom. Tap one to use it.'],
     ['Weight', 'The last bar by your health. Red means you are overloaded and slow.'],
