@@ -1490,7 +1490,7 @@ const tests = {
       G.rep[pal] = 20;
       G.cash = 6500;
       view = { t: 'robo', f: own };
-      for (const k of ['jacquard', 'treadle', 'bobbin']) ACT.botbuy(k);
+      for (const k of ['mk3', 'mk2', 'mk1']) ACT.botbuy(k);
       view = null;
       ok(G.bots.length === 2 && G.cash === 1500, 'bought the wrong thing: ' + G.cash);
       ok(ents.filter(e => e.bot).length === 2 && !crew().length, 'they are not out, or count as hired hands');
@@ -1510,7 +1510,7 @@ const tests = {
       const t0 = think;
       think = (e, dt) => (e === foe_ || e === pal_ ? 0 : t0(e, dt)); // both stand still and take it
       ents.push(foe_, pal_);
-      const shots = [], f = d => d.name === 'robot:fire' && d.robot_type === 'jacquard' && shots.push(tick);
+      const shots = [], f = d => d.name === 'robot:fire' && d.robot_type === 'mk3' && shots.push(tick);
       eventBus.on('audio:event', f);
       run(5);
       eventBus.off('audio:event', f);
@@ -1550,7 +1550,7 @@ const tests = {
       G.snags = [];
       const m = baseOf(G.f);
       [G.x, G.y] = [m.x + 150, m.y + 160];
-      G.bots = [{ k: 'bobbin', hp: 90, order: 'near' }];
+      G.bots = [{ k: 'mk1', hp: 90, order: 'near' }];
       run(1);
       botOrder(G.bots[0], 'wait');
       const e = botOf(G.bots[0]), [x, y] = [e.x, e.y];
@@ -1576,7 +1576,7 @@ const tests = {
         if (!sheltered(e.x, e.y) || !openAt(e.x, e.y, 11) || !openAt(e.x + 30, e.y + 10, 11)) throw new Error('boxed in at ' + f);
         if (openAt(m.x + 52, m.y + 128, 5)) throw new Error('no bench at ' + f);
       }
-      G.bots = [{ k: 'treadle', hp: 0, order: 'near' }];
+      G.bots = [{ k: 'mk2', hp: 0, order: 'near' }];
       openPanel({ t: 'robo', f: G.f });
       if (!/Repair, \$600/.test($('#pb').textContent) || !/Buy, \$3,000/.test($('#pb').textContent)) throw new Error($('#pb').textContent.slice(0, 300));
     });
