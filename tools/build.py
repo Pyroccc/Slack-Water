@@ -30,6 +30,13 @@ placed = [n + '.js' for g in groups.values() for n in g]
 if sorted(placed) != sorted(order):
     stop(f'tools/modules.json and index.html disagree about {sorted(set(placed) ^ set(order)) or "a file listed twice"}')
 
+# one shared scope: a second file declaring the same name silently replaces the first
+owner = {}
+for f in order:
+    for name in re.findall(r'^(?:async )?function (\w+)', read(f), re.M):
+        if owner.setdefault(name, f) != f:
+            stop(f'{f} and {owner[name]} both declare {name}()')
+
 body = ''
 for f in files:
     text = read(f)

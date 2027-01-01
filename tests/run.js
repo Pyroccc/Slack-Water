@@ -1471,6 +1471,11 @@ const tests = {
       return [a, b];
     });
     if (!/hold Z\./.test(r[0]) || !/hold N\./.test(r[1])) throw new Error(r.join(' | '));
+  },
+
+  'taking a thing apart still breaks it into pieces': async page => {
+    const r = await page.evaluate(() => [shatter.length, String(shatter).includes('wait'), typeof breakNeedle]);
+    if (r[0] < 2 || !r[1] || r[2] !== 'function') throw new Error(JSON.stringify(r));
   }
 };
 

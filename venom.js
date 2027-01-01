@@ -166,7 +166,7 @@ function venomVolley(e, dt, d, dx, dy) {
     return b0(e, dt, d, dx, dy, pd);
   };
 }
-function shatter(q, you) {
+function breakNeedle(q, you) {
   q.l = 0;
   const z = (q.h0 ?? 0) + 24 - hill(q.x, q.y);
   for (let i = 0; i < 5 + LV * 2; i++) {
@@ -195,19 +195,19 @@ function venomTick(dt) {
       q.x += (Math.cos(q.a) * VENOM.speed * dt) / 4;
       q.y += (Math.sin(q.a) * VENOM.speed * dt) / 4;
       if (stopsAt(q.x, q.y, (q.h0 ??= hill(q.x, q.y)) + 24)) {
-        shatter(q);
+        breakNeedle(q);
         break;
       }
       const d = hyp(q.x - G.x, q.y - G.y);
       if (inReach() && d < 34 && !q.cv && !G.dead) {
         q.cv = 1;
         if (rnd() < coverOf(G.x, G.y, q.x - Math.cos(q.a) * 60, q.y - Math.sin(q.a) * 60, stance)) {
-          shatter(q);
+          breakNeedle(q);
           break;
         }
       }
       if (inReach() && d < 13 && !G.dead) {
-        shatter(q, 1);
+        breakNeedle(q, 1);
         if (q.show) break; // a friend's game decides what this one does
         hits.push({ a: Math.atan2(-Math.sin(q.a), -Math.cos(q.a)), l: 0.5 });
         G.silt = Math.min(100, G.silt + VENOM.silt * (1 - clamp(S.env, 0, 80) / 100));
@@ -219,7 +219,7 @@ function venomTick(dt) {
       // it goes past the other spiders, and everything else on more than two legs. People it does hit
       const m = ents.find(o => o !== q.e && o.man && !o.fix && o.hp > 0 && hyp(o.x - q.x, o.y - q.y) < o.r + 3);
       if (m) {
-        shatter(q);
+        breakNeedle(q);
         if (!q.show) hurt(m, BEASTS.spindle.dmg * 0.2, q.e);
         break;
       }
