@@ -2040,7 +2040,7 @@ function bleedFx(e, dmg, dead) {
     n = Math.round((dead ? 22 : 7 + dmg * 0.22) * (m ? 1 : 0.25));
   e.fl = 1;
   if (hitv) {
-    const k = planted(e) ? 0 : Math.min(9, dmg * 0.13) * (e.k === 'mule' ? 0.15 : 1);
+    const k = planted(e) || rooted(e) ? 0 : Math.min(9, dmg * 0.13) * (e.k === 'mule' ? 0.15 : 1);
     e.x += Math.cos(a) * k;
     e.y += Math.sin(a) * k;
     collide(e, e.r);
