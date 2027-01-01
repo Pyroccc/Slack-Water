@@ -1524,6 +1524,7 @@ const stats = hookable(function stats() {
   s.used = layout(G.inv, 1);
   s.crowd = Math.max(0, s.used - s.rows);
   s.kg += G.back ? PACKS[G.back.k].kg : 0;
+  s.kg += G.dtool ? kgOf(G.dtool) : 0;
   s.loose = [...G.inv, ...G.belt].filter(i => i.drift && !i.tin).length; // worn or carried, it leaks until it is in lead
   s.sound = Math.max(0, ...G.inv.map(i => ITEMS[i.k]?.reach || 0));
   S = s;

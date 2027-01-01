@@ -883,7 +883,7 @@ TP.phone = () =>
     ['Gear', 'Turn the screen, switch to a controller, or open this.'],
     ['Hammer', 'Crafting, straight away.'],
     ['Map, Pack', 'Everything else.']
-  ])}<p>When there is something to pick up, open or climb, a pale button appears above Fire.</p><h3>In your pack</h3><p>Tap an item to see it, or press and hold for what it does. Hold and drag to move, wear or combine it. <b>Take apart</b> turns on one-tap dismantling. When selling, <b>One-tap sell</b> sells the whole stack, and <b>Sell junk / trinkets</b> clears out worn parts and things that are only good for selling. Mark anything as Junk or Keep from its details. The <b>Current / Repaired</b> button switches gear numbers between now and fully mended.</p>`;
+  ])}<p>When there is something to pick up, open or climb, a pale button appears above Fire.</p><h3>In your pack</h3><p>Tap an item to see it, or press and hold for what it does. Hold and drag to move, wear or combine it. <b>Take apart</b> turns on one-tap dismantling. Guns, armor and gun parts need a disassembly tool in the Tool slot, and each one takes a charge. When selling, <b>One-tap sell</b> sells the whole stack, and <b>Sell junk / trinkets</b> clears out worn parts and things that are only good for selling. Mark anything as Junk or Keep from its details. The <b>Current / Repaired</b> button switches gear numbers between now and fully mended.</p>`;
 TP.pad = () =>
   `<p>Pair an Xbox controller with your device, then press any button on it. It takes over by itself: the touch buttons go away and every menu works from the controller. Touch the screen to go back. The gear menu can turn controllers off.</p><h3>In the street</h3>${pmap(
     [

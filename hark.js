@@ -20,6 +20,14 @@ const audioMap = {
       layerN(t, 5200, 0.03, 0.13 * v, 'highpass');
       for (let i = 0; i < 3; i++) layerT(t + i * 0.012, 2600 + rnd() * 1700, 0.05, 0.035 * v, 'sine');
     }
+  },
+  'inventory:tool_recharge': {
+    reach: 480,
+    play: (t, v) => {
+      layerN(t, 1700, 0.03, 0.4 * v, 'bandpass', 1.4);
+      layerT(t + 0.09, 220, 0.34, 0.12 * v, 'triangle', 660);
+      layerT(t + 0.4, 1320, 0.09, 0.07 * v, 'sine');
+    }
   }
 };
 eventBus.on('audio:event', d => {

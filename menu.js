@@ -389,7 +389,7 @@ const ITG = [
   [
     'Materials',
     ['scrap', 'cloth', 'wood', 'powder', 'wire'],
-    'Take apart spare guns, clothing and ammo. Pick up sticks for a little wood, or chop a pale dead tree for a lot.'
+    'Take apart spare guns and armor with a disassembly tool, and ammo too. Pick up sticks for a little wood, or chop a pale dead tree for a lot.'
   ],
   [
     'Trophies',
