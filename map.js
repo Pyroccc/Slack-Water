@@ -409,7 +409,7 @@ function paintMap(c, { own, st, me, sel, way, home, snags, marks, tasks, jobs })
       }
     }
   g.font = '600 13px Barlow, sans-serif';
-  for (const f of [...FK].sort((a, b) => (st(a) === 'you') - (st(b) === 'you'))) {
+  for (const f of [...FK].sort((a, b) => (st(a) === 'you') - (st(b) === 'you') || (home?.b === a) - (home?.b === b))) {
     const m = campOf(f),
       own_ = me ? holdOf(f) : f,
       s = st(own_),
@@ -417,7 +417,8 @@ function paintMap(c, { own, st, me, sel, way, home, snags, marks, tasks, jobs })
       c = ST_[s][1],
       q = 370 * k,
       you = s === 'you',
-      R1 = (you ? 21 : 14) * Math.max(0.55, Z);
+      lit = home?.b === f, // the one you picked
+      R1 = (you ? 21 : lit ? 17 : 14) * Math.max(lit ? 0.75 : 0.55, Z);
     if (you) {
       const r = Math.max(46, q * 1.9),
         a = g.createRadialGradient(x, y, 6, x, y, r);
@@ -438,13 +439,47 @@ function paintMap(c, { own, st, me, sel, way, home, snags, marks, tasks, jobs })
       g.fill();
       g.font = '700 17px Barlow, sans-serif';
     }
+    if (lit) {
+      // the icon itself lights up: a glow in the base's own color and a white ring
+      const r0 = R1 + (you ? 5 : 2),
+        h = g.createRadialGradient(x, y, r0, x, y, r0 * 2.3),
+        hc = homeCol(f);
+      h.addColorStop(0, hc + 'e6');
+      h.addColorStop(0.45, hc + '66');
+      h.addColorStop(1, hc + '00');
+      g.fillStyle = h;
+      g.beginPath();
+      g.arc(x, y, r0 * 2.3, 0, 7);
+      g.fill();
+      for (const [q_, c_] of [
+        [r0 + 5, '#0d0a0b'],
+        [r0 + 3.5, '#ffffff'],
+        [r0 + 0.5, '#0d0a0b']
+      ]) {
+        g.fillStyle = c_;
+        g.beginPath();
+        g.arc(x, y, q_, 0, 7);
+        g.fill();
+      }
+      if (you) {
+        g.fillStyle = '#ffd98a';
+        g.beginPath();
+        g.arc(x, y, R1 + 2.5, 0, 7);
+        g.fill();
+      }
+    }
     g.fillStyle = you ? FACTIONS[own_].col : c;
     g.beginPath();
     g.arc(x, y, R1, 0, 7);
     g.fill();
-    stampEmblem(g, own_, x, y, (you ? 36 : 24) * Math.max(0.55, Z));
-    if (you || k > 0.04)
-      lab((s === 'enemy' ? '\u2715 ' : you ? '\u2605 ' : '') + BN[f], x, y - R1 - (you ? 9 : 5), you ? '#ffe3a4' : c);
+    stampEmblem(g, own_, x, y, (R1 * 12) / 7);
+    if (you || lit || k > 0.04)
+      lab(
+        (s === 'enemy' ? '\u2715 ' : you ? '\u2605 ' : '') + BN[f],
+        x,
+        y - R1 - (you ? 9 : 5) - (lit ? 5 : 0),
+        lit ? '#ffffff' : you ? '#ffe3a4' : c
+      );
     g.font = '600 13px Barlow, sans-serif';
   }
   for (const f of FK)
@@ -549,7 +584,6 @@ function paintMap(c, { own, st, me, sel, way, home, snags, marks, tasks, jobs })
     g.fill();
   };
   if (way) pin(way, '#6fe08f');
-  if (home) pin(home, homeCol(home.b));
   c._jobs = [];
   if (jobs) c._jobs.push(...supplyRow(c, g, jobs, { XY, Z, k, close: k >= closeK(w), inV, lab, near }));
   if (jobs)

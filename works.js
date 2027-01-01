@@ -843,8 +843,6 @@ function boardArrow([bx, by], name, n, col = '#ffffff') {
     m = 54,
     off = sx < m || sx > vw - m || sy < m || sy > vh - m,
     b = off || calm ? 0 : Math.sin(tick * 2.6) * 4;
-  X.save();
-  X.lineJoin = 'round';
   let x = sx,
     y = sy - 16 + b,
     a = Math.PI / 2;
@@ -871,12 +869,12 @@ function boardArrow([bx, by], name, n, col = '#ffffff') {
     y = vh - 150;
     if (Math.abs(x - vw / 2) < 110) x = vw / 2 + (x < vw / 2 ? -110 : 110);
   }
-  {
-    const q = glideTo('b' + n, x, y, a, off ? 0 : 1);
-    x = q.x;
-    y = q.y;
-    a = q.a;
-  }
+  glideTo('b' + n, x, y, a, off ? 0 : 1, { x: bx, y: by }, (q, al) => paintBoard(q, al, [bx, by], name, n, col, off));
+}
+function paintBoard({ x, y, a }, al, [bx, by], name, n, col, off) {
+  X.save();
+  X.globalAlpha = al;
+  X.lineJoin = 'round';
   X.translate(x, y);
   X.save();
   X.rotate(a);

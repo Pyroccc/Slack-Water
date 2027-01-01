@@ -1327,6 +1327,60 @@ const tests = {
     if (bad.length) throw new Error(bad.join('; '));
   },
 
+  async 'the arrows at the edge fade in and out, and never jump'(page) {
+    const bad = await page.evaluate(() => {
+      const wrong = [], key = () => 'home' + homeCol(G.home.b), c = campOf(G.f);
+      frame = () => {};
+      running = true;
+      G.in = 0;
+      G.marks.length = 0;
+      G.pin = null;
+      G.tasks.length = 0;
+      homeTo(G.f);
+      G.x = c.x - 1500;
+      G.y = c.y;
+      const k = key();
+      for (const q in GLS) delete GLS[q]; // whatever play was already showing
+      // each arrow is followed on its own: one that has to cross the screen may hand over to a new one, but both must fade
+      let was = new Map(), far = 0, step = 0, seen = [];
+      const go = n => {
+        for (let i = 0; i < n; i++) {
+          tick += 1 / 60;
+          [camx, camy] = [G.x, G.y];
+          drawMarkers();
+          const now = new Map(Object.values(GLS).map(o => [o, { x: o.x, y: o.y, v: arrEase(o.v) }]));
+          for (const [o, q] of now) {
+            const p = was.get(o);
+            if (p) far = Math.max(far, hyp(q.x - p.x, q.y - p.y));
+            step = Math.max(step, Math.abs(q.v - (p?.v || 0)));
+          }
+          for (const [o, p] of was) if (!now.has(o)) step = Math.max(step, p.v);
+          was = now;
+          seen.push(now.get(GLS[k])?.v || 0);
+        }
+      };
+      go(40);
+      if (seen[0] > 0.05 || seen.at(-1) < 0.99) wrong.push(`did not fade in: ${seen[0]}, ${seen.at(-1)}`);
+      for (let i = 0; i < 200; i++) { G.y += 6; go(1); }
+      if (far > 20) wrong.push(`moved ${far} pixels in one frame`);
+      G.home = null;
+      go(5);
+      if (!GLS[k]) wrong.push('went out at once');
+      go(40);
+      if (GLS[k]) wrong.push('never went out');
+      if (step > 0.12) wrong.push(`strength jumped by ${step}`);
+      // another base: one fades out while the other fades in
+      const other = FK.find(f => f !== G.f);
+      homeTo(G.f);
+      go(40);
+      homeTo(other);
+      go(6);
+      if (!GLS[k] || !GLS[key()] || GLS[k].v >= 1 || GLS[key()].v >= 1) wrong.push('two bases did not cross over');
+      return wrong;
+    });
+    if (bad.length) throw new Error(bad.join('; '));
+  },
+
   async 'a pack of Spindles sends one or two back to spit needles, and the needles go past the others'(page) {
     const bad = await page.evaluate(() => {
       const wrong = [], F = 1 / 60;
