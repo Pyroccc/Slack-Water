@@ -814,6 +814,43 @@ const tests = {
     if (!r.order || !r.idle || !r.marked || r.tracked) throw new Error(JSON.stringify(r));
   },
 
+  'the land on the map is the same drawing at every zoom': page =>
+    page.evaluate(() => {
+      running = false;
+      const c = document.createElement('canvas');
+      c.style.cssText = 'position:fixed;left:0;top:0;width:800px;height:500px';
+      document.body.append(c);
+      const look = (b, k) => {
+        // one block, averaged to a 24 by 24 grid, so that only the drawing counts and not the size
+        const w = c.clientWidth, h = c.clientHeight;
+        c._v = viewOn(b.x + b.w / 2, b.y + b.h / 2, w, h, k);
+        paintMap(c, { own: {}, st: () => 'free' });
+        const s = Math.round(400 * k * (c.width / w)),
+          D = c.getContext('2d').getImageData(c.width / 2 - s / 2, c.height / 2 - s / 2, s, s).data,
+          sum = new Float64Array(24 * 24 * 3),
+          n = new Float64Array(24 * 24);
+        for (let y = 0; y < s; y++)
+          for (let x = 0; x < s; x++) {
+            const o = Math.floor((y * 24) / s) * 24 + Math.floor((x * 24) / s);
+            n[o]++;
+            for (let i = 0; i < 3; i++) sum[o * 3 + i] += D[(y * s + x) * 4 + i];
+          }
+        return sum.map((v, i) => v / n[Math.floor(i / 3)]);
+      };
+      const bad = [];
+      for (const kind of ['woods', 'orchard', 'field', 'mire', 'grave', 'green']) {
+        const b = blocks.find(q => q.k === kind && Math.abs(q.x - W / 2) < W * 0.32 && Math.abs(q.y - H / 2) < H * 0.32);
+        if (!b) continue;
+        const a = look(b, 0.15);
+        for (const k of [0.2, 0.27, 0.4]) {
+          const d = look(b, k).reduce((t, v, i) => t + Math.abs(v - a[i]), 0) / a.length;
+          if (d > 4) bad.push(`${kind} at ${k}: ${d.toFixed(1)}`);
+        }
+      }
+      c.remove();
+      if (bad.length) throw new Error(bad.join('; '));
+    }),
+
   'on the map, a claimed supply job goes to the end of the row and cannot be picked': async page => {
     const r = await page.evaluate(async () => {
       const [x, y] = spotOf(G.f, 'sboard');
@@ -1133,6 +1170,21 @@ const tests = {
       return wrong;
     });
     if (bad.length) throw new Error(bad.join('; '));
+  },
+
+  'your money is at the upper left, keeps up with you and stays off the body figure': async page => {
+    for (const cash of [0, 450, 1284500]) {
+      await page.evaluate(c => { G.cash = c; }, cash);
+      await page.waitForTimeout(300);
+      const bad = await page.evaluate(() => {
+        const e = $('#purse'), b = boxOf(e), f = boxOf($('#fig')), p = boxOf($('#worst'));
+        if (e.textContent !== money(G.cash)) return `it says ${e.textContent}, not ${money(G.cash)}`;
+        if (b.width < 5 || b.left > LW / 4 || b.top > LH / 8) return 'it is not at the upper left';
+        if (b.bottom > f.top && b.right > f.left) return 'it covers the body figure';
+        if (b.right > p.left && b.bottom > p.top) return 'it covers the P/S line';
+      });
+      if (bad) throw new Error(`with ${cash}: ${bad}`);
+    }
   }
 };
 
