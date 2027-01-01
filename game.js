@@ -2289,8 +2289,9 @@ function hurtMe(d, limb, pen = 0, why = '') {
   d *= woundMul(why);
   d = fairHit(limb, d);
   lastHit = why;
+  const cut = bleedOdds(limb); // judged on the part as it was before this hit
   wearLimb(limb, d);
-  if (d > 6 && rnd() < 0.5) G.bleed = Math.min(6, G.bleed + d / 22);
+  if (d > 6 && rnd() < cut) G.bleed = Math.min(6, G.bleed + d / 22);
   if (G.suit) wearSuit(G.suit, d);
   shake = Math.min(12, shake + d * 0.3);
   red = 0.5;
