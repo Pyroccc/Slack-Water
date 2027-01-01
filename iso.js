@@ -60,7 +60,7 @@ const PANE = paint(32, 48, 1, g => {
   g.fillRect(0, 0, 32, 4);
 }); // a lit window seen from the street
 const FQ = matchMedia('(pointer:coarse)').matches ? 1.25 : 1.6,
-  facades = lru(420),
+  facades = lru(500),
   roofs = lru(280);
 // a wall already multiplied by its light, kept until the light changes: one draw instead of two blends
 const LIT_ = new Map(),
@@ -556,7 +556,7 @@ const recess = (g, x, y, w, h) => {
 function facade0(k, v, w, h, face, base, col, o) {
   w = Math.round(w);
   if (k === 'hs') return houseFace(o, w, h, face);
-  if (k === 'wall' && (base === 'pl' || base === 'win')) return innerWall(v, w, h, face, base, o?.lf);
+  if (k === 'wall' && (base === 'pl' || base === 'win')) return innerWall(w, h, face, base, o); // walls.js
   if (o?.sty) return grandFace(o.sty, v, w, h, face);
   return facades([k, v, w, h, face, base, col].join(), () => {
     const r = seeded(v * 991 + w * 7 + face * 53 + 11),
@@ -1008,87 +1008,6 @@ function houseFace(o, w, h, face) {
       }
     });
     return { c, glow };
-  });
-}
-function innerWall(v, w, h, face, base, lf) {
-  if (lf)
-    return facades(['inf', lf, v, w, h, face, base].join(), () => {
-      const r = seeded(v * 311 + w * 5 + face * 17 + 3);
-      return {
-        glow: [],
-        c: paint(w, h, FQ, g => {
-          wallLook(g, w, h, lf, v, r, base === 'win' && w > 40);
-          grime(g, w, h, r);
-          g.fillStyle = '#8d8172';
-          g.fillRect(0, 0, w, 3);
-          if (face) {
-            g.fillStyle = '#07060848';
-            g.fillRect(0, 0, w, h);
-          }
-        })
-      };
-    });
-  return facades(['in', v, w, h, face, base].join(), () => {
-    const r = seeded(v * 311 + w * 5 + face * 17 + 3),
-      glow = [],
-      P = ['#5d5a48', '#6b5348', '#4f5c5a', '#6a6250', '#5a4a52'][v % 5];
-    return {
-      glow,
-      c: paint(w, h, FQ, g => {
-        g.fillStyle = P;
-        g.fillRect(0, 0, w, h);
-        g.fillStyle = '#ffffff0d';
-        for (let x = 2; x < w; x += 9) g.fillRect(x, 4, 3, h - 18);
-        for (let i = 0; i < 3; i++)
-          if (r() < 0.7) {
-            const x = r() * w,
-              y = r() * h * 0.6;
-            g.fillStyle = '#8b8171';
-            g.beginPath();
-            for (let a = 0; a < 7; a++)
-              g.lineTo(x + Math.cos(a * 0.9) * (5 + r() * 12), y + Math.sin(a * 0.9) * (4 + r() * 9));
-            g.fill();
-            g.fillStyle = '#6b3d32';
-            g.fillRect(x - 3, y - 2, 9, 4);
-          }
-        g.fillStyle = '#3f2c20';
-        g.fillRect(0, h - 13, w, 13);
-        g.fillStyle = '#6a4c36';
-        g.fillRect(0, h - 14, w, 2);
-        if (base === 'win' && w > 40) {
-          const x = w / 2 - 12;
-          g.fillStyle = '#3f2c20';
-          g.fillRect(x - 3, 7, 30, 29);
-          g.fillStyle = '#7f9aa6';
-          g.fillRect(x, 10, 24, 23);
-          const q = g.createLinearGradient(0, 10, 0, 33);
-          q.addColorStop(0, '#b6cbd2');
-          q.addColorStop(1, '#4b6470');
-          g.fillStyle = q;
-          g.fillRect(x, 10, 24, 23);
-          g.fillStyle = '#3a2c2a';
-          g.fillRect(x, 27, 9, 6);
-          g.fillRect(x + 11, 23, 8, 10);
-          g.fillStyle = '#3f2c20';
-          g.fillRect(x + 11, 10, 2, 23);
-          g.fillRect(x, 20, 24, 2);
-        } else if (w > 40 && r() < 0.5) {
-          g.fillStyle = '#2c2019';
-          g.fillRect(w / 2 - 10, 10, 20, 16);
-          g.fillStyle = '#8f7f5e';
-          g.fillRect(w / 2 - 8, 12, 16, 12);
-          g.fillStyle = '#4c5a52';
-          g.fillRect(w / 2 - 8, 18, 16, 6);
-        }
-        grime(g, w, h, r);
-        g.fillStyle = '#8d8172';
-        g.fillRect(0, 0, w, 3);
-        if (face) {
-          g.fillStyle = '#07060855';
-          g.fillRect(0, 0, w, h);
-        }
-      })
-    };
   });
 }
 function grandFace(sty, v, w, h, face) {
