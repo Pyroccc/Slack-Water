@@ -2184,7 +2184,7 @@ requestAnimationFrame(schLoop);
       oops(e_, 'school');
     }
     if (!p) return;
-    const [x, y] = toScreen(p.x, p.y, 0),
+    const [x, y] = seenAt(p.x, p.y, 0),
       m = 46,
       off = x < m || x > vw - m || y < 90 || y > vh - 70,
       t = calm ? 0 : tick;
@@ -2196,13 +2196,13 @@ requestAnimationFrame(schLoop);
         X.strokeStyle = '#6fe08f';
         for (const q of [0, 0.5]) {
           const f = (t * 0.7 + q) % 1,
-            r = (18 + f * 26) * zoom;
+            r = (18 + f * 26) * zoom * zoomSeen;
           X.globalAlpha = (1 - f) * al;
           X.beginPath();
           X.ellipse(x, y, r, r * 0.6, 0, 0, 7);
           X.stroke();
         }
-        const b = y - 92 * zoom - Math.abs(Math.sin(t * 3)) * 7;
+        const b = y - 92 * zoom * zoomSeen - Math.abs(Math.sin(t * 3)) * 7;
         if (away) {
           X.globalAlpha = al;
           X.fillStyle = '#6fe08f';

@@ -839,7 +839,7 @@ const boardsDue = () => (G.hintS || 0 || G.tasks.length ? [] : ['board', 'sboard
 const BARR = [];
 let NOTEB = 0; // how far down the messages reach
 function boardArrow([bx, by], name, n, col = '#ffffff') {
-  const [sx, sy] = toScreen(bx, by, 62),
+  const [sx, sy] = seenAt(bx, by, 62),
     m = 54,
     off = sx < m || sx > vw - m || sy < m || sy > vh - m,
     b = off || calm ? 0 : Math.sin(tick * 2.6) * 4;

@@ -119,6 +119,19 @@ const spring = (d, v, w, dt) => {
     e = Math.exp(-w * dt);
   return [(d + q) * e, (v - w * q) * e];
 };
+// while the street is being zoomed the finished picture is stretched. Arrows belong to the screen and not to the street, so they are placed where you see the spot, and drawn so that the stretch brings them to their proper size and place
+const seenAt = (x, y, z) => {
+    const p = toScreen(x, y, z);
+    return [vw / 2 + (p[0] - vw / 2) * zoomSeen, vh / 2 + (p[1] - vh / 2) * zoomSeen];
+  },
+  paintArrow = o => {
+    X.save();
+    X.translate(vw / 2, vh / 2);
+    X.scale(1 / zoomSeen, 1 / zoomSeen);
+    X.translate(-vw / 2, -vh / 2);
+    o.paint(o, arrEase(o.v));
+    X.restore();
+  };
 // w is the spot in the world it points to, paint draws it at any strength, so it can still be drawn once nothing asks for it
 function glideTo(key, x, y, a, on, w, paint) {
   let o = GLS[key];
@@ -171,11 +184,11 @@ function glideTo(key, x, y, a, on, w, paint) {
   o.w = { x: w.x, y: w.y };
   o.paint = paint;
   if (on) {
-    const p = toScreen(w.x, w.y, 0);
+    const p = seenAt(w.x, w.y, 0);
     o.px = o.x - p[0];
     o.py = o.y - p[1];
   }
-  paint(o, arrEase(o.v));
+  paintArrow(o);
   return o;
 }
 const arrShown = key => !!GLS[key]?.want && tick - GLS[key].t < 0.6 && tick >= GLS[key].t;
@@ -197,11 +210,11 @@ function fadeArrows() {
     o.t = tick;
     o.vx = o.vy = o.va = 0;
     if (o.on && !G.in) {
-      const p = toScreen(o.w.x, o.w.y, 0);
+      const p = seenAt(o.w.x, o.w.y, 0);
       o.x = p[0] + o.px;
       o.y = p[1] + o.py;
     }
-    o.paint(o, arrEase(o.v));
+    paintArrow(o);
   }
 }
 const homeCol = f => mixHex(FACTIONS[f]?.col || '#d8b27a', '#ffffff', 0.3);
@@ -251,7 +264,7 @@ function edgeMarks() {
     n = goalPos();
   const due = dueJob();
   if (due) {
-    const [x, y] = toScreen(n.x, n.y, 60);
+    const [x, y] = seenAt(n.x, n.y, 60);
     // the word that the job is done says where to go for a few seconds; this takes over after
     if (tick - DUEAT > DUELONG && (x < 30 || x > vw - 30 || y < 30 || y > vh - 30))
       add(n, 'due', due.t === 'fetch' ? LIMEQ : GOLD, 'Trader');
@@ -285,7 +298,7 @@ function edgeMarks() {
     const t = (o.l ? o.l + ', ' : '') + Math.round(o.d / 12).toLocaleString('en-US') + ' m';
     X.font = '600 13px Barlow, sans-serif';
     const w = X.measureText(t).width / 2 + 4,
-      [sx, sy] = toScreen(o.x, o.y, 40),
+      [sx, sy] = seenAt(o.x, o.y, 40),
       gk = o.k + o.c,
       was = GLS[gk],
       mg = was?.on ? 40 : 56,

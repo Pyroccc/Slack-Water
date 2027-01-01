@@ -877,9 +877,38 @@ function zoomable(c, paint_) {
     };
     go();
   };
+  // a notch of the wheel is a step; the map takes it over a few frames
+  let left = 0,
+    spot = [0, 0],
+    rolling = 0,
+    t0 = 0;
+  const ease = (d, x, y) => {
+      left = Math.sign(d) === Math.sign(left) ? left + d : d;
+      spot = [x, y];
+      if (calm) {
+        by(Math.exp(left), x, y);
+        left = 0;
+      } else if (!rolling) {
+        t0 = performance.now();
+        rolling = requestAnimationFrame(roll);
+      }
+    },
+    roll = now => {
+      rolling = 0;
+      if (!c.isConnected) return;
+      const dt = clamp((now - t0) / 1000, 0.004, 0.05),
+        s = Math.abs(left) < 0.003 ? left : clamp(left * (1 - Math.exp(-dt * 14)), -0.12, 0.12),
+        k = c._v.k;
+      t0 = now;
+      left -= s;
+      by(Math.exp(s), ...spot);
+      if (c._v.k === k) left = 0; // as far as it goes
+      if (left) rolling = requestAnimationFrame(roll);
+    };
   c.addEventListener('pointerdown', e => {
     if (e.button > 0) return;
     e.preventDefault();
+    left = 0;
     try {
       c.setPointerCapture(e.pointerId);
     } catch (e_) {
@@ -942,7 +971,7 @@ function zoomable(c, paint_) {
     'wheel',
     e => {
       e.preventDefault();
-      by(Math.exp(-clamp(e.deltaY, -160, 160) * 0.0022), ...at(e));
+      ease(-clamp(e.deltaY, -160, 160) * 0.0022, ...at(e));
     },
     { passive: false }
   );
