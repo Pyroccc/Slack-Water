@@ -82,6 +82,9 @@ Anything caught on purpose goes through `oops(error, where)`, which counts it fo
 | `sense.js` | Backpacks, long-range stance aim, off-screen cues, timed item use |
 | `stash.js` | Tiered stashes, tools and recipes |
 | `figures.js` | Isometric projection, skeletal people and creatures |
+| `flesh.js` | People as lit surfaces: meshes, a depth buffer, shading for skin, hair, cloth and leather |
+| `faces.js` | Heads: skull, face, eyes, the 14 hairstyles, beards |
+| `limbs.js` | Arms, hands, legs, boots and the trunk |
 | `gear.js` | Extra armor and helmets, technician upgrade trees |
 | `light.js` | Light map, ray-cast shadows, weather, adaptive resolution |
 | `iso.js` | Scene drawing and render caches |
@@ -171,6 +174,7 @@ Anything caught on purpose goes through `oops(error, where)`, which counts it fo
 | `beasts.js`, `vermin.js` | Creatures carved in 3D and baked as pictures from every side; rats, mice and squirrels |
 | `gore.js`, `fog.js`, `radio.js` | Blood on the glass and the heartbeat; fog; the radio in each base and its songs |
 | `litter.js`, `lead.js` | Crates, opened and unopened; map arrows for the first job |
+| `zoom.js` | Zooming the camera in play: mouse wheel, keys and a two-finger pinch |
 | `notice.js` | Messages along the top edge; repainting after a graphics restart; what the game was doing if it was cut off |
 | `boot.js` | Start-up |
 

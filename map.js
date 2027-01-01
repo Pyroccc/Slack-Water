@@ -157,8 +157,8 @@ function paintMap(c, { own, st, me, sel, way, home, snags, marks, tasks, jobs })
       for (const x of [x0_ + 110 * k, x1_ - 110 * k]) g.fillRect(x - 24 * k, y - 60 * k, 48 * k, 120 * k);
     }
   }
-  const RB_ = blocks.filter(b => isRural(b.c, b.r) && !own[b.c + ',' + b.r]);
-  for (const b of RB_) ruralBlock(g, b, X1, Y1, k);
+  const RB_ = blocks.filter(b => isRural(b.c, b.r) && !own[b.c + ',' + b.r]),
+    TREES_ = gdLay(g, own, X1, Y1, k, lw, lh).trees;
   ruralLand(g, RB_, X1, Y1, k);
   ruralRoads(g, X1, Y1, k);
   const EDG = [],
@@ -174,28 +174,6 @@ function paintMap(c, { own, st, me, sel, way, home, snags, marks, tasks, jobs })
       bw = (b.w + 68) * k,
       bh = (b.h + 68) * k;
     if (x > lw || y > lh || x + bw < 0 || y + bh < 0) continue;
-    g.fillStyle =
-      f && !SVKIND[b.k]
-        ? '#4a4038'
-        : {
-            park: '#3f4a34',
-            grave: '#3f4a40',
-            chapel: '#3f4a40',
-            green: '#3b4232',
-            woods: '#37442d',
-            pond: '#3f4a34',
-            campus: '#4a4340',
-            square: '#4d4640',
-            approach: '#4a4a3a',
-            orchard: '#3f4730',
-            field: '#4a4530',
-            mire: '#3a4236',
-            barn: '#463d31',
-            farm: '#454231'
-          }[b.k] || '#3b3635';
-    cellPath(g, b, X1, Y1, k);
-    g.fill();
-    cellPath((INK[SVKIND[b.k] || 'pave'] ??= svPath()), b, X1, Y1, k);
     if (f) WASH.push([b, FACTIONS[f].col, s === 'enemy' ? 0.3 : s === 'wary' ? 0.36 : s === 'you' ? 0.62 : 0.44]);
     if (b.k === 'pond' || b.k === 'creek') {
       const p = (INK.wet ??= new Path2D());
@@ -216,11 +194,6 @@ function paintMap(c, { own, st, me, sel, way, home, snags, marks, tasks, jobs })
         EDG.push([b.c + dx, b.r + dy, dh, ST_[s][1]]);
       }
     }
-  }
-  for (const [n, p] of Object.entries(INK)) {
-    if (n === 'wet') continue;
-    g.fillStyle = svInk(g, n, X1, Y1, k);
-    g.fill(p);
   }
   if (INK.wet) svWater(g, INK.wet, X1, Y1, k);
   svRelief(g, X1, Y1, k, lw, lh);
@@ -247,6 +220,7 @@ function paintMap(c, { own, st, me, sel, way, home, snags, marks, tasks, jobs })
     g.restore();
   }
   cityRoads(g, X1, Y1, k, lw, lh);
+  gdTrees(g, TREES_, X1, Y1, k, lw, lh);
   for (const [c, r, v, col] of EDG) {
     g.strokeStyle = col;
     edgePath(g, c, r, v, X1, Y1, k);

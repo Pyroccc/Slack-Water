@@ -349,35 +349,47 @@ function siltNames(g, XY, k) {
     g.restore();
   }
 }
+const SILTSHEET = new Map();
+function siltSheet(z) {
+  // painted once at a twentieth of its size. It lies thick in the middle and thins out to nothing, so it has no edge
+  if (SILTSHEET.has(z)) return SILTSHEET.get(z);
+  const w = Math.ceil(((z.c1 - z.c0 + 1) * CW) / 20),
+    h = Math.ceil(((z.r1 - z.r0 + 1) * CH) / 20),
+    c = document.createElement('canvas'),
+    g = c.getContext('2d', { willReadFrequently: true });
+  c.width = w;
+  c.height = h;
+  g.fillStyle = 'rgba(150,152,122,.2)';
+  g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 9; i++) {
+    const cx = w * ((i * 0.37 + 0.12) % 1),
+      cy = h * ((i * 0.61 + 0.08) % 1),
+      R1 = Math.max(w, h) * (0.2 + (i % 3) * 0.06),
+      a = g.createRadialGradient(cx, cy, 0, cx, cy, R1);
+    a.addColorStop(0, 'rgba(188,190,158,.15)');
+    a.addColorStop(1, 'rgba(188,190,158,0)');
+    g.fillStyle = a;
+    g.fillRect(0, 0, w, h);
+  }
+  const D = g.getImageData(0, 0, w, h),
+    q = Math.min(w, h) * 0.3;
+  for (let j = 0; j < h; j++)
+    for (let i = 0; i < w; i++) {
+      const u = Math.max(0, q - Math.min(i, w - 1 - i)),
+        v = Math.max(0, q - Math.min(j, h - 1 - j)),
+        d = (q - hyp(u, v)) * 20 - 45 + gdWander(i * 9, j * 9) * 2;
+      D.data[(j * w + i) * 4 + 3] *= gdEase(d / 340);
+    }
+  g.putImageData(D, 0, 0);
+  SILTSHEET.set(z, c);
+  return c;
+}
 function siltMap(g, X1, Y1, k) {
   for (const z of SILTS) {
-    const x = X1(z.c0 * CW + 40),
-      y = Y1(z.r0 * CH + 30),
-      w = (z.c1 - z.c0 + 1) * CW * k,
-      h = (z.r1 - z.r0 + 1) * CH * k;
-    g.save();
-    g.beginPath();
-    const q = Math.min(w, h) * 0.16;
-    g.moveTo(x + q, y);
-    g.arcTo(x + w, y, x + w, y + h, q);
-    g.arcTo(x + w, y + h, x, y + h, q);
-    g.arcTo(x, y + h, x, y, q);
-    g.arcTo(x, y, x + w, y, q);
-    g.closePath();
-    g.clip();
-    g.fillStyle = 'rgba(150,152,122,.17)';
-    g.fillRect(x, y, w, h);
-    for (let i = 0; i < 9; i++) {
-      const cx = x + w * ((i * 0.37 + 0.12) % 1),
-        cy = y + h * ((i * 0.61 + 0.08) % 1),
-        R1 = Math.max(w, h) * (0.2 + (i % 3) * 0.06),
-        a = g.createRadialGradient(cx, cy, 0, cx, cy, R1);
-      a.addColorStop(0, 'rgba(188,190,158,.15)');
-      a.addColorStop(1, 'rgba(188,190,158,0)');
-      g.fillStyle = a;
-      g.fillRect(x, y, w, h);
-    }
-    g.restore();
+    const c = siltSheet(z);
+    g.imageSmoothingEnabled = true;
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(c, X1(z.c0 * CW + 40), Y1(z.r0 * CH + 30), c.width * 20 * k, c.height * 20 * k);
   }
 }
 

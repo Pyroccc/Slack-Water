@@ -119,6 +119,96 @@ const tests = {
       }
     }),
 
+  'no room has the same thing on its walls twice': page =>
+    page.evaluate(() => {
+      const bad = [];
+      for (const k in DECKS) for (const n of DECKS[k]) if (!HANG[n]) bad.push(`${k} draws ${n}, which is not there`);
+      for (const r of ROOMS) {
+        const L = r.segs.filter(o => o.k === 'wall' && (o.base === 'pl' || o.base === 'win'));
+        for (const o of L) facade(o.k, o.v, o.ey ? o.w : o.h, o.z, o.ey ? 0 : 1, o.base, o.col, o);
+        const hung = L.filter(o => o.base === 'pl' && o.hg.inside.includes(true)).map(o => o.hg.it);
+        if (new Set(hung).size < hung.length) bad.push(`room ${r.id}: ${hung}`);
+      }
+      if (bad.length) throw new Error(bad.slice(0, 4).join('; '));
+    }),
+
+  'the wheel, the keys and two fingers zoom the street, and aiming stays true': async page => {
+    const size = page.viewportSize(), cx = size.width / 2, cy = size.height / 2,
+      state = () => page.evaluate(() => ({ want: CAMZ.want, seen: CAMZ.seen, by: zoomBy, st: zoomSeen, zoom, fit: zoomFor(), cur: G.cur, x: G.x, y: G.y, mx: inp.mx, L: !!L_ })),
+      rest = () => page.waitForFunction(() => zoomSeen === 1 && CAMZ.seen === CAMZ.want && zoomBy === CAMZ.want, null, { timeout: 20000 }),
+      ok = (v, why) => { if (!v) throw new Error(why); };
+    await page.evaluate(() => { G.guns[1] ??= newGun('stoop', 60, 60); ents = []; zoomTo(1); });
+    await rest();
+    const phone = size.width < 1000;
+    if (!phone) {
+      await page.mouse.move(cx + 300, cy - 120);
+      const gun = (await state()).cur;
+      for (let i = 0; i < 4; i++) { await page.mouse.wheel(0, 100); await page.waitForTimeout(40); }
+      await rest();
+      let s = await state();
+      ok(s.want < 0.72 && s.want >= 0.7 && Math.abs(s.zoom - s.fit) < 1e-9, 'four clicks out gave ' + s.want);
+      ok(s.cur === gun, 'the wheel still changes guns');
+      const off = await page.evaluate(() => { const p = toWorld(inp.ax, inp.ay), q = toScreen(p.x, p.y); return Math.hypot(q[0] - inp.ax, q[1] - inp.ay); });
+      ok(off < 1, 'the crosshair is off by ' + off);
+      for (let i = 0; i < 12; i++) { await page.mouse.wheel(0, -100); await page.waitForTimeout(30); }
+      await rest();
+      s = await state();
+      ok(s.want === 1.6, 'no nearest limit: ' + s.want);
+      ok(await page.evaluate(() => Math.abs(inp.ax - innerWidth / U / 2 - 300 / U) < 1), 'the pointer moved on its own');
+      await page.keyboard.press('Minus');
+      await rest();
+      ok((await state()).want < 1.6, 'the minus key does nothing');
+      const kept = await page.evaluate(() => [SET.zoom, CAMZ.want]);
+      ok(kept[0] === kept[1], 'the zoom was not remembered');
+      return;
+    }
+    const c = await page.context().newCDPSession(page),
+      send = (type, pts) => c.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y], id) => ({ x, y, id })) }),
+      two = async (from, to, wait = 30) => {
+        const at = d => [[cx - d, cy - 50], [cx + d, cy - 50]];
+        await send('touchStart', [at(from)[0]]);
+        await page.waitForTimeout(wait);
+        await send('touchStart', at(from));
+        for (let i = 1; i <= 8; i++) { await send('touchMove', at(from + ((to - from) * i) / 8)); await page.waitForTimeout(25); }
+      };
+    await two(50, 75);
+    let s = await state();
+    ok(s.mx === 0 && !s.L, 'you walk while pinching');
+    await send('touchEnd', []);
+    await rest();
+    s = await state();
+    ok(s.want > 1.15 && s.want < 1.6, 'spreading two fingers gave ' + s.want);
+    await two(100, 40);
+    await send('touchEnd', []);
+    await rest();
+    s = await state();
+    ok(s.want === 0.7, 'pinching gave ' + s.want);
+    await two(60, 110, 600); // a thumb that has been walking for a while, and a second touch
+    s = await state();
+    ok(s.want === 0.7 && s.L, 'walking was taken for a pinch');
+    await send('touchEnd', []);
+  },
+
+  'keys saved when the wheel changed guns hand it over to the zoom': async page => {
+    const got = await page.evaluate(() => {
+      const wheel = a => KB[a].filter(k => /^Wheel/.test(k)).join();
+      const out = [wheel('swap'), wheel('zin'), wheel('zout')];
+      CAP = { a: 'swap', i: 1 };
+      bindTo('Wheel');
+      out.push(wheel('swap'), wheel('zin'), wheel('zout'));
+      CAP = { a: 'zin', i: 0 };
+      bindTo('WheelUp');
+      out.push(wheel('swap'), wheel('zin'));
+      store.set(KSTORE, { swap: ['KeyT', 'Wheel'], melee: ['Equal', ''] });
+      return out.join('|');
+    });
+    if (got !== '|WheelUp|WheelDown|Wheel||||WheelUp') throw new Error(got);
+    await page.reload();
+    await page.waitForTimeout(1200);
+    const old = await page.evaluate(() => [KB.swap, KB.zin, KB.zout, KB.melee].map(k => k.join('+')).join('|'));
+    if (old !== 'KeyT+|WheelUp+|WheelDown+Minus|Equal+') throw new Error(old);
+  },
+
   'no two files use the same name for a function': async page => {
     const twice = await page.evaluate(async () => {
       const seen = {}, bad = [];
@@ -137,6 +227,23 @@ const tests = {
     });
     if (twice.length) throw new Error(twice.join(', '));
   },
+
+  'rain is muffled in every base hall, and only under its roof': page =>
+    page.evaluate(() => {
+      running = false;
+      G.in = null;
+      const at = (x, y, want) => {
+        [G.x, G.y] = [x, y];
+        if (roofKind() !== want) throw new Error(`${roofKind()} at ${Math.round(x)}, ${Math.round(y)}, wanted ${want}`);
+      };
+      for (const f of FK) {
+        const b = baseOf(f);
+        for (const [x, y] of [HALLAT.trader, HALLAT.medic, HALLAT.fire, HALLAT.board]) at(b.x + x, b.y + y, 'hall');
+        at(b.x - 20, b.y + b.h / 2, 'open');
+        at(b.x + b.w / 2, b.y - 20, 'open');
+      }
+      for (const k in RMIX) if (RMIX[k].length !== 4) throw new Error('no full mix for ' + k);
+    }),
 
   'running to cover gets you there': page =>
     page.evaluate(() => {
@@ -426,6 +533,60 @@ const tests = {
       return out;
     });
     if (bad.length) throw new Error('out of order: ' + bad);
+  },
+
+  'things that trade places have one picture each in the air, and none of it off the screen': async page => {
+    const wrong = await page.evaluate(async () => {
+      frame = () => {};
+      const nap = ms => new Promise(r => setTimeout(r, ms)),
+        [s1, s2] = Object.keys(SUITS).slice(1, 3).map(k => newSuit(k, 90)),
+        [g1, g2, g3] = Object.keys(GUNS).slice(1, 4).map(k => newGun(k, 80, 90)),
+        bad = new Set(),
+        air = () => [...document.querySelectorAll('.swf,.wfly,.flyb:not(.pk)')],
+        swap = async (name, f, again) => {
+          G.suit = s1;
+          G.guns = [g1, g2];
+          G.belt = [];
+          G.inv = [s2, g3];
+          for (const i of G.inv) delete i.gx;
+          openPanel(null, 'pack');
+          $('#pb').scrollTop = 0;
+          await nap(450);
+          const t0 = performance.now();
+          let most = 0, twice = !again;
+          f();
+          render();
+          while (performance.now() - t0 < 800) {
+            if (!twice && performance.now() - t0 > 120) {
+              twice = true;
+              again();
+              render();
+            }
+            const A = air();
+            most = Math.max(most, A.length);
+            for (const e of A) {
+              const b = boxOf(e), x = b.left + b.width / 2, y = b.top + b.height / 2;
+              if (x < 0 || y < 0 || x > LW || y > LH) bad.add(name + ': off the screen');
+            }
+            for (const e of document.querySelectorAll('#pb .ci')) {
+              const i = REG[e.dataset.n].i, p = e.querySelector('.art');
+              if (i.id && A.some(q => q.dataset.i === String(i.id)) && getComputedStyle(p).visibility !== 'hidden') bad.add(name + ': seen twice');
+            }
+            await new Promise(requestAnimationFrame);
+          }
+          if (most !== 2) bad.add(name + ': ' + most + ' pictures for two things');
+          if (air().length) bad.add(name + ': left one hanging');
+          closePanel();
+          await nap(200);
+        };
+      await swap('armor', () => ACT.equip(s2.id, 0));
+      await swap('guns', () => ACT.equip(g3.id, 0));
+      await swap('hand to hand', () => G.guns.reverse());
+      await swap('armor and straight back', () => ACT.equip(s2.id, 0), () => ACT.equip(s1.id, 0));
+      await swap('armor, and the page redrawn', () => ACT.equip(s2.id, 0), () => {});
+      return [...bad];
+    });
+    if (wrong.length) throw new Error(wrong.join('; '));
   },
 
   'drift leaks on the belt too, unless it is in a lead tin, and a tinned piece still works': async page => {
@@ -838,6 +999,32 @@ const tests = {
       if (bad.length) throw new Error(bad.join('; '));
     }),
 
+  'on the map, every tree is whole and no two kinds of land meet in a line': page =>
+    page.evaluate(() => {
+      const S = gdSheets(G.own), bad = [];
+      if (S.trees.length < 1000) bad.push('only ' + S.trees.length + ' trees');
+      const roofs = [...BLD, ...solids.filter(s => opaque(s) && s.x > OX && s.x < W && !s.b)];
+      for (const [x, y, m] of S.trees) {
+        if (roofs.some(b => x + m > b.x && x - m < b.x + b.w && y + m > b.y && y - m < b.y + b.h)) bad.push(`tree under a roof at ${x | 0},${y | 0}`);
+        const c = Math.floor((x - OX - 50) / CW), r = Math.floor((y - 50) / CH), u = x - OX - 50 - c * CW, v = y - 50 - r * CH;
+        if ([[u, c, r, 1], [CW - u, c + 1, r, 1], [v, c, r, 0], [CH - v, c, r + 1, 0]].some(([d, i, j, n]) => d < m + 10 && !gdOpen(i, j, n))) bad.push(`tree in a street at ${x | 0},${y | 0}`);
+      }
+      // walk over every side with no street on it: the color has to change a little at a time
+      const D = S.col.getContext('2d').getImageData(0, 0, S.col.width, S.col.height), at = new Map(blocks.map(b => [b.c + ',' + b.r, b]));
+      let sides = 0;
+      for (const b of blocks) {
+        if (!at.has(b.c - 1 + ',' + b.r) || !gdOpen(b.c, b.r, 1)) continue;
+        sides++;
+        const j = Math.floor((50 + (b.r + 0.5) * CH) / GDQ), i0 = Math.floor((OX + 50 + b.c * CW) / GDQ);
+        for (let i = i0 - 5; i < i0 + 5; i++) {
+          const o = (j * D.width + i) * 4, d = Math.max(...[0, 1, 2].map(n => Math.abs(D.data[o + n] - D.data[o + 4 + n])));
+          if (d > 14) bad.push(`a line in the ground beside block ${b.c},${b.r}: ${d}`);
+        }
+      }
+      if (sides < 50) bad.push('only ' + sides + ' open sides');
+      if (bad.length) throw new Error(bad.length + ': ' + bad.slice(0, 4).join('; '));
+    }),
+
   'on the map, a claimed supply job goes to the end of the row and cannot be picked': async page => {
     const r = await page.evaluate(async () => {
       const [x, y] = spotOf(G.f, 'sboard');
@@ -1233,6 +1420,62 @@ const tests = {
       });
       if (bad) throw new Error(`with ${cash}: ${bad}`);
     }
+  },
+
+  'guards and chests stand clear of walls and furniture': async page => {
+    const bad = await page.evaluate(() => {
+      const inside = (x, y) => solids.some(s => x > s.x && x < s.x + s.w && y > s.y && y < s.y + s.h),
+        out = [];
+      for (const e of ents) if (e.guard && e.home && inside(e.home.x, e.home.y)) out.push(`guard at ${e.home.x}, ${e.home.y}`);
+      for (const c of chests) if (!c.room && inside(c.x, c.y)) out.push(`chest ${c.id}`);
+      return out;
+    });
+    if (bad.length) throw new Error(bad.join('; '));
+  },
+
+  'suited bodies and purple stashes sometimes hold a fitting kit': async page => {
+    const r = await page.evaluate(() => {
+      const share = (n, roll) => {
+          let k = 0;
+          for (let i = 0; i < n; i++) if (roll(i).some(q => q.k === 'xk' || q.k === 'wk')) k++;
+          return k / n;
+        },
+        body = n => {
+          const e = mkMan('meri', G.x + 300, G.y);
+          wearFrame(e, n);
+          die(e);
+          const c = corpses.pop();
+          return c.inv;
+        };
+      let wrong = 0;
+      const five = share(1500, () => body(5)),
+        six = share(1500, () => {
+          const v = body(6);
+          if (v.some(q => q.k === 'xk')) wrong++;
+          return v;
+        });
+      return { five, six, wrong, purple: share(3000, () => stashLoot(4)), blue: share(300, () => stashLoot(3)) };
+    });
+    for (const k of ['five', 'six', 'purple']) if (r[k] < 0.03 || r[k] > 0.075) throw new Error(`${k}: ${r[k]}`);
+    if (r.blue || r.wrong) throw new Error(JSON.stringify(r));
+  },
+
+  'the Guide names the key that walks, whatever it is set to': async page => {
+    const r = await page.evaluate(() => {
+      const say = () => PAGE.help().match(/The Loom\.<\/b>([^<]*)/)[1],
+        was = KB.walk,
+        a = say();
+      KB.walk = ['KeyN', ''];
+      const b = say();
+      KB.walk = was;
+      return [a, b];
+    });
+    if (!/hold Z\./.test(r[0]) || !/hold N\./.test(r[1])) throw new Error(r.join(' | '));
+  },
+
+  'taking a thing apart still breaks it into pieces': async page => {
+    const r = await page.evaluate(() => [shatter.length, String(shatter).includes('wait'), typeof breakNeedle]);
+    if (r[0] < 2 || !r[1] || r[2] !== 'function') throw new Error(JSON.stringify(r));
   }
 };
 

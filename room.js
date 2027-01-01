@@ -52,6 +52,7 @@ function fillRoom() {
   const key = [
     LW | 0,
     LH | 0,
+    parseFloat(getComputedStyle(b).paddingBottom) | 0, // key hints make room for themselves after the first look
     pack ? 'p' + (filt === 'all' ? S.rows + S.crowd : -1) : el.className + (view?.t || tab)
   ].join();
   if (ROOMQ.k !== key) {

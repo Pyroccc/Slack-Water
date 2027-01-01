@@ -141,11 +141,19 @@ cv.addEventListener(
   'wheel',
   e => {
     e.preventDefault();
-    const n = performance.now();
-    if (!running || n - whT < 220 || Math.abs(e.deltaY) < 4) return;
+    if (!running || !e.deltaY) return;
+    const n = performance.now(),
+      c = e.deltaY < 0 ? 'WheelUp' : 'WheelDown',
+      A = actsOf(c);
+    if (e.ctrlKey && !DOWN_.has('ControlLeft') && !DOWN_.has('ControlRight'))
+      return zoomWheel(e, e.deltaY < 0 ? 1 : -1);
+    if (A.includes('zin') || A.includes('zout')) return zoomWheel(e, A.includes('zin') ? 1 : -1);
+    if (n - whT < 220 || Math.abs(e.deltaY) < 4) return;
     whT = n;
-    pressed('Wheel');
-    released('Wheel');
+    for (const q of [c, 'Wheel']) {
+      pressed(q);
+      released(q);
+    }
   },
   { passive: false }
 );
@@ -647,8 +655,8 @@ function bindTo(c) {
   const { a, i } = CAP;
   CAP = null;
   if (c === 'Mouse0') capAt = performance.now();
-  const from = c ? Object.keys(KB).filter(b => b !== a && KB[b].includes(c)) : [];
-  if (c) for (const b in KB) KB[b] = KB[b].map(k => (k === c ? '' : k));
+  const from = c ? Object.keys(KB).filter(b => b !== a && KB[b].some(k => sameKey(k, c))) : [];
+  if (c) for (const b in KB) KB[b] = KB[b].map(k => (sameKey(k, c) ? '' : k));
   KB[a][i] = c;
   keepKeys();
   const nm = b => KACT.flatMap(g => g[1]).find(q => q[0] === b)[1];
@@ -691,7 +699,7 @@ addEventListener(
     if (!CAP) return;
     e.preventDefault();
     e.stopImmediatePropagation();
-    bindTo('Wheel');
+    bindTo(/^z(in|out)$/.test(CAP.a) ? (e.deltaY < 0 ? 'WheelUp' : 'WheelDown') : 'Wheel');
   },
   { capture: true, passive: false }
 );

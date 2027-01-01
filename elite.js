@@ -22,27 +22,24 @@ Object.assign(GUNS, {
 });
 Object.assign(SIZE, { mill: [6, 2] });
 Object.assign(ART, {
-  mill: () => {
-    const S2 = 'url(#st2)';
-    return (
-      pa('M6 24h96v5H6zM6 33h96v5H6zM6 42h96v5H6z') +
-      ln('M7 25h94M7 34h94M7 43h94', HI, 1) +
-      pa('M14 20h8v31h-8zM56 20h8v31h-8zM96 18h10v35H96z', DK) +
-      pa('M106 14h58l8 8v28l-8 8h-58z', S2) +
-      ln('M112 22h46M112 30h46', '#0008', 2.4) +
-      ci(150, 46, 7, BR_) +
-      ci(150, 46, 3, DK) +
-      pa('M170 20h34l8 6v18l-8 6h-34z', '#4a4d42') +
-      ln('M178 20v30M188 20v30', '#0007', 2) +
-      pa('M116 4h40v5h-6v6h-7V9h-14v6h-7V9h-6z', DK) +
-      pa('M182 50h11l5 20h-13z', WD) +
-      pa('M112 58h30v16h-30z', '#5c5a3c') +
-      ln('M116 58v16M121 58v16M126 58v16M131 58v16M136 58v16', '#c9973f', 2.4) +
-      ln('M142 66q22 4 30-10', '#c9973f', 4) +
-      pa('M210 28h20v5h-20z', '#77716c') +
-      pa('M108 14h54v3h-54z', '#ff6a52')
-    );
-  }
+  mill: () =>
+    pa('M4 20h84v5H4zM4 27h84v5H4zM4 35h84v5H4z') +
+    ln('M5 21h82M5 28h82M5 36h82', HI, 1) +
+    pa('M2 18h9v24H2zM33 18h5v24h-5zM61 18h5v24h-5z', 'url(#st2)') +
+    pa('M84 15h28v30H84l-3-3V18z', 'url(#st2)') +
+    ln('M89 21h14M89 27h14M89 33h14M89 39h14', '#0009', 3) +
+    pa('M109 13h7v34h-7z', BR_) +
+    pa('M115 14h59l6 6v19l-5 6h-60z', 'url(#st2)') +
+    pa('M128 22h24v6h-24z') +
+    pa('M120 7h44v8h-44z', '#3b3f30') +
+    ln('M87 15V6h23l4 8', '#77716c', 3) +
+    pa('M111 45h38v5h-38z', DK) +
+    pa('M109 49h42v27h-42z', '#3b3f30') +
+    ln('M109 55h42M117 56v18M143 56v18', '#0007', 1.5) +
+    pa('M165 45h13l5 22h-12z', WD) +
+    ln('M153 45q3 9 12 4', '#5f5a58', 2) +
+    ln('M180 25h24M180 36h24', '#77716c', 3) +
+    pa('M204 15h10v31h-10z', WD)
 });
 Object.assign(MATK, { mill: 'metal' });
 const isMill = i => !!i?.gun && !!GUNS[i.k].wind,
@@ -138,18 +135,28 @@ let millS = 0,
       r = 6,
       sp = Math.floor(rec * 3) * 0.5,
       p = (d, a = 0, h = 0) => Q(f + d, r + a, u + h);
-    tube([p(-10), p(4)], [5, 5.2], '#4a4d42', L, 5);
-    tube([p(3), p(9)], [5.4, 4.6], '#6a6862', L, 5.6);
+    tube([p(-9), p(4)], [4.3, 4.6], '#4d4a48', L, 5);
+    tube([p(-8, 0, 3.6), p(-4.5, 0, 3.6)], [0.8, 0.8], '#8b8780', L, 5.3);
+    tube([p(3), p(9)], [5.4, 4.6], '#4d4a48', L, 5.6);
+    tube([p(1.7), p(2.1)], [5.5, 5.5], '#8a6a3a', L, 5.5);
     for (let i = 0; i < 6; i++) {
       const a = (i / 6) * 6.283 + sp,
         y = Math.cos(a) * 2.7,
         z = Math.sin(a) * 2.7;
-      tube([p(8, y, z), p(27, y, z)], [1, 1], '#7b7872', L, 5.8 + z * 0.2 + y * 0.1);
+      tube([p(8, y, z), p(27, y, z)], [1, 1], '#5a5652', L, 5.8 + z * 0.2 + y * 0.1);
     }
-    for (const d of [15, 25]) tube([p(d), p(d + 1.8)], [4.1, 4.1], '#37383a', L, 6.4);
-    tube([p(-3, 0, 4), p(-3, 0, 9), p(5, 0, 9), p(5, 0, 4)], [1.1, 1.1, 1.1, 1.1], '#2c2c2a', L, 6.8);
-    tube([Q(-13, 9, 38), Q(-7, 15, 29), p(-4, 3.4, -2)], [2.1, 2.1, 2.1], '#a8843c', L, 4.6);
-    ball(p(-1, -5, -1), 3.6, '#5c5a3c', L, 5.4);
+    for (const d of [15, 25]) tube([p(d), p(d + 1.8)], [4.1, 4.1], '#2b2a29', L, 6.4);
+    tube([p(-3, 0, 4), p(-3, 0, 9), p(5, 0, 9), p(5, 0, 4)], [0.9, 0.9, 0.9, 0.9], '#8b8780', L, 6.8);
+    // the belt off the back: a dark chute with the rounds showing, the same brass as every other belt
+    const B = [
+        [-13, 9, 38],
+        [-7, 15, 29 + bob * 0.5],
+        [f - 4, r + 3.4, u - 2]
+      ],
+      on = t => Q(...[0, 1, 2].map(i => (1 - t) * (1 - t) * B[0][i] + 2 * t * (1 - t) * B[1][i] + t * t * B[2][i]));
+    tube([0, 0.25, 0.5, 0.75, 1].map(on), [1.7, 1.7, 1.7, 1.7, 1.7], '#34363a', L, 4.6);
+    for (let i = 1; i < 8; i++) ball(on(i / 8), 0.95, '#d0a44e', L, 6);
+    ball(p(-1, -5, -1), 3.6, '#3f4335', L, 5.4);
     return [p(-6, 1, 5), p(3, -2, 8)];
   };
   suitTick.after(dt => {

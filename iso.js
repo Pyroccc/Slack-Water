@@ -60,7 +60,7 @@ const PANE = paint(32, 48, 1, g => {
   g.fillRect(0, 0, 32, 4);
 }); // a lit window seen from the street
 const FQ = matchMedia('(pointer:coarse)').matches ? 1.25 : 1.6,
-  facades = lru(420),
+  facades = lru(500),
   roofs = lru(280);
 // a wall already multiplied by its light, kept until the light changes: one draw instead of two blends
 const LIT_ = new Map(),
@@ -193,6 +193,7 @@ function still(id, ox, oy, A, U, D, fn, snug) {
       { e: 0.66, n: 0.42, d: Math.max(1, (z * 0.7) | 0), s: z * 0.5, ox: (ox * 7) % 256, oy: (oy * 5) % 256 },
       go([1, 1, 1], 1)
     );
+    o.z_ = z;
     o.lu = ++lfid;
     o.wl = null;
     if (glowsIn('s' + id, w, h, z, q => go([0, 0, 0], q)()))
@@ -200,7 +201,9 @@ function still(id, ox, oy, A, U, D, fn, snug) {
     else o.em = null;
     STILL.set(k, o);
   }
-  blit(litCopy(o, l), p[0] + B[0], p[1] + B[1]);
+  const c = litCopy(o, l);
+  if (o.z_ === z) blit(c, p[0] + B[0], p[1] + B[1]);
+  else X.drawImage(c, p[0] + B[0], p[1] + B[1], c.width / o.z_, c.height / o.z_); // painted for another zoom, until its turn comes
 }
 let stT = 0;
 const blit = (o, x, y) => {
@@ -556,7 +559,7 @@ const recess = (g, x, y, w, h) => {
 function facade0(k, v, w, h, face, base, col, o) {
   w = Math.round(w);
   if (k === 'hs') return houseFace(o, w, h, face);
-  if (k === 'wall' && (base === 'pl' || base === 'win')) return innerWall(v, w, h, face, base, o?.lf);
+  if (k === 'wall' && (base === 'pl' || base === 'win')) return innerWall(w, h, face, base, o); // walls.js
   if (o?.sty) return grandFace(o.sty, v, w, h, face);
   return facades([k, v, w, h, face, base, col].join(), () => {
     const r = seeded(v * 991 + w * 7 + face * 53 + 11),
@@ -1008,87 +1011,6 @@ function houseFace(o, w, h, face) {
       }
     });
     return { c, glow };
-  });
-}
-function innerWall(v, w, h, face, base, lf) {
-  if (lf)
-    return facades(['inf', lf, v, w, h, face, base].join(), () => {
-      const r = seeded(v * 311 + w * 5 + face * 17 + 3);
-      return {
-        glow: [],
-        c: paint(w, h, FQ, g => {
-          wallLook(g, w, h, lf, v, r, base === 'win' && w > 40);
-          grime(g, w, h, r);
-          g.fillStyle = '#8d8172';
-          g.fillRect(0, 0, w, 3);
-          if (face) {
-            g.fillStyle = '#07060848';
-            g.fillRect(0, 0, w, h);
-          }
-        })
-      };
-    });
-  return facades(['in', v, w, h, face, base].join(), () => {
-    const r = seeded(v * 311 + w * 5 + face * 17 + 3),
-      glow = [],
-      P = ['#5d5a48', '#6b5348', '#4f5c5a', '#6a6250', '#5a4a52'][v % 5];
-    return {
-      glow,
-      c: paint(w, h, FQ, g => {
-        g.fillStyle = P;
-        g.fillRect(0, 0, w, h);
-        g.fillStyle = '#ffffff0d';
-        for (let x = 2; x < w; x += 9) g.fillRect(x, 4, 3, h - 18);
-        for (let i = 0; i < 3; i++)
-          if (r() < 0.7) {
-            const x = r() * w,
-              y = r() * h * 0.6;
-            g.fillStyle = '#8b8171';
-            g.beginPath();
-            for (let a = 0; a < 7; a++)
-              g.lineTo(x + Math.cos(a * 0.9) * (5 + r() * 12), y + Math.sin(a * 0.9) * (4 + r() * 9));
-            g.fill();
-            g.fillStyle = '#6b3d32';
-            g.fillRect(x - 3, y - 2, 9, 4);
-          }
-        g.fillStyle = '#3f2c20';
-        g.fillRect(0, h - 13, w, 13);
-        g.fillStyle = '#6a4c36';
-        g.fillRect(0, h - 14, w, 2);
-        if (base === 'win' && w > 40) {
-          const x = w / 2 - 12;
-          g.fillStyle = '#3f2c20';
-          g.fillRect(x - 3, 7, 30, 29);
-          g.fillStyle = '#7f9aa6';
-          g.fillRect(x, 10, 24, 23);
-          const q = g.createLinearGradient(0, 10, 0, 33);
-          q.addColorStop(0, '#b6cbd2');
-          q.addColorStop(1, '#4b6470');
-          g.fillStyle = q;
-          g.fillRect(x, 10, 24, 23);
-          g.fillStyle = '#3a2c2a';
-          g.fillRect(x, 27, 9, 6);
-          g.fillRect(x + 11, 23, 8, 10);
-          g.fillStyle = '#3f2c20';
-          g.fillRect(x + 11, 10, 2, 23);
-          g.fillRect(x, 20, 24, 2);
-        } else if (w > 40 && r() < 0.5) {
-          g.fillStyle = '#2c2019';
-          g.fillRect(w / 2 - 10, 10, 20, 16);
-          g.fillStyle = '#8f7f5e';
-          g.fillRect(w / 2 - 8, 12, 16, 12);
-          g.fillStyle = '#4c5a52';
-          g.fillRect(w / 2 - 8, 18, 16, 6);
-        }
-        grime(g, w, h, r);
-        g.fillStyle = '#8d8172';
-        g.fillRect(0, 0, w, 3);
-        if (face) {
-          g.fillStyle = '#07060855';
-          g.fillRect(0, 0, w, h);
-        }
-      })
-    };
   });
 }
 function grandFace(sty, v, w, h, face) {
@@ -2771,9 +2693,10 @@ const calmL = (o, L, k, m) => {
   return N;
 }; // held until it changes by more than a step
 const FIGP = z => ({ e: 0.62, n: 0.5, d: Math.max(1, (z * 0.8) | 0), s: z * 0.4, t: 'cloth', shade: 0.34, rim: 1 }),
+  FIGH = z => ({ ...FIGP(z), e: 0.14, n: 0.32, shade: 0.16 }), // people are lit already, and only want a little grain
   MEC = document.createElement('canvas');
 const WRN = new WeakMap();
-function worn(x, y, S_, fn, who) {
+function worn(x, y, S_, fn, who, wear = FIGP) {
   // anyone moving too freely to be kept by pose: painted afresh about 25 times a second, and carried along in between
   const z = M0[0],
     n = Math.ceil(S_ * z),
@@ -2791,7 +2714,7 @@ function worn(x, y, S_, fn, who) {
   const c = who ? W_?.c || document.createElement('canvas') : MEC;
   const oM = M0,
     ga = X.globalAlpha;
-  bake(c, n, n, FIGP(z), () => {
+  bake(c, n, n, wear(z), () => {
     M0 = [z, Math.round((S_ / 2 - p[0]) * z), Math.round((S_ * 0.72 - p[1]) * z)];
     upright();
     try {
@@ -2822,7 +2745,7 @@ function person1(x, y, a) {
   // you, and anyone being hit: kept for as long as the pose holds
   const lively = a.emo || a.fall || a.use || a.mel || a.reload || a.flinch > 0 || (a.wound > 0.25 && LV > 1 && a.me),
     z = M0[0];
-  if (lively) return worn(x, y, 170, () => person(x, y, a), a.bash ? undefined : a.me && !a.co ? G : a.who);
+  if (lively) return worn(x, y, 170, () => person(x, y, a), a.bash ? undefined : a.me && !a.co ? G : a.who, FIGH);
   const wk = a.mv > 0.06,
     NA = [24, 32, 40][LV],
     NP = [8, 10, 12][LV],
@@ -2874,7 +2797,7 @@ function person1(x, y, a) {
           tick = oT;
         }
       };
-    bake(c, n, n, FIGP(z), go([1, 1, 1], 1), 1);
+    bake(c, n, n, FIGH(z), go([1, 1, 1], 1), 1);
     c.lu = ++lfid;
     c.wl = null;
     const lk = [a.f, a.suit, a.hat, a.pk, a.gun, a.me ? cosSig() : ''].join();
@@ -2985,7 +2908,7 @@ function stamp(o, a) {
           tick = oT;
         }
       };
-    bake(c, n_, n_, FIGP(z), go([1, 1, 1], 1), 1);
+    bake(c, n_, n_, FIGH(z), go([1, 1, 1], 1), 1);
     c.lu = ++lfid;
     c.wl = null;
     if (LV > 1 && glowsIn([a.f, a.suit, a.hat, a.role, a.gun].join(), n_, n_, z, q => go([0, 0, 0], q)()))

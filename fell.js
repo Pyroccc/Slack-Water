@@ -872,7 +872,7 @@ function dieBody(q, o) {
     X = oX;
     M0 = oM;
   }
-  patina(DCV, FIGP(z));
+  patina(DCV, FIGH(z));
   const over = (c, a) => {
     if (!(a > 0)) return;
     g.setTransform(1, 0, 0, 1, 0, 0);

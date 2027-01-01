@@ -43,30 +43,6 @@ function svTile(kind, lv) {
         g.moveTo(u, w);
         g.lineTo(u + Math.cos(a) * l, w + Math.sin(a) * l);
         g.stroke();
-      }),
-    crown = (x, y, m) =>
-      wrap(x, y, m * 2, (u, w) => {
-        g.fillStyle = ink(0, 0.34);
-        g.beginPath();
-        g.ellipse(u + m * 0.75, w + m * 0.15, m, m * 0.86, 0, 0, 7);
-        g.fill();
-        g.fillStyle = ink(0, 0.3);
-        g.beginPath();
-        for (let i = 0; i < 9; i++) {
-          const a = i * 0.698,
-            q = m * (0.84 + ((x * 13 + i * 37) % 10) * 0.03);
-          g.lineTo(u + Math.cos(a) * q, w + Math.sin(a) * q);
-        }
-        g.fill();
-        // lit from the top left of the finished map, which is straight left here
-        g.fillStyle = ink(1, 0.15);
-        g.beginPath();
-        g.ellipse(u - m * 0.3, w, m * 0.5, m * 0.55, 0, 0, 7);
-        g.fill();
-        g.fillStyle = ink(1, 0.16);
-        g.beginPath();
-        g.ellipse(u - m * 0.45, w, m * 0.2, m * 0.26, 0, 0, 7);
-        g.fill();
       });
   g.scale(1 << lv, 1 << lv);
   if (kind !== 'water' && kind !== 'sheet')
@@ -74,7 +50,6 @@ function svTile(kind, lv) {
   if (kind === 'grass' || kind === 'grave')
     for (let i = 0; i < 520; i++)
       tick_(r() * n, r() * n, -0.785 + (r() - 0.5) * 0.7, 2 + r() * 3, r() < 0.5, 0.1 + r() * 0.1, 0.8);
-  if (kind === 'grass') for (let i = 0; i < 9; i++) crown(r() * n, r() * n, 3.5 + r() * 3);
   if (kind === 'grave')
     for (let y = 12; y < n; y += 21)
       for (let x = 10; x < n; x += 16)
@@ -83,17 +58,10 @@ function svTile(kind, lv) {
           tick_(x + 1, y + 2, 0, 5, 0, 0.4, 1.2);
         }
   if (kind === 'woods') {
-    const L = [];
-    for (let i = 0; i < 900 && L.length < 150; i++) {
-      const p = [r() * n, r() * n, 6 + r() * 6];
-      const near = (a, b) => Math.min(Math.abs(a - b), n - Math.abs(a - b));
-      if (L.every(q => Math.hypot(near(p[0], q[0]), near(p[1], q[1])) > (p[2] + q[2]) * 0.72)) L.push(p);
-    }
-    for (const p of L) crown(...p);
+    // the floor of a wood: leaf litter and patches of light. The trees are drawn one by one, in ground.js
+    for (let i = 0; i < 16; i++) blot(r() * n, r() * n, 8 + r() * 16, r() < 0.3, 0.1);
+    for (let i = 0; i < 620; i++) tick_(r() * n, r() * n, r() * 6.28, 1 + r() * 2, r() < 0.4, 0.1 + r() * 0.1, 0.9);
   }
-  if (kind === 'orchard')
-    for (let y = 16; y < n; y += 32)
-      for (let x = 16; x < n; x += 32) if (r() < 0.9) crown(x + r() * 2, y + r() * 2, 7.5 + r() * 1.5);
   if (kind === 'field')
     for (let y = 0; y < n; y += 8) {
       for (let x = 0; x < n; x += 16) tick_(x, y + Math.sin((x / n) * 6.2832) * 1.2, 0, 16, 0, 0.16 + r() * 0.14, 1.5);

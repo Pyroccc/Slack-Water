@@ -146,7 +146,7 @@ Object.assign(ITEMS, {
     val: 34000,
     t: 'sk',
     g: 0,
-    d: 'Seals, servos, and a key nobody will admit to cutting. Fits one suit of power armor to you, or restores half of every layer of one. Nobody sells them.'
+    d: 'Seals, servos, and a key nobody will admit to cutting. Fits one suit of power armor to you, or restores half of every layer of one. Nobody sells them: make one with purple tools, or find one on somebody in a suit or in a purple stash.'
   },
   cell: {
     name: 'Frame battery',
@@ -743,7 +743,7 @@ ACT.buystand = k => {
     if (g && !i.fit) {
       const k = ownKit(i);
       if (!take(k)) {
-        msg = `You need ${g > 5 ? 'a power armor' : 'an exosuit'} kit to fit this to you. Nobody sells them. You make one at a bench with ${g > 5 ? 'tier IV' : 'tier III'} tools.`;
+        msg = `You need ${g > 5 ? 'a power armor' : 'an exosuit'} kit to fit this to you. Nobody sells them. Make one at a bench with ${g > 5 ? 'tier IV' : 'tier III'} tools, or find one on somebody in a suit or in a purple stash.`;
         return;
       }
       i.fit = 1;
@@ -996,6 +996,7 @@ function wearFrame(e, n) {
       c.inv.push(s);
     }
     if (rnd() < 0.3) c.inv.push({ k: 'cell', id: uid++, n: 1, cond: RI(10, 70) });
+    if (rnd() < KITP) give(e.sx > 5 ? 'wk' : 'xk', 1, c.inv);
     sparks(e.x, e.y, 0, 26, 6.3);
     if (AC?.state === 'running' && G.vol) layerT(AC.currentTime + 0.1, 150, 1.4, 0.22, 'triangle', 30);
   };
