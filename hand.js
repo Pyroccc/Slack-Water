@@ -97,7 +97,7 @@ const DOES = {
   knife: 'For melee, and for skinning creatures.',
   axe: 'For melee, and for chopping dead trees into wood.',
   tin: 'Seal one piece of drift inside to stop it leaking silt. Drag one onto the other.',
-  fork: 'Tempers drift at a bench, so it works better.',
+  fork: 'Breaks drift down into dark orange crystals. Also tempers drift at a bench, so it works better.',
   plate: 'One of three that unlock the dam wheelhouse. Keep it.',
   meat: 'Cook it on a stove before you eat it. Raw, it adds silt.',
   pills: 'Lets you sleep when you are not tired.'

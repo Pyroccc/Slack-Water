@@ -195,6 +195,7 @@ const oneTool = t => count('tool' + t) || count('tool' + t, G.stash),
 const find = id =>
   G.inv.find(i => sameId(i.id || i.k, id)) ||
   G.stash.find(i => sameId(i.id || i.k, id)) ||
+  (sameId(G.relay?.id, id) ? G.relay : null) ||
   G.guns.find(g => sameId(g?.id, id)) ||
   G.belt.find(b => sameId(b.id, id)) ||
   (sameId(G.suit?.id, id) ? G.suit : null) ||
@@ -436,7 +437,7 @@ const ACT = {
       o = G.inv.find(q => q.drift && q !== i && q.k === i.k && q.q === i.q),
       t = Object.keys(ITEMS).find(k => ITEMS[k].t === 'trophy' && count(k) >= i.q + 1);
     if (!count('fork') || !o || !t || i.q >= 3) {
-      msg = 'Tempering needs a tuning fork, two matching pieces of drift and trophies.';
+      msg = 'Tempering needs a drift breaker, two matching pieces of drift and trophies.';
       return;
     }
     take(t, i.q + 1);
@@ -448,12 +449,8 @@ const ACT = {
   melt(v) {
     const i = find(v);
     rm(i);
-    give('wire', 6 + i.q * 8);
-    {
-      const k = pick(['oil', 'umech', 'ubody', 'uopt', 'antib', 'gk2']);
-      give(k, k === 'antib' ? 5 : 1);
-    }
-    msg = 'The drift came apart into useful things.';
+    G.cry = crystals() + cryOf(i);
+    msg = `${nameOf(i)} came apart into ${cryWord(cryOf(i))}.`;
     sel = null;
   },
   craft(v) {
@@ -872,7 +869,8 @@ function detail(i) {
     h +=
       `<p>${D.d}</p><p>${fxs(i)}</p>${i.tin ? `<p>Sealed in lead: it leaks nothing.${on ? '' : ' It works once it is on your belt.'}</p>` : '<p class="bad">Not in a lead tin: it leaks silt into you, in your pack or on your belt.</p>'}<div class="acts">${i.tin ? btn('tinout', 'Take out of tin', v) : btn('tinin', 'Put in tin', v, '', !count('tin'))}` +
       (on ? btn('off', 'Take off belt', v) : btn('equip', 'Put on belt', v));
-    if (!on && atBench()) h += btn('temper', 'Temper', v) + btn('melt', 'Break down', v);
+    if (!on) h += meltBtn(i, v);
+    if (!on && atBench()) h += btn('temper', 'Temper', v);
     else if (!on) h += '<small>Temper drift at a bench or with a technician.</small>';
   } else if (i.part) h += `<p>Fits the ${GUNS[i.k].name}. Select that gun to fit it.</p><div class="acts">`;
   else
@@ -882,7 +880,7 @@ function detail(i) {
       kitJobs(i) +
       (i.k === 'cell' ? btn('cell', 'Fit to your suit', v, '', !(G.suit?.bat < 99)) : '') +
       sharpen(i);
-  if (!on) {
+  if (!on && i !== G.relay) {
     if (i.gun || i.suit || i.hat || i.pack || i.hide || i.part || ITEMS[i.k]?.t === 'ammo')
       h +=
         ITEMS[i.k]?.t === 'ammo'
@@ -1292,6 +1290,7 @@ function hud() {
     Object.keys(LIMB)
       .map(k => (isWhite(k) ? 'w' : 'y') + pcOf(partPc(k)))
       .join() +
+    (G.relay ? 'r' + Math.round(G.magic || 0) : '') +
     Math.round(psOf()) +
     (G.look?.fem ? 'f' : 'm');
   if (sig !== hud.s) {

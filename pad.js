@@ -903,6 +903,7 @@ TP.pad = () =>
       ['Y', 'Swap guns'],
       ['D-pad', 'Tap for quick items 1 to 4: up, right, down, left'],
       ['D-pad up, held', 'Quick item 5, marked LNG for long press'],
+      ['D-pad left, down or right, held', 'The magic you put there, with a Psychic Relay on your belt'],
       ['Left stick click', 'Flashlight'],
       ['Right stick click', 'Crafting'],
       ['Both sticks together', 'Level up'],

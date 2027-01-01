@@ -155,7 +155,7 @@ TIPS.mind = [
   'Pain and sanity',
   () => tipArt('mind'),
   () =>
-    `<p><b>P/S</b> is how much more you can take. The white line inside your body figure drops from head to feet as it falls, and at <b>0%</b> you die.</p><p>Hits, bleeding, snags, silt, the Turn, hunger, thirst, no sleep and being alone in the dark all wear it down. Fires, sleep, food, company and ibuprofen bring it back.</p>`
+    `<p><b>P/S</b> is how much more you can take. The pale bar beside your body figure shortens as it falls, and at <b>0%</b> you die.</p><p>Hits, bleeding, snags, silt, the Turn, hunger, thirst, no sleep and being alone in the dark all wear it down. Fires, sleep, food, company and ibuprofen bring it back.</p>`
 ];
 {
   const d0 = tipDue;

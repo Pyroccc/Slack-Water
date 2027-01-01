@@ -124,6 +124,7 @@ Anything caught on purpose goes through `oops(error, where)`, which counts it fo
 | `weird.js`, `void.js` | Small snags, chain reactions and silt; the Hollow, the Quiet and Vacants |
 | `gates.js`, `storm.js` | Portals between bases; rain and thunder |
 | `mind.js` | P/S (pain and sanity) |
+| `relay.js` | Drift crystals, the Psychic Relay, magic and its page |
 | `hand.js`, `stand.js`, `bench.js` | Ammo switching and item cards; running to cover and volume; repair kits, junk and crafting |
 | `tips.js`, `fit.js` | Pop-up tips, full map, patch number; loot screen sizing |
 | `show.js` | Chest, bag and altar art, lead tins, the splash hymn and the credits |

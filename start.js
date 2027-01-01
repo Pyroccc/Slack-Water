@@ -85,7 +85,7 @@ const PERK = {
     '',
     'Hated, and well funded. 20 extra points, everything costs 10% less and sells for 10% more, 10% less damage from people, and armor wears a third slower.'
   ],
-  calm: ['food', 'Food costs 30% less, and tuning forks are for sale.']
+  calm: ['food', 'Food costs 30% less, and drift breakers are for sale.']
 };
 const ONLYT = {
   pick: 'Hand tools',
@@ -95,7 +95,7 @@ const ONLYT = {
   whel: 'Machine oil',
   coll: 'Mill quilt jacket',
   meri: 'Trauma pack',
-  calm: 'Tuning fork'
+  calm: 'Drift breaker'
 };
 const PLANS = {
   Balanced: [
