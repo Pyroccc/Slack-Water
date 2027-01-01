@@ -37,7 +37,7 @@ function note(t, s = 3) {
     return;
   }
   notes.push({ t, e: performance.now() + s * 1000 });
-  if (notes.length > 3) notes.shift();
+  if (notes.length > 2) notes.shift();
 }
 
 /* ---------- saving ---------- */

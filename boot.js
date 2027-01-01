@@ -1,4 +1,12 @@
 // Slack Water: start-up, after every other file.
+const TUNABLE = { GUNS, SUITS, HATS, PACKS, ITEMS, DRIFT, BEASTS, MODES, FACTIONS };
+for (const [path, value] of Object.entries(TUNING)) {
+  const steps = path.split('.'),
+    last = steps.pop(),
+    table = steps.reduce((o, k) => o?.[k], TUNABLE);
+  if (steps.length && table && last in table) table[last] = value;
+  else console.warn('[slack water] tuning.js: nothing is called', path);
+}
 document.documentElement.style.setProperty('--grain', `url(${GR.toDataURL()})`);
 document.documentElement.classList.toggle('nograin', !SET.grain);
 size();

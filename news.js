@@ -1,6 +1,26 @@
 // Slack Water: what changed, newest first. The newest is the patch you are playing; the forty before it stay readable.
 const NEWS = [
   [
+    '0.7405',
+    'One file',
+    [
+      'The game also comes as one file you can keep, with its lettering inside. It opens with no connection and looks the same. Only co-op needs the internet.',
+      'What the anomalies are painted with gets made while the game loads, instead of the first time you walk up to one.',
+      'Lightning close to a building no longer trips over itself on a device with no sound.'
+    ]
+  ],
+  [
+    '0.7404',
+    'Out of the way',
+    [
+      'Messages keep to the top edge now, smaller and never more than two at once. The notice about whose ground you are on sits neatly under them.',
+      'Tutorial and saving cards are a low strip along the top, so you can still see the street.',
+      'On a computer the stance key is C. It was Ctrl, and Ctrl with W shuts the window, which felt like a crash on the way to cover. If you want Ctrl back, Settings, Controls.',
+      'If the graphics driver restarts, the game paints itself again instead of going blank. If it is ever cut off, the settings say what it was doing at the time.',
+      'Arrows to the boards no longer print over each other.'
+    ]
+  ],
+  [
     '0.7401',
     'The survey',
     [

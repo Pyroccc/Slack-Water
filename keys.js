@@ -16,7 +16,7 @@ const KSTORE = 'slackwater-keys',
       'Fighting',
       [
         ['fire', 'Fire (hold)', ['Mouse0', '']],
-        ['stance', 'Shooting stance (on, off)', ['ControlLeft', 'KeyC']],
+        ['stance', 'Shooting stance (on, off)', ['KeyC', '']],
         ['aim', 'Shooting stance (hold)', ['', '']],
         ['dash', 'Parry, or run to cover in stance', ['Space', '']],
         ['reload', 'Reload or clear a jam', ['KeyR', '']],
@@ -65,6 +65,15 @@ let KB = {};
   const was = { aim: ['Mouse2', ''], stance: ['KeyC', ''], melee: ['KeyV', 'Mouse3'] },
     same = a => KB[a][0] === was[a][0] && KB[a][1] === was[a][1];
   if (Object.keys(was).every(same)) for (const a in was) KB[a] = [...KDEF[a]];
+}
+{
+  // Ctrl used to be the stance key. Ctrl and W together shut the window, which looked just like a crash on the way to cover
+  const k = KB.stance.indexOf('ControlLeft');
+  if (k >= 0 && !store.get('slackwater-ctrl', 0)) {
+    KB.stance = [KB.stance[1 - k] || 'KeyC', ''];
+    store.set(KSTORE, KB);
+  }
+  store.set('slackwater-ctrl', 1);
 }
 const keepKeys = () => {
   store.set(KSTORE, KB);

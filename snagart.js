@@ -1288,11 +1288,3 @@ function driftMote(x, y, c, ph) {
   X.stroke();
   X.restore();
 }
-if (typeof loadJobs === 'function') {
-  const l0 = loadJobs;
-  loadJobs = () => {
-    const J = l0();
-    J.unshift(...Object.keys(SAK).map(k => () => sa(k)));
-    return J;
-  };
-}

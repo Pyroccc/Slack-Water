@@ -1,5 +1,5 @@
 // Slack Water: the full-screen map with a controller pointer, first-time pop-ups, quick-slot arrows, and the patch number.
-const PATCH = 'Patch 0.7401';
+const PATCH = 'Patch 0.7405';
 
 /* ---------- the full map ---------- */
 let FLIST = 0,
@@ -313,7 +313,7 @@ function showTip(k) {
   const [h, pic, body] = TIPS[k];
   $('#tcard').innerHTML =
     `<div role="dialog" aria-label="${h}">${pic()}<h2>${h}</h2>${body()}<button data-tc="ok" class="go">Got it</button><button data-tc="off" class="lnk">Turn off these pop-ups</button></div>`;
-  $('#tcard').classList.toggle('wd', vh < 560 && vw > vh); // on a phone held sideways the picture goes beside the words
+  $('#tcard').classList.toggle('wd', vw > vh); // the picture goes beside the words, so the card is a low strip along the top
   $('#tcard').hidden = false;
   $('#tcard')._k = k;
   tcAt = performance.now();

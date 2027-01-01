@@ -1,12 +1,23 @@
 // Plays the game in a headless browser and fails on anything that throws, on the page or behind a catch.
 //   npm test              every test
 //   npm test -- fight     only tests with "fight" in the name
+//   BUILD=1 npm test      the same on dist/test.html, the one-file release (python3 tools/build.py --test makes it)
+//   PART=1/3 npm test     the first third of the tests, so that parts can run side by side
 const path = require('path');
 const { chromium } = require('playwright');
 
-const GAME = 'file://' + path.join(__dirname, '..', 'index.html');
+const BUILD = !!process.env.BUILD;
+const GAME = 'file://' + path.join(__dirname, '..', BUILD ? 'dist/test.html' : 'index.html');
+const [PART, PARTS] = (process.env.PART || '1/1').split('/').map(Number);
 const PHONE = { viewport: { width: 915, height: 412 }, hasTouch: true, isMobile: true };
 const DESK = { viewport: { width: 1600, height: 900 } };
+
+// the release leaves out the test room, so these play only from the separate files
+const NEEDS_LAB = [
+  'the test room holds everybody, and every one of them can be fought in the pit',
+  'ammo sorts from weakest to best in every shop, the pack and the test room',
+  'a Vacant fights back in the pit'
+];
 
 const tests = {
   'hooks run before, then the step, then after, in order': page =>
@@ -1117,6 +1128,13 @@ async function start(browser, screen) {
   page.on('pageerror', e => thrown.push(e.stack || String(e)));
   await page.route('**/fonts.g*/**', route => route.abort());
   await page.goto(GAME);
+  if (BUILD) {
+    // nothing in the release is global, so the code goes in through the one hook the test copy has
+    const evaluate = page.evaluate.bind(page);
+    page.evaluate = (code, arg) => evaluate(([c, a]) => __inside(`(${c})`)(a), [String(code), arg]);
+    const waitFor = page.waitForFunction.bind(page);
+    page.waitForFunction = (code, arg, options) => waitFor(([c, a]) => __inside(`(${c})`)(a), [String(code), arg], options);
+  }
   await page.waitForTimeout(1200);
   await page.evaluate(() => {
     endSplash();
@@ -1131,10 +1149,15 @@ async function start(browser, screen) {
 
 (async () => {
   const only = process.argv[2] || '', browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
-  let failed = 0;
+  let failed = 0,
+    n = 0;
   for (const [size, screen] of [['phone', PHONE], ['desktop', DESK]]) {
     for (const [name, test] of Object.entries(tests)) {
-      if (!name.includes(only)) continue;
+      if (!name.includes(only) || n++ % PARTS !== PART - 1) continue;
+      if (BUILD && NEEDS_LAB.includes(name)) {
+        console.log(`skip  ${size}  ${name} (the test room is not in the release)`);
+        continue;
+      }
       const { context, page, thrown } = await start(browser, screen);
       try {
         await test(page);

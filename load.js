@@ -126,7 +126,7 @@ let lastMe = null;
   };
 }
 function loadJobs() {
-  const J = [],
+  const J = Object.keys(SAK).map(k => () => sa(k)), // what the anomalies are painted with
     o = here(),
     on = () => AC?.state === 'running';
   J.push(() => {
