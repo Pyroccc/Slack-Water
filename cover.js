@@ -162,38 +162,8 @@ const drawCross = hookable(function drawCross() {
   if (!stance || !cross || !running || LAZ.on) return;
   const [x, y] = toScreen(cross.x, cross.y),
     g = gun(),
-    s = 6 + (g ? GUNS[g.k].spread * 60 : 0) + (1 - clamp(steady, 0, 1)) * 12 + moving / 14 + (fireT > 0 ? 7 : 0),
-    on = cross.e;
-  X.lineCap = 'butt';
-  for (const [c, w] of [
-    ['#0009', 5],
-    [on ? '#ff3b26' : '#e8402c', 2.4]
-  ]) {
-    X.strokeStyle = c;
-    X.lineWidth = w;
-    X.beginPath();
-    for (const [a, b] of [
-      [1, 0],
-      [-1, 0],
-      [0, 1],
-      [0, -1]
-    ]) {
-      X.moveTo(x + a * s, y + b * s);
-      X.lineTo(x + a * (s + 13), y + b * (s + 13));
-    }
-    X.stroke();
-  }
-  X.fillStyle = '#ff3b26';
-  X.beginPath();
-  X.arc(x, y, 2.4, 0, 7);
-  X.fill();
-  if (on) {
-    X.strokeStyle = '#ff3b26';
-    X.lineWidth = 1.5;
-    X.beginPath();
-    X.arc(x, y, s + 6, 0, 7);
-    X.stroke();
-  }
+    s = 6 + (g ? GUNS[g.k].spread * 60 : 0) + (1 - clamp(steady, 0, 1)) * 12 + moving / 14 + (fireT > 0 ? 7 : 0);
+  drawReticle(x, y, s, 'red', cross.e);
 });
 function takeCover(e, dt, D) {
   // people in a fight run for something low, duck, and pop up to shoot

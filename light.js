@@ -608,34 +608,12 @@ const finish = hookable(function finish(sx, sy) {
       o = iso(G.x, G.y, 28 + stairLift(G.x, G.y)),
       px = vw / 2 + (o[0] - sx) * zoom,
       py = vh / 2 + (o[1] - sy) * zoom;
-    X.lineWidth = 4;
-    X.strokeStyle = '#0009';
-    X.beginPath();
-    X.arc(px, py, 36, 0, 7);
-    X.stroke();
-    X.strokeStyle = '#efe0c0';
-    X.beginPath();
-    X.arc(px, py, 36, -1.57, -1.57 + 6.283 * clamp(1 - reload / full, 0, 1));
-    X.stroke();
+    drawReload(px, py, clamp(1 - reload / full, 0, 1));
   }
   if (inp.mouse && running && !stance) {
     const g = gun(),
-      s = g ? 7 + (GUNS[g.k].spread + moving / 5000) * 130 : 7,
-      x = inp.ax,
-      y = inp.ay;
-    X.strokeStyle = jammed ? '#e2563a' : '#efe6d6';
-    X.lineWidth = 1.6;
-    X.beginPath();
-    for (const [a, b] of [
-      [1, 0],
-      [-1, 0],
-      [0, 1],
-      [0, -1]
-    ]) {
-      X.moveTo(x + a * s, y + b * s);
-      X.lineTo(x + a * (s + 8), y + b * (s + 8));
-    }
-    X.stroke();
+      s = g ? 7 + (GUNS[g.k].spread + moving / 5000) * 130 : 7;
+    drawReticle(inp.ax, inp.ay, s, jammed ? 'red' : 'bone');
   }
 });
 function labels(sx, sy) {

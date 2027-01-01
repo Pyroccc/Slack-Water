@@ -132,6 +132,28 @@ const tests = {
       if (bad.length) throw new Error(bad.slice(0, 4).join('; '));
     }),
 
+  'every gun has a crosshair, it opens with the spread, and every state of it draws': page =>
+    page.evaluate(() => {
+      const ok = (v, why) => { if (!v) throw new Error(why); };
+      running = false;
+      for (const k in GUNS) ok(RETS[retKind(newGun(k, 50, 50))], 'no crosshair for ' + k);
+      const kinds = Object.keys(GUNS).map(k => retKind(newGun(k, 50, 50)));
+      for (const k in RETS) ok(k === 'none' || kinds.includes(k), 'no gun uses ' + k);
+      const far = [];
+      for (const k in GUNS) {
+        G.guns[G.cur] = newGun(k, 50, 50);
+        for (const j of [true, false]) {
+          jammed = j;
+          for (const on of [null, {}]) for (const s of [6, 40]) { RETG.t = 0; drawReticle(200, 200, s, 'red', on); far.push(RETG.s === s); }
+        }
+      }
+      ok(far.every(Boolean), 'the opening is not the one asked for');
+      for (const t of [0, 1]) for (const hot of [0, 1]) drawLock(200, 200, t, hot);
+      for (const k of ['foe', 'friend', 'wall']) drawLaserEnd(200, 200, k);
+      for (const f of [0, 0.5, 1]) drawReload(200, 200, f);
+      ok(X.globalAlpha === 1, 'the canvas was left faded');
+    }),
+
   'the wheel, the keys and two fingers zoom the street, and aiming stays true': async page => {
     const size = page.viewportSize(), cx = size.width / 2, cy = size.height / 2,
       state = () => page.evaluate(() => ({ want: CAMZ.want, seen: CAMZ.seen, by: zoomBy, st: zoomSeen, zoom, fit: zoomFor(), cur: G.cur, x: G.x, y: G.y, mx: inp.mx, L: !!L_ })),
