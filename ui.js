@@ -1298,6 +1298,7 @@ function hud() {
     hud.s = sig;
     $('#fig').innerHTML = figure(1);
   }
+  put('#purse', money(G.cash));
   put('#worst', `P/S ${pcOf(psOf() / 100)}%`);
   const qs = G.quick.map(k => k + count(k)).join();
   if (qs !== hud.q) {
