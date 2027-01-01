@@ -413,7 +413,10 @@ function begin() {
   drag.c.dataset.moved = 1;
   move(drag.x, drag.y);
 }
-const cellPx = () => parseFloat($('.grid')?.style.getPropertyValue('--c')) || ($('.grid')?.clientWidth || 320) / COLSN;
+const cellPx = () => {
+  const g = $('#pb .grid') || $('.grid');
+  return g ? boxOf(g).width / COLSN : 40;
+}; // as it is on the screen, whatever the menu has been scaled to
 function targetAt(x, y) {
   const els = elsAt(x, y);
   for (const el of els) {

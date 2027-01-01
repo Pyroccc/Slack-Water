@@ -314,10 +314,7 @@ document.addEventListener(
 /* ---------- a word about strafing ---------- */
 TIPS.strafe = [
   'Keep facing them',
-  () =>
-    TS(
-      '<circle cx="60" cy="36" r="8"/><path d="M60 26V10M55 15l5-6 5 6" stroke="#e2563a"/><path d="M44 48H20M27 41l-8 7 8 7M76 48h24M93 41l8 7-8 7" stroke="#c99a4b"/>'
-    ),
+  () => tipArt('strafe'),
   () =>
     `<p><b>LB</b> turns strafing on and off. With it on, you keep facing the same way while you move, so you can back off and still shoot.</p><p>It starts off. If you ever find yourself walking backward, press <b>LB</b> again.</p>`
 ];

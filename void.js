@@ -550,10 +550,7 @@ function dropArt(s, by) {
 /* ---------- pop-up ---------- */
 TIPS.void = [
   'Something is missing here',
-  () =>
-    TS(
-      '<circle cx="60" cy="32" r="24" stroke="#8f8cb8"/><circle cx="60" cy="32" r="13" fill="#0a0810" stroke="#d9d6f0"/><path d="M22 32h9M89 32h9" stroke="#d9d6f0"/>'
-    ),
+  () => tipArt('void'),
   () =>
     `<p>The void only takes your <b>P/S</b>. Your body is safe, but at <b>0%</b> you die all the same, so back out. Scrap breaks the small ones, and opens the big ones for twelve seconds.</p><p><b>Vacants</b> drift nearby. One glows before it throws, and the throw goes in a straight line. Stand behind something, and shoot it while you can see it.</p>`
 ];

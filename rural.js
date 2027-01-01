@@ -662,54 +662,115 @@ function ruralBlock(g, b, X1, Y1, k) {
   g.fillRect(x - 0.6, y - 0.6, w + 1.2, h + 1.2);
 }
 function ruralLand(g, B, X1, Y1, k) {
+  // open ground first, then whatever grows or lies on it, each with its own hand
+  if (!B.length) return;
+  const all = new Path2D(),
+    by = {};
+  for (const b of B) all.rect(X1(OX + b.c * CW) - 0.6, Y1(b.r * CH) - 0.6, CW * k + 1.2, CH * k + 1.2);
+  g.fillStyle = svInk(g, 'grass', X1, Y1, k);
+  g.fill(all);
   for (const b of B) {
     const c = LAND[b.k];
     if (!c) continue;
-    g.fillStyle = c;
-    g.globalAlpha = 0.8;
     const x = X1(b.x + b.w * (0.35 + hq_(b.c, b.r, 1) * 0.3)),
       y = Y1(b.y + b.h * (0.35 + hq_(b.c, b.r, 2) * 0.3)),
-      R1 = CW * k * (0.52 + hq_(b.c, b.r, 3) * 0.3);
-    g.beginPath();
-    for (let i = 0; i <= 9; i++) {
-      const a = (i / 9) * 6.2832,
-        q = R1 * (0.78 + hq_(b.c * 11 + (i % 9), b.r, 4) * 0.42),
-        px = x + Math.cos(a) * q,
-        py = y + Math.sin(a) * q;
-      i ? g.lineTo(px, py) : g.moveTo(px, py);
-    }
-    g.lineJoin = 'round';
-    g.fill();
-    g.strokeStyle = c;
-    g.lineWidth = CW * k * 0.16;
-    g.stroke();
-    g.globalAlpha = 1;
-  }
-  if (k > 0.05)
-    for (const b of B)
-      if (b.k === 'woods' || b.k === 'orchard') {
-        g.fillStyle = b.k === 'woods' ? '#1f2a1a' : '#5f6a3c';
-        for (let i = 0; i < 9; i++) {
-          const x = X1(b.x + hq_(b.c, b.r, 70 + i) * b.w),
-            y = Y1(b.y + hq_(b.c, b.r, 80 + i) * b.h);
-          g.beginPath();
-          g.arc(x, y, Math.max(1, 15 * k), 0, 7);
-          g.fill();
-        }
-      } else if (b.k === 'pond') {
-        g.fillStyle = '#1d3a3e';
-        g.beginPath();
-        g.ellipse(X1(b.x + b.w / 2), Y1(b.y + b.h / 2), b.w * 0.3 * k, b.h * 0.26 * k, 0, 0, 7);
-        g.fill();
-      } else if (b.k === 'creek') {
-        g.strokeStyle = '#1d3a3e';
-        g.lineWidth = 110 * k;
-        g.lineCap = 'round';
-        g.beginPath();
-        g.moveTo(X1(b.x - ST), Y1(b.y + 165));
-        g.bezierCurveTo(X1(b.x + 80), Y1(b.y + 100), X1(b.x + 190), Y1(b.y + 230), X1(b.x + b.w + 6), Y1(b.y + 165));
-        g.stroke();
+      R1 = CW * k * (0.6 + hq_(b.c, b.r, 3) * 0.3),
+      n = 20,
+      P = [],
+      p = new Path2D(),
+      tame = b.k === 'field' || b.k === 'farm' || b.k === 'orchard';
+    if (tame) {
+      // worked land has corners
+      const a0 = (hq_(b.c, b.r, 5) - 0.5) * 0.34;
+      for (const [u, v] of [
+        [-1, -1],
+        [0.1, -1.08],
+        [1, -0.9],
+        [1.06, 0.2],
+        [0.94, 1],
+        [-0.3, 1.05],
+        [-1.03, 0.9]
+      ]) {
+        const q = R1 * (0.74 + hq_(b.c * 5 + u * 9, b.r + v * 7, 4) * 0.12);
+        P.push([x + (u * Math.cos(a0) - v * Math.sin(a0)) * q, y + (u * Math.sin(a0) + v * Math.cos(a0)) * q]);
       }
+      P.forEach((q, i) => (i ? p.lineTo(...q) : p.moveTo(...q)));
+    } else {
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * 6.2832,
+          q = R1 * (0.8 + hq_(b.c * 11 + i, b.r, 4) * 0.24 + Math.sin(a * 3 + b.c) * 0.09);
+        P.push([x + Math.cos(a) * q, y + Math.sin(a) * q]);
+      }
+      P.forEach((q, i) => {
+        const o = P[(i + 1) % n],
+          m = [(q[0] + o[0]) / 2, (q[1] + o[1]) / 2];
+        i ? p.quadraticCurveTo(...q, ...m) : p.moveTo(...m);
+      });
+      p.quadraticCurveTo(...P[0], (P[0][0] + P[1][0]) / 2, (P[0][1] + P[1][1]) / 2);
+    }
+    p.closePath();
+    (by[b.k] ??= []).push([p, b]);
+  }
+  for (const [kind, L] of Object.entries(by)) {
+    const ink = SVKIND[kind] || 'grass';
+    for (const [p, b] of L) {
+      g.fillStyle = LAND[kind];
+      g.globalAlpha = 0.86;
+      g.fill(p);
+      g.globalAlpha = 1;
+      g.fillStyle = svInk(
+        g,
+        ink,
+        X1,
+        Y1,
+        k,
+        ink === 'field' ? Math.round(hq_(b.c, b.r, 6) * 3) * 45 + (hq_(b.c, b.r, 5) - 0.5) * 19 : 0
+      );
+      g.fill(p);
+      if (ink === 'field' || ink === 'orchard') {
+        // a hedge or a wall round it
+        g.strokeStyle = '#15170fb0';
+        g.lineWidth = Math.max(0.8, 9 * k);
+        g.stroke(p);
+      }
+    }
+  }
+  const run = new Path2D(),
+    wet = new Path2D();
+  for (const b of B)
+    if (b.k === 'pond') {
+      wet.moveTo(X1(b.x + b.w * 0.8), Y1(b.y + b.h / 2));
+      wet.ellipse(X1(b.x + b.w / 2), Y1(b.y + b.h / 2), b.w * 0.3 * k, b.h * 0.26 * k, 0, 0, 6.2832);
+    } else if (b.k === 'creek') {
+      run.moveTo(X1(b.x - ST), Y1(b.y + 165));
+      run.bezierCurveTo(X1(b.x + 80), Y1(b.y + 100), X1(b.x + 190), Y1(b.y + 230), X1(b.x + b.w + 6), Y1(b.y + 165));
+    }
+  svWater(g, wet, X1, Y1, k);
+  g.lineCap = g.lineJoin = 'round';
+  for (const [w, c] of [
+    [150, '#1a1f17'],
+    [124, '#54665d'],
+    [110, '#1d3a3e'],
+    [54, '#15292d'],
+    [110, svInk(g, 'water', X1, Y1, k)]
+  ]) {
+    g.strokeStyle = c;
+    g.lineWidth = w * k;
+    g.stroke(run);
+  }
+}
+// still water: a muddy rim, the deep part, and ripples
+function svWater(g, p, X1, Y1, k) {
+  g.strokeStyle = '#1a1f17';
+  g.lineWidth = Math.max(1.5, 36 * k);
+  g.stroke(p);
+  g.strokeStyle = '#54665d';
+  g.lineWidth = Math.max(0.8, 13 * k);
+  g.stroke(p);
+  g.fillStyle = '#1d3a3e';
+  g.fill(p);
+  g.fillStyle = svInk(g, 'water', X1, Y1, k);
+  g.fill(p);
 }
 function ruralRoads(g, X1, Y1, k) {
   g.lineCap = g.lineJoin = 'round';

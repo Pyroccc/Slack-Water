@@ -58,7 +58,7 @@ const mvXY = p => mapXY({ _k: [MV.k, MV.x, MV.y] }, p.x, p.y),
     const [u, v] = toM(x, y);
     return { k, x: u - w / k / 2, y: v - h / k / 2 };
   };
-function paintMap(c, { own, st, me, sel, way, snags, marks, tasks, jobs }) {
+function paintMap(c, { own, st, me, sel, way, home, snags, marks, tasks, jobs }) {
   const w = c.clientWidth || 340,
     h = c.clientHeight || 300,
     d = Math.min(2, DPR()),
@@ -103,8 +103,20 @@ function paintMap(c, { own, st, me, sel, way, snags, marks, tasks, jobs }) {
   g.fillStyle = '#161314';
   g.fillRect(0, 0, w, h);
   turned();
-  g.fillStyle = '#23201f';
-  g.fillRect(X1(0), Y1(0), W * k, H * k);
+  g.fillStyle = svInk(g, 'sheet', X1, Y1, k);
+  g.fillRect(-9, -9, lw + 18, lh + 18);
+  // the sheet it is drawn on, with a margin and a ruled edge
+  for (const [m, c_] of [
+    [150, '#0b0909'],
+    [128, '#8b7c61'],
+    [116, '#2a2523'],
+    [30, '#6b5f4b'],
+    [18, '#23201f']
+  ]) {
+    g.fillStyle = c_;
+    const e = clamp(m * k, m / 18, m / 7);
+    g.fillRect(X1(0) - e, Y1(0) - e, W * k + e * 2, H * k + e * 2);
+  }
   {
     const line = (off, wd, c) => {
       g.lineWidth = wd;
@@ -126,7 +138,8 @@ function paintMap(c, { own, st, me, sel, way, snags, marks, tasks, jobs }) {
     };
     line(-CW * 0.88, CW * 1.86 * k, '#6f7f7a44');
     line(-CW * 0.88, CW * 1.76 * k, '#1d3a3e');
-    line(-CW * 0.88, CW * 0.7 * k, '#17303455');
+    for (let i = 1; i < 6; i++) line(-CW * 0.88, CW * (1.76 - i * 0.27) * k, '#142b3038'); // deeper toward the channel
+    line(-CW * 0.88, CW * 1.76 * k, svInk(g, 'water', X1, Y1, k));
   }
   for (const [n, r] of [...BRIDGES, ['', DAMROW + 0.4]]) {
     const q = Math.floor(r),
@@ -148,7 +161,10 @@ function paintMap(c, { own, st, me, sel, way, snags, marks, tasks, jobs }) {
   for (const b of RB_) ruralBlock(g, b, X1, Y1, k);
   ruralLand(g, RB_, X1, Y1, k);
   ruralRoads(g, X1, Y1, k);
-  const EDG = [];
+  const EDG = [],
+    INK = {},
+    WASH = [],
+    HATCH = [];
   for (const b of blocks) {
     const f = own[b.c + ',' + b.r];
     if (!f && isRural(b.c, b.r)) continue;
@@ -158,52 +174,37 @@ function paintMap(c, { own, st, me, sel, way, snags, marks, tasks, jobs }) {
       bw = (b.w + 68) * k,
       bh = (b.h + 68) * k;
     if (x > lw || y > lh || x + bw < 0 || y + bh < 0) continue;
-    g.fillStyle = f
-      ? FACTIONS[f].col
-      : {
-          park: '#3f4a34',
-          grave: '#3f4a40',
-          chapel: '#3f4a40',
-          green: '#3b4232',
-          woods: '#37442d',
-          pond: '#3f4a34',
-          campus: '#4a4340',
-          square: '#4d4640',
-          approach: '#4a4a3a',
-          orchard: '#3f4730',
-          field: '#4a4530',
-          mire: '#3a4236',
-          barn: '#463d31',
-          farm: '#454231'
-        }[b.k] || '#3b3635';
-    g.globalAlpha = !f ? 1 : s === 'enemy' ? 0.32 : s === 'wary' ? 0.4 : s === 'you' ? 0.92 : 0.5;
+    g.fillStyle =
+      f && !SVKIND[b.k]
+        ? '#4a4038'
+        : {
+            park: '#3f4a34',
+            grave: '#3f4a40',
+            chapel: '#3f4a40',
+            green: '#3b4232',
+            woods: '#37442d',
+            pond: '#3f4a34',
+            campus: '#4a4340',
+            square: '#4d4640',
+            approach: '#4a4a3a',
+            orchard: '#3f4730',
+            field: '#4a4530',
+            mire: '#3a4236',
+            barn: '#463d31',
+            farm: '#454231'
+          }[b.k] || '#3b3635';
     cellPath(g, b, X1, Y1, k);
     g.fill();
-    g.globalAlpha = 1;
-    if (b.k === 'pond') {
-      g.fillStyle = '#1d3a3e';
-      g.beginPath();
-      g.ellipse(x + bw / 2, y + bh / 2, bw * 0.3, bh * 0.26, 0, 0, 7);
-      g.fill();
+    cellPath((INK[SVKIND[b.k] || 'pave'] ??= svPath()), b, X1, Y1, k);
+    if (f) WASH.push([b, FACTIONS[f].col, s === 'enemy' ? 0.3 : s === 'wary' ? 0.36 : s === 'you' ? 0.62 : 0.44]);
+    if (b.k === 'pond' || b.k === 'creek') {
+      const p = (INK.wet ??= new Path2D());
+      if (b.k === 'pond') {
+        p.moveTo(x + bw * 0.8, y + bh / 2);
+        p.ellipse(x + bw / 2, y + bh / 2, bw * 0.3, bh * 0.26, 0, 0, 6.2832);
+      } else p.rect(x, Y1(b.y + 90), bw, 150 * k);
     }
-    if (b.k === 'creek') {
-      g.fillStyle = '#1d3a3e';
-      g.fillRect(x, Y1(b.y + 90), bw, 150 * k);
-    }
-    if (s === 'enemy') {
-      g.save();
-      cellPath(g, b, X1, Y1, k);
-      g.clip();
-      g.strokeStyle = '#e2563a99';
-      g.lineWidth = 1.4;
-      for (let i = -bh * 1.6; i < bw * 1.6; i += 7) {
-        g.beginPath();
-        g.moveTo(x + i, y + bh * 1.4);
-        g.lineTo(x + i + bh * 1.8, y - bh * 0.4);
-        g.stroke();
-      }
-      g.restore();
-    }
+    if (s === 'enemy') HATCH.push([b, x, y, bw, bh]);
     for (const [q, r, dx, dy, , dh] of [
       [0, -1, 0, 0, 1, 0],
       [0, 1, 0, 1, 1, 0],
@@ -216,11 +217,44 @@ function paintMap(c, { own, st, me, sel, way, snags, marks, tasks, jobs }) {
       }
     }
   }
+  for (const [n, p] of Object.entries(INK)) {
+    if (n === 'wet') continue;
+    g.fillStyle = svInk(g, n, X1, Y1, k);
+    g.fill(p);
+  }
+  if (INK.wet) svWater(g, INK.wet, X1, Y1, k);
+  svRelief(g, X1, Y1, k, lw, lh);
+  // whose ground it is goes over the top as a wash, so the land still shows through it
+  for (const [b, col, al] of WASH) {
+    g.globalAlpha = al;
+    g.fillStyle = col;
+    cellPath(g, b, X1, Y1, k);
+    g.fill();
+  }
+  g.globalAlpha = 1;
+  for (const [b, x, y, bw, bh] of HATCH) {
+    g.save();
+    cellPath(g, b, X1, Y1, k);
+    g.clip();
+    g.strokeStyle = '#e2563a99';
+    g.lineWidth = 1.4;
+    for (let i = -bh * 1.6; i < bw * 1.6; i += 7) {
+      g.beginPath();
+      g.moveTo(x + i, y + bh * 1.4);
+      g.lineTo(x + i + bh * 1.8, y - bh * 0.4);
+      g.stroke();
+    }
+    g.restore();
+  }
   cityRoads(g, X1, Y1, k, lw, lh);
   for (const [c, r, v, col] of EDG) {
     g.strokeStyle = col;
-    g.lineWidth = 1.8;
     edgePath(g, c, r, v, X1, Y1, k);
+    g.globalAlpha = 0.2;
+    g.lineWidth = clamp(90 * k, 5, 16);
+    g.stroke();
+    g.globalAlpha = 1;
+    g.lineWidth = 1.8;
     g.stroke();
   }
   siltMap(g, X1, Y1, k);
@@ -230,18 +264,24 @@ function paintMap(c, { own, st, me, sel, way, snags, marks, tasks, jobs }) {
       p = bend(x, y, k);
     return [p[0] - x, p[1] - y];
   };
-  g.fillStyle = '#0d0a0b';
-  g.globalAlpha = 0.45;
+  const RFS = [];
   for (const s of solids)
     if (opaque(s) && s.x > OX && s.x < W && !s.b && inL(X1(s.x), Y1(s.y), 60)) {
       const [bx, by] = bent(s);
-      g.fillRect(X1(s.x) + bx * k, Y1(s.y) + by * k, Math.max(1, s.w * k), Math.max(1, s.h * k));
+      RFS.push([
+        X1(s.x) + bx * k,
+        Y1(s.y) + by * k,
+        Math.max(1, s.w * k),
+        Math.max(1, s.h * k),
+        (s.x * 3 + s.y * 7) | 0
+      ]);
     }
   for (const q of BLD) {
+    if (!inL(X1(q.x), Y1(q.y), q.w * k + 60)) continue;
     const [bx, by] = bent(q);
-    g.fillRect(X1(q.x) + bx * k, Y1(q.y) + by * k, q.w * k, q.h * k);
+    RFS.push([X1(q.x) + bx * k, Y1(q.y) + by * k, q.w * k, q.h * k, (q.x * 3 + q.y * 7) | 0]);
   }
-  g.globalAlpha = 1;
+  svRoofs(g, RFS, k);
   for (const f of FK) {
     const m = campOf(f),
       s = st(me ? holdOf(f) : f),
@@ -541,6 +581,7 @@ function paintMap(c, { own, st, me, sel, way, snags, marks, tasks, jobs }) {
     g.fill();
   };
   if (way) pin(way, '#6fe08f');
+  if (home) pin(home, homeCol(home.b));
   c._jobs = [];
   if (jobs) c._jobs.push(...supplyRow(c, g, jobs, { XY, Z, k, close: k >= closeK(w), inV, lab, near }));
   if (jobs)
@@ -959,6 +1000,7 @@ const paintIt = c =>
         st: myStand(),
         me: G,
         way: G.pin,
+        home: G.home,
         snags: G.snags,
         marks: G.marks,
         tasks: G.tasks,
@@ -1064,7 +1106,9 @@ ACT.jobmap = v => {
   showJob(v);
 };
 ACT.unway = () => {
-  G.pin = null;
+  // the green one first, then the one to a base
+  if (G.pin) G.pin = null;
+  else G.home = null;
 };
 $('#pb').addEventListener('click', e => {
   if (e.target.id !== 'mapc' || e.target._moved) return;

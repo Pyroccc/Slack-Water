@@ -52,7 +52,7 @@ Object.assign(HATS, {
     env: 46,
     kg: 2.2,
     val: 8200,
-    d: 'Lead glass and rubberised silk. Your own breath, and nothing else.'
+    d: 'Scaled silk over an iron face. The line on the hem is never quite still.'
   }
 });
 Object.assign(HATLOOK, {
@@ -61,7 +61,7 @@ Object.assign(HATLOOK, {
   resp: { gear: 'hood', gc: '#5d6350', face: 'full', fc: '#2b2e30' },
   riot: { gear: 'helm', gc: '#2f3338', face: 'shield' },
   sallet: { gear: 'sallet', gc: '#6b6762', face: '' },
-  bell: { gear: 'hood', gc: '#4d4560', face: 'full', fc: '#2a2533' }
+  bell: { gear: 'cowl', gc: '#43365f', face: '' }
 });
 Object.assign(SUITS, {
   apron: { name: 'Foundry leathers', g: 1, armor: 16, env: 10, carry: 2, belt: 1, kg: 5, val: 950 },

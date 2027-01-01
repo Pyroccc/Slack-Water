@@ -758,7 +758,7 @@ function drawRag(t) {
 function workDraw(Q, vis) {
   if (G.in) return;
   for (const t of closeBy().g)
-    if (G.rags[t.id] === undefined && vis(t.x, t.y)) Q.push([t.x + t.y - 8, 7, () => drawRag(t)]);
+    if (G.rags[t.id] === undefined && vis(t.x, t.y)) Q.push([t.x + t.y - 8, 7, () => drawRag(t), undefined, t]);
   for (const t of closeBy().f) if (vis(t.x, t.y, 130)) Q.push([t.x + t.y, 7, () => drawDead(t), standing(t, 150)]);
   for (const t of closeBy().s)
     if ((t.b || G.sticks[t.id] === undefined) && vis(t.x, t.y))

@@ -1815,13 +1815,60 @@ function person(x, y, o) {
     nk = L.map(v => v * 0.78);
   tube([Q(hunch * 0.9, 0, H + 17), P(-0.2, 0, -2.4)], [2.5, 2.1], skn, nk, 0.2);
   if (l.collar) seg(Q(hunch + 1, -3.5, H + 20.5), Q(hunch + 1, 3.5, H + 20.5), 6.5, l.collar, L, 1);
-  if (l.gear === 'dive') {
-    ball(hd, 8.6, l.gc, L, 2);
-    ball(P(6.5, 0, 0), 4.6, '#6b4f26', L, 5);
-    ball(P(7.5, 0, 0), 3.3, '#7fb0ae', L, 6);
-    ball(P(1, 7.5, 0), 2.6, '#6b4f26', L, 4);
-    ball(P(1, -7.5, 0), 2.6, '#6b4f26', L, 4);
-    seg(Q(hunch, -7, H + 18), Q(hunch, 7, H + 18), 5, l.gc, L, 1.5);
+  if (l.gear === 'breach') {
+    // rubber over the skull, a hard pale face, amber glass, a filter out to one side and a hose from the other
+    const bar = (a, b, w, c, z) => seg(P(...a), P(...b), w, c, L, z);
+    ball(P(-1.8, 0, 0.8), 7, '#232526', L, 0);
+    tube([P(-1, 0, -4), Q(hunch, 0, H + 17)], [5.6, 6.2], '#1e2021', nk, 0.4);
+    bar([-7, 0, 3], [2, 0, 6.6], 2, '#3b3d3c', 1);
+    ball(P(1.9, 0, 0), 6.5, l.gc, L, 2);
+    bar([6.6, 0, 5], [8.2, 0, -1.4], 1.5, '#a3a695', 4);
+    for (const q of [1, -1]) {
+      bar([7.9, q * 1.3, 1.5], [6.2, q * 5.1, 2.4], 4.1, '#1b1c1d', 5);
+      bar([8.5, q * 1.7, 1.6], [7, q * 4.6, 2.3], 2.5, '#d9811f', 6);
+      bar([4.4, q * 6.3, 3.6], [-4, q * 6, 4.4], 1.3, '#2c2e2e', 3);
+    }
+    bar([8.1, -2.4, -2.1], [8.1, 2.4, -2.1], 0.8, '#26282a', 5);
+    ball(P(7.9, 0, -4), 2.6, '#2e3031', L, 6);
+    ball(P(9.3, 0, -4.1), 1.7, '#777a70', L, 7);
+    bar([5.6, 4.2, -4.6], [8.6, 7.2, -5.6], 5.2, '#59623f', 6);
+    ball(P(9, 7.6, -5.7), 2.1, '#242627', L, 7);
+    tube([P(7, -3.6, -4.6), P(6.5, -7.4, -9), P(0, -7.2, -10)], [1.5, 1.5, 1.4], '#1c1e1f', L, 5);
+    flushParts();
+    return;
+  }
+  if (l.gear === 'cowl') {
+    // scales of dark cloth drawn down over an iron face with three pairs of slits
+    const bar = (a, b, w, c, z) => seg(P(...a), P(...b), w, c, L, z);
+    tube([P(0, 0, 1), P(-1, 0, -5), Q(hunch * 0.9, 0, H + 14.5)], [7.2, 8.2, 11.2], l.gc, nk, 0.2);
+    ball(P(-1.4, 0, 1.6), 8, l.gc, L, 1);
+    tube([P(-2, 0, 7), P(3, 0, 9.6), P(7.4, 0, 9)], [5, 3.2, 0.7], l.gc, L, 1.6);
+    for (let i = 0; i < 4; i++)
+      for (const q of [1, -1])
+        bar(
+          [2.5 - i * 1.2, q * (7.4 + i * 0.3), 5.4 - i * 3.3],
+          [-6.5, q * (4.2 + i * 0.6), 6 - i * 3.3],
+          0.8,
+          '#1f1830',
+          2
+        );
+    ball(P(3.4, 0, -0.4), 6, '#2b2d2f', L, 3);
+    ball(P(4.2, 0, -0.5), 5.3, '#060507', L, 4);
+    ball(P(4.6, 0, -0.9), 4.3, '#3c3e40', L, 5);
+    bar([8.9, 0, 2.8], [9, 0, -3.4], 0.9, '#64676a', 6.5);
+    for (let i = 0; i < 3; i++)
+      for (const q of [1, -1])
+        seg(
+          P(8.5, q * 1, 2 - i * 1.9),
+          P(7.3, q * (3.3 - i * 0.3), 2.5 - i * 1.9),
+          0.95,
+          '#c3adff',
+          [1.5, 1.5, 1.5],
+          6
+        );
+    bar([7.5, -1.6, -4.4], [7.5, 1.6, -4.4], 0.9, '#1a1b1c', 6);
+    for (const q of [1, -1])
+      seg(Q(hunch + 9.4, 0, H + 11.4), Q(hunch + 6.4, q * 7.5, H + 13.6), 0.8, '#8a72d8', [0.95, 0.95, 0.95], 4);
     flushParts();
     return;
   }

@@ -1,5 +1,5 @@
 // Slack Water: the full-screen map with a controller pointer, first-time pop-ups, quick-slot arrows, and the patch number.
-const PATCH = 'Patch 0.7389';
+const PATCH = 'Patch 0.7401';
 
 /* ---------- the full map ---------- */
 let FLIST = 0,
@@ -18,7 +18,7 @@ const underCur = () => {
   );
 };
 PAGE.map = () =>
-  `<div class="mapw full"><div class="mz"><canvas id="mapc" aria-label="Map of the city. Tap a job, a stash or a base to choose it, tap the street to set a marker, pinch to zoom."></canvas><div class="mtop"><button data-a="mmenu">Menu</button><button data-a="mlist" class="${FLIST ? 'on' : ''}">${FLIST ? 'Hide list' : 'Jobs and stashes'}</button>${G.pin ? btn('unway', 'Clear green marker') : ''}</div>${zoomBtns(1).replace('<div class="zb">', '<div class="zb"><button data-a="close" aria-label="Back to the street">✕</button>')}${msg ? `<p class="msg mmsg" role="status">${msg}</p>` : ''}${jobCard()}${padLive && !FLIST ? `<div id="mcur" style="left:${MX}px;top:${MY}px"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="13"/><path d="M24 2v13M24 33v13M2 24h13M33 24h13"/><circle class="d" cx="24" cy="24" r="2.500"/></svg><span></span></div>` : ''}</div>${FLIST ? `<div class="mlist">${jobList()}<h3>Stashes</h3>${G.marks.map(m => `<button class="mk" data-a="goto" data-v="${m.id}"><i style="background:${TIER[m.tier].c}"></i>${TIER[m.tier].n} stash, ${Math.round(hyp(m.x - G.x, m.y - G.y) / 12)} m${G.smark === m.id ? ' (marked)' : ''}</button>`).join('') || '<p>None marked. Finish a job to get one.</p>'}<div class="sides">${sides(myStand())}<div class="side enemy"><b>Outcasts</b><span>${OUT.map(f => `<i style="background:${FACTIONS[f].col}"></i>${FACTIONS[f].name}`).join('<br>')}</span></div></div><p><small>Striped blocks are held by enemies. Dark blocks belong to nobody. Orange rings are hunting grounds and small flames are bonfires. Outcasts attack everyone on sight.</small></p></div>` : ''}</div>`;
+  `<div class="mapw full"><div class="mz"><canvas id="mapc" aria-label="Map of the city. Tap a job, a stash or a base to choose it, tap the street to set a marker, pinch to zoom."></canvas><div class="mtop"><button data-a="mmenu">Menu</button><button data-a="mlist" class="${FLIST ? 'on' : ''}">${FLIST ? 'Hide list' : 'Jobs and stashes'}</button>${G.pin || G.home ? btn('unway', G.pin ? 'Clear green marker' : 'Clear base arrow') : ''}</div>${zoomBtns(1).replace('<div class="zb">', '<div class="zb"><button data-a="close" aria-label="Back to the street">✕</button>')}${msg ? `<p class="msg mmsg" role="status">${msg}</p>` : ''}${jobCard()}${padLive && !FLIST ? `<div id="mcur" style="left:${MX}px;top:${MY}px"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="13"/><path d="M24 2v13M24 33v13M2 24h13M33 24h13"/><circle class="d" cx="24" cy="24" r="2.500"/></svg><span></span></div>` : ''}</div>${FLIST ? `<div class="mlist">${jobList()}<h3>Stashes</h3>${G.marks.map(m => `<button class="mk" data-a="goto" data-v="${m.id}"><i style="background:${TIER[m.tier].c}"></i>${TIER[m.tier].n} stash, ${Math.round(hyp(m.x - G.x, m.y - G.y) / 12)} m${G.smark === m.id ? ' (marked)' : ''}</button>`).join('') || '<p>None marked. Finish a job to get one.</p>'}<div class="sides">${sides(myStand())}<div class="side enemy"><b>Outcasts</b><span>${OUT.map(f => `<i style="background:${FACTIONS[f].col}"></i>${FACTIONS[f].name}`).join('<br>')}</span></div></div><p><small>Striped blocks are held by enemies. Dark blocks belong to nobody. Orange rings are hunting grounds and small flames are bonfires. Outcasts attack everyone on sight.</small></p></div>` : ''}</div>`;
 ACT.mlist = () => {
   FLIST = FLIST ? 0 : 1;
 };
@@ -193,7 +193,7 @@ function mapPad(hit, down, x, y, m, rx, ry, rm, dt) {
     render();
     return true;
   }
-  if (hit.x && G.pin) {
+  if (hit.x && (G.pin || G.home)) {
     ACT.unway();
     render();
     return true;
@@ -236,26 +236,20 @@ const key = (p, t, k) => (padLive ? p : TOUCH ? t : kx(k)),
 const TIPS = {
   beast: [
     'Parry it',
-    () =>
-      TS(
-        '<path d="M20 50c4-22 16-32 34-30l10-8 2 11c8 5 10 14 6 24l-10-6-6 9"/><path d="M84 14l22 34" stroke="#6fe08f" stroke-width="6"/><path d="M78 40l12-4M92 24l10-8" stroke="#6fe08f"/>'
-      ),
+    () => tipArt('beast'),
     () =>
       `<p>Creatures rear up and flash <b class="gn">green</b> just before they strike.</p><p>${key('Press <b>X</b> twice', '<b>Tap the knife button</b> or the flash', 'Press <b>{melee}</b> twice')} during the flash to knock it back and leave it open. Miss it and the hit lands in full.</p>`
   ],
   man: [
     'Get behind something',
-    () =>
-      TS(
-        '<rect x="52" y="26" width="24" height="28" stroke="#c99a4b"/><circle cx="30" cy="24" r="7"/><path d="M30 32v14l-6 9M30 46l7 9M32 36l16-2"/><path d="M112 20l-22 8M112 34H92" stroke="#e2563a"/>'
-      ),
+    () => tipArt('man'),
     () =>
       `<p>People shoot back. ${key('Hold <b>LT</b>', 'Tap the <b>stance button</b>', 'Press <b>{stance}</b>')} to steady your aim.</p><p>${key('Arrows then show nearby cover. ', '', 'Arrows then show nearby cover. ')}${key('<b>Hold the left stick</b> to face that way with a laser. Let go for the crosshair, and move it with the <b>right stick</b>. The nearest cover the laser crosses shows an <b>A</b>: press it to run there.', 'Tap the ring round the button to run to cover that way.', 'Press <b>{dash}</b> or click an arrow to run to it.')} Cover stops most of what comes your way.</p>`
   ],
   hurt: [
     'How damage works',
     () =>
-      TS(
+      `<div class="thurt">${figure(1)}${TS(
         '<rect x="12" y="8" width="96" height="20" stroke="#6d5a4c"/><rect x="12" y="36" width="96" height="20" stroke="#6d5a4c"/>' +
           [...Array(12).keys()]
             .map(
@@ -263,52 +257,43 @@ const TIPS = {
                 `<rect x="${15 + i * 7.5}" y="11" width="7.8" height="14" stroke="none" fill="${whiteC(i / 11)}"/><rect x="${15 + i * 7.5}" y="39" width="7.8" height="14" stroke="none" fill="${yellowC(i / 11)}"/>`
             )
             .join('')
-      ),
+      )}</div>`,
     () =>
       `<p>Head, torso, arms and legs each have a number. A part is ${SND} first, and losing that costs you nothing. After that it is ${INJ}.</p><p>Bandages heal injuries. At 70 or better, one dose of ibuprofen makes those parts sound again. An injured <b>head or torso at 0</b> kills you. Bad legs slow you down, and bad arms spoil your aim.</p>`
   ],
   bleed: [
     'You are bleeding',
-    () => TS('<path d="M60 8c12 18 20 26 20 36a20 20 0 0 1-40 0c0-10 8-18 20-36z" stroke="#e2563a"/>'),
+    () => tipArt('bleed'),
     () =>
       `<p>Bleeding drains you until it is dressed. Use a <b>bandage</b> from ${key('the <b>D-pad</b>', 'the <b>four slots</b> along the bottom', 'keys <b>{q1}, {q2}, {q3} and {q4}</b>')}.</p>`
   ],
   snag: [
     'A snag',
-    () =>
-      TS(
-        '<path d="M84 58l5-18-9-6 8-20" stroke="#8fc8ff"/><path d="M14 40l10-8 8 7-8 9zM40 28c10-10 22-12 32-6" stroke="#c99a4b"/>'
-      ),
+    () => tipArt('snag'),
     () =>
       `<p>Snags are places where the city does something it should not. Walking into one hurts.</p><p>Throw scrap with ${key('<b>B</b>', 'the <b>scrap button</b>', '<b>{scrap}</b>')}. It shows what is there and sets the small ones off: Live Wires, Updrafts and Pilot Lights stay dead until the next Turn, a Gyre goes slack for fourteen seconds, and a lamp goes out for three.</p>`
   ],
   silt: [
     'Silt',
-    () =>
-      TS(
-        '<path d="M34 12h52M34 12v40a8 8 0 0 0 8 8h36a8 8 0 0 0 8-8V12"/><path d="M36 38c8-6 14 5 24 0s14-5 24 0v14a6 6 0 0 1-6 6H42a6 6 0 0 1-6-6z" fill="#8a6a3c" stroke="none"/>'
-      ),
+    () => tipArt('silt'),
     () =>
       `<p>Silt gets into you inside snags, and sometimes when a creature hits you. The brown meter by your health shows how much you hold.</p><p>The more you carry, the more every hit hurts, up to half again. At <b>90%</b> it starts to kill you. A flush or a medic clears it.</p>`
   ],
   out: [
     'Outcasts',
-    () =>
-      TS(
-        '<path d="M60 8c-20 0-28 14-28 28v18h56V36C88 22 80 8 60 8z" stroke="#e2402e"/><path d="M48 34h6M66 34h6" stroke="#e2402e" stroke-width="6"/>'
-      ),
+    () => tipArt('out'),
     () =>
       `<p>${OUT.map(f => FACTIONS[f].name).join(' and ')} belong to nobody and attack everyone. There is no making peace with them.</p><p>Their camps are marked in red on the map, and they keep good things in them.</p>`
   ],
   base: [
     'Your base',
-    () => TS('<path d="M28 58V14h64v44M28 29h64M28 44h64"/><path d="M54 58V48h12v10" stroke="#c99a4b"/>'),
+    () => tipArt('base'),
     () =>
       `<p>The main building has three floors. Trading and jobs are on the ground. Beds and <b>your chest</b> are on the second floor. Your faction's <b>leader</b> is on the third, and can sell you a building of your own.</p><p>New jobs are only handed out inside a base, from the board or on the map.</p>`
   ],
   turn: [
     'The Turn is coming',
-    () => TS('<path d="M60 10a22 22 0 1 0 22 22"/><path d="M82 18v14H68" stroke="#e2563a"/>'),
+    () => tipArt('turn'),
     () =>
       `<p>When the siren sounds, get inside a building before the count runs out. The open street will kill you.</p><p>Afterward every snag has moved, and loot has washed back in.</p>`
   ]
@@ -328,6 +313,7 @@ function showTip(k) {
   const [h, pic, body] = TIPS[k];
   $('#tcard').innerHTML =
     `<div role="dialog" aria-label="${h}">${pic()}<h2>${h}</h2>${body()}<button data-tc="ok" class="go">Got it</button><button data-tc="off" class="lnk">Turn off these pop-ups</button></div>`;
+  $('#tcard').classList.toggle('wd', vh < 560 && vw > vh); // on a phone held sideways the picture goes beside the words
   $('#tcard').hidden = false;
   $('#tcard')._k = k;
   tcAt = performance.now();

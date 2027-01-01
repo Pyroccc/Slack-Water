@@ -1,6 +1,21 @@
 // Slack Water: what changed, newest first. The newest is the patch you are playing; the forty before it stay readable.
 const NEWS = [
   [
+    '0.7401',
+    'The survey',
+    [
+      'The map is drawn by hand now: tree crowns, plowed fields, reeds, graves, ripples, roofs, and light falling across the hills. Zoom in and there is more of it.',
+      'A base you pick on the map gets its own arrow, a little house. It shows along with your job and your green marker.',
+      'On a big or ultrawide monitor the pack fills the screen, with the body drawn large beside it.',
+      'Cars, crates, sticks, lamps, signs and bodies all give way to the anomaly they are standing in. Cars sink and tilt in a Gyre, and go flat under a Collar Press.',
+      'The keepers of the gates wear the robes of their own people. There are eight of them, and no two are alike.',
+      'The brass diving helmet is now the Breacher gas mask, with the same protection. The Tidewright hood has been sewn again from scratch.',
+      'The Millrace minigun has a proper picture in your pack.',
+      'Tutorial cards show the real street instead of stick drawings. On a phone held sideways the picture sits beside the words.',
+      'Twenty-six loading pictures are sharper, with more in them, and the mast house stands on its hill.'
+    ]
+  ],
+  [
     '0.7389',
     'Steady pictures',
     [

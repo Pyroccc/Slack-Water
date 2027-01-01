@@ -240,10 +240,7 @@ function unseenFire(e, dt, pd) {
 /* ---------- the first step onto somebody else's ground ---------- */
 TIPS.turf = [
   'You are on their ground',
-  () =>
-    TS(
-      '<path d="M20 60V14l22 8-22 9" stroke="#e2563a"/><circle cx="84" cy="18" r="7"/><path d="M82 26l-8 14 10 8-4 14M76 40l-14-4M84 48l14 10" stroke="#c99a4b"/><path d="M56 30H40M58 42H36M56 54H42" stroke="#6d5a4c"/>'
-    ),
+  () => tipArt('turf'),
   () =>
     `<p>These people shoot on sight, and more of them come the longer you stay.</p><p>There is no shame in <b>running</b>. Going round, or coming back with better armor and rounds, is often the smart move. Break their line of sight, keep moving, and they lose you.</p>`
 ];

@@ -127,99 +127,125 @@ const onSpan = (x, y) => SPANS.some(s => x > s.x && x < s.x + 100 && y > s.y - 1
 // The ground was already moving under them. Now they go with it: dragged round and half swallowed, pressed flat, set
 // rocking, or torn between two places. Where you can hide behind them does not change.
 const HOLDS = { under: 1, gyre: 1, press: 1, high: 1, shift: 1, loom: 1, hollow: 1, gust: 1, volt: 1, arc: 1 };
-function gripOn(x, y) {
+function gripOn(x, y, half = 0) {
   let best = null;
   for (const s of nearSnags()) {
     if (!HOLDS[s.k] || !live(s)) continue;
     const r = SNAGS[s.k].r * (TINY[s.k] ? 1.5 : 1.02),
-      d = hyp(s.x - x, s.y - y);
+      d = Math.max(0, hyp(s.x - x, s.y - y) - half * 0.8);
     if (d < r && (!best || d / r < best.f)) best = { s, d, f: d / r };
   }
   return best;
+}
+// anything standing in one is drawn through here: w, h are its footprint, kind is 'tree' for things held at the root
+function heldIn(x, y, w, h, kind, draw) {
+  const cx = x + w / 2,
+    cy = y + h / 2,
+    A = gripOn(cx, cy, Math.max(w, h) / 2);
+  if (!A) return draw();
+  const { s, f } = A,
+    p = iso(cx, cy),
+    c = iso(s.x, s.y),
+    k = Math.min(1, (1 - f) * 1.7),
+    t = calm ? 0 : tick,
+    ph = (cx * 0.37 + cy * 0.21) % 6.28,
+    side = clamp((c[0] - p[0]) / 60, -1, 1),
+    tree = kind === 'tree',
+    spin = s.k === 'under' || s.k === 'gyre';
+  let twice = 0;
+  X.save();
+  X.translate(p[0], p[1]);
+  if (tree) {
+    // rooted, so it bends: every branch pulled the way the air is going
+    const h = spin ? 0.3 : s.k === 'hollow' ? 0.26 : s.k === 'gust' ? 0.14 : 0.08;
+    X.transform(1, 0, -(side * h * k + Math.sin(t * 2.1 + ph) * 0.05 * k), 1 - (s.k === 'press' ? 0.25 * k : 0), 0, 0);
+  } else if (kind === 'loose' && spin) {
+    // light enough to be carried: round its own spot, and round itself
+    const a = t * 0.9 + ph;
+    X.translate(Math.cos(a) * 9 * k, Math.sin(a) * 4.5 * k - 3 * k);
+    X.scale(1, 0.62);
+    X.rotate(t * 0.55 * (0.4 + k) + ph);
+    X.scale(1, 1.6);
+  } else if (spin) {
+    const half = (w + h) * 0.45 + 8,
+      sink = 3 + 9 * k;
+    X.beginPath(); // what is under the turning ground is not there to be seen
+    X.rect(-half * 2, -120, half * 4, 120 - sink * 0.2);
+    X.ellipse(0, -sink * 0.2, half * 1.15, half * 0.42 - sink * 0.5, 0, 0, 3.1416);
+    X.clip();
+    X.translate(Math.cos(t * 1.4 + ph) * 3 * k, sink + Math.sin(t * 1.4 + ph) * 1.6 * k);
+    X.rotate((side || 0.4) * 0.27 * k + Math.sin(t * 1.9 + ph) * 0.045);
+    X.transform(1, 0, -side * 0.16 * k + Math.sin(t * 1.1 + ph) * 0.05, 1, 0, 0);
+  } else if (s.k === 'press') X.scale(1 + 0.12 * k, 1 - (0.4 + 0.05 * Math.sin(t * 5)) * k);
+  else if (s.k === 'high') {
+    X.translate(0, 2 + Math.sin(t * 1.3 + ph) * 3 * k);
+    X.rotate(Math.sin(t * 0.9 + ph) * 0.07 * k);
+  } else if (s.k === 'hollow') {
+    X.transform(1 - 0.14 * k, 0, -side * 0.5 * k, 1 + 0.1 * k, side * 5 * k, 0);
+    X.translate(Math.sin(t * 31 + ph) * 0.5 * k, 0);
+  } else if (s.k === 'shift') twice = 1;
+  else if (s.k === 'loom') X.transform(1, 0, Math.sin(t * 17 + ph) * 0.02 * k - side * 0.07 * k, 1, 0, 0);
+  else X.translate(Math.sin(t * 47 + ph) * 0.6 * k, Math.abs(Math.sin(t * 23 + ph)) * -0.9 * k);
+  X.translate(-p[0], -p[1]);
+  draw();
+  if (twice) {
+    // where it was, or where it will be
+    X.globalAlpha *= 0.34 + 0.16 * Math.sin(t * 2.3 + ph);
+    X.translate(9 + Math.sin(t * 0.8 + ph) * 5, -5 + Math.cos(t * 0.7) * 3);
+    draw();
+  }
+  X.restore();
+  if (tree) return;
+  if (spin && LV && kind !== 'loose') {
+    // the ground closing over its foot
+    const foot = (w + h) * 0.5 + 12;
+    X.save();
+    X.translate(p[0], p[1] + 5);
+    X.beginPath();
+    X.rect(-foot, -1, foot * 2, foot);
+    X.clip();
+    X.globalAlpha = 0.45 + 0.4 * k;
+    X.scale(1, 0.5);
+    X.rotate(t * -1.5 + ph);
+    X.drawImage(sa(s.k === 'gyre' ? 'dust' : 'swirl'), -foot, -foot, foot * 2, foot * 2);
+    X.restore();
+  }
+  if ((s.k === 'volt' || s.k === 'arc') && !calm && Math.sin(t * 9 + ph) > 0.55) {
+    X.save();
+    X.globalCompositeOperation = 'lighter';
+    const q = (w + h) * 0.3;
+    bolt_([p[0] + R(-q, q), p[1] - R(4, 24)], [p[0] + R(-q, q), p[1] - R(4, 24)], 0.8, '#9cc8ff', 4);
+    X.restore();
+  }
 }
 {
   const d0 = drawLow,
     SOLIDK = { cv: 1, low: 1, car: 1, tree: 1, grave: 1 };
   drawLow = o => {
-    if (G.in || !SOLIDK[o.k]) return d0(o);
-    const cx = o.x + o.w / 2,
-      cy = o.y + o.h / 2,
-      A = gripOn(cx, cy);
-    if (!A) return d0(o);
-    const { s, f } = A,
-      p = iso(cx, cy),
-      c = iso(s.x, s.y),
-      k = Math.min(1, (1 - f) * 1.7),
-      t = calm ? 0 : tick,
-      ph = (cx * 0.37 + cy * 0.21) % 6.28,
-      side = clamp((c[0] - p[0]) / 60, -1, 1),
-      tree = o.k === 'tree',
-      spin = s.k === 'under' || s.k === 'gyre';
-    let twice = 0;
-    X.save();
-    X.translate(p[0], p[1]);
-    if (tree) {
-      // rooted, so it bends: every branch pulled the way the air is going
-      const h = spin ? 0.3 : s.k === 'hollow' ? 0.26 : s.k === 'gust' ? 0.14 : 0.08;
-      X.transform(
-        1,
-        0,
-        -(side * h * k + Math.sin(t * 2.1 + ph) * 0.05 * k),
-        1 - (s.k === 'press' ? 0.25 * k : 0),
-        0,
-        0
-      );
-    } else if (spin) {
-      const half = (o.w + o.h) * 0.45 + 8,
-        sink = 3 + 9 * k;
-      X.beginPath(); // what is under the turning ground is not there to be seen
-      X.rect(-half * 2, -120, half * 4, 120 - sink * 0.2);
-      X.ellipse(0, -sink * 0.2, half * 1.15, half * 0.42 - sink * 0.5, 0, 0, 3.1416);
-      X.clip();
-      X.translate(Math.cos(t * 1.4 + ph) * 3 * k, sink + Math.sin(t * 1.4 + ph) * 1.6 * k);
-      X.rotate((side || 0.4) * 0.27 * k + Math.sin(t * 1.9 + ph) * 0.045);
-      X.transform(1, 0, -side * 0.16 * k + Math.sin(t * 1.1 + ph) * 0.05, 1, 0, 0);
-    } else if (s.k === 'press') X.scale(1 + 0.12 * k, 1 - (0.4 + 0.05 * Math.sin(t * 5)) * k);
-    else if (s.k === 'high') {
-      X.translate(0, 2 + Math.sin(t * 1.3 + ph) * 3 * k);
-      X.rotate(Math.sin(t * 0.9 + ph) * 0.07 * k);
-    } else if (s.k === 'hollow') {
-      X.transform(1 - 0.14 * k, 0, -side * 0.5 * k, 1 + 0.1 * k, side * 5 * k, 0);
-      X.translate(Math.sin(t * 31 + ph) * 0.5 * k, 0);
-    } else if (s.k === 'shift') twice = 1;
-    else if (s.k === 'loom') X.transform(1, 0, Math.sin(t * 17 + ph) * 0.02 * k - side * 0.07 * k, 1, 0, 0);
-    else X.translate(Math.sin(t * 47 + ph) * 0.6 * k, Math.abs(Math.sin(t * 23 + ph)) * -0.9 * k);
-    X.translate(-p[0], -p[1]);
-    drawLow0(o);
-    if (twice) {
-      // where it was, or where it will be
-      X.globalAlpha *= 0.34 + 0.16 * Math.sin(t * 2.3 + ph);
-      X.translate(9 + Math.sin(t * 0.8 + ph) * 5, -5 + Math.cos(t * 0.7) * 3);
-      drawLow0(o);
-    }
-    X.restore();
-    if (tree) return;
-    if (spin && LV) {
-      // the ground closing over its foot
-      const w = (o.w + o.h) * 0.5 + 12;
-      X.save();
-      X.translate(p[0], p[1] + 5);
-      X.beginPath();
-      X.rect(-w, -1, w * 2, w);
-      X.clip();
-      X.globalAlpha = 0.45 + 0.4 * k;
-      X.scale(1, 0.5);
-      X.rotate(t * -1.5 + ph);
-      X.drawImage(sa(s.k === 'gyre' ? 'dust' : 'swirl'), -w, -w, w * 2, w * 2);
-      X.restore();
-    }
-    if ((s.k === 'volt' || s.k === 'arc') && !calm && Math.sin(t * 9 + ph) > 0.55) {
-      X.save();
-      X.globalCompositeOperation = 'lighter';
-      const q = (o.w + o.h) * 0.3;
-      bolt_([p[0] + R(-q, q), p[1] - R(4, 24)], [p[0] + R(-q, q), p[1] - R(4, 24)], 0.8, '#9cc8ff', 4);
-      X.restore();
-    }
+    const big = Math.max(o.w, o.h);
+    if (G.in || o.z || !gripOn(o.x + o.w / 2, o.y + o.h / 2, big / 2)) return d0(o);
+    // a long run of wall or rail is held at its foot, like a tree
+    heldIn(o.x, o.y, o.w, o.h, big > 120 && o.k !== 'car' ? 'tree' : o.k, () => (SOLIDK[o.k] ? drawLow0(o) : d0(o)));
+  };
+  // and the rest of what is lying about: crates, piles, bodies, lamps, posts, signs
+  const q0 = drawQueue;
+  drawQueue = (Q, nd) => {
+    if (!G.in && nearSnags().length)
+      for (const q of Q) {
+        const [key, t, o, b] = q;
+        let x, y, w, h, kind;
+        if (t === 3 || t === 4) [x, y, w, h] = [o.x - 14, o.y - 11, 28, 22];
+        else if (t === 5) [x, y, w, h, kind] = [o.x - 6, o.y - 6, 12, 12, 'tree'];
+        else if (t === 7 && q[4]) [x, y, w, h, kind] = [q[4].x - 9, q[4].y - 9, 18, 18, 'loose'];
+        else if (t === 7 && b && b.w <= 60 && b.h <= 60 && b.z <= 160) {
+          ({ x, y, w, h } = b);
+          kind = b.z > 60 ? 'tree' : b.z <= 30 ? 'loose' : '';
+        } else continue;
+        if (!gripOn(x + w / 2, y + h / 2, Math.max(w, h) / 2)) continue;
+        q[1] = 7;
+        q[2] = () => heldIn(x, y, w, h, kind, () => q0([[key, t, o, b]], nd));
+      }
+    q0(Q, nd);
   };
 }
 

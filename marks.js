@@ -33,19 +33,23 @@ const baseAt = (p, k) =>
       .map(m => [m, hyp(m.x - p.x, m.y - p.y)])
       .filter(q => q[1] * k < 24)
       .sort((a, b) => a[1] - b[1])[0]?.[0];
+// the way to a base is its own arrow, so it never costs you the green one or the job
+function homeTo(f, l) {
+  const c = campOf(f);
+  G.home = { x: c.x, y: c.y, b: f, l: l || (f === G.f ? 'Your base' : BN[f]) };
+}
 function mapPick(p, k) {
   // a tap on the city map, once jobs have had their chance
   const m = stashAt(p, k),
     f = baseAt(p, k);
   if (m && (!f || hyp(m.x - p.x, m.y - p.y) <= hyp(campOf(f).x - p.x, campOf(f).y - p.y))) return pickMark(m.id);
   if (f) {
-    if (G.pin?.b === f) {
-      G.pin = null;
-      msg = 'Green marker cleared.';
+    if (G.home?.b === f) {
+      G.home = null;
+      msg = 'Base arrow cleared.';
     } else {
-      const c = campOf(f);
-      G.pin = { x: c.x, y: c.y, b: f, l: f === G.f ? 'Your base' : BN[f] };
-      msg = `The green arrow points to ${f === G.f ? 'your base' : BN[f]}. It stays until you change it.`;
+      homeTo(f);
+      msg = `The house arrow points to ${f === G.f ? 'your base' : BN[f]}, next to your job and your green marker. Tap the base again to clear it.`;
     }
     foley('dial', 0.7);
     return;
@@ -133,6 +137,56 @@ function glideTo(key, x, y, a, on) {
   o.a += d * (1 - Math.exp(-dt * 9));
   return o;
 }
+const homeCol = f => mixHex(FACTIONS[f]?.col || '#d8b27a', '#ffffff', 0.3);
+const mixHex = (a, b, k) =>
+  '#' +
+  [1, 3, 5]
+    .map(i =>
+      Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - k) + parseInt(b.slice(i, i + 2), 16) * k)
+        .toString(16)
+        .padStart(2, '0')
+    )
+    .join('');
+// a gabled house, always upright, with two chevrons going round it to show the way
+function homeMark(a, c) {
+  const house = () => {
+    X.beginPath();
+    X.moveTo(0, -13);
+    X.lineTo(12, -3);
+    X.lineTo(12, 10);
+    X.lineTo(-12, 10);
+    X.lineTo(-12, -3);
+    X.closePath();
+  };
+  house();
+  X.strokeStyle = '#0b090a';
+  X.lineWidth = 6;
+  X.stroke();
+  X.fillStyle = c;
+  X.fill();
+  X.fillStyle = '#17110e';
+  X.fillRect(-3.5, 1, 7, 9);
+  X.fillRect(-9, -0.5, 3.4, 3.4);
+  X.fillRect(5.6, -0.5, 3.4, 3.4);
+  X.save();
+  X.rotate(a);
+  for (const [w, s] of [
+    [6, '#0b090a'],
+    [3, c]
+  ]) {
+    X.strokeStyle = s;
+    X.lineWidth = w;
+    X.lineCap = 'round';
+    for (const d of [20, 27]) {
+      X.beginPath();
+      X.moveTo(d - 5, -6.5);
+      X.lineTo(d, 0);
+      X.lineTo(d - 5, 6.5);
+      X.stroke();
+    }
+  }
+  X.restore();
+}
 function drawMarkers() {
   drawDueArrows();
   if (!running || G.in) return;
@@ -151,11 +205,12 @@ function drawMarkers() {
   } else if (n && hyp(n.x - G.x, n.y - G.y) > 230) add(n, 'arrow', '#ffffff', '');
   if (G.pin) {
     const d = hyp(G.pin.x - G.x, G.pin.y - G.y);
-    if (!G.pin.b && d < 90) {
+    if (d < 90) {
       G.pin = null;
       note('You reached your green marker.', 3);
-    } else if (d > (G.pin.b ? 400 : 130)) add(G.pin, 'arrow', '#6fe08f', G.pin.l || '');
+    } else if (d > 130) add(G.pin, 'arrow', '#6fe08f', G.pin.l || '');
   }
+  if (G.home && hyp(G.home.x - G.x, G.home.y - G.y) > 400) add(G.home, 'home', homeCol(G.home.b), G.home.l);
   const m = markOf();
   if (m && hyp(m.x - G.x, m.y - G.y) > 130) add(m, 'ring', TIER[m.tier].c, '');
   if (!L.length) return;
@@ -257,7 +312,8 @@ function drawMarkers() {
       X.rotate(a);
       dueMark(o.c, 1.05);
       X.restore();
-    } else if (o.k === 'arrow') {
+    } else if (o.k === 'home') homeMark(a, o.c);
+    else if (o.k === 'arrow') {
       X.save();
       X.rotate(a);
       X.fillStyle = o.c;
@@ -325,6 +381,11 @@ function drawMarkers() {
     for (const B of [...Object.values(G.boards || {}), ...Object.values(G.extra || {})])
       for (const t of B?.L || []) if (t.t === 'fetch') t.pay = fetchPay(t);
     G.pin ??= null;
+    if (G.pin?.b) {
+      G.home = G.pin;
+      G.pin = null;
+    }
+    G.home ??= null;
     markOf();
     hrT = -9;
   });

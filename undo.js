@@ -265,20 +265,19 @@ function vowBox(f) {
 const F_LV = n => `Leaders ask this only of people at level ${n} or higher.`,
   cap_ = s => s[0].toUpperCase() + s.slice(1);
 const vowPin = o => {
-  const m = campOf(homeOf(o));
-  G.pin = { x: m.x, y: m.y, b: homeOf(o), l: isOut(o) ? FACTIONS[o].name : BN[homeOf(o)] };
+  homeTo(homeOf(o), isOut(o) ? FACTIONS[o].name : BN[homeOf(o)]);
 };
 Object.assign(ACT, {
   vow: (f, o) => {
     if (G.vow || hostile(f) || G.lvl < 10) return;
     G.vow = { f, foe: o, n: Math.min(VNEED - 1, purged(o)) };
     vowPin(o);
-    msg = 'Agreed. The green arrow points to them.';
+    msg = 'Agreed. The house arrow points to them.';
     foley('gun', 0.8);
   },
   vowpin: o => {
     vowPin(o);
-    msg = 'The green arrow points to them.';
+    msg = 'The house arrow points to them.';
     foley('dial', 0.7);
   },
   vowoff: f => {
@@ -338,8 +337,7 @@ function vowGive(f, o) {
       if (V.n >= VNEED) {
         note(`${cap_(theFac(e.f))} are broken. Go and tell ${leadOf(V.f)}.`, 7);
         foley('bell', 1);
-        const c = campOf(homeOf(V.f));
-        G.pin = { x: c.x, y: c.y, b: homeOf(V.f), l: V.f === G.f ? 'Your base' : BN[homeOf(V.f)] };
+        homeTo(homeOf(V.f));
       } else note(`${V.n} of ${VNEED}`, 1.6);
     } else if (L.length === VNEED && G.lvl >= 10)
       note('Their leaders will hear about this. So will the people who hate them.', 5);

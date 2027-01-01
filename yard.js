@@ -628,7 +628,7 @@ function yardTick(dt) {
 const yardDraw = hookable(function yardDraw(Q, vis) {
   if (G.in) return;
   for (const t of closeBy().m)
-    if (G.metal[t.id] === undefined && vis(t.x, t.y)) Q.push([t.x + t.y - 8, 7, () => drawScrap(t)]);
+    if (G.metal[t.id] === undefined && vis(t.x, t.y)) Q.push([t.x + t.y - 8, 7, () => drawScrap(t), undefined, t]);
 });
 
 /* ---------- sleep, and the medic's shelf ---------- */

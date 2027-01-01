@@ -133,10 +133,7 @@ function cellAt(e) {
 /* ---------- pop-up: things that throw ---------- */
 TIPS.dodge = [
   'Step out of the way',
-  () =>
-    TS(
-      '<circle cx="60" cy="16" r="9" stroke="#a8c070"/><path d="M60 28v14" stroke="#a8c070" stroke-dasharray="3 7"/><ellipse cx="60" cy="54" rx="15" ry="6" stroke="#e2563a"/><path d="M40 52H16M24 45l-8 7 8 7M80 52h24M96 45l8 7-8 7" stroke="#c99a4b"/>'
-    ),
+  () => tipArt('dodge'),
   () =>
     `<p>This one attacks from a distance. What it throws goes where you were heading, so <b>change direction</b> as it leaves, or stand behind something solid.</p><p>${key('<b>LB</b> turns on strafing: you keep facing it and shooting while the left stick slides you sideways. Press LB again to stop.', 'The <b>strafe button</b> keeps you facing it, so you can shoot while your left thumb slides you sideways. Tap it again to stop.', '<b>X</b> turns on strafing: you keep facing it and shooting while A and D slide you sideways. Press X again to stop.')}</p>`
 ];

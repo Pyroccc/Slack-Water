@@ -153,10 +153,7 @@ document.body.append(PSV);
 }
 TIPS.mind = [
   'Pain and sanity',
-  () =>
-    TS(
-      '<path d="M50 8a9 10 0 0 1 20 0c0 6-3 9-6 11v3h-8v-3c-3-2-6-5-6-11z"/><path d="M44 58V34q16-8 32 0v24"/><path d="M46 42h28" stroke="#fff" stroke-width="6" stroke-linecap="butt"/>'
-    ),
+  () => tipArt('mind'),
   () =>
     `<p><b>P/S</b> is how much more you can take. The white line inside your body figure drops from head to feet as it falls, and at <b>0%</b> you die.</p><p>Hits, bleeding, snags, silt, the Turn, hunger, thirst, no sleep and being alone in the dark all wear it down. Fires, sleep, food, company and ibuprofen bring it back.</p>`
 ];

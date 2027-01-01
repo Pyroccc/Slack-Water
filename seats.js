@@ -6,7 +6,7 @@ const SITK = { stool: 11, chair: 13, seat: 13 },
     const h = e.hat && HATLOOK[e.hat],
       g = h?.gear || LOOK[e.f]?.gear,
       f = h?.face ?? LOOK[e.f]?.face;
-    return !MASKD.includes(f) && g !== 'dive' && !(e.sx > 4);
+    return !MASKD.includes(f) && g !== 'breach' && g !== 'cowl' && !(e.sx > 4);
   };
 function seatsOf(f) {
   if (SITS[f]) return SITS[f];

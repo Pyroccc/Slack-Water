@@ -122,6 +122,10 @@ Anything caught on purpose goes through `oops(error, where)`, which counts it fo
 | `show.js` | Chest, bag and altar art, lead tins, the splash hymn and the credits |
 | `decor.js`, `rooms.js` | Faction looks, furniture, base layouts and stairs |
 | `grip.js` | Loot strip, selling cursor, dodge tip |
+| `survey.js` | The ground on the map: tree crowns, fields, contours, roofs, water |
+| `room.js` | The pack page on big and ultrawide monitors |
+| `masters.js`, `robes.js` | The eight portal masters and their pictures |
+| `tipart.js` | Pictures on the tutorial cards |
 | `marks.js` | Side-of-screen markers, portal map, money notices, controller stance (laser, crosshair, picking cover) |
 | `armory.js`, `smith.js` | More guns and the tiers; the smith at each base |
 | `suits.js` | Armor layers, exosuits, power armor, kits and batteries |

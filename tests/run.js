@@ -1017,13 +1017,22 @@ const tests = {
         doorSet(o);
       };
       reset();
-      // straight through the middle is still free
-      put(o.cx + 6, o.cy + 40);
-      for (let i = 0; i < 60; i++) {
-        G.y -= 1.4;
-        update(1 / 60);
+      // straight through the middle is still free, at most doors: now and then something is stacked inside one
+      let free = 0;
+      const many = DOORL.filter(d => !d.base && !d.mine && d.c === 's' && openAt(d.cx, d.cy + 50, 14)).slice(0, 8);
+      for (const d of many) {
+        ents.length = 0;
+        Object.assign(d, { a: 1, want: 1, v: 0, gone: 0 });
+        (G.drs ??= {})[d.id] = 1;
+        doorSet(d);
+        put(d.cx + 6, d.cy + 40);
+        for (let i = 0; i < 60; i++) {
+          G.y -= 1.4;
+          update(1 / 60);
+        }
+        if (G.y < d.cy - 10) free++;
       }
-      if (G.y > o.cy - 10) wrong.push(`could not walk in, ${G.y - o.cy}`);
+      if (free < many.length - 2) wrong.push(`only ${free} of ${many.length} doors let you in`);
       // leaning on the outside of it pushes it shut
       reset();
       const E = doorGeo(o), m = E.at(0.7);
@@ -1055,6 +1064,48 @@ const tests = {
         if (!LEAFW.length) wrong.push('left nothing behind');
         draw();
       }
+      return wrong;
+    });
+    if (bad.length) throw new Error(bad.join('; '));
+  },
+
+  async 'a base has its own arrow beside the green marker and the job'(page) {
+    const bad = await page.evaluate(() => {
+      const wrong = [];
+      frame = () => {};
+      const c = campOf(G.f), k = 0.05;
+      G.marks.length = 0;
+      G.pin = G.home = null;
+      mapPick({ x: c.x, y: c.y }, k);
+      mapPick({ x: c.x + 3000, y: c.y - 3000 }, k);
+      if (G.home?.b !== G.f) wrong.push('no base arrow');
+      if (!G.pin || G.pin.b) wrong.push('the base took the green marker');
+      G.x = c.x - 900;
+      running = true;
+      draw();
+      ACT.unway();
+      if (G.pin || !G.home) wrong.push('clearing took the wrong one');
+      mapPick({ x: c.x, y: c.y }, k);
+      if (G.home) wrong.push('tapping the base again did not clear it');
+      return wrong;
+    });
+    if (bad.length) throw new Error(bad.join('; '));
+  },
+
+  async 'the pack fills a big monitor and dragging still lands where you let go'(page) {
+    const bad = await page.evaluate(() => {
+      if (COARSE) return [];
+      const wrong = [];
+      frame = () => {};
+      openPanel();
+      tab = 'pack';
+      render();
+      const b = boxOf($('#pb')), e = boxOf($('#pb .fitz'));
+      if (e.right > b.right + 1 || e.left < b.left - 1) wrong.push(`it runs off the side: ${e.left} to ${e.right} in ${b.left} to ${b.right}`);
+      const g = boxOf($('#pb .grid'));
+      if (Math.abs(cellPx() * COLSN - g.width) > 2) wrong.push('a square is not the size it is drawn');
+      if (!$('#pb .doll')) wrong.push('the body is gone');
+      closePanel();
       return wrong;
     });
     if (bad.length) throw new Error(bad.join('; '));

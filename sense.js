@@ -41,16 +41,16 @@ const newPack = k => ({ k, pack: 1, id: uid++ }),
   BASEROWS = 5,
   packRows = () => BASEROWS + (G?.back ? PACKS[G.back.k].rows : 0) + (G?.suit?.up?.rows || 0);
 HATS.brass = {
-  name: 'Brass diving helmet',
+  name: 'Breacher gas mask',
   g: 4,
   armor: 60,
   env: 30,
   kg: 5.5,
   val: 8800,
-  d: 'Three portholes. The city sounds far away in here.'
+  d: 'A hard face, amber glass and one fat filter. You hear yourself breathe, and very little else.'
 };
-HATLOOK.brass = { gear: 'dive', gc: '#b98a45', face: '' };
-MATK.brass = 'bell';
+HATLOOK.brass = { gear: 'breach', gc: '#8d9080', face: '' };
+MATK.brass = 'rubber';
 SIZE.brass = [2, 2];
 ART.brass = () =>
   pa('M12 62C10 66 70 66 68 62L64 54H16Z', BR_) +
