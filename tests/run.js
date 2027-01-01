@@ -1473,6 +1473,39 @@ const tests = {
     if (!/hold Z\./.test(r[0]) || !/hold N\./.test(r[1])) throw new Error(r.join(' | '));
   },
 
+  'a swing blurs along the way the weapon came, and not when it is still': page =>
+    page.evaluate(() => {
+      running = false;
+      ents = [];
+      const L = [1, 1, 1],
+        long = Object.keys(GUNS).find(k => GUNS[k].kg > 3),
+        short = Object.keys(GUNS).find(k => GUNS[k].kg < 1.2),
+        stroke = X.stroke;
+      let n = 0;
+      const lines = t => {
+        mel.t = t * mel.T;
+        n = 0;
+        const blur = swingBlur(G.x, G.y, L);
+        blur(0);
+        blur(1);
+        return n;
+      };
+      try {
+        X.stroke = () => n++;
+        for (const [kind, gk] of [['knife'], ['fist'], ['bash', long], ['bash', short]])
+          for (const v of gk ? [0, 1] : [0]) {
+            mel = { a0: G.ang, a: G.ang, kind, t: 0, T: kind === 'knife' ? 0.3 : 0.5, hit: 1, reach: 58, v, gk };
+            const say = `${kind} ${gk || ''} ${v}: `;
+            if (lines(0)) throw new Error(say + 'blurred before it moved');
+            if (lines(0.45) < 40) throw new Error(say + 'no blur mid swing, ' + n);
+            if (lines(1)) throw new Error(say + 'blur left over at the end');
+          }
+      } finally {
+        X.stroke = stroke;
+        mel = null;
+      }
+    }),
+
   'taking a thing apart still breaks it into pieces': async page => {
     const r = await page.evaluate(() => [shatter.length, String(shatter).includes('wait'), typeof breakNeedle]);
     if (r[0] < 2 || !r[1] || r[2] !== 'function') throw new Error(JSON.stringify(r));

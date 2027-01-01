@@ -182,9 +182,9 @@ const faceOf = e => {
   },
   rdyOf = e => Math.round(easeOf(e).r * 3) / 3; // heads and guns turn; they do not flick
 /* ---------- a swing starts from where you were facing and never goes through what it hits ---------- */
-const smackAng = () => {
+const smackAng = (t = mel.t) => {
   const m = mel,
-    u = clamp(m.t / m.T, 0, 1),
+    u = clamp(t / m.T, 0, 1),
     d = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a)),
     e = u < 0.24 ? u / 0.24 : u > 0.66 ? 1 - (u - 0.66) / 0.34 : 1,
     s = e * e * (3 - 2 * e),
