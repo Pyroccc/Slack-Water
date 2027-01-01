@@ -333,7 +333,7 @@ const beastPages = () => [
       )
         .map(
           k =>
-            `<div class="rec" style="border-left:5px solid ${SNAGS[k].col};padding-left:10px"><b>${SNAGS[k].name}</b><small>${SNAGS[k].text}</small></div>`
+            `<div class="rec" style="border-left:5px solid ${SNAGS[k].col};padding-left:10px"><b>${SNAGS[k].name}</b><small>${kx(SNAGS[k].text)}</small></div>`
         )
         .join(
           ''

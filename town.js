@@ -408,7 +408,7 @@ function cityRoads(g, X1, Y1, k, w, h) {
             if (!segIn(c, r, v) || segT(c, r, v) !== T) continue;
             const wd = T === 3 ? 66 : T === 2 ? 22 : 40;
             g.strokeStyle = pass ? (T === 3 ? '#6d655b' : T === 2 ? '#3a3531' : '#4a443f') : '#100e0e';
-            g.lineWidth = pass ? Math.max(T === 3 ? 1.5 : 0.7, wd * k) : wd * k + (T === 2 ? 1.2 : 2.2);
+            g.lineWidth = (pass ? wd : wd + (T === 2 ? 9 : 16)) * k;
             edgePath(g, c, r, v, X1, Y1, k);
             g.stroke();
           }

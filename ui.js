@@ -37,7 +37,7 @@ function note(t, s = 3) {
     return;
   }
   notes.push({ t, e: performance.now() + s * 1000 });
-  if (notes.length > 3) notes.shift();
+  if (notes.length > 2) notes.shift();
 }
 
 /* ---------- saving ---------- */
@@ -995,7 +995,7 @@ const PAGE = {
     return `<h3>Controls</h3><p>One thumb moves, anywhere on that side of the screen; push further to run. Your other hand taps <b>Fire</b> and <b>Reload</b>. Aim locks to the nearest enemy in view. Tap an enemy to prefer them, or drag from Fire to aim by hand. Mouse, keyboard and controller controls are in Settings, under Controls.</p><h3>Light</h3><p>After dark, enemies spot you from twice as far while your lamp is on. Walls block light, so a glow around a corner means a fire, a lamp or a patrol.</p><h3>Staying alive</h3><p>Every eight to ten minutes the river surges. Sirens give you 45 seconds to get inside any walled building. After each Turn the snags move, new drift appears and stashes refill.</p><p>Found guns are worn out. Take spares apart, fit the best parts, then use a kit on what is left, one charge for each part. The barrel sets damage and the other four parts set jams.</p><p>Drift hides until a sounder is close enough. Carry one lead tin per piece. Two matching pieces, a tuning fork and trophies temper it into something stronger.</p><h3>Snags</h3>${Object.values(
       SNAGS
     )
-      .map(s => `<p><b>${s.name}.</b> ${s.text}</p>`)
+      .map(s => `<p><b>${s.name}.</b> ${kx(s.text)}</p>`)
       .join('')}<h3>Things that live here</h3>${Object.keys(BEASTS)
       .map(k => `<p><b>${BEASTS[k].name}.</b> ${BEASTLORE[k]}</p>`)
       .join(
@@ -1064,8 +1064,9 @@ function render() {
     .join('');
   b.innerHTML = (msg ? `<p class="msg" role="status">${msg}</p>` : '') + (view ? VIEW[view.t]() : PAGE[tab]());
   p.classList.toggle('loot', view?.t === 'loot');
-  b.scrollTop = top;
   p.hidden = false;
+  fillRoom(); // the page takes its real size here, before anything measures where things are
+  b.scrollTop = top;
   const sh = $('.sheet');
   if (sh) sh.scrollTop = stop;
   if (!view && tab === 'map') drawMap();
@@ -1297,6 +1298,7 @@ function hud() {
     hud.s = sig;
     $('#fig').innerHTML = figure(1);
   }
+  put('#purse', money(G.cash));
   put('#worst', `P/S ${pcOf(psOf() / 100)}%`);
   const qs = G.quick.map(k => k + count(k)).join();
   if (qs !== hud.q) {

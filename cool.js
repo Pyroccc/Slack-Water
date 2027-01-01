@@ -162,7 +162,7 @@ function pauldron(Q, q, hu, H, c, L, k, trim) {
         for (let i = n - 1; i >= 0; i--) X.lineTo(B[i][0], B[i][1]);
         X.closePath();
         X.strokeStyle = tint('#0e0b09', L);
-        X.lineWidth = 1.5;
+        X.lineWidth = 0.6;
         X.stroke();
         X.fillStyle = tint(c, L, 0.6);
         X.fill();

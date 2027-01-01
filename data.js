@@ -140,7 +140,7 @@ const SNAGS = {
     col: '#e7d7a8',
     r: 90,
     drift: ['bobbin', 'selvage'],
-    text: 'Threads too fine to see, strung at knee height. They only cut fast things. Walk: push the stick halfway, or hold Shift.'
+    text: 'Threads too fine to see, strung at knee height. They only cut fast things. Walk: push the stick halfway, or hold {walk}.'
   },
   shift: {
     name: 'Second Shift',

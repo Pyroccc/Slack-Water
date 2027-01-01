@@ -114,7 +114,7 @@ function paintMap(c, { own, st, me, sel, way, home, snags, marks, tasks, jobs })
     [18, '#23201f']
   ]) {
     g.fillStyle = c_;
-    const e = clamp(m * k, m / 18, m / 7);
+    const e = m * k;
     g.fillRect(X1(0) - e, Y1(0) - e, W * k + e * 2, H * k + e * 2);
   }
   {
@@ -147,18 +147,18 @@ function paintMap(c, { own, st, me, sel, way, home, snags, marks, tasks, jobs })
       x1_ = X1(OX + bankAt(q) * CW + 30),
       y = Y1(r * CH + 50);
     g.strokeStyle = n ? '#a79e92' : '#77706a';
-    g.lineWidth = n ? 3 : 5;
+    g.lineWidth = (n ? 60 : 80) * k;
     g.beginPath();
     g.moveTo(x0_, y);
     g.lineTo(x1_, y);
     g.stroke();
     if (r === 22) {
       g.fillStyle = '#8fb39c';
-      for (const x of [x0_ + 10, x1_ - 12]) g.fillRect(x - 2, y - 5, 4, 10);
+      for (const x of [x0_ + 110 * k, x1_ - 110 * k]) g.fillRect(x - 24 * k, y - 60 * k, 48 * k, 120 * k);
     }
   }
-  const RB_ = blocks.filter(b => isRural(b.c, b.r) && !own[b.c + ',' + b.r]);
-  for (const b of RB_) ruralBlock(g, b, X1, Y1, k);
+  const RB_ = blocks.filter(b => isRural(b.c, b.r) && !own[b.c + ',' + b.r]),
+    TREES_ = gdLay(g, own, X1, Y1, k, lw, lh).trees;
   ruralLand(g, RB_, X1, Y1, k);
   ruralRoads(g, X1, Y1, k);
   const EDG = [],
@@ -174,28 +174,6 @@ function paintMap(c, { own, st, me, sel, way, home, snags, marks, tasks, jobs })
       bw = (b.w + 68) * k,
       bh = (b.h + 68) * k;
     if (x > lw || y > lh || x + bw < 0 || y + bh < 0) continue;
-    g.fillStyle =
-      f && !SVKIND[b.k]
-        ? '#4a4038'
-        : {
-            park: '#3f4a34',
-            grave: '#3f4a40',
-            chapel: '#3f4a40',
-            green: '#3b4232',
-            woods: '#37442d',
-            pond: '#3f4a34',
-            campus: '#4a4340',
-            square: '#4d4640',
-            approach: '#4a4a3a',
-            orchard: '#3f4730',
-            field: '#4a4530',
-            mire: '#3a4236',
-            barn: '#463d31',
-            farm: '#454231'
-          }[b.k] || '#3b3635';
-    cellPath(g, b, X1, Y1, k);
-    g.fill();
-    cellPath((INK[SVKIND[b.k] || 'pave'] ??= svPath()), b, X1, Y1, k);
     if (f) WASH.push([b, FACTIONS[f].col, s === 'enemy' ? 0.3 : s === 'wary' ? 0.36 : s === 'you' ? 0.62 : 0.44]);
     if (b.k === 'pond' || b.k === 'creek') {
       const p = (INK.wet ??= new Path2D());
@@ -217,11 +195,6 @@ function paintMap(c, { own, st, me, sel, way, home, snags, marks, tasks, jobs })
       }
     }
   }
-  for (const [n, p] of Object.entries(INK)) {
-    if (n === 'wet') continue;
-    g.fillStyle = svInk(g, n, X1, Y1, k);
-    g.fill(p);
-  }
   if (INK.wet) svWater(g, INK.wet, X1, Y1, k);
   svRelief(g, X1, Y1, k, lw, lh);
   // whose ground it is goes over the top as a wash, so the land still shows through it
@@ -237,16 +210,17 @@ function paintMap(c, { own, st, me, sel, way, home, snags, marks, tasks, jobs })
     cellPath(g, b, X1, Y1, k);
     g.clip();
     g.strokeStyle = '#e2563a99';
-    g.lineWidth = 1.4;
-    for (let i = -bh * 1.6; i < bw * 1.6; i += 7) {
-      g.beginPath();
+    g.lineWidth = 11 * k;
+    g.beginPath();
+    for (let i = -bh * 1.6; i < bw * 1.6; i += 56 * k) {
       g.moveTo(x + i, y + bh * 1.4);
       g.lineTo(x + i + bh * 1.8, y - bh * 0.4);
-      g.stroke();
     }
+    g.stroke();
     g.restore();
   }
   cityRoads(g, X1, Y1, k, lw, lh);
+  gdTrees(g, TREES_, X1, Y1, k, lw, lh);
   for (const [c, r, v, col] of EDG) {
     g.strokeStyle = col;
     edgePath(g, c, r, v, X1, Y1, k);
@@ -268,13 +242,7 @@ function paintMap(c, { own, st, me, sel, way, home, snags, marks, tasks, jobs })
   for (const s of solids)
     if (opaque(s) && s.x > OX && s.x < W && !s.b && inL(X1(s.x), Y1(s.y), 60)) {
       const [bx, by] = bent(s);
-      RFS.push([
-        X1(s.x) + bx * k,
-        Y1(s.y) + by * k,
-        Math.max(1, s.w * k),
-        Math.max(1, s.h * k),
-        (s.x * 3 + s.y * 7) | 0
-      ]);
+      RFS.push([X1(s.x) + bx * k, Y1(s.y) + by * k, s.w * k, s.h * k, (s.x * 3 + s.y * 7) | 0]);
     }
   for (const q of BLD) {
     if (!inL(X1(q.x), Y1(q.y), q.w * k + 60)) continue;

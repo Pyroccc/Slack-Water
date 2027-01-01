@@ -167,8 +167,8 @@ function strikeAt(x, y, z = 0) {
     if (ins) {
       creak(0.9);
       dustFall([5, 10, 16][LV]);
-      for (let i = 0; i < 4; i++)
-        layerT(AC?.currentTime + 0.05 + i * R(0.05, 0.11) || 0, R(80, 120), 0.09, 0.3, 'sine', 52);
+      for (let i = 0; AC && i < 4; i++)
+        layerT(AC.currentTime + 0.05 + i * R(0.05, 0.11), R(80, 120), 0.09, 0.3, 'sine', 52);
     }
   }, wait * 1000);
   if (!z) {

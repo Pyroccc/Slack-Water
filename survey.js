@@ -1,13 +1,24 @@
 // Slack Water: the look of the map. What is on the ground is drawn the way a surveyor would put it on paper: tree crowns for
 // woods, furrows for fields, reeds for wet ground, ripples on the river, and light falling across the hills.
-const SVTILE = {};
-// one 256 px square that repeats, in black and white with holes, so it takes the color of whatever it is laid over
-function svTile(kind) {
-  if (SVTILE[kind]) return SVTILE[kind];
+const SVTILE = {},
+  SVU = 4, // world pixels to one unit of a tile, at every zoom: a tree stays the same tree, it only gets nearer
+  SVTOP = 2; // the sharpest copy is 256 << 2 across
+// one 256 unit square that repeats, in black and white with holes, so it takes the color of whatever it is laid over.
+// lv: how sharp. The same drawing at 256 * 2 ** lv pixels; small copies are averaged down from bigger ones, so they never shimmer
+function svTile(kind, lv) {
+  const id = kind + lv;
+  if (SVTILE[id]) return SVTILE[id];
+  if (lv < 1) {
+    const a = svTile(kind, lv + 1),
+      b = document.createElement('canvas');
+    b.width = b.height = a.width / 2;
+    b.getContext('2d').drawImage(a, 0, 0, b.width, b.height);
+    return (SVTILE[id] = b);
+  }
   const n = 256,
     c = document.createElement('canvas'),
     r = seeded(kind.length * 131 + kind.charCodeAt(0) * 7 + kind.charCodeAt(2));
-  c.width = c.height = n;
+  c.width = c.height = n << lv;
   const g = c.getContext('2d'),
     wrap = (x, y, m, f) => {
       // anything over an edge comes back on the other side
@@ -32,37 +43,13 @@ function svTile(kind) {
         g.moveTo(u, w);
         g.lineTo(u + Math.cos(a) * l, w + Math.sin(a) * l);
         g.stroke();
-      }),
-    crown = (x, y, m) =>
-      wrap(x, y, m * 2, (u, w) => {
-        g.fillStyle = ink(0, 0.34);
-        g.beginPath();
-        g.ellipse(u + m * 0.75, w + m * 0.15, m, m * 0.86, 0, 0, 7);
-        g.fill();
-        g.fillStyle = ink(0, 0.3);
-        g.beginPath();
-        for (let i = 0; i < 9; i++) {
-          const a = i * 0.698,
-            q = m * (0.84 + ((x * 13 + i * 37) % 10) * 0.03);
-          g.lineTo(u + Math.cos(a) * q, w + Math.sin(a) * q);
-        }
-        g.fill();
-        // lit from the top left of the finished map, which is straight left here
-        g.fillStyle = ink(1, 0.15);
-        g.beginPath();
-        g.ellipse(u - m * 0.3, w, m * 0.5, m * 0.55, 0, 0, 7);
-        g.fill();
-        g.fillStyle = ink(1, 0.16);
-        g.beginPath();
-        g.ellipse(u - m * 0.45, w, m * 0.2, m * 0.26, 0, 0, 7);
-        g.fill();
       });
+  g.scale(1 << lv, 1 << lv);
   if (kind !== 'water' && kind !== 'sheet')
     for (let i = 0; i < 26; i++) blot(r() * n, r() * n, 20 + r() * 46, r() < 0.5, 0.05 + r() * 0.06);
   if (kind === 'grass' || kind === 'grave')
     for (let i = 0; i < 520; i++)
       tick_(r() * n, r() * n, -0.785 + (r() - 0.5) * 0.7, 2 + r() * 3, r() < 0.5, 0.1 + r() * 0.1, 0.8);
-  if (kind === 'grass') for (let i = 0; i < 9; i++) crown(r() * n, r() * n, 3.5 + r() * 3);
   if (kind === 'grave')
     for (let y = 12; y < n; y += 21)
       for (let x = 10; x < n; x += 16)
@@ -71,17 +58,10 @@ function svTile(kind) {
           tick_(x + 1, y + 2, 0, 5, 0, 0.4, 1.2);
         }
   if (kind === 'woods') {
-    const L = [];
-    for (let i = 0; i < 900 && L.length < 150; i++) {
-      const p = [r() * n, r() * n, 6 + r() * 6];
-      const near = (a, b) => Math.min(Math.abs(a - b), n - Math.abs(a - b));
-      if (L.every(q => Math.hypot(near(p[0], q[0]), near(p[1], q[1])) > (p[2] + q[2]) * 0.72)) L.push(p);
-    }
-    for (const p of L) crown(...p);
+    // the floor of a wood: leaf litter and patches of light. The trees are drawn one by one, in ground.js
+    for (let i = 0; i < 16; i++) blot(r() * n, r() * n, 8 + r() * 16, r() < 0.3, 0.1);
+    for (let i = 0; i < 620; i++) tick_(r() * n, r() * n, r() * 6.28, 1 + r() * 2, r() < 0.4, 0.1 + r() * 0.1, 0.9);
   }
-  if (kind === 'orchard')
-    for (let y = 16; y < n; y += 32)
-      for (let x = 16; x < n; x += 32) if (r() < 0.9) crown(x + r() * 2, y + r() * 2, 7.5 + r() * 1.5);
   if (kind === 'field')
     for (let y = 0; y < n; y += 8) {
       for (let x = 0; x < n; x += 16) tick_(x, y + Math.sin((x / n) * 6.2832) * 1.2, 0, 16, 0, 0.16 + r() * 0.14, 1.5);
@@ -128,7 +108,7 @@ function svTile(kind) {
     }
   }
   if (kind === 'water') {
-    for (let i = 0; i < 20; i++) blot(r() * n, r() * n, 26 + r() * 50, r() < 0.45, 0.07);
+    for (let i = 0; i < 20; i++) blot(r() * n, r() * n, 26 + r() * 50, r() < 0.45, 0.04);
     for (let i = 0; i < 130; i++) {
       // ripples lie across the finished map
       const x = r() * n,
@@ -151,16 +131,17 @@ function svTile(kind) {
       g.stroke();
     }
   }
-  return (SVTILE[kind] = c);
+  return (SVTILE[id] = c);
 }
-// laid on the world, not on the glass: it pans with the map, and changes size in halves as you zoom so the strokes stay fine
-function svInk(g, kind, X1, Y1, k, turn = 0, size = 1) {
-  const o = 2 ** Math.round(Math.log2(0.72 / k)),
-    p = g.createPattern(svTile(kind), 'repeat');
+// laid on the world, not on the glass: it pans and zooms with the land, and only the sharpness of the copy follows the zoom
+function svInk(g, kind, X1, Y1, k, turn = 0) {
+  const m = g.getTransform(),
+    lv = clamp(Math.ceil(Math.log2(k * SVU * Math.hypot(m.a, m.b)) - 0.01), -4, SVTOP),
+    p = g.createPattern(svTile(kind, lv), 'repeat');
   p.setTransform(
     new DOMMatrix()
       .translate(X1(0), Y1(0))
-      .scale(k * o * size)
+      .scale((k * SVU) / 2 ** lv)
       .rotate(turn)
   );
   return p;
@@ -263,13 +244,12 @@ function svRelief(g, X1, Y1, k, lw, lh) {
   g.translate(X1(0), Y1(0));
   g.scale(k, k);
   g.strokeStyle = '#d9c9a6';
-  const al = clamp((k - 0.045) * 6, 0, 1) * clamp(0.1 + k * 0.6, 0.1, 0.2),
-    T = 24 * h.q;
-  for (const [id, p] of al > 0 ? h.P : []) {
+  const T = 24 * h.q;
+  for (const [id, p] of h.P) {
     const [i, j, big] = id.split(',').map(Number);
     if (X1(i * T) > lw || X1((i + 1) * T) < 0 || Y1(j * T) > lh || Y1((j + 1) * T) < 0) continue;
-    g.globalAlpha = al * (big ? 1.7 : 1);
-    g.lineWidth = (big ? 1.1 : 0.8) / k;
+    g.globalAlpha = big ? 0.3 : 0.18;
+    g.lineWidth = big ? 8 : 6;
     g.stroke(p);
   }
   g.restore();
@@ -277,15 +257,10 @@ function svRelief(g, X1, Y1, k, lw, lh) {
 /* ---------- buildings ---------- */
 const SVROOF = ['#4a4340', '#5a463c', '#3e4144', '#52493c', '#443a38'];
 function svRoofs(g, R_, k) {
-  // R_: [x, y, w, h, n] in map pixels. A shadow, a roof, its lit edge, and a ridge once there is room for one
-  if (k < 0.045) {
-    g.fillStyle = '#0d0a0b';
-    g.globalAlpha = 0.45;
-    for (const [x, y, w, h] of R_) g.fillRect(x, y, w, h);
-    g.globalAlpha = 1;
-    return;
-  }
-  const s = clamp(26 * k, 1.2, 6),
+  // R_: [x, y, w, h, n] in map pixels. A shadow, a roof, its lit edge, and a ridge if the building is big enough for one.
+  // Every size here is a size on the ground, so a roof is the same roof at every zoom
+  const s = 22 * k,
+    in_ = 3 * k,
     sh = new Path2D(),
     lit_ = new Path2D(),
     dk = new Path2D(),
@@ -299,12 +274,12 @@ function svRoofs(g, R_, k) {
     sh.lineTo(x + w, y + h);
     sh.closePath();
     by[n % SVROOF.length].rect(x, y, w, h);
-    if (w < 7 || h < 7) continue;
-    lit_.moveTo(x + 0.6, y + h);
-    lit_.lineTo(x + 0.6, y + 0.6);
-    lit_.lineTo(x + w, y + 0.6);
+    if (w < 44 * k || h < 44 * k) continue;
+    lit_.moveTo(x + in_, y + h);
+    lit_.lineTo(x + in_, y + in_);
+    lit_.lineTo(x + w, y + in_);
     const m = Math.min(w, h) * (n % 3 === 0 ? 0.5 : 0.16);
-    if (m < 3) continue;
+    if (m < 9 * k) continue;
     if (n % 3 === 0) {
       // hipped
       const a = w > h ? [x + m, y + h / 2, x + w - m, y + h / 2] : [x + w / 2, y + m, x + w / 2, y + h - m];
@@ -337,7 +312,7 @@ function svRoofs(g, R_, k) {
     g.fill(p);
   });
   g.globalAlpha = 1;
-  g.lineWidth = 1;
+  g.lineWidth = 6 * k;
   g.strokeStyle = '#0d0a0b7a';
   g.stroke(dk);
   g.strokeStyle = '#e7d8bd52';

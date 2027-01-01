@@ -7,6 +7,7 @@ const TIER = [
   { n: 'Blue', c: '#62a8ea', t: 'tool3' },
   { n: 'Purple', c: '#b985ea', t: 'tool4' }
 ];
+const KITP = 0.05; // how often a suited body or a purple stash also holds an exosuit or power armor kit
 const bestTool = () => [4, 3, 2, 1].find(n => count('tool' + n) || count('tool' + n, G.stash)) || 0;
 function markStash(tier) {
   G.marks ??= [];
@@ -79,6 +80,7 @@ function stashLoot(t) {
     add('clapper', 2);
     if (rnd() < 0.5) g(['adair', 'flywheel', 'verdict', 'gavel', 'slackline'], 70, 90);
     L.push(newDrift(pick(Object.keys(DRIFT)), 2));
+    if (rnd() < KITP) add(pick(['xk', 'wk']), 1);
   }
   if (rnd() < [0, 0.34, 0.28, 0.24, 0.2][t]) L.push(newPack(['', 'satchel', 'ruck', 'frame', 'hauler'][t]));
   return L;

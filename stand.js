@@ -21,6 +21,7 @@ const stanceIcon = hookable(function stanceIcon() {
 
 /* ---------- finding a way round ---------- */
 const openAt = (x, y, r) => {
+  if (!Number.isFinite(x + y)) return false; // nowhere is never open, and looking for it would never end
   for (let i = Math.floor((x - r) / GC); i <= Math.floor((x + r) / GC); i++)
     for (let j = Math.floor((y - r) / GC); j <= Math.floor((y + r) / GC); j++)
       for (const s of grid.get(gk(i, j)) || []) {

@@ -1,6 +1,69 @@
 // Slack Water: what changed, newest first. The newest is the patch you are playing; the forty before it stay readable.
 const NEWS = [
   [
+    '0.7409',
+    "Nobody's walls are the same",
+    [
+      'Roll the mouse wheel to zoom the street in and out. On a phone, spread or pinch two fingers. Trackpads and the + and - keys work too. Settings, Screen has a button for the normal size.',
+      'The wheel used to swap guns. F still does, and you can give the wheel back to guns in Settings, Controls.',
+      'Rooms have their own walls now. Ninety-nine different things hang on them or have happened to them, no room has the same one twice, and each faction puts up its own.',
+      'Spindles no longer come at you all at once. One hangs back, or two if there are four or more, and spits dark green needles that do a little damage and leave a little silt. Get behind something solid, or knock the spitter to make it stop.',
+      'Swapping guns, armor, hats and belt pieces is one clean move: the two things trade places, and each of them is there once. Change your mind halfway and it turns round.',
+      'Trees on the map are never cut off, and where no street parts them, grass, pavement, woods, marsh and graveyard run into each other.',
+      'Everyone has been drawn again from the bones up: faces that catch the light, thirty new faces, fourteen hairstyles and new beards, hands with fingers and boots with soles. Your own face is the one you chose.',
+      'The Millrace minigun is drawn the way every other gun is, in the pack and in the hands.',
+      'In the main hall of any base the rain goes soft and low overhead. Thunder and birdsong are duller in there too.',
+      'Exosuit and power armor kits can be found now, if rarely: on somebody wearing a suit, or in a purple stash.',
+      'The Guide said to hold Shift to walk through the Loom. Shift runs. It names the right key now, whatever you have set it to.',
+      'One guard at each base no longer stands in a heap of scrap, and a chest at the Arsenal came out of the wall.'
+    ]
+  ],
+  [
+    '0.7408',
+    'Money in hand',
+    [
+      'What money you have is at the upper left while you play, in gold above your armor. It changes the moment you earn or spend, so there is no need to open the pack to check.'
+    ]
+  ],
+  [
+    '0.7407',
+    'The same map, nearer',
+    [
+      'The map is one drawing at every zoom. A wood keeps the same trees in the same places as you go in and out, instead of turning from a cluster into single trees.',
+      'The same goes for orchards, plowed fields, marsh, graves, grass, pavement, water, roofs, streets, bridges and hill lines.',
+      'Roofs and hill lines show from the farthest zoom now, where they used to drop out.'
+    ]
+  ],
+  [
+    '0.7406',
+    'Last Warm Night',
+    [
+      'The title piece for guitar and worn-out tape is called Last Warm Night now, and it has been played again from the start: slower, softer, and easier on the ears.',
+      'Its guitar is muffled and no longer clicks, the brushes are gone, and the tune came down an octave. Somebody hums it where the cello used to cut through.',
+      'There is more air around it: long chords that swell and fade, an echo off the far bank, and water coming and going underneath.'
+    ]
+  ],
+  [
+    '0.7405',
+    'One file',
+    [
+      'The game also comes as one file you can keep, with its lettering inside. It opens with no connection and looks the same. Only co-op needs the internet.',
+      'What the anomalies are painted with gets made while the game loads, instead of the first time you walk up to one.',
+      'Lightning close to a building no longer trips over itself on a device with no sound.'
+    ]
+  ],
+  [
+    '0.7404',
+    'Out of the way',
+    [
+      'Messages keep to the top edge now, smaller and never more than two at once. The notice about whose ground you are on sits neatly under them.',
+      'Tutorial and saving cards are a low strip along the top, so you can still see the street.',
+      'On a computer the stance key is C. It was Ctrl, and Ctrl with W shuts the window, which felt like a crash on the way to cover. If you want Ctrl back, Settings, Controls.',
+      'If the graphics driver restarts, the game paints itself again instead of going blank. If it is ever cut off, the settings say what it was doing at the time.',
+      'Arrows to the boards no longer print over each other.'
+    ]
+  ],
+  [
     '0.7401',
     'The survey',
     [
@@ -159,9 +222,9 @@ const NEWS = [
   ],
   [
     '0.676',
-    'Firefly in a Jar',
+    'Last Warm Night',
     [
-      'Two new pieces for the title screen: Firefly in a Jar, for nylon guitar, cello and a worn-out tape, and Mile Marker Zero, a western for baritone guitar and pedal steel',
+      'Two new pieces for the title screen: Last Warm Night, for nylon guitar, cello and a worn-out tape, and Mile Marker Zero, a western for baritone guitar and pedal steel',
       'The title screen picks one of its three pieces at random when you arrive, and a different one each time a piece ends',
       'Claim a supply job and its card is carried to the right-hand end of the line while the others close up. It used to vanish and the whole line jumped',
       'Claimed supply jobs are green, like the things they ask for, and stay on the board until you hand them over',

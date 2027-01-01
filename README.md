@@ -12,7 +12,7 @@ Open `index.html` in a browser. There is no build step and nothing to install.
 
 To play it at a public link, turn on GitHub Pages: **Settings > Pages > Deploy from a branch > main, / (root)**.
 
-`python3 tools/build.py` makes a single-file copy at `dist/Slack-Water.html`.
+`python3 tools/build.py` makes the release at `dist/index.html`: every script, the page and both fonts in one file that opens with no connection. It leaves out the test room (`lab.js`); add `--lab` to keep it.
 
 ## Keeping your saves
 
@@ -45,6 +45,8 @@ updateHud.after(() => { /* the display */ });
 
 `drawAir`, `drawLights`, `offerActions` and `drawDueArrows` work the same way. Hooks run in the order they were added; `before` hooks run first, newest first.
 
+A new file goes into the list at the bottom of `index.html` and into `tools/modules.json`; the build stops if the two disagree.
+
 ### Overrides
 
 Some features have to change what a step is given, or stop it: armor changes the damage passed to `hurt`, and an anomaly can cancel `doUse`. Those still save the old function and replace it with one that calls it, so the order of files matters. `hurt`, `hurtMe`, `die`, `think`, `openPanel` and `render` are the main ones. Always call through the name; do not keep an early reference.
@@ -61,6 +63,7 @@ npm install
 npm run lint          # undefined names, dead code, loose comparisons
 npm run format        # Prettier
 npm test              # plays the game headless; fails on any error, thrown or caught
+python3 tools/build.py --test && BUILD=1 npm test   # the same tests on the one-file release
 node tests/compare.js <before> <after>   # did a refactor change a single pixel?
 ```
 
@@ -68,6 +71,7 @@ Anything caught on purpose goes through `oops(error, where)`, which counts it fo
 
 | File | What it does |
 | --- | --- |
+| `tuning.js` | One place to change a number after release; `boot.js` applies it last |
 | `core.js` | Hooks, error reporting, and saving to the browser |
 | `turn.js` | Screen size, touch coordinates, turning the game sideways or upright |
 | `data.js` | Factions, guns, suits, items, recipes, hazards, creatures |
@@ -78,6 +82,9 @@ Anything caught on purpose goes through `oops(error, where)`, which counts it fo
 | `sense.js` | Backpacks, long-range stance aim, off-screen cues, timed item use |
 | `stash.js` | Tiered stashes, tools and recipes |
 | `figures.js` | Isometric projection, skeletal people and creatures |
+| `flesh.js` | People as lit surfaces: meshes, a depth buffer, shading for skin, hair, cloth and leather |
+| `faces.js` | Heads: skull, face, eyes, the 14 hairstyles, beards |
+| `limbs.js` | Arms, hands, legs, boots and the trunk |
 | `gear.js` | Extra armor and helmets, technician upgrade trees |
 | `light.js` | Light map, ray-cast shadows, weather, adaptive resolution |
 | `iso.js` | Scene drawing and render caches |
@@ -167,6 +174,8 @@ Anything caught on purpose goes through `oops(error, where)`, which counts it fo
 | `beasts.js`, `vermin.js` | Creatures carved in 3D and baked as pictures from every side; rats, mice and squirrels |
 | `gore.js`, `fog.js`, `radio.js` | Blood on the glass and the heartbeat; fog; the radio in each base and its songs |
 | `litter.js`, `lead.js` | Crates, opened and unopened; map arrows for the first job |
+| `zoom.js` | Zooming the camera in play: mouse wheel, keys and a two-finger pinch |
+| `notice.js` | Messages along the top edge; repainting after a graphics restart; what the game was doing if it was cut off |
 | `boot.js` | Start-up |
 
 ## Worth a look

@@ -836,6 +836,8 @@ const boardsDue = () => (G.hintS || 0 || G.tasks.length ? [] : ['board', 'sboard
     G.hintS = (G.hintS || 0) | b;
     if (!boardsDue().length) G.hint = 0;
   };
+const BARR = [];
+let NOTEB = 0; // how far down the messages reach
 function boardArrow([bx, by], name, n, col = '#ffffff') {
   const [sx, sy] = toScreen(bx, by, 62),
     m = 54,
@@ -851,6 +853,10 @@ function boardArrow([bx, by], name, n, col = '#ffffff') {
     x = p.x + Math.cos(p.a) * b;
     y = p.y + Math.sin(p.a) * b;
     a = p.a;
+    if (NOTEB && Math.abs(x - vw / 2) < 270 && y < NOTEB + 30) y = NOTEB + 30; // below the messages along the top
+    const q = BARR[n - 1];
+    if (n && q && tick - q[2] < 0.2 && Math.abs(q[0] - x) < 130 && Math.abs(q[1] - y) < 40) y = q[1] + 46; // and not through its neighbor
+    BARR[n] = [x, y, tick];
   }
   if (y < 150 && x < 270) {
     off ? (x = 270) : 0;

@@ -653,87 +653,30 @@ const LAND = {
   green: '#3f4830',
   park: '#38452e'
 };
-function ruralBlock(g, b, X1, Y1, k) {
-  const x = X1(OX + b.c * CW),
-    y = Y1(b.r * CH),
-    w = CW * k,
-    h = CH * k;
-  g.fillStyle = '#3b422c';
-  g.fillRect(x - 0.6, y - 0.6, w + 1.2, h + 1.2);
-}
 function ruralLand(g, B, X1, Y1, k) {
-  // open ground first, then whatever grows or lies on it, each with its own hand
+  // the ground itself is laid in ground.js. Here: plowed land inside its hedges, then the water
   if (!B.length) return;
-  const all = new Path2D(),
-    by = {};
-  for (const b of B) all.rect(X1(OX + b.c * CW) - 0.6, Y1(b.r * CH) - 0.6, CW * k + 1.2, CH * k + 1.2);
-  g.fillStyle = svInk(g, 'grass', X1, Y1, k);
-  g.fill(all);
   for (const b of B) {
-    const c = LAND[b.k];
-    if (!c) continue;
-    const x = X1(b.x + b.w * (0.35 + hq_(b.c, b.r, 1) * 0.3)),
-      y = Y1(b.y + b.h * (0.35 + hq_(b.c, b.r, 2) * 0.3)),
-      R1 = CW * k * (0.6 + hq_(b.c, b.r, 3) * 0.3),
-      n = 20,
-      P = [],
-      p = new Path2D(),
-      tame = b.k === 'field' || b.k === 'farm' || b.k === 'orchard';
-    if (tame) {
-      // worked land has corners
-      const a0 = (hq_(b.c, b.r, 5) - 0.5) * 0.34;
-      for (const [u, v] of [
-        [-1, -1],
-        [0.1, -1.08],
-        [1, -0.9],
-        [1.06, 0.2],
-        [0.94, 1],
-        [-0.3, 1.05],
-        [-1.03, 0.9]
-      ]) {
-        const q = R1 * (0.74 + hq_(b.c * 5 + u * 9, b.r + v * 7, 4) * 0.12);
-        P.push([x + (u * Math.cos(a0) - v * Math.sin(a0)) * q, y + (u * Math.sin(a0) + v * Math.cos(a0)) * q]);
-      }
-      P.forEach((q, i) => (i ? p.lineTo(...q) : p.moveTo(...q)));
-    } else {
-      for (let i = 0; i < n; i++) {
-        const a = (i / n) * 6.2832,
-          q = R1 * (0.8 + hq_(b.c * 11 + i, b.r, 4) * 0.24 + Math.sin(a * 3 + b.c) * 0.09);
-        P.push([x + Math.cos(a) * q, y + Math.sin(a) * q]);
-      }
-      P.forEach((q, i) => {
-        const o = P[(i + 1) % n],
-          m = [(q[0] + o[0]) / 2, (q[1] + o[1]) / 2];
-        i ? p.quadraticCurveTo(...q, ...m) : p.moveTo(...m);
-      });
-      p.quadraticCurveTo(...P[0], (P[0][0] + P[1][0]) / 2, (P[0][1] + P[1][1]) / 2);
-    }
-    p.closePath();
-    (by[b.k] ??= []).push([p, b]);
-  }
-  for (const [kind, L] of Object.entries(by)) {
-    const ink = SVKIND[kind] || 'grass';
-    for (const [p, b] of L) {
-      g.fillStyle = LAND[kind];
-      g.globalAlpha = 0.86;
-      g.fill(p);
-      g.globalAlpha = 1;
-      g.fillStyle = svInk(
-        g,
-        ink,
-        X1,
-        Y1,
-        k,
-        ink === 'field' ? Math.round(hq_(b.c, b.r, 6) * 3) * 45 + (hq_(b.c, b.r, 5) - 0.5) * 19 : 0
-      );
-      g.fill(p);
-      if (ink === 'field' || ink === 'orchard') {
-        // a hedge or a wall round it
-        g.strokeStyle = '#15170fb0';
-        g.lineWidth = Math.max(0.8, 9 * k);
-        g.stroke(p);
-      }
-    }
+    if (!gdHedged(b.k)) continue;
+    const p = new Path2D(),
+      ink = gdInk(b.k);
+    gdTrace(p, gdShape(b), X1, Y1);
+    g.fillStyle = LAND[b.k];
+    g.globalAlpha = 0.86;
+    g.fill(p);
+    g.globalAlpha = 1;
+    g.fillStyle = svInk(
+      g,
+      ink,
+      X1,
+      Y1,
+      k,
+      ink === 'field' ? Math.round(hq_(b.c, b.r, 6) * 3) * 45 + (hq_(b.c, b.r, 5) - 0.5) * 19 : 0
+    );
+    g.fill(p);
+    g.strokeStyle = '#15170fb0';
+    g.lineWidth = 9 * k;
+    g.stroke(p);
   }
   const run = new Path2D(),
     wet = new Path2D();
@@ -762,10 +705,10 @@ function ruralLand(g, B, X1, Y1, k) {
 // still water: a muddy rim, the deep part, and ripples
 function svWater(g, p, X1, Y1, k) {
   g.strokeStyle = '#1a1f17';
-  g.lineWidth = Math.max(1.5, 36 * k);
+  g.lineWidth = 36 * k;
   g.stroke(p);
   g.strokeStyle = '#54665d';
-  g.lineWidth = Math.max(0.8, 13 * k);
+  g.lineWidth = 13 * k;
   g.stroke(p);
   g.fillStyle = '#1d3a3e';
   g.fill(p);
@@ -783,11 +726,12 @@ function ruralRoads(g, X1, Y1, k) {
     for (const v of [0, 1])
       for (const [q, t] of Object.entries(v ? KV : KH)) {
         if (t !== S) continue;
-        const [c, r] = q.split(',').map(Number),
-          P = lanePts(c, r, v, 2.9, 12);
+        const [c, r] = q.split(',').map(Number);
+        if (!gdOpen(c, r, v)) continue; // the city has a street here already
+        const P = lanePts(c, r, v, 2.9, 12);
         g.strokeStyle = pass ? (t === 2 ? '#a3998a' : '#8d7c5c') : '#15130f';
-        g.lineWidth = (t === 2 ? 62 : 40) * k + (pass ? 0.4 : 2);
-        if (pass && t === 1 && k > 0.06) g.setLineDash([9, 3]);
+        g.lineWidth = ((t === 2 ? 62 : 40) + (pass ? 3 : 16)) * k;
+        if (pass && t === 1) g.setLineDash([72 * k, 24 * k]);
         g.beginPath();
         P.forEach((p, i) => (i ? g.lineTo(X1(p[0]), Y1(p[1])) : g.moveTo(X1(p[0]), Y1(p[1]))));
         g.stroke();
