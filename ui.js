@@ -403,16 +403,6 @@ const ACT = {
       msg = 'Cut it up for cloth.';
     } else if (i.part) {
       give('scrap', 1);
-    } else if (ITEMS[i.k].t === 'ammo') {
-      const n = Math.min(10, i.n),
-        h = i.n - n;
-      give('powder', Math.ceil(n * 0.25));
-      if (rnd() < 0.7) give('scrap', 1);
-      i.n = h;
-      if (h > 0) {
-        stats();
-        return;
-      }
     }
     rm(i);
     sel = null;
@@ -892,18 +882,7 @@ function detail(i) {
       sharpen(i);
   if (!on) {
     if (i.gun || i.suit || i.hat || i.pack || i.hide || i.part || ITEMS[i.k]?.t === 'ammo')
-      h +=
-        ITEMS[i.k]?.t === 'ammo'
-          ? btn(
-              'strip',
-              smithKit()
-                ? `Break 10 for powder (kit: ${Math.round(smithKit().cond)} left)`
-                : 'Break down: needs an ammo smithing kit',
-              v,
-              '',
-              !smithKit()
-            )
-          : stripBtn(i, v);
+      h += ITEMS[i.k]?.t === 'ammo' ? roundsBtn(i, v) : stripBtn(i, v);
     if (isHome()) h += btn('stash', inStash ? 'Take out' : 'Put in crate', v);
     if (!inStash && i.k !== 'plate') h += btn('drop', 'Drop', v, '', 0, 'bad');
   }

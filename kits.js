@@ -33,11 +33,6 @@ function kitJobs(i) {
         add('fix', `${k === 'sk1' ? 'Sew' : 'Plate'} ${nm(s)}, ${Math.round(s.cond)}%`, s.id, k);
     }
     none = 'Nothing you wear or carry needs this right now.';
-  } else if (k === 'amk') {
-    for (const a of G.inv)
-      if (ITEMS[a.k]?.t === 'ammo' && a.n >= 10) add('strip', `Break 10 of ${nameOf(a)}, ${a.n} left`, a.k);
-    none = 'You need at least ten rounds of one kind to break down.';
-    if (i.cond < 1) return '<small class="bad">This kit is used up.</small>';
   } else if (k === 'tin') {
     for (const d of [...G.belt, ...G.inv]) if (d.drift && !d.tin) add('tinin', `Seal ${nameOf(d)}`, d.id);
     none = 'You are not carrying any loose drift.';
