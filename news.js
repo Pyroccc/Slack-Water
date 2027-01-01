@@ -1,16 +1,6 @@
 // Slack Water: what changed, newest first. The newest is the patch you are playing; the forty before it stay readable.
 const NEWS = [
   [
-    '0.7409',
-    'Fair swap',
-    [
-      'Swapping guns, armor, hats and belt pieces is one clean move: the two things trade places, and each of them is there once.',
-      'Nothing flies in from off the screen any more. If its row in the pack is out of view, it fades at the edge.',
-      'Change your mind halfway and it turns round from where it is. Nothing else on the page jumps about while you swap.',
-      'On a big monitor things leave from and land exactly where they lie. That goes for quick slots, chests and bags you search too.'
-    ]
-  ],
-  [
     '0.7408',
     'Money in hand',
     [
