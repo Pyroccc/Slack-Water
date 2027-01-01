@@ -41,6 +41,57 @@ const tests = {
       localStorage.removeItem('test');
     }),
 
+  'every gun has a voice of its own, and one that is worked by hand is heard to be': page =>
+    page.evaluate(() => {
+      const ok = (v, why) => { if (!v) throw new Error(why); },
+        seen = {},
+        heard = [],
+        [A0, C0, L0] = [AC, clk, layerN],
+        gain = () => ({ gain: { value: 1, setTargetAtTime() {} }, connect() {} });
+      for (const k in GUNS) {
+        if (k === 'xbow') continue;
+        const [v, pitch] = GUNVOICE[k] || [];
+        ok(VOICE[v], k + ' has no voice');
+        ok(!seen[v + pitch], k + ' sounds just like ' + seen[v + pitch]);
+        seen[v + pitch] = k;
+      }
+      for (const v in VOICE) {
+        const m = shotMaker(VOICE[v], 22050);
+        let r = m.next();
+        while (!r.done) r = m.next();
+        const top = r.value.reduce((a, b) => Math.max(a, Math.abs(b)), 0);
+        ok(top > 0.5 && top <= 1, v + ' peaks at ' + top);
+      }
+      clk = (k, at) => heard.push([k, at]);
+      layerN = () => {};
+      try {
+        AC = {
+          state: 'running', currentTime: 0, sampleRate: 22050, destination: {},
+          createGain: gain,
+          createBiquadFilter: () => ({ frequency: {}, connect() {} }),
+          createBufferSource: () => ({ playbackRate: {}, connect() {}, start() {} }),
+          createDynamicsCompressor: () => ({ threshold: {}, ratio: {}, attack: {}, release: {}, connect() {} }),
+          createBuffer: (c, n) => ({ n, copyToChannel() {} })
+        };
+        const shot = (k, mag, far) => {
+          heard.length = 0;
+          gunSound({ k, mag, up: {}, parts: {} }, 1, far);
+          return heard.map(h => h[0]).join();
+        };
+        for (const k of ['sexton', 'puddler', 'ridge', 'slackline', 'taconic']) {
+          ok(shot(k, 3) === 'back,home', k + ' is not worked after a shot');
+          ok(heard[1][1] < GUNS[k].rate, k + ' is still being worked when the next shot goes');
+          ok(shot(k, 0) === '', k + ' is worked with nothing left to load');
+          ok(shot(k, 3, true) === '', k + ' is heard being worked from far off');
+        }
+        ok(shot('kestrel', 3) === '', 'a pistol was pumped');
+      } finally {
+        [AC, clk, layerN] = [A0, C0, L0];
+        BUS = SHOTBUS = lastShot = null;
+        for (const k in TAKES) delete TAKES[k];
+      }
+    }),
+
   'every page of the pack opens': async page => {
     for (const name of await page.evaluate(() => Object.keys(PAGE))) {
       await page.evaluate(n => { openGear(n); }, name);

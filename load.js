@@ -139,16 +139,9 @@ function loadJobs() {
     },
     () => rideGL && LV > 0 && !calm && rideGL()
   );
-  for (const k of new Set([
-    ...G.guns.filter(Boolean).map(g => gunKind(g.k)),
-    'pistol',
-    'rifle',
-    'shot',
-    'smg',
-    'heavy'
-  ]))
+  for (const k of new Set([...G.guns.filter(Boolean).map(g => voiceOf(g.k)[0]), ...Object.keys(VOICE)]))
     J.push(() => {
-      if (on() && !BAKED[k]?.length) keepShot(k, bakeShot(k, AC.sampleRate));
+      if (on() && !TAKES[k]?.length) bakeShot(k);
     });
   J.push(() => {
     $('#load u').innerHTML = G.inv

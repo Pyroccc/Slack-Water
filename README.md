@@ -91,7 +91,8 @@ Anything caught on purpose goes through `oops(error, where)`, which counts it fo
 | `cover.js` | Stance, strafing, cover |
 | `ui.js`, `inv.js`, `map.js` | Panels, trading, HUD, input, grid inventory, zoomable map |
 | `start.js`, `menu.js` | New-game menu, title screen, music, tutorial |
-| `systems.js`, `works.js` | Melee, skinning, jobs, levels, shelves, breakables, gunfire |
+| `systems.js`, `works.js` | Melee, skinning, jobs, levels, shelves, breakables |
+| `shots.js` | Gunfire: a voice for every gun, worked out sample by sample |
 | `tunes.js` | The title music: plucked strings worked out sample by sample, two pieces, and whose turn it is |
 | `turrets.js` | The three-barrel guns beside every way into a base |
 | `lots.js`, `cars.js` | Where cars were left and which way they face; what they look like |
