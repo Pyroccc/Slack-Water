@@ -1,5 +1,5 @@
 // Slack Water: the body, drawn as a river pilot's chart. A compass behind, and every part stepped inward in bands, the way a
-// chart shades from the bank to the channel. Its color is its health, the white line is P/S, and the outline is yours.
+// chart shades from the bank to the channel. Its color is its health, the blue line is magic while a Psychic Relay is on the belt, and the outline is yours.
 const CHBODY = [
     {
       legs: 'M62 114Q72 111 81 105Q84.8 122 80 143Q81.5 150 79.5 157Q83 170 77.3 187Q80.5 194 86 199Q85 203.5 69.5 203.5Q66.5 197 68.8 187Q65 172 67 157Q65 150 66.5 143Q61.5 128 62 114.0zM58 114Q48 111 39 105Q35.2 122 40 143Q38.5 150 40.5 157Q37 170 42.7 187Q39.5 194 34 199Q35 203.5 50.5 203.5Q53.5 197 51.2 187Q55 172 53 157Q55 150 53.5 143Q58.5 128 58 114.0z',
@@ -39,7 +39,8 @@ const chPart = (k, d, c, id) => {
 figure = lab => {
   const id = 'ch' + (figN = (figN + 1) % 999),
     v = G ? clamp((G.ps ?? 100) / 100, 0, 1) : 1,
-    y = 3 + (1 - v) * 198,
+    mg = G?.relay ? clamp((G.magic || 0) / 100, 0, 1) : -1,
+    y = 3 + (1 - mg) * 198,
     P = CHBODY[G?.look?.fem ? 1 : 0],
     low = v < 0.25 || ['head', 'torso'].some(k => !isWhite(k) && partPc(k) < 0.3),
     tx = k => (isWhite(k) ? (partPc(k) < 0.35 ? '#a5a39f' : '#dcdad5') : partPc(k) < 0.4 ? '#ff7a62' : '#ffe01a'),
@@ -47,13 +48,13 @@ figure = lab => {
     B = Object.keys(P)
       .map(k => chPart(k, P[k], partC(k), id))
       .join('');
-  return `<svg viewBox="-3 -1 ${lab ? 216 : 126} 208" class="fig${low ? ' low' : ''}" role="img" aria-label="Pain and sanity ${pcOf(v)}%. ${Object.keys(
+  return `<svg viewBox="-3 -1 ${lab ? 216 : 126} 208" class="fig${low ? ' low' : ''}" role="img" aria-label="${mg < 0 ? '' : `Magic ${Math.round(mg * 100)}. `}Pain and sanity ${pcOf(v)}%. ${Object.keys(
     LIMB
   )
     .map(k => `${LIMB[k][0]} ${isWhite(k) ? 'sound' : 'injured'} ${pcOf(partPc(k))}`)
     .join(', ')}">${CHROSE}${
-    v < 0.995
-      ? `<g opacity=".3">${B}</g><clipPath id="${id}"><rect x="-3" y="${y.toFixed(1)}" width="126" height="212"/></clipPath><g clip-path="url(#${id})">${B}</g><path d="M8 ${y.toFixed(1)}H112" stroke="#0b0909" stroke-width="5"/><path d="M9 ${y.toFixed(1)}H111" stroke="#fff" stroke-width="3"/>`
+    mg >= 0
+      ? `${B}<path d="M6 ${y.toFixed(1)}H114" stroke="#06101c" stroke-width="7"/><path d="M6 ${y.toFixed(1)}H114" stroke="#2f8cff" stroke-width="4.6"/><path d="M8 ${y.toFixed(1)}H112" stroke="#b9dcff" stroke-width="1.4"/>`
       : B
   }${lab ? `<g font-family="Barlow,sans-serif" font-weight="700" font-size="35" stroke="#0b0909" stroke-width="4.8" paint-order="stroke">${num('head', 36)}${num('torso', 88)}${num('arms', 140)}${num('legs', 192)}</g>` : ''}</svg>`;
 };

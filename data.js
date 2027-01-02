@@ -484,7 +484,13 @@ const ITEMS = {
     t: 'gear',
     d: 'Holds one piece of drift. Without one, drift leaks silt, even on your belt.'
   },
-  fork: { name: 'Tuning fork', kg: 0.3, val: 2600, t: 'gear', d: 'Needed to temper drift at a bench.' },
+  fork: {
+    name: 'Drift breaker',
+    kg: 0.3,
+    val: 2600,
+    t: 'gear',
+    d: 'Finds the note a piece of drift is held together by, and plays it. The drift comes apart into dark orange crystals. Also needed to temper drift at a bench.'
+  },
   tool1: { name: 'Hand tools', kg: 1.2, val: 900, t: 'tool', d: 'Opens basic recipes.' },
   tool2: { name: "Machinist's roll", kg: 2, val: 3200, t: 'tool', d: 'Opens advanced recipes.' },
   tool3: { name: "Master's chest", kg: 3, val: 9000, t: 'tool', d: 'Opens every recipe.' },

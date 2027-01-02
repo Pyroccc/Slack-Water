@@ -435,18 +435,20 @@ function targetAt(x, y) {
   return null;
 }
 const slotOk = (id, i) =>
-  id[0] === 'g' && id !== 'ground'
-    ? i.gun
-    : id === 'suit'
-      ? i.suit
-      : id === 'head'
-        ? i.hat
-        : id === 'back'
-          ? i.pack
-          : id === 'belt'
-            ? i.drift || i.hide
-            : id === 'dtool'
-              ? i.k === 'dtool'
+  id === 'relay'
+    ? i.k === 'relay'
+    : id[0] === 'g' && id !== 'ground'
+      ? i.gun
+      : id === 'suit'
+        ? i.suit
+        : id === 'head'
+          ? i.hat
+          : id === 'back'
+            ? i.pack
+            : id === 'belt'
+              ? i.drift || i.hide
+              : id === 'dtool'
+                ? i.k === 'dtool'
               : id[0] === 'q'
                 ? !i.id && ['med', 'food', 'gear'].includes(ITEMS[i.k]?.t)
                 : id === 'ground';

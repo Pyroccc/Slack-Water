@@ -2670,6 +2670,148 @@ const tests = {
       ok(botName(G.bots[0]) === 'QS Mark I', 'an empty name should give the model back');
       closePanel();
     });
+  },
+
+  async 'drift breaks into crystals, crystals charge the relay, and the relay casts while you shoot'(page) {
+    const bad = await page.evaluate(() => {
+      const wrong = [],
+        ok = (v, why) => {
+          if (!v) wrong.push(why);
+        },
+        F = 1 / 60,
+        step = (n = 1) => {
+          while (n--) {
+            ents = ents.filter(e => e.probe);
+            G.snags = [];
+            running = true;
+            update(F);
+          }
+        };
+      frame = () => {};
+      populate = () => {};
+      onDeath = () => {};
+      delete G.cry;
+      delete G.magic;
+      delete G.relay;
+      delete G.mpad; // a save from before any of this
+      startWorld();
+      ok(crystals() === 0 && G.relay === null, 'an older save does not load clean');
+      Object.assign(G, { x: 890, y: 10370, day: 1, in: null });
+      G.inv = G.inv.filter(i => !i.drift && i.k !== 'tin' && i.k !== 'fork');
+      // breaking drift: needs the tool, asks first, gives the tin back
+      const d = Object.assign(newDrift('cork'), { tin: 1 });
+      G.inv.push(d);
+      ACT.melt(d.id);
+      ACT.melt(d.id);
+      ok(G.inv.includes(d), 'broke drift without a breaker');
+      give('fork');
+      ACT.melt(d.id);
+      ok(G.inv.includes(d) && d.tin && !crystals(), 'did not ask first');
+      ACT.melt(d.id);
+      ok(
+        !G.inv.includes(d) && crystals() === 6 && count('tin') === 1,
+        `broke into ${crystals()} crystals, ${count('tin')} tins`
+      );
+      // no relay, no magic
+      castMagic();
+      ok(!MCAST, 'cast without a relay');
+      give('relay');
+      ACT.equip('relay');
+      ok(G.relay && !count('relay') && G.magic === 50, 'the relay did not go on');
+      ACT.feed();
+      ok(G.magic === 100 && crystals() === 1, `charged to ${G.magic}, ${crystals()} left`);
+      // it charges, and the gun goes on firing
+      G.guns[0].mag = 6;
+      jammed = false;
+      reload = cool = 0;
+      HOLS = false;
+      const P = PK.map(p => (G.guns[0].parts[p] = 100)),
+        e = Object.assign(mkBeast('mule', G.x + 120, G.y), { probe: 1, hp: 9e3, max: 9e3, arm: 0 }),
+        hurts = [],
+        h0 = hurt,
+        t0 = think;
+      hurt = (o, n, by, ap) => {
+        if (o === e && ap === PULSE.ap && n === PULSE.dmg) hurts.push(n);
+        h0(o, n, by, ap);
+      };
+      think = o => {
+        o.x = G.x + 120;
+        o.y = G.y;
+      };
+      ents = [e];
+      G.ang = 0;
+      inp.mouse = 0;
+      inp.ax = inp.ay = 0;
+      castMagic();
+      tryFire();
+      ok(G.guns[0].mag === 5, 'could not shoot while it charged');
+      let n = 0;
+      while (!PULSES.length && n++ < 200) {
+        G.ang = 0;
+        step();
+      }
+      ok(Math.abs(n * F - PULSE.charge) < 0.06, `took ${(n * F).toFixed(2)} s to charge`);
+      ok(G.magic === 90, `left ${G.magic} magic`);
+      const q = PULSES[0],
+        x0 = q.x;
+      step(30);
+      ok(Math.abs(q.x - x0 - PULSE.speed * 0.5) < 4, `went ${Math.round(q.x - x0)} in half a second`);
+      for (let i = 0; i < 300 && PULSES.length; i++) step();
+      ok(hurts.length === 1, `hit ${hurts.length} times`);
+      ok(!PULSES.length, 'it never ended');
+      // a wall stops it
+      const s0 = stopsAt,
+        wall = G.x + 60;
+      stopsAt = x => (x > wall ? 'wall' : '');
+      addPulse(G.x, G.y, 0);
+      const w = PULSES[0];
+      for (let i = 0; i < 200 && PULSES.length; i++) step();
+      ok(w.x <= wall + 1, 'it went through a wall');
+      stopsAt = s0;
+      // empty: it drinks crystals. Empty with none: nothing
+      G.magic = 0;
+      G.cry = 2;
+      castCd = 0;
+      castMagic();
+      step(100);
+      ok(G.magic === 20 && crystals() === 0, `drank to ${G.magic}`);
+      G.magic = 0;
+      castCd = 0;
+      castMagic();
+      ok(!MCAST, 'cast on nothing');
+      // D-pad: a tap is a quick item, a hold is magic
+      const used = [],
+        u0 = useQuick,
+        now0 = performance.now.bind(performance);
+      let t = 1e6;
+      performance.now = () => t;
+      useQuick = i => used.push(i);
+      const press = ms => {
+        const p = { axes: [0, 0, 0, 0] };
+        padPlay(p, { left: 1 }, { left: 1 }, {});
+        for (let i = 0; i < ms; i += 20) {
+          t += 20;
+          padPlay(p, {}, { left: 1 }, {});
+        }
+        padPlay(p, {}, {}, { left: 1 });
+      };
+      G.magic = 100;
+      castCd = 0;
+      press(100);
+      ok(used.join() === '3' && !MCAST, `a tap used ${used}`);
+      press(600);
+      ok(used.length === 1 && MCAST?.k === 'pulse', 'a hold did not cast');
+      performance.now = now0;
+      useQuick = u0;
+      // off again, and nothing is left running
+      ACT.off(G.relay.id);
+      step();
+      ok(!G.relay && count('relay') === 1 && !MCAST, 'did not come off');
+      hurt = h0;
+      think = t0;
+      return wrong;
+    });
+    if (bad.length) throw new Error(bad.join('; '));
   }
 };
 
