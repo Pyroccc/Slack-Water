@@ -273,7 +273,7 @@ function errand(f) {
   if (L.length < 4) return;
   const e = pick(L),
     S = ents.filter(
-      q => atOf(q) === f && !q.duty && !q.room && ['trader', 'smith', 'tech', 'medic', 'gate'].includes(q.role)
+      q => atOf(q) === f && !q.duty && !q.room && ['trader', 'smith', 'tech', 'medic', 'gate', 'robo'].includes(q.role)
     ),
     o = rnd() < 0.22 ? null : pick(S),
     at = o ? [o.x, o.y] : spotOf(f, rnd() < 0.6 ? 'board' : 'sboard');

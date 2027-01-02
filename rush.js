@@ -193,8 +193,7 @@ function unseenFire(e, dt, pd) {
         sm: 1
       });
       fx.push({ t: 'p', x: e.x, y: e.y, z: 34, vx: R(-20, 20), vy: R(-20, 20), c: '#8f7ae0', s: 3, l: 0.22 });
-      if (AC?.state === 'running' && G.vol)
-        sweep(AC.currentTime, 2100, 760, 0.09, 0.12 * clamp(1 - pd / 600, 0.1, 1), 3);
+      saidAt('creature:vacant_shot', e, { stage: 'unseen', creature_id: e.id });
       if (!e.sn) e.sp_ = R(1.1, 1.8) * (1 - threat() * 0.25);
     }
   } else if ((e.sp_ = (e.sp_ ?? R(0.5, 1)) - dt) <= 0) {
@@ -309,7 +308,8 @@ function hornsOn() {
       const st = T + 1.2 + n * 3.1,
         up = 7.5 * k,
         dn = 9 * k;
-      for (let i = 0; i < 9; i++) {
+      for (let i = 0; i < 14; i++) {
+        // enough to outlast the longest warning and the storm after it
         const t0 = st + i * (up + dn + 1.5);
         o.frequency.setTargetAtTime(hz * mul, t0, up * 0.34);
         o.frequency.setTargetAtTime(58 * mul, t0 + up, dn * 0.42);
@@ -351,7 +351,11 @@ let hornT = 0;
         v = clamp(1.15 - d / 9000, 0.16, 1) ** 1.6,
         p = iso(q.m.x, q.m.y),
         c = iso(h.x, h.y);
-      q.g.gain.setTargetAtTime(G.vol ? 0.085 * v * ins * (G.turn === 2 ? 0.75 : 1) : 0, T, 1.1);
+      q.g.gain.setTargetAtTime(
+        G.vol ? 0.085 * v * ins * (G.turn === 2 ? 0.75 * (turnPhase() === 'ease' ? turnForce() : 1) : 1) : 0,
+        T,
+        1.1
+      );
       q.lp.frequency.setTargetAtTime((300 + 1500 * v) * (ins < 1 ? 0.4 : 1), T, 0.8);
       q.pan.pan?.setTargetAtTime(clamp((p[0] - c[0]) / 2400, -0.8, 0.8), T, 0.5);
     }
@@ -399,22 +403,48 @@ const TWD = Array.from({ length: 64 }, (_, i) => ({
   k: i % 5,
   z: 0.55 + ((i * 53) % 100) / 110
 }));
+function roofHole() {
+  // the storm is over the roof, not in the room: leave out the building you are in, floor to wall tops
+  const r = G.in ? roomNow() : shelters.find(s => G.x > s.x && G.x < s.x + s.w && G.y > s.y && G.y < s.y + s.h);
+  if (!r) return;
+  const e = 10,
+    h = 58,
+    [x, y, a, b] = [r.x - e, r.y - e, r.x + r.w + e, r.y + r.h + e];
+  X.beginPath();
+  X.rect(0, 0, vw, vh);
+  [
+    [x, b, 0],
+    [x, b, h],
+    [x, y, h],
+    [a, y, h],
+    [a, y, 0],
+    [a, b, 0]
+  ].forEach((q, i) => {
+    const p = iso(...q);
+    X[i ? 'lineTo' : 'moveTo']((M0[1] + p[0] * M0[0]) / dpr, (M0[2] + p[1] * M0[0]) / dpr);
+  });
+  X.closePath();
+  X.clip('evenodd');
+}
 function turnSky() {
   const two = G.turn === 2,
-    t = calm ? 0 : tick;
-  if (!two) {
+    force = turnForce(),
+    red_ = two ? (turnPhase() === 'build' ? 1 - force : 0) : 1,
+    t = calm ? tick * 0.3 : tick; // with less motion asked for it drifts; standing still, it looked broken
+  if (red_ > 0) {
     const g = X.createRadialGradient(vw / 2, vh / 2, vh * 0.3, vw / 2, vh / 2, vw * 0.7);
     g.addColorStop(0, 'rgba(60,20,18,0)');
-    g.addColorStop(1, `rgba(96,22,18,${0.24 + 0.08 * Math.sin(t * 1.6)})`);
+    g.addColorStop(1, `rgba(96,22,18,${(0.24 + 0.08 * Math.sin(t * 1.6)) * red_})`);
     X.fillStyle = g;
     X.fillRect(0, 0, vw, vh);
-    return;
   }
+  if (!two) return;
   const gust = 0.5 + 0.5 * Math.sin(t * 0.9) * Math.sin(t * 0.37 + 1),
     pu = 0.5 + 0.5 * Math.sin(t * 2.1);
   X.save();
+  roofHole();
   X.globalCompositeOperation = 'multiply';
-  X.fillStyle = `rgba(${(142 + pu * 20) | 0},${(176 + pu * 14) | 0},${(172 + pu * 10) | 0},.8)`;
+  X.fillStyle = `rgba(${(142 + pu * 20) | 0},${(176 + pu * 14) | 0},${(172 + pu * 10) | 0},${0.8 * force})`;
   X.fillRect(0, 0, vw, vh);
   X.globalCompositeOperation = 'source-over';
   X.imageSmoothingEnabled = true;
@@ -427,11 +457,11 @@ function turnSky() {
       sp = (430 + i * 310) * (0.8 + gust * 0.5),
       off = (t * sp + i * 211) % w,
       y = vh * ((i * 0.29) % 0.8) - h * 0.3 + Math.sin(t * 0.7 + i * 2) * 26;
-    X.globalAlpha = (0.42 + 0.2 * gust) * (1 - i * 0.13);
+    X.globalAlpha = (0.42 + 0.2 * gust) * (1 - i * 0.13) * force;
     for (let x = -off; x < vw; x += w) X.drawImage(T_, x, y, w, h);
   }
   // what it carries: leaves, paper, grit, tumbling on curling air
-  const m = [16, 34, 60][LV];
+  const m = calm ? 0 : Math.round([16, 34, 60][LV] * force);
   for (let i = 0; i < m; i++) {
     const q = TWD[i],
       u = (t * q.v * 0.62 + q.s) % 1.25,
@@ -456,7 +486,7 @@ function turnSky() {
   const fl = saN(t * 1.9, 7);
   if (SET.flash !== 0 && fl > 0.82 && !calm) {
     X.globalCompositeOperation = 'lighter';
-    X.globalAlpha = (fl - 0.82) * 2.2;
+    X.globalAlpha = (fl - 0.82) * 2.2 * force;
     X.fillStyle = '#5a9a94';
     X.fillRect(0, 0, vw, vh);
     X.globalCompositeOperation = 'source-over';
@@ -464,8 +494,15 @@ function turnSky() {
   const g = X.createRadialGradient(vw / 2, vh / 2, vh * 0.25, vw / 2, vh / 2, vw * 0.66);
   g.addColorStop(0, 'rgba(6,18,18,0)');
   g.addColorStop(1, 'rgba(4,14,14,.5)');
-  X.globalAlpha = 1;
+  X.globalAlpha = force;
   X.fillStyle = g;
   X.fillRect(0, 0, vw, vh);
   X.restore();
+  if (skyFlash > 0) {
+    // a strike close by: everything goes white for a moment
+    X.globalAlpha = skyFlash;
+    X.fillStyle = '#e8fbff';
+    X.fillRect(0, 0, vw, vh);
+    X.globalAlpha = 1;
+  }
 }

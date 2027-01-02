@@ -52,18 +52,12 @@ $('#amm').addEventListener('click', () => {
     w.className = 'bar kgb' + (q > 1 ? ' bad' : q > 0.85 ? ' mid' : '');
     put('#kgn', `${Math.round(S.kg)}/${Math.round(S.carry)}`);
     $('#kgn').className = q > 1 ? 'bad' : '';
-    for (const [id, v] of [
-      ['food', G.food],
-      ['water', G.water],
-      ['rest', G.rest],
-      ['silt', 100 - G.silt]
-    ]) {
-      const e = $('#b-' + id),
-        r = id === 'silt' ? e.parentElement : e,
-        f = v > 60;
+    {
+      const r = $('#b-silt').parentElement,
+        f = G.silt < 40;
       if (r._f !== f) {
         r._f = f;
-        if (id === 'silt') r.classList.toggle('calm', f);
+        r.classList.toggle('calm', f);
         r.previousElementSibling.classList.toggle('calm', f);
       }
     }
@@ -92,12 +86,13 @@ const DOES = {
   perox: 'Turns plain bandages into disinfecting ones.',
   flush: 'Clears 50% of your silt.',
   chalk: 'Throw it to reveal snags and set the small ones off.',
-  matches: 'Lights a bonfire, where you can heal and save.',
+  matches: 'Lights a bonfire, where you can heal and save. It needs wood in it first.',
+  wood: 'Five pieces fill an empty fire pit, ready to light.',
   whet: 'Sharpens a knife or axe.',
   knife: 'For melee, and for skinning creatures.',
   axe: 'For melee, and for chopping dead trees into wood.',
   tin: 'Seal one piece of drift inside to stop it leaking silt. Drag one onto the other.',
-  fork: 'Tempers drift at a bench, so it works better.',
+  fork: 'Breaks drift down into dark orange crystals. Also tempers drift at a bench, so it works better.',
   plate: 'One of three that unlock the dam wheelhouse. Keep it.',
   meat: 'Cook it on a stove before you eat it. Raw, it adds silt.',
   pills: 'Lets you sleep when you are not tired.'

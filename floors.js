@@ -413,7 +413,7 @@ function queueStairs(r, Q) {
       flightBox(r).key,
       7,
       () => still('fl' + r.id, ox, oy, 110, 150, 90, () => flightPic(f, 0, lit(ox, oy))),
-      { x: f.x, y: f.r.y + STAIR.wall, w: f.w, h: f.y + f.h - f.r.y - STAIR.wall, z: STOREY }
+      { x: f.x, y: f.r.y + STAIR.wall, w: f.w, h: f.y + f.h - f.r.y - STAIR.wall, z: STOREY, ib: r.b }
     ]);
     for (let i = 0; i < N; i++) {
       const y = f.y + (f.h * i) / N,
@@ -423,7 +423,7 @@ function queueStairs(r, Q) {
         Math.max(x + y + 11, flightBox(r).key + 0.01),
         7,
         () => railing(x, y, flightZ(f, y), x, y2, flightZ(f, y2), lampAt(x, y + 20)),
-        { x: x - 2, y, w: 4, h: y2 - y, z: 80 }
+        { x: x - 2, y, w: 4, h: y2 - y, z: 80, ib: r.b }
       ]);
     }
   }
@@ -437,20 +437,20 @@ function queueStairs(r, Q) {
         x + y + 11,
         7,
         () => railing(x, y, 0, x, y2, 0, lampAt(x, y + 20)),
-        { x: x - 2, y, w: 4, h: y2 - y, z: 80 }
+        { x: x - 2, y, w: 4, h: y2 - y, z: 80, ib: r.b }
       ]);
     }
     Q.push([
       d.x + d.w / 2 + y1 + 2,
       7,
       () => railing(d.x, y1, 0, d.x + d.w, y1, 0, lampAt(d.x + 17, y1 + 14)),
-      { x: d.x, y: y1 - 2, w: d.w, h: 4, z: 30 }
+      { x: d.x, y: y1 - 2, w: d.w, h: 4, z: 30, ib: r.b }
     ]);
   }
 }
 drawExtras.after(Q => {
   if (G.in) return queueStairs(ROOMS[G.in.r], Q);
-  for (const h of faders) if (h.rooms?.[0].fu && h !== CUT && (h.fa ?? 1) < 0.9) queueStairs(h.rooms[0], Q);
+  for (const h of faders) if (h.rooms?.[0].fu && h !== CUT && throughRoof(h)) queueStairs(h.rooms[0], Q);
 });
 // someone coming up through the floor shows only as much as has cleared it
 function wellClip(e) {

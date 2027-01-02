@@ -315,15 +315,14 @@ let ROAR = null;
     if (!gentle) {
       wetT = 0;
       if (!(w.rain > 0.1)) spell = 0;
-      if (SG && SG.n === 5 && w.sev > 0.3) songOff(5);
+      if (sgNext === 5) sgNext = -1;
       return;
     }
     wetT++;
     const now = performance.now() / 1000;
-    if (spell || wetT < 9 || SG || now - gap < 200) return;
-    if (ents.some(e => e.tgt === P0 && e.hp > 0)) return;
+    if (spell || wetT < 9 || now - gap < 200) return;
     spell = 1;
     gap = now;
-    songOn(5);
+    sgNext = 5; // it comes on when the song before it is over
   }, 1000);
 }

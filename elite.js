@@ -153,7 +153,11 @@ let millS = 0,
         [-7, 15, 29 + bob * 0.5],
         [f - 4, r + 3.4, u - 2]
       ],
-      on = t => Q(...[0, 1, 2].map(i => (1 - t) * (1 - t) * B[0][i] + 2 * t * (1 - t) * B[1][i] + t * t * B[2][i]));
+      // while it is being fed, the near end goes where the hand takes it
+      on = t => {
+        const q = Q(...[0, 1, 2].map(i => (1 - t) * (1 - t) * B[0][i] + 2 * t * (1 - t) * B[1][i] + t * t * B[2][i]));
+        return RLP.md ? v3.add(q, RLP.md, t * t) : q;
+      };
     tube([0, 0.25, 0.5, 0.75, 1].map(on), [1.7, 1.7, 1.7, 1.7, 1.7], '#34363a', L, 4.6);
     for (let i = 1; i < 8; i++) ball(on(i / 8), 0.95, '#d0a44e', L, 6);
     ball(p(-1, -5, -1), 3.6, '#3f4335', L, 5.4);
@@ -286,10 +290,12 @@ function wayIn(f) {
         [m.x - 205, m.y - 30]
       ]
     : (() => {
-        const h = HALLAT.guards[RI(1, 3)];
+        const h = HALLAT.guards[RI(1, 3)],
+          d = doorsOf(hallOf(f))[0]; // through the yard, then in at the hall's door
         return [
           [m.x + 30, m.y - 4],
-          [m.x - 182, m.y - 6],
+          [d.o.x, d.o.y],
+          [d.i.x, d.i.y],
           [b.x + h[0] + R(-20, 20), b.y + h[1] + R(-14, 14)]
         ];
       })();

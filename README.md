@@ -81,6 +81,7 @@ Anything caught on purpose goes through `oops(error, where)`, which counts it fo
 | `foley.js` | Headgear and synthesized item sounds |
 | `sense.js` | Backpacks, long-range stance aim, off-screen cues, timed item use |
 | `stash.js` | Tiered stashes, tools and recipes |
+| `earth.js` | What the ground is made of: a repeating sheet for each surface, and how one runs into the next |
 | `figures.js` | Isometric projection, skeletal people and creatures |
 | `flesh.js` | People as lit surfaces: meshes, a depth buffer, shading for skin, hair, cloth and leather |
 | `faces.js` | Heads: skull, face, eyes, the 14 hairstyles, beards |
@@ -91,13 +92,15 @@ Anything caught on purpose goes through `oops(error, where)`, which counts it fo
 | `cover.js` | Stance, strafing, cover |
 | `ui.js`, `inv.js`, `map.js` | Panels, trading, HUD, input, grid inventory, zoomable map |
 | `start.js`, `menu.js` | New-game menu, title screen, music, tutorial |
-| `systems.js`, `works.js` | Melee, skinning, jobs, levels, shelves, breakables, gunfire |
+| `systems.js`, `works.js` | Melee, skinning, jobs, levels, shelves, breakables |
+| `shots.js` | Gunfire: a voice for every gun, worked out sample by sample |
 | `tunes.js` | The title music: plucked strings worked out sample by sample, two pieces, and whose turn it is |
 | `turrets.js` | The three-barrel guns beside every way into a base |
 | `lots.js`, `cars.js` | Where cars were left and which way they face; what they look like |
 | `bend.js` | Anomalies beside a building bend up its wall |
 | `hover.js` | On a phone, the crosshair over a cover arrow takes you there |
 | `shelf.js` | Searching a bookshelf: books tumbling out of the ring |
+| `kindle.js` | Fire pits away from the bases: which have wood, putting five pieces in, and their pictures. Numbers are in `PIT_` |
 | `chart.js` | The body on the HUD, drawn like a river pilot's chart |
 | `read.js` | What people left behind, as a screen, a typed page or a notepad. Its two fonts are cut from Comic Relief (SIL Open Font License) and TeX Gyre Cursor (GUST Font License) by `tools/art/lore-fonts.py` |
 | `flock.js` | Pigeons and crows, and what scares them |
@@ -124,6 +127,8 @@ Anything caught on purpose goes through `oops(error, where)`, which counts it fo
 | `weird.js`, `void.js` | Small snags, chain reactions and silt; the Hollow, the Quiet and Vacants |
 | `gates.js`, `storm.js` | Portals between bases; rain and thunder |
 | `mind.js` | P/S (pain and sanity) |
+| `relay.js` | Drift crystals, the Psychic Relay, magic and its page |
+| `ecto.js` | What a Vacant leaves: the ectoplasm, the sac and the Vesper crystal |
 | `hand.js`, `stand.js`, `bench.js` | Ammo switching and item cards; running to cover and volume; repair kits, junk and crafting |
 | `tips.js`, `fit.js` | Pop-up tips, full map, patch number; loot screen sizing |
 | `show.js` | Chest, bag and altar art, lead tins, the splash hymn and the credits |
@@ -162,6 +167,7 @@ Anything caught on purpose goes through `oops(error, where)`, which counts it fo
 | `body.js`, `rush.js`, `elite.js`, `rider.js`, `raids.js` | People and creatures making room for each other; red-flash charges; Elite Guards; hog riders; base raids |
 | `rural.js`, `town.js`, `edge.js`, `roofs.js`, `spray.js`, `doors.js` | Country lanes; the city's crooked streets; land past the map; roofs; graffiti; doors |
 | `snagart.js`, `water.js`, `rain.js`, `sky.js`, `steel.js`, `cool.js` | Anomaly art, water, rain and its song, birds and sky, metal, extra detail |
+| `reload.js` | Every reload: one plan for where the gun tips, what each hand does, when rounds go in and when each sound is due |
 | `clack.js`, `attach.js`, `wreck.js`, `moments.js` | Reload sounds; silencers and scopes; breakable scenery; holstering, job-done and level-up moments |
 | `idle.js`, `undo.js`, `worn.js`, `handy.js`, `guide.js` | What people do at base; taking apart and leader quests; loot screen equipment; menu habits; tutorial highlights |
 | `codex.js`, `mirror.js`, `bits.js`, `load.js`, `news.js` | Lore finds, the look editor, flying parts, loading, patch notes |
@@ -174,7 +180,9 @@ Anything caught on purpose goes through `oops(error, where)`, which counts it fo
 | `beasts.js`, `vermin.js` | Creatures carved in 3D and baked as pictures from every side; rats, mice and squirrels |
 | `gore.js`, `fog.js`, `radio.js` | Blood on the glass and the heartbeat; fog; the radio in each base and its songs |
 | `litter.js`, `lead.js` | Crates, opened and unopened; map arrows for the first job |
+| `seam.js` | The disassembly tool: its slot, 50 charges, batteries, and what it takes apart |
 | `zoom.js` | Zooming the camera in play: mouse wheel, keys and a two-finger pinch |
+| `tags.js` | Names over people: shown close by or in a fight, faded in and out |
 | `notice.js` | Messages along the top edge; repainting after a graphics restart; what the game was doing if it was cut off |
 | `boot.js` | Start-up |
 

@@ -28,7 +28,9 @@ function longGun(k, len, p, dn, L) {
     hi = '#8b8780',
     end = 14 + len,
     hg = 14 + len * g.hg,
-    up = (d, h) => dn(d, -h);
+    up = (d, h) => dn(d, -h),
+    back = RLP.rack * 4.5,
+    lift = Math.min(1, RLP.rack * 4);
   if (g.st === 2) {
     tube([dn(-6, 1.6), p(2)], [0.8, 0.8], hi, L, 1.5);
     tube([dn(-6, 1.6), dn(-6.4, 5)], [0.9, 0.9], hi, L, 1.5);
@@ -44,11 +46,23 @@ function longGun(k, len, p, dn, L) {
   tube([up(2, 1.7), up(13, 1.7)], [0.65, 0.65], hi, L, 2.5);
   tube([dn(3.2, 1.6), dn(1.6, 6.4)], [1.35, 1.2], g.st ? D : g.b, L, 1.6);
   tube([dn(4.6, 2), dn(5.6, 4), dn(7.4, 2)], [0.45, 0.45, 0.45], hi, L, 1.5);
-  if (g.lever) tube([dn(3.6, 2.4), dn(3, 5.6), dn(7.4, 5.4), dn(8.2, 2.2)], [0.6, 0.6, 0.6, 0.6], '#c79a4c', L, 2.1);
+  if (g.lever)
+    tube(
+      [
+        dn(3.6 + back * 0.5, 2.4 + back * 0.4),
+        dn(3 + back * 0.9, 5.6 + back * 0.8),
+        dn(7.4 + back * 0.5, 5.4 + back),
+        dn(8.2, 2.2)
+      ],
+      [0.6, 0.6, 0.6, 0.6],
+      '#c79a4c',
+      L,
+      2.1
+    );
   tube([p(13.6), p(hg)], [2, 1.75], g.b, L, 1.8);
   if (g.rail)
     for (let i = 0; i < 3; i++) tube([up(16 + i * 2.6, 0.3), up(17.2 + i * 2.6, 0.3)], [0.55, 0.55], '#15161a', L, 3);
-  if (g.pump) tube([dn(17, 1.8), dn(23, 1.8)], [2.1, 2], g.b, L, 2.2);
+  if (g.pump) tube([dn(17 - back, 1.8), dn(23 - back, 1.8)], [2.1, 2], g.b, L, 2.2);
   if (g.two) for (const a of [-1.1, 1.1]) tube([up(13, a), up(end, a)], [1.15, 1.1], '#5a5652', L, 1.7);
   else tube([p(hg - 1), p(end)], [1.15, 1], '#5a5652', L, 1.6);
   if (g.tubeM) tube([dn(14, 2.1), dn(14 + len * 0.8, 2.1)], [0.95, 0.9], M, L, 1.5);
@@ -58,17 +72,21 @@ function longGun(k, len, p, dn, L) {
     if (g.br > 1) tube([p(end + 1), p(end + 1.8)], [2.1, 2.1], hi, L, 2);
   }
   tube([up(end - 2, 0.6), up(end - 2, 2.6)], [0.45, 0.4], D, L, 2);
-  if (g.mg === 2) {
-    tube([dn(9.4, 1.4), dn(10.4, 6), dn(12.4, 10)], [1.55, 1.5, 1.4], '#34363a', L, 1.4);
-    tube([dn(12, 9.4), dn(12.6, 10.4)], [1.6, 1.5], hi, L, 1.5);
-  } else if (g.mg === 3) tube([dn(9, 1.4), dn(9.4, 11.4)], [1.3, 1.25], '#3a3a3a', L, 1.4);
-  else if (g.mg === 4) tube([dn(8.6, 1.6), dn(9.6, 8)], [2, 1.9], '#8a2f26', L, 1.4);
-  else if (g.mg) tube([dn(8.8, 1.4), dn(9.4, 5.6)], [1.6, 1.5], '#34363a', L, 1.4);
-  if (g.drum) {
-    ball(dn(9.6, 6), 5.2, '#474440', L, 1.5);
-    ball(dn(9.6, 6), 2, g.glow || '#b08a4c', L, 6.4);
+  const mn = (d, h) => rlMv(dn(d, h));
+  if (RLP.mag) {
+    if (g.mg === 2) {
+      tube([mn(9.4, 1.4), mn(10.4, 6), mn(12.4, 10)], [1.55, 1.5, 1.4], '#34363a', L, 1.4);
+      tube([mn(12, 9.4), mn(12.6, 10.4)], [1.6, 1.5], hi, L, 1.5);
+    } else if (g.mg === 3) tube([mn(9, 1.4), mn(9.4, 11.4)], [1.3, 1.25], '#3a3a3a', L, 1.4);
+    else if (g.mg === 4) tube([mn(8.6, 1.6), mn(9.6, 8)], [2, 1.9], '#8a2f26', L, 1.4);
+    else if (g.mg) tube([mn(8.8, 1.4), mn(9.4, 5.6)], [1.6, 1.5], '#34363a', L, 1.4);
+    if (g.drum) {
+      ball(mn(9.6, 6), 5.2, '#474440', L, 1.5);
+      ball(mn(9.6, 6), 2, g.glow || '#b08a4c', L, 6.4);
+    }
   }
-  if (g.belt) for (let i = 0; i < 5; i++) ball(dn(7 - i * 1.8, 1.4 + i * i * 0.55), 0.95, '#d0a44e', L, 3.2);
+  if (g.belt && RLP.mag && !RLP.md)
+    for (let i = 0; i < 5; i++) ball(dn(7 - i * 1.8, 1.4 + i * i * 0.55), 0.95, '#d0a44e', L, 3.2);
   if (g.carry) tube([up(6, 2), up(6.4, 5), up(12, 5), up(12.6, 2)], [0.6, 0.6, 0.6, 0.6], hi, L, 2.6);
   if (g.sc) {
     const a = g.sc > 1 ? 1 : 3.4,
@@ -79,8 +97,8 @@ function longGun(k, len, p, dn, L) {
     ball(up(b + 1.9, 4.5), 1.35, g.glow || '#79a7b8', [1.15, 1.15, 1.15], 3.4);
   } else if (g.glow && !g.drum) ball(up(8, 1.4), 0.9, g.glow, [1.2, 1.2, 1.2], 3.4);
   if (g.bolt) {
-    tube([dn(6, -0.4), dn(5, 1.8)], [0.6, 0.6], hi, L, 3.4);
-    ball(dn(4.8, 2.2), 1, hi, L, 3.6);
+    tube([dn(6 - back, -0.4), dn(5 - back, 1.8 - lift * 3)], [0.6, 0.6], hi, L, 3.4);
+    ball(dn(4.8 - back, 2.2 - lift * 3.4), 1, hi, L, 3.6);
   }
   if (g.pod) for (const s of [0, 1]) tube([dn(hg - 1, 1.4), dn(hg - 9 - s, 3.2 + s * 1.2)], [0.6, 0.55], hi, L, 2.1);
 }
@@ -107,117 +125,6 @@ const scarfLag = mv => {
   SCL += (mv - SCL) * (1 - Math.exp(-d * (mv > SCL ? 3.2 : 1.9)));
   return SCL;
 };
-// a shoulder guard: three curved plates that lap over each other like slates, with rolled edges, rivets and a strap
-const LAMES = [
-  [-0.62, 0.66, 5, 4.5],
-  [0.52, 1.24, 5.45, 4.2],
-  [1.1, 1.86, 5.9, 3.7]
-];
-function pauldron(Q, q, hu, H, c, L, k, trim) {
-  const at = (a, R, f) => Q(hu + f * k, q * (8 + R * k * Math.sin(a)), H + 13.2 + R * k * Math.cos(a)),
-    W = LAMES.map(([a0, a1, R, w]) => {
-      const n = LV > 1 ? 4 : 3,
-        F = [],
-        B = [],
-        M = [];
-      for (let i = 0; i <= n; i++) {
-        const s = i / n,
-          a = a0 + (a1 - a0) * s,
-          r = R + s * s * 0.55;
-        F.push(at(a, r, w * (0.9 + 0.1 * Math.sin(s * 3.14))));
-        B.push(at(a, r, -w * (0.9 + 0.1 * Math.sin(s * 3.14))));
-        M.push(at(a, r + 0.55, 0));
-      }
-      return { F, B, M, a0, a1 };
-    }),
-    mid = W[1].M[2],
-    o = Q(hu, 0, H + 13),
-    side = mid[0] < o[0] ? 1 : -1;
-  PT.push([
-    mid[2] + 3.2,
-    () => {
-      X.lineJoin = 'round';
-      X.lineCap = 'round';
-      {
-        const s0 = W[0].M[0],
-          s1 = Q(hu + 4.6, q * 4.4, H + 12);
-        X.strokeStyle = tint('#2b2119', L);
-        X.lineWidth = 1.7;
-        X.beginPath();
-        X.moveTo(s0[0], s0[1]);
-        X.lineTo(s1[0], s1[1]);
-        X.stroke();
-      }
-      for (let j = 2; j >= 0; j--) {
-        const { F, B, M, a0, a1 } = W[j],
-          n = F.length - 1;
-        X.beginPath();
-        F.forEach((p, i) => (i ? X.lineTo(p[0], p[1]) : X.moveTo(p[0], p[1])));
-        X.quadraticCurveTo(
-          M[n][0] * 2 - (F[n][0] + B[n][0]) / 2,
-          M[n][1] * 2 - (F[n][1] + B[n][1]) / 2,
-          B[n][0],
-          B[n][1]
-        );
-        for (let i = n - 1; i >= 0; i--) X.lineTo(B[i][0], B[i][1]);
-        X.closePath();
-        X.strokeStyle = tint('#0e0b09', L);
-        X.lineWidth = 0.6;
-        X.stroke();
-        X.fillStyle = tint(c, L, 0.6);
-        X.fill();
-        for (let i = 0; i < n; i++) {
-          const a = a0 + ((a1 - a0) * (i + 0.5)) / n,
-            v = clamp(0.56 + 0.56 * Math.max(0, Math.cos(a - 0.25)) + side * 0.15 * Math.sin(a), 0.34, 1.22);
-          for (const [P, R_, d] of [
-            [F, M, 0.05],
-            [M, B, -0.09]
-          ]) {
-            X.fillStyle = tint(c, L, v + d);
-            X.beginPath();
-            X.moveTo(P[i][0], P[i][1]);
-            for (const Z of [R_, P])
-              for (let z = 0; z <= n - i; z++) {
-                const u = Z === R_ ? i + z : n - z;
-                X.lineTo(Z[u][0], Z[u][1]);
-              }
-            X.closePath();
-            X.fill();
-          }
-        }
-        const edge = (col, w, u) => {
-          X.strokeStyle = col;
-          X.lineWidth = w;
-          X.beginPath();
-          X.moveTo(F[n][0], F[n][1] - u);
-          X.lineTo(M[n][0], M[n][1] - u);
-          X.lineTo(B[n][0], B[n][1] - u);
-          X.stroke();
-        };
-        if (j === 2 && trim) edge(tint(trim, L), 1.5, 0.5);
-        edge(tint(c, L, 1.42), 0.55, j === 2 && trim ? 1.5 : 0.3);
-        X.fillStyle = tint('#b9b0a0', L, 0.95);
-        if (LV)
-          for (const P of [F, B]) {
-            const e = P[n - 1],
-              m = M[n - 1],
-              x = e[0] + (m[0] - e[0]) * 0.22,
-              y = e[1] + (m[1] - e[1]) * 0.22;
-            X.beginPath();
-            X.arc(x, y, 0.52, 0, 7);
-            X.fill();
-          }
-      }
-      X.strokeStyle = tint(c, L, 1.35);
-      X.lineWidth = 0.5;
-      X.globalAlpha *= 0.7;
-      X.beginPath();
-      W[0].M.forEach((p, i) => (i ? X.lineTo(p[0], p[1]) : X.moveTo(p[0], p[1])));
-      X.stroke();
-      X.globalAlpha /= 0.7;
-    }
-  ]);
-}
 function kitOut(o, l, Q, H, hu, sw, L, dead) {
   const Qb = (a, r, u) => Q(a + 3.4 + hu * Math.max(0, Math.min(1.25, (u - H) / 16)) * 0.92, r, u),
     f = o.f,
@@ -225,8 +132,9 @@ function kitOut(o, l, Q, H, hu, sw, L, dead) {
     plate = (q, c, r = 4.6, trim) => pauldron(Q, q, hu, H, c, L, (r / 4.6) * (l.exo > 5 ? 1.2 : 1), trim);
   if (!l.robe && !dead) {
     for (const q of [-1, 1]) tube([Q(1.6, q * 7.2, H + 0.6), Q(1.8, q * 7.6, H - 4)], [2.1, 1.9], '#3b2e22', L, 3);
-    tube([Q(1 + sw * 0.4, 6.6, H - 6), Q(-0.4 + sw * 0.8, 6.8, H - 13)], [1.5, 1], '#241d18', L, 3);
-    tube([Q(1.3 + sw * 0.36, 6.8, H - 3.6), Q(1 + sw * 0.4, 6.6, H - 6)], [0.8, 0.9], '#b08a4c', L, 3.2);
+    const kr = l.long ? 9.2 : 7.4; // over the skirt of a coat, not inside it
+    tube([Q(1 + sw * 0.4, kr, H - 6), Q(-0.4 + sw * 0.8, kr + 0.6, H - 13)], [1.5, 1], '#241d18', L, 3);
+    tube([Q(1.3 + sw * 0.36, kr - 0.2, H - 3.6), Q(1 + sw * 0.4, kr, H - 6)], [0.8, 0.9], '#b08a4c', L, 3.2);
   }
   if (SHOULDER[s]) for (const q of [-1, 1]) plate(q, SHOULDER[s], 4.6, SEAM[s]);
   if (SEAM[s] && !dead) {
@@ -238,19 +146,24 @@ function kitOut(o, l, Q, H, hu, sw, L, dead) {
     if (!o.look || o.co) {
       const mv_ = Math.min(1, o.mv || 0),
         wd = (G?.wx?.wd || 0.1) * 7,
-        run_ = scarfLag(mv_);
+        run_ = scarfLag(mv_),
+        tall = o.pk === 'frame' || o.pk === 'hauler';
       for (const [r0, n, ln, pz] of [
         [-2.6, 9, 1, 0],
         [-0.6, 7, 0.78, 1.3]
       ]) {
-        const T_ = [],
-          W_ = [];
+        const T_ = [];
         for (let i = 0; i < n; i++) {
           const k = i / (n - 1),
             lift = Math.min(1, run_ * 1.05 + wd * 0.04),
             wv = Math.sin(tick * (2.6 + run_ * 5.5) - i * 0.95 + pz) * k * (1.1 + run_ * 2.6 + wd * 0.35);
-          T_.push(
-            Q(
+          if (tall) {
+            // no room behind: the ends hang down in front, one each side of the collar
+            const sd = pz ? 1 : -1,
+              s = torsoAt(l.worn, sd * (0.5 - k * 0.12), 17 - k * 13 * ln, 1.7);
+            T_.push([s.p[0] + run_ * k * k * 2, s.p[1] + wv * 0.3, s.p[2]]);
+          } else
+            T_.push([
               hu - 3.4 - (o.pk ? 11.5 * Math.min(1, k * 2.7) : 0) - k * (2.6 + lift * 17) * ln,
               r0 - k * 1.6 + wv,
               H +
@@ -259,39 +172,30 @@ function kitOut(o, l, Q, H, hu, sw, L, dead) {
                 k * k * (4 + (1 - lift) * 17) * ln -
                 k * (1 - lift) * 3 +
                 Math.sin(tick * 3.4 - i * 1.1 + pz) * k * run_ * 1.6
-            )
-          );
-          W_.push(2.05 - k * 0.35);
-        }
-        tube(T_, W_, c, L, 3.4 - pz * 0.1);
-        const e = T_.at(-1),
-          q = T_.at(-2);
-        PT.push([
-          e[2] + 3.6,
-          () => {
-            X.strokeStyle = tint(c, L, 0.7);
-            X.lineWidth = 0.8;
-            for (const d of [-1.4, 0, 1.4]) {
-              X.beginPath();
-              X.moveTo(e[0] + d, e[1]);
-              X.lineTo(e[0] + d + (e[0] - q[0]) * 0.5, e[1] + (e[1] - q[1]) * 0.5 + 1.6);
-              X.stroke();
-            }
+            ]);
+          if (!tall && i) {
+            // lies on your back, over whatever you have on
+            const t = T_[i];
+            t[0] = Math.min(
+              t[0],
+              T_[i - 1]?.[0] ?? 0,
+              torsoAt(l.worn, Math.PI, Math.max(0, Math.min(17, t[2] - H)), 1.3).p[0]
+            );
           }
-        ]);
+        }
+        // tucked under a cowl
+        scarfTail(
+          Q,
+          T_,
+          c,
+          L,
+          l.gear === 'cowl' ? -4 : 3.4 - pz * 0.1,
+          tall ? 0 : (o.pk ? 1 : Math.min(1, run_)) * (0.75 - pz * 0.3)
+        );
       }
     }
     tube([Q(hu + 1.6, -4, H + 18), Q(hu + 3.4, 0, H + 17.4), Q(hu + 1.6, 4, H + 18)], [1.7, 1.9, 1.7], c, L, 3);
-    for (let i = 0; i < 6; i++) {
-      const k = i / 5;
-      tube(
-        [Q(6.4 + k * 0.8, 5 - k * 9, H + 15 - k * 12), Q(7.6 + k * 0.8, 5 - k * 9, H + 14 - k * 12)],
-        [0.62, 0.5],
-        '#d3a650',
-        L,
-        6.4
-      );
-    }
+    bandolier(l.worn, Q, L);
     return;
   }
   if (dead) return;
@@ -502,19 +406,6 @@ function beastKit(e, q, L, sw) {
         2
       );
     }
-  } else if (e.k === 'mule') {
-    for (const r of [-1, 1])
-      for (let i = 0; i < 4; i++)
-        tube(
-          [q(4 - i * 4.2, r * 9.8, 40), q(3 - i * 4.2, r * 11, 33), q(4 - i * 4.2, r * 9.4, 27)],
-          [0.4, 0.62, 0.35],
-          '#4fc9b4',
-          G_,
-          r > 0 ? 13 : 5
-        );
-    for (let i = 0; i < 6; i++)
-      ball(q(-18 + i * 5.6, i % 2 ? 5 : -4, 45 + (i % 3)), 1.5 + (i % 2) * 0.5, '#b9b4a0', L, 9);
-    tube([q(16, 0, 26), q(14, 0, 15), q(16, 2, 10)], [0.9, 0.9, 1.4], '#77716c', L, 6);
   } else if (e.k === 'gullet') {
     const w = e.wind > 0 ? 1 - e.wind / 0.6 : 0;
     for (const r of [-4.6, 0, 4.6]) ball(q(20.6, r, 11 + Math.abs(r) * 0.3 + w * 9), 1.6 + w * 1.5, '#d8ff6a', G_, 7);

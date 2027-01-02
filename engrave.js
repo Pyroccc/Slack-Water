@@ -150,7 +150,8 @@ function hangCharm(p, k, L) {
       X.rotate(-a);
       charmArt(X, k, C);
       X.restore();
-    }
+    },
+    { z: deep(p)[2] + 3 }
   ]);
 }
 function charmArt(g, k, C) {

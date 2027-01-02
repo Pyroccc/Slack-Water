@@ -409,7 +409,7 @@ function paintMap(c, { own, st, me, sel, way, home, snags, marks, tasks, jobs })
       }
     }
   g.font = '600 13px Barlow, sans-serif';
-  for (const f of [...FK].sort((a, b) => (st(a) === 'you') - (st(b) === 'you'))) {
+  for (const f of [...FK].sort((a, b) => (st(a) === 'you') - (st(b) === 'you') || (home?.b === a) - (home?.b === b))) {
     const m = campOf(f),
       own_ = me ? holdOf(f) : f,
       s = st(own_),
@@ -417,7 +417,8 @@ function paintMap(c, { own, st, me, sel, way, home, snags, marks, tasks, jobs })
       c = ST_[s][1],
       q = 370 * k,
       you = s === 'you',
-      R1 = (you ? 21 : 14) * Math.max(0.55, Z);
+      lit = home?.b === f, // the one you picked
+      R1 = (you ? 21 : lit ? 17 : 14) * Math.max(lit ? 0.75 : 0.55, Z);
     if (you) {
       const r = Math.max(46, q * 1.9),
         a = g.createRadialGradient(x, y, 6, x, y, r);
@@ -438,13 +439,47 @@ function paintMap(c, { own, st, me, sel, way, home, snags, marks, tasks, jobs })
       g.fill();
       g.font = '700 17px Barlow, sans-serif';
     }
+    if (lit) {
+      // the icon itself lights up: a glow in the base's own color and a white ring
+      const r0 = R1 + (you ? 5 : 2),
+        h = g.createRadialGradient(x, y, r0, x, y, r0 * 2.3),
+        hc = homeCol(f);
+      h.addColorStop(0, hc + 'e6');
+      h.addColorStop(0.45, hc + '66');
+      h.addColorStop(1, hc + '00');
+      g.fillStyle = h;
+      g.beginPath();
+      g.arc(x, y, r0 * 2.3, 0, 7);
+      g.fill();
+      for (const [q_, c_] of [
+        [r0 + 5, '#0d0a0b'],
+        [r0 + 3.5, '#ffffff'],
+        [r0 + 0.5, '#0d0a0b']
+      ]) {
+        g.fillStyle = c_;
+        g.beginPath();
+        g.arc(x, y, q_, 0, 7);
+        g.fill();
+      }
+      if (you) {
+        g.fillStyle = '#ffd98a';
+        g.beginPath();
+        g.arc(x, y, R1 + 2.5, 0, 7);
+        g.fill();
+      }
+    }
     g.fillStyle = you ? FACTIONS[own_].col : c;
     g.beginPath();
     g.arc(x, y, R1, 0, 7);
     g.fill();
-    stampEmblem(g, own_, x, y, (you ? 36 : 24) * Math.max(0.55, Z));
-    if (you || k > 0.04)
-      lab((s === 'enemy' ? '\u2715 ' : you ? '\u2605 ' : '') + BN[f], x, y - R1 - (you ? 9 : 5), you ? '#ffe3a4' : c);
+    stampEmblem(g, own_, x, y, (R1 * 12) / 7);
+    if (you || lit || k > 0.04)
+      lab(
+        (s === 'enemy' ? '\u2715 ' : you ? '\u2605 ' : '') + BN[f],
+        x,
+        y - R1 - (you ? 9 : 5) - (lit ? 5 : 0),
+        lit ? '#ffffff' : you ? '#ffe3a4' : c
+      );
     g.font = '600 13px Barlow, sans-serif';
   }
   for (const f of FK)
@@ -549,7 +584,6 @@ function paintMap(c, { own, st, me, sel, way, home, snags, marks, tasks, jobs })
     g.fill();
   };
   if (way) pin(way, '#6fe08f');
-  if (home) pin(home, homeCol(home.b));
   c._jobs = [];
   if (jobs) c._jobs.push(...supplyRow(c, g, jobs, { XY, Z, k, close: k >= closeK(w), inV, lab, near }));
   if (jobs)
@@ -815,6 +849,7 @@ function zoomable(c, paint_) {
       g.fillStyle = '#161314';
       g.fillRect(0, 0, c.width, c.height);
       g.drawImage(snap, (v0.x - V.x) * V.k * d, (v0.y - V.y) * V.k * d, snap.width * s, snap.height * s);
+      pinsPlace();
       clearTimeout(idle);
       idle = setTimeout(sharp, 130);
     },
@@ -843,9 +878,38 @@ function zoomable(c, paint_) {
     };
     go();
   };
+  // a notch of the wheel is a step; the map takes it over a few frames
+  let left = 0,
+    spot = [0, 0],
+    rolling = 0,
+    t0 = 0;
+  const ease = (d, x, y) => {
+      left = Math.sign(d) === Math.sign(left) ? left + d : d;
+      spot = [x, y];
+      if (calm) {
+        by(Math.exp(left), x, y);
+        left = 0;
+      } else if (!rolling) {
+        t0 = performance.now();
+        rolling = requestAnimationFrame(roll);
+      }
+    },
+    roll = now => {
+      rolling = 0;
+      if (!c.isConnected) return;
+      const dt = clamp((now - t0) / 1000, 0.004, 0.05),
+        s = Math.abs(left) < 0.003 ? left : clamp(left * (1 - Math.exp(-dt * 14)), -0.12, 0.12),
+        k = c._v.k;
+      t0 = now;
+      left -= s;
+      by(Math.exp(s), ...spot);
+      if (c._v.k === k) left = 0; // as far as it goes
+      if (left) rolling = requestAnimationFrame(roll);
+    };
   c.addEventListener('pointerdown', e => {
     if (e.button > 0) return;
     e.preventDefault();
+    left = 0;
     try {
       c.setPointerCapture(e.pointerId);
     } catch (e_) {
@@ -908,7 +972,7 @@ function zoomable(c, paint_) {
     'wheel',
     e => {
       e.preventDefault();
-      by(Math.exp(-clamp(e.deltaY, -160, 160) * 0.0022), ...at(e));
+      ease(-clamp(e.deltaY, -160, 160) * 0.0022, ...at(e));
     },
     { passive: false }
   );
@@ -960,7 +1024,7 @@ drawMap = () => {
   c._v = MV;
   paintIt(c);
 };
-const paintIt = c =>
+const paintIt = c => {
   view?.t === 'gate'
     ? paintGates(c)
     : paintMap(c, {
@@ -974,6 +1038,8 @@ const paintIt = c =>
         tasks: G.tasks,
         jobs: mapJobs()
       });
+  pinsPlace();
+};
 ACT.goto = v => pickMark(+v);
 /* jobs on the map: yours, and what is pinned to the board */
 let JOBSEL = null,
@@ -988,7 +1054,7 @@ function pickJob(id) {
   if (!q || settled(q.t)) return;
   JOBSEL = q.t.id;
   msg = '';
-  mapShot(q.t.id);
+  jobMark(q);
   if (q.has && q.t.t !== 'fetch') {
     G.track = q.t.id;
     G.way = null;
@@ -1022,7 +1088,7 @@ const jobList = () => {
   const J = mapJobs().sort((a, b) => b.has - a.has || (jobM(a.t) ?? 1e9) - (jobM(b.t) ?? 1e9)),
     row = ({ t, has }) =>
       has && settled(t)
-        ? `<div class="jl jsup"><i class="sup"></i><span>${t.name}</span><em>${Math.min(count(t.k), t.need)}/${t.need}</em></div>`
+        ? `<div class="jl jsup" data-job="${t.id}"><i class="sup"></i><span>${t.name}</span><em>${Math.min(count(t.k), t.need)}/${t.need}</em></div>`
         : `<button class="jl ${JOBSEL === t.id ? 'on' : ''}" data-a="mpick" data-v="${t.id}"><i class="${has ? (G.track === t.id && !G.way ? 'trk' : t.t === 'fetch' ? 'sup' : 'has') : ''}"></i><span>${skulls(t)}${t.name}</span><em>${jobM(t) === null ? '' : jobM(t).toLocaleString('en-US') + ' m'}</em></button>`,
     mine = J.filter(q => q.has),
     free = J.filter(q => !q.has);
@@ -1079,6 +1145,8 @@ ACT.unway = () => {
   else G.home = null;
 };
 $('#pb').addEventListener('click', e => {
+  const mine = e.target.closest('.jsup');
+  if (mine) return jobGlow(+mine.dataset.job);
   if (e.target.id !== 'mapc' || e.target._moved) return;
   const b = boxOf(e.target);
   mapTap(e.target, lx(e) - b.left, ly(e) - b.top);
@@ -1088,7 +1156,7 @@ function mapTap(c, px, py) {
     p = mapAt(c, px, py),
     jb = (c._jobs || []).map(q => [hyp(q.x - px, q.y - py), q.id]).sort((a, b) => a[0] - b[0])[0];
   if (jb && jb[0] < 30) {
-    if (settled(jobBy(jb[1])?.t || {})) return; // claimed: nothing to pick
+    if (settled(jobBy(jb[1])?.t || {})) return jobGlow(jb[1]); // claimed: nothing to pick
     pickJob(jb[1]);
     render();
     return;

@@ -55,10 +55,12 @@ const POOL = [
   ['chalk', 1, 5, 4, 'gear'],
   ['oil', 3, 2, 2, 'gear', 'whel'],
   ['matches', 2, 1, 4, 'gear'],
+  ['batt', 3, 1, 3, 'gear'],
   ['knife', 7, 1, 1, 'gear'],
   ['whet', 4, 1, 2, 'gear'],
   ['amk', 5, 1, 1, 'gear'],
   ['axe', 7, 1, 1, 'gear'],
+  ['dtool', 13, 1, 1, 'gear'],
   ['tool1', 26, 1, 1, 'gear', 'pick'],
   ['fork', 24, 1, 1, 'gear', 'calm']
 ].map(([k, p, lot, max, cat, only]) => ({ k, p, lot, max, cat, only }));
@@ -85,7 +87,7 @@ const PERK = {
     '',
     'Hated, and well funded. 20 extra points, everything costs 10% less and sells for 10% more, 10% less damage from people, and armor wears a third slower.'
   ],
-  calm: ['food', 'Food costs 30% less, and tuning forks are for sale.']
+  calm: ['food', 'Food costs 30% less, and drift breakers are for sale.']
 };
 const ONLYT = {
   pick: 'Hand tools',
@@ -95,7 +97,7 @@ const ONLYT = {
   whel: 'Machine oil',
   coll: 'Mill quilt jacket',
   meri: 'Trauma pack',
-  calm: 'Tuning fork'
+  calm: 'Drift breaker'
 };
 const PLANS = {
   Balanced: [
@@ -596,6 +598,8 @@ function applyKit() {
       else give(k, q.lot);
     }
   } // first mod of each kind comes fitted
+  G.dtool = G.inv.find(i => i.k === 'dtool') || null; // it starts in its slot
+  if (G.dtool) rm(G.dtool);
   G.matched = 1;
   G.cash = left() * 3 + 35;
   G.quick = [
