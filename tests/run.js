@@ -280,6 +280,7 @@ const tests = {
         },
         slay = e => { e.hp = 1; hurt(e, 9e4, P0); };
       ents = ents.filter(e => e.at);
+      checkDead = () => {}; // dying out there would stop the clock this test is about
       pass(1);
       slay(tradeAt(p, 'trader'));
       garrison(p).slice(0, 5).forEach(slay);
