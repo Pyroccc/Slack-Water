@@ -1,6 +1,7 @@
 // Slack Water: people with some weight to them. Everything a person is made of is a real surface here: it is laid into
 // a picture with depth, and the light is worked out for every dot, so a cheek turns away from it and a chin throws a
 // shadow on a neck. figures.js says where the bones are; this file gives them flesh, cloth and hair.
+let PILED = 0; // a body on the ground is drawn nearly flat, so there its parts are stacked in order instead
 let FLESH = 0; // above 0 while a person is being drawn: tubes, balls and skins become surfaces
 const SIG = K * Math.SQRT2; // dots per unit, seen square on
 const unDep = 0.25 / ZS;
@@ -441,14 +442,14 @@ function gbufFor(n) {
   n = Math.ceil(n * 1.25);
   GBUF.n = n;
   GBUF.z = new Float32Array(n);
-  GBUF.id = new Uint16Array(n); // 0 nothing; else which surface, so later ones lie on top
-  GBUF.g = new Uint16Array(n);
+  GBUF.id = new Uint16Array(n); // 0 nothing; else which surface
   GBUF.t = new Uint32Array(n); // and which triangle of it
 }
 let CORN = new Float32Array(9000); // where each corner lands
-function rasterize(M_, id, grp, S, ox, oy, w, h) {
+function rasterize(M_, id, first, lift, S, ox, oy, w, h) {
+  // first: surfaces numbered below it are covered, however near they are
   const { P, N, A, T, m } = M_,
-    { z: Z, id: I_, g: G_, t: TR } = GBUF,
+    { z: Z, id: I_, t: TR } = GBUF,
     cut = m.cut,
     top = m.top,
     test = cut > 0 || top < 1e8;
@@ -461,7 +462,7 @@ function rasterize(M_, id, grp, S, ox, oy, w, h) {
   for (let i = 0; i < P.length; i += 3) {
     C[i] = P[i] * S - ox - 0.5;
     C[i + 1] = P[i + 1] * S - oy - 0.5;
-    C[i + 2] = P[i + 2];
+    C[i + 2] = P[i + 2] + lift;
   }
   for (let t = 0; t < T.length; t += 3) {
     const i0 = T[t] * 3,
@@ -507,7 +508,7 @@ function rasterize(M_, id, grp, S, ox, oy, w, h) {
         z = z0 + u * z1 + v * z2;
       for (let x = xa, i = y * w + xa; x <= xb; x++, i++, u += b1x, v += b2x, z += zx) {
         if (u < -1e-5 || v < -1e-5 || u + v > 1.00002) continue;
-        if (G_[i] === grp && Z[i] >= z) continue;
+        if (I_[i] && I_[i] >= first && Z[i] >= z) continue;
         if (test) {
           const k = 1 - u - v,
             b = A[i0 + 1] * k + A[i1 + 1] * u + A[i2 + 1] * v;
@@ -518,7 +519,6 @@ function rasterize(M_, id, grp, S, ox, oy, w, h) {
           }
         }
         Z[i] = z;
-        G_[i] = grp;
         I_[i] = id;
         TR[i] = t;
       }
@@ -718,7 +718,81 @@ function shadeDot(m, nx, ny, nw, a, b, c, sh, px) {
   PXO[1] = m.g * k + sp * m.L[1];
   PXO[2] = m.b * k * (1 + cool) + sp * m.L[2];
 }
-// draw a run of parts, in the order they sort: surfaces in one go, anything drawn by hand in between
+// something drawn by hand, kept to where it can be seen: on the surface it is a mark on, or in front of what is nearer
+// than z. What soaks in shows only on what it touches
+const INKCV = document.createElement('canvas'),
+  MASKCV = document.createElement('canvas');
+let INKG = null,
+  MASKG = null;
+function inkDots(at, F, id, { on, z, soak }, ss, w) {
+  const { z: Z, id: I_ } = GBUF,
+    { T } = at;
+  let x0 = 0,
+    y0 = 0,
+    W_ = at.w,
+    H_ = at.h;
+  if (on) {
+    // only the box round that surface
+    let a = 1e9,
+      b = 1e9,
+      c = -1e9,
+      d = -1e9;
+    for (let i = 0; i < on.P.length; i += 3) {
+      a = Math.min(a, on.P[i]);
+      b = Math.min(b, on.P[i + 1]);
+      c = Math.max(c, on.P[i]);
+      d = Math.max(d, on.P[i + 1]);
+    }
+    const e = T.b === 0 && T.c === 0 ? T.e : 0,
+      f = T.b === 0 && T.c === 0 ? T.f : 0;
+    x0 = Math.max(0, Math.floor(a * at.s + e) - at.x);
+    y0 = Math.max(0, Math.floor(b * at.s + f) - at.y);
+    W_ = Math.min(W_, Math.ceil(c * at.s + e) - at.x + 1) - x0;
+    H_ = Math.min(H_, Math.ceil(d * at.s + f) - at.y + 1) - y0;
+    if (W_ < 1 || H_ < 1) return;
+  }
+  if (INKCV.width < W_ || INKCV.height < H_)
+    for (const c of [INKCV, MASKCV]) {
+      c.width = Math.max(INKCV.width, W_);
+      c.height = Math.max(INKCV.height, H_);
+    }
+  INKG ??= INKCV.getContext('2d');
+  MASKG ??= MASKCV.getContext('2d', { willReadFrequently: true });
+  const img = MASKG.createImageData(W_, H_),
+    D = img.data;
+  let some = 0;
+  for (let y = 0, o = 3; y < H_; y++)
+    for (let x = 0; x < W_; x++, o += 4) {
+      const i = (y + y0) * ss * w + (x + x0) * ss;
+      if (id ? I_[i] === id : I_[i] ? Z[i] < z && !(soak && Z[i] < z - 7) : !soak) D[o] = some = 255;
+    }
+  if (!some) return;
+  MASKG.putImageData(img, 0, 0);
+  const was = X,
+    flat = T.b === 0 && T.c === 0;
+  INKG.setTransform(1, 0, 0, 1, 0, 0);
+  INKG.clearRect(0, 0, W_, H_);
+  INKG.save();
+  INKG.setTransform(at.s, 0, 0, at.s, (flat ? T.e : 0) - at.x - x0, (flat ? T.f : 0) - at.y - y0);
+  X = INKG;
+  try {
+    F();
+  } finally {
+    X = was;
+    INKG.restore();
+  }
+  INKG.globalCompositeOperation = 'destination-in';
+  INKG.drawImage(MASKCV, 0, 0, W_, H_, 0, 0, W_, H_);
+  INKG.globalCompositeOperation = 'source-over';
+  X.save();
+  if (flat) {
+    X.setTransform(1, 0, 0, 1, 0, 0);
+    X.drawImage(INKCV, 0, 0, W_, H_, at.x + x0, at.y + y0, W_, H_);
+  } else X.drawImage(INKCV, 0, 0, W_, H_, (at.x + x0) / at.s, (at.y + y0) / at.s, W_ / at.s, H_ / at.s);
+  X.restore();
+}
+// draw a run of parts: every dot goes to whatever is nearest, so nothing on the far side shows. Marks drawn by hand
+// come in the order they sort, between surfaces
 function flushFlesh() {
   PT.sort((a, b) => a[0] - b[0]);
   const L_ = PT;
@@ -766,6 +840,8 @@ function flushFlesh() {
     }
     w = X1 - at.x;
     h = Y1 - at.y;
+    at.w = w;
+    at.h = h;
     if (w < 1 || h < 1) any = 0;
     else {
       ss = w * h > 420000 || (!LV && !DETAIL) ? 1 : 2; // on Low the street is drawn plainly
@@ -780,12 +856,10 @@ function flushFlesh() {
       h *= ss;
       gbufFor(w * h);
       GBUF.id.fill(0, 0, w * h);
-      GBUF.g.fill(0, 0, w * h);
     }
   }
   const mats = [null];
-  let from = 1,
-    grp = 0;
+  let from = 1;
   GBUF.x0 = GBUF.y0 = 1e9;
   GBUF.x1 = GBUF.y1 = -1;
   const show = () => {
@@ -797,14 +871,15 @@ function flushFlesh() {
   for (const p of L_) {
     if (typeof p[1] === 'function') {
       show();
-      p[1]();
+      if (p[2] && any && at.w) inkDots(at, p[1], p[2].on ? mats.indexOf(p[2].on) : 0, p[2], ss, w);
+      else p[1]();
       continue;
     }
     if (!any) continue;
-    grp++;
+    const first = PILED ? mats.length : 1;
     for (const M_ of p[1]) {
       mats.push(M_);
-      rasterize(M_, mats.length - 1, grp, s * ss, ox, oy, w, h);
+      rasterize(M_, mats.length - 1, first, p[2] || 0, s * ss, ox, oy, w, h);
     }
   }
   show();

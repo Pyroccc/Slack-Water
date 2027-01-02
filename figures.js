@@ -336,7 +336,7 @@ const TONES = [
 ];
 let tube = (P, R, col, L, o = 0) =>
   FLESH
-    ? part(P.reduce((a, p) => a + p[2], 0) / P.length + o, limbMesh(P.map(deep), R, stuff(MAT.plain, col, L)))
+    ? partOver(P.reduce((a, p) => a + p[2], 0) / P.length + o, o, limbMesh(P.map(deep), R, stuff(MAT.plain, col, L)))
     : PT.push([
         P.reduce((a, p) => a + p[2], 0) / P.length + o,
         () => {
@@ -369,7 +369,7 @@ let tube = (P, R, col, L, o = 0) =>
 const seg = (a, b, w, col, L, o = 0) => tube([a, b], [w / 2, w * 0.44], col, L, o);
 let ball = (a, r, col, L, o = 0) =>
   FLESH
-    ? part(a[2] + o, ballMesh(deep(a), r, stuff(MAT.plain, col, L)))
+    ? partOver(a[2] + o, o, ballMesh(deep(a), r, stuff(MAT.plain, col, L)))
     : PT.push([
         a[2] + o,
         () => {
@@ -432,7 +432,7 @@ const shadeFill = (P, col, L, k = 1) => {
 };
 const quad = (P, col, L, k = 1, o = 0) =>
   FLESH
-    ? part(P.reduce((a, p) => a + p[2], 0) / P.length + o, slabMesh(P.map(deep), stuff(MAT.plain, col, L, k)))
+    ? partOver(P.reduce((a, p) => a + p[2], 0) / P.length + o, o, slabMesh(P.map(deep), stuff(MAT.plain, col, L, k)))
     : PT.push([
         P.reduce((a, p) => a + p[2], 0) / P.length + o,
         () => {
@@ -468,24 +468,19 @@ const skin = (Rs, col, L, o = 0, k = 1, F) => {
   const A = Rs.flat(),
     dep = A.reduce((a, p) => a + p[2], 0) / A.length + o;
   if (FLESH) {
-    part(
-      dep,
-      loft(
-        Rs.map(r => r.map(deep)),
-        stuff(MAT.plain, col, L, k)
-      )
+    const M_ = loft(
+      Rs.map(r => r.map(deep)),
+      stuff(MAT.plain, col, L, k)
     );
-    if (F)
+    partOver(dep, o, M_);
+    if (F && DETAIL < 2 && LV + DETAIL > 1)
       PT.push([
         dep + 1e-4,
         () => {
-          X.save();
-          path(soften(hullOf(A)));
-          X.clip();
           X.globalAlpha *= 0.55;
           F();
-          X.restore();
-        }
+        },
+        { on: M_ }
       ]);
     return;
   }
@@ -715,7 +710,9 @@ function person(x, y, o) {
     figure_(x, y, o);
   } finally {
     FLESH--;
+    PILED = 0;
     DETAIL = was;
+    NEST = 0;
     PT = [];
   }
 }
@@ -755,6 +752,7 @@ function figure_(x, y, o) {
           : Q0,
     dead = (o.fall || 0) > 0.5,
     sp = dead ? 1 : 0;
+  PILED = sp;
   const ph = o.step / 12,
     mv = dead ? 0 : clamp(o.mv ?? 0, 0, 1),
     sw = Math.sin(ph) * 9 * mv,
@@ -780,7 +778,7 @@ function figure_(x, y, o) {
   // legs
   const under = dead ? 0 : (l.long || l.robe ? -14 : -5) * (1 - clamp(cr * 1.6, 0, 1));
   if (o.ride) l.apron = 0;
-  for (const q of [-1, 1]) {
+  for (const q of l.exo > 5 ? [] : [-1, 1]) {
     if (o.ride) {
       const S_ = raised(rig(x, y, o.ride.ang), o.ride.up),
         hip = S_(-1, q * 4, H),
@@ -876,8 +874,12 @@ function figure_(x, y, o) {
   }
   if (l.exo) {
     l.tc = FACTIONS[o.f]?.col || '#c9a26b';
+    NEST = 2;
     exoBody(l, Q, H, hunch, sw * (1 - cr), cr, L);
+    NEST = 0;
   }
+  // the shape that straps go round
+  l.worn = { fem: K_.fem, hu: hunch, H, vest: l.vest, apron: l.apron };
   // torso
   const body_ = Q(hunch * 0.5, 0, H + 9)[2],
     body = [];
@@ -899,7 +901,12 @@ function figure_(x, y, o) {
         Array(18).fill(o.plain ? 0.34 : 0.55),
         cloth(l.collar || l.coat, L, 0, 1, 1, 0.9),
         { kv: [1, 2, 3][DETAIL], n: [5, 7, 9][DETAIL], dome: 0.1 }
-      ),
+      )
+    );
+    // the belt goes over the top of a coat's skirt
+    partOver(
+      body_ + 0.1,
+      3.5,
       loft(trunkRings(Q, H, hunch, K_.fem, band, 0.22), stuff(MAT.plain, '#3a2c22', L), { kv: 1, cap: 0.02 }),
       limbMesh(
         [v3.add(bu, [-1.5, 0, 0]), v3.add(bu, [1.5, 0, 0])],
@@ -939,19 +946,19 @@ function figure_(x, y, o) {
       4
     );
   if (l.vest) {
-    const v0 = hoop(Q, 6, 7.5, H + 3),
-      v1 = hoop(Q, 6.6, 8, H + 9, hunch * 0.55),
-      v2 = hoop(Q, 5, 5.6, H + 15.5, hunch);
+    // cut in under the arms, so they hang beside it and not through it
+    const v0 = hoop(Q, 6, 6.9, H + 3),
+      v1 = hoop(Q, 6.6, 7, H + 9, hunch * 0.55),
+      v2 = hoop(Q, 5, 5.2, H + 15.5, hunch);
     skin([v0, v1, v2], l.vest, L, 1.5, 1, () => {
       crease(v1[2], v1[10], 0, l.vest, L, 0.5, 1);
       crease(v0[2], v0[10], 0, l.vest, L, 0.5, 1);
     });
-    for (const r of [-4.6, 4.6])
-      tube([Q(5, r, H + 14), Q(hunch, r * 1.05, H + 18.5), Q(-3, r, H + 14)], [1.5, 1.6, 1.5], l.vest, L, 3);
+    plateStraps(l.worn, Q, L, l.vest);
     for (const r of [-4, 0, 4]) tube([Q(7, r, H + 3.5), Q(7.2, r, H + 7)], [1.9, 1.8], '#4d4f3d', L, 6);
   } else if (!l.robe && !o.plain) {
-    seg(Q(7, -5.5, H + 17), Q(7, 4, H + 2), 1.5, '#2d231d', L, 5);
-    seg(Q(6.5, 4.5, H + 1), Q(6.5, 4.5, H - 1), 4.2, '#4c3b2a', L, 5);
+    if (!o.me) shoulderStrap(l.worn, Q, L);
+    seg(Q(5.8, 4.3, H + 1), Q(5.9, 4.3, H - 1), 4.2, '#4c3b2a', L, 5);
   }
   if (l.belt) {
     ball(
@@ -962,15 +969,14 @@ function figure_(x, y, o) {
       4
     );
   }
-  if (o.pk) packBody(o.pk, Q, H, hunch, L);
+  if (o.pk) packBody(o.pk, Q, H, hunch, L, l.worn);
   else if (l.pack) {
     const b0 = hunch * 0.15,
       b1 = hunch * 0.92;
     for (const r of [-2.9, 2.9]) {
       seg(Q(b0 - 5.6, r, H + 1.6), Q(b1 - 6.2, r, H + 14.4), 8.6, l.pack, L, -2.4);
-      seg(Q(b1 + 4.4, r * 1.5, H + 9), Q(b1 + 1.8, r * 1.6, H + 17.4), 1.9, '#2b231b', L, 4.6);
-      seg(Q(b1 + 1.8, r * 1.6, H + 17.4), Q(b1 - 4.6, r * 1.3, H + 15.6), 1.9, '#2b231b', L, 0.4);
     }
+    packStraps(l.worn, Q, L, '#2b231b', 0.95);
     seg(Q(b0 - 9.8, -3, H + 3), Q(b0 - 9.8, 3, H + 3), 5.2, l.pack, L, -4.4);
     if (l.roll) seg(Q(b1 - 7.2, -6, H + 17.2), Q(b1 - 7.2, 6, H + 17.2), 5, l.roll, dim0(L), -2.6);
     if (l.aerial) {
@@ -990,16 +996,18 @@ function figure_(x, y, o) {
           X.ellipse(a[0], a[1], 3 + o.wound * 1.8, 2.6 + o.wound * 2.4, 0.4 + i, 0, 7);
           X.fill();
           X.fillRect(a[0] - 0.6, a[1], 1.3, 5 + o.wound * 4);
-        }
+        },
+        { z: deep(a)[2] + 2.5, soak: 1 }
       ]);
     }
   }
   if (!l.exo && !o.plain) kitOut(o, l, Q, H, hunch, sw * (1 - sp), L, sp);
   // arms
   const aw = l.exo > 5 ? 8.6 : l.bare ? 3.7 : 4.3,
-    sho = l.exo > 5 ? 11.5 : K_.fem ? 7.5 : 7.9,
+    sho = l.exo > 5 ? 11.5 : (K_.fem ? 7.5 : 7.9) + (l.vest ? 1.1 : 0),
     glove = l.bare ? skn : '#3a2e27';
   let h1, h2;
+  NEST = 1;
   const hand = (q, f, r, u) => {
     const R0 = [4, q * 9.5, H + 1],
       T = [f, r, u].map((v, i) => R0[i] + (v - R0[i]) * ub),
@@ -1097,17 +1105,20 @@ function figure_(x, y, o) {
     PT.push([
       h1[2] + 9,
       () => {
-        X.lineCap = 'round';
-        X.strokeStyle = tint('#e8e0cf', L);
-        X.lineWidth = 0.9;
-        X.beginPath();
-        X.moveTo(h1[0], h1[1] - 0.6);
-        X.lineTo(tip[0], tip[1]);
-        X.stroke();
-        X.fillStyle = hot ? '#ffb45e' : '#d0562c';
-        X.beginPath();
-        X.arc(tip[0], tip[1], hot ? 0.95 : 0.7, 0, 7);
-        X.fill();
+        if (tip[2] > Q(hunch * 0.6, 0, H + 10)[2]) {
+          // from behind there is only the smoke to see
+          X.lineCap = 'round';
+          X.strokeStyle = tint('#e8e0cf', L);
+          X.lineWidth = 0.9;
+          X.beginPath();
+          X.moveTo(h1[0], h1[1] - 0.6);
+          X.lineTo(tip[0], tip[1]);
+          X.stroke();
+          X.fillStyle = hot ? '#ffb45e' : '#d0562c';
+          X.beginPath();
+          X.arc(tip[0], tip[1], hot ? 0.95 : 0.7, 0, 7);
+          X.fill();
+        }
         if (LV) {
           const wisp = (p, k, w, al) => {
             X.fillStyle = `rgba(205,200,190,${al * (1 - k)})`;
@@ -1233,6 +1244,7 @@ function figure_(x, y, o) {
     }
   }
   if (o.emo && !dead && typeof emoHands === 'function') [h1, h2] = emoHands(o.emo, Q, H, h1, h2, L, skn);
+  NEST = 0;
   const s1 = Q(hunch * 0.9, sho, H + 14.1),
     s2 = Q(hunch * 0.9, -sho, H + 14.1),
     vo = deep(Q(0, 0, 20)),
@@ -1241,7 +1253,13 @@ function figure_(x, y, o) {
     idle = !dead && !o.gun && !o.use && !o.role && !o.warm && !o.arms && !o.mel,
     // elbows point back and down, and a little out
     bend = (s, h, q) =>
-      unview(elbowAt(deep(s), deep(h), v3.sub(deep(Q(idle ? -5 : -3, q * (idle ? 0.9 : 4), idle ? 20 : 13)), vo))),
+      unview(
+        elbowAt(
+          deep(s),
+          deep(h),
+          v3.sub(deep(Q(idle ? -5 : -3, q * (idle ? (l.vest ? 2.4 : 0.9) : l.vest ? 9 : 4), idle ? 20 : 13)), vo)
+        )
+      ),
     e1 = bend(s1, h1, 1),
     e2 = bend(s2, h2, -1);
   if (!(l.exo > 5))
@@ -1282,6 +1300,7 @@ function figure_(x, y, o) {
       );
   }
   if (l.exo) {
+    NEST = 2;
     exoArms(
       l,
       [
@@ -1294,6 +1313,7 @@ function figure_(x, y, o) {
       flushParts();
       return;
     }
+    NEST = 0;
   }
   // head
   const hf = hunch + 2 - fl * 3,
@@ -1318,6 +1338,7 @@ function figure_(x, y, o) {
     part(body_, ...body);
   }
   if (l.collar) seg(Q(hunch + 1, -3.5, H + 20.5), Q(hunch + 1, 3.5, H + 20.5), 6.5, l.collar, L, 1);
+  if (l.gear === 'breach' || l.gear === 'cowl') NEST = 2;
   if (l.gear === 'breach') {
     // rubber over the skull, a hard pale face, amber glass, a filter out to one side and a hose from the other
     const bar = (a, b, w, c, z) => seg(P(...a), P(...b), w, c, L, z);
@@ -1404,6 +1425,7 @@ function figure_(x, y, o) {
     else if (H_.back) H_.parts.push(H_.back);
     part(hd[2] + 1, ...H_.parts);
   }
+  NEST = 2;
   if (l.face === 'scarf' || l.face === 'cloth') {
     const lo = l.face === 'scarf';
     skin(
@@ -1467,7 +1489,7 @@ function figure_(x, y, o) {
       0.74,
       () => {
         for (const r of [-2.8, -1.2, 0.6, 2.2])
-          crease(P(4.4, r, -0.4), P(4.2, r * 1.1, -8.2), r * 0.5, l.fc, L, 0.42, 0.7);
+          crease(P(4.4, r, -0.4), P(4.2, r * 1.1, -8.2), r * 0.5, l.fc, L, 0.62, 0.7);
       }
     );
   if (['mask', 'full', 'goggles'].includes(l.face)) {
