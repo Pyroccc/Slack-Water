@@ -215,10 +215,6 @@ def lock():  # the Federal Lock
     gable(g, (-11.6, 40, 2.75), 0, 2.5, 3.6, 2.9, 1.9, 'brick0', 'roofm', .9, 4, (.45, .6), 1.9); lamp_post(g, (10.6, 17, 2.75), 5.6, 0); lamp_post(g, (-9.4, 30, 2.75), 4.8, .8)
     g.box('conc', (0, 150, 3), (200, 2.2, 3)); [g.box('conc', (x, 148, 4.5), (1, 2, 4.5)) for x in range(-196, 200, 14)]; g.box('conc', (0, 149, 9.3), (200, 2.6, .5)); [pile(g, x, y, t, .2) for x, y, t in ()]; g.out(smooth=['iron', 'globe', 'globel', 'yell']); far_trees(330, 19, 14, 6); shot((.6, -3.2, 3.55), (.1, 34, 4.3), 48); return dict(exp=1.4)
 
-@scene('cartest')
-def cartest():
-    reset(1, (.4, 1, .5), TEAL, moonlight=2., fill=1.2, ambient=4.); ground('soil'); rawmesh('p', [(-40, -40, 0), (40, -40, 0), (40, 90, 0), (-40, 90, 0)], [(0, 1, 2, 3)], S['mats']['soil'], False); car((-2.4, 5, 0), -2.2, (.14, .16, .17), 1, .45); car((2.6, 6, 0), .6, (.16, .05, .04), 2, .4); car((0, 12, 0), .1, kind='wagon', seed=4); shot((0, -2, 1.7), (0, 8, .7), 40); return dict(exp=2.)
-
 # ---------------------------------------------------------------- old works and halls
 def tram(loc, rz, c, seed, lit_=0):  # a Troy streetcar, retired
     nm = f'tram{seed}'; paint(nm, c, .5, .5); paint('cream', (.26, .22, .14), .45, .5); glass(); metal('under_', (.03, .03, .03), .6); metal('roof_', (.07, .07, .07), .6); house_mats(); g = Geo(); W = 1.25; L = 5.6
