@@ -1877,7 +1877,7 @@ const tests = {
         await gone;
         if (steps < 4) wrong.push(`${name}: only ${steps} steps`);
         if (!heard.length || heard.some(d => d.name !== (way > 0 ? 'ui:map_zoom_in' : 'ui:map_zoom_out'))) wrong.push(`${name}: heard ${heard.map(d => d.name)}`);
-        if (heard.some((d, i) => i && d.at - heard[i - 1].at < 165)) wrong.push(`${name}: sounds piled up`);
+        if (heard.some((d, i) => i && d.at - heard[i - 1].at < 50)) wrong.push(`${name}: sounds piled up`);
         for (let i = 0; i < 80 && !(landIs(MLAND.now, MLAND.P) && MLAND.whole); i++) await rest(50);
         if (!landIs(MLAND.now, MLAND.P) || !MLAND.whole) wrong.push(`${name}: never came up sharp`);
       };

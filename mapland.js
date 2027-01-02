@@ -221,24 +221,17 @@ function mapMove(c) {
 }
 
 /* ---------- what it sounds like ---------- */
-// One breath when the map starts to move, and another for every good stretch it goes on, never closer together than ZGAP
-const ZGAP = 0.17,
-  ZSAY = { way: 0, gone: 0, at: -9, n: 0, seen: -9 };
+// A dial with a notch every ZNOTCH of the zoom (log). Turned fast it skips notches, so two clicks are never closer than ZGAP
+const ZNOTCH = 0.17,
+  ZGAP = 0.055,
+  zNotch = k => Math.floor(Math.log(k) / ZNOTCH + 0.5);
+let zSaid = -9;
 function zoomSay(from, to, lo) {
-  const d = Math.log(to / from),
-    now = performance.now() / 1000,
-    Z = ZSAY,
-    way = Math.sign(d);
-  if (!way) return;
-  if (way !== Z.way || now - Z.seen > 0.25) Object.assign(Z, { way, gone: 0, n: 0 });
-  Z.seen = now;
-  Z.gone += Math.abs(d);
-  if (Z.gone < (Z.n ? 0.5 : 0.025) || now - Z.at < ZGAP) return;
-  Z.gone = 0;
-  Z.at = now;
+  const now = performance.now() / 1000;
+  if (zNotch(from) === zNotch(to) || now - zSaid < ZGAP) return;
+  zSaid = now;
   eventBus.emit('audio:event', {
-    name: way > 0 ? 'ui:map_zoom_in' : 'ui:map_zoom_out',
-    level: clamp(Math.log(to / lo) / Math.log(KMAX / lo), 0, 1),
-    step: Z.n++
+    name: to > from ? 'ui:map_zoom_in' : 'ui:map_zoom_out',
+    level: clamp(Math.log(to / lo) / Math.log(KMAX / lo), 0, 1)
   });
 }
