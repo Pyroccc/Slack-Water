@@ -209,7 +209,7 @@ const drawDueArrows = hookable(function drawDueArrows() {
 });
 
 /* ---------- breaking down rounds ---------- */
-// The equipped disassembly tool (seam.js) does the work. A kit in the pack spends its own charge instead of the tool's and gets more out.
+// The equipped disassembly tool (seam.js) does the work, and needs at least one charge for it. A kit in the pack spends its own charge instead of the tool's and gets more out.
 const SMITHN = 50, // charges in a new kit; cond stays a percentage, so an older, part-used kit keeps the same share
   ROUNDS = { n: 10, miss: 0.5, bare: 0.5, mats: 0.5 }; // rounds at a time; without a kit: chance of nothing, share of powder; with one: share of scrap and wire
 const smithLeft = i => Math.max(1, Math.ceil(((i.cond ?? 100) * SMITHN) / 100 - 1e-6));
@@ -224,7 +224,7 @@ ITEMS.amk = {
 SIZE.amk = [2, 1];
 MATK.amk = 'metal';
 DOES.amk =
-  'Carry it and breaking rounds down with the disassembly tool never comes up empty, gives more, and spends a charge here instead of in the tool. Fifty charges.';
+  'Carry it and breaking rounds down with a charged disassembly tool never comes up empty, gives more, and spends a charge here instead of in the tool. Fifty charges.';
 ART.amk = () =>
   `<path d="M3 13l4-5h66l4 5v19l-4 4H7l-4-4z" fill="#2b2f33" stroke="#17100e" stroke-width="1.5"/><path d="M7 11h35v22H7z" fill="#14171a" stroke="#17100e"/><path d="M10 30V18l2.500-6 2.500 6v12zM18 30V18l2.500-6 2.500 6v12zM26 30V18l2.500-6 2.500 6v12zM34 30V18h5v12z" fill="#c9973f" stroke="#17100e"/><path d="M46 11h26v12H46z" fill="#3a1f06" stroke="#17100e"/><path d="M50 20v-3M54 20v-5M58 20v-7M62 20v-5M66 20v-3" stroke="#ffab2e" stroke-width="2"/><path d="M8 34h64" stroke="#ff9a1f" stroke-width="1.500"/><circle cx="66" cy="28" r="2.600" fill="#ffab2e"/>`;
 const smithKit = () => G.inv.filter(i => i.k === 'amk' && i.cond >= 1).sort((a, b) => a.cond - b.cond)[0];
@@ -245,9 +245,9 @@ function roundsBtn(i, v) {
     t = toolLeft(),
     n = Math.min(ROUNDS.n, i.n);
   if (t < 0) return btn('strip', 'Break down: needs a disassembly tool, equipped', v, '', 1);
+  if (!t) return btn('strip', 'Break down: the disassembly tool is flat', v, '', 1);
   if (k) return btn('strip', `Break ${n} down (kit: ${smithLeft(k)} left)`, v);
-  if (t) return btn('strip', `Break ${n} down (tool: ${t} left, may give nothing)`, v);
-  return btn('strip', 'Break down: the disassembly tool is flat', v, '', 1);
+  return btn('strip', `Break ${n} down (tool: ${t} left, may give nothing)`, v);
 }
 {
   const s0 = ACT.strip;
@@ -256,7 +256,7 @@ function roundsBtn(i, v) {
     if (!i || ITEMS[i.k]?.t !== 'ammo' || i.gun) return s0(v);
     const k = smithKit(),
       t = toolLeft();
-    if (t < 0 || (!k && !t)) {
+    if (t < 1) {
       msg = toolWhy();
       return;
     }

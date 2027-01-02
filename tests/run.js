@@ -3093,8 +3093,12 @@ const tests = {
       set(20, 0, 0);
       ACT.strip(K);
       ok(count(K) === 20 && !count('powder'), 'worked on a flat tool and no kit');
-      // with a kit: fifty charges, always something, and the tool is left alone, even a flat one
-      for (const tool of [50, 0]) {
+      set(20, 100, 0);
+      ACT.strip(K);
+      ok(count(K) === 20 && smithLeft(smithKit()) === 50 && !count('powder') && /flat/.test(msg), 'a kit worked with a flat tool');
+      ok(/disabled/.test(roundsBtn(G.inv.find(i => i.k === K), K)), 'the button can be pressed with a flat tool');
+      // with a kit: fifty charges, always something, and the tool is left alone, even on its last charge
+      for (const tool of [50, 1]) {
         set(2000, 100, tool);
         ok(brief(smithKit()) === '50 of 50 charges left', brief(smithKit()));
         ACT.strip(K);
