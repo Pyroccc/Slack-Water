@@ -226,7 +226,7 @@ function landmark(k, x, y, w, h, chest, tree, car, b) {
       chest(x + 60, y + h - 34);
     },
     theatre() {
-      M(14, 10, 292, 190, undefined, 0.3);
+      M(14, 10, 292, 190, 'theatre', 0.3);
       P(70, 201, 180, 24, 'front', 100, { v: 'marquee', tx: 'PROCTORS' });
       car(x + 40, y + 268);
       chest(x + 250, y + h - 40);

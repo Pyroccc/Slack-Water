@@ -41,6 +41,39 @@ const tests = {
       localStorage.removeItem('test');
     }),
 
+  'every landmark is painted, and a long front runs on from piece to piece': page =>
+    page.evaluate(() => {
+      const oX = X,
+        c = document.createElement('canvas'),
+        seen = new Set(),
+        pieces = new Set();
+      c.width = c.height = 700;
+      X = c.getContext('2d');
+      try {
+        for (const b of blocks)
+          for (const o of b.segs) {
+            const id = o.k === 'gas' ? 'gas' : ['front', 'stack', 'silo', 'wtower'].includes(o.s?.pr) ? o.s.pr + (o.s.v || '') : 0;
+            if (o.sty === 'theatre' && o.ey) pieces.add(facade(o.k, o.v, o.w, o.z, 0, o.base, o.col, o).c);
+            if (!id || seen.has(id)) continue;
+            seen.add(id);
+            const p = iso(o.x, o.y);
+            X.setTransform(1, 0, 0, 1, 350 - p[0], 450 - p[1]);
+            X.clearRect(p[0] - 350, p[1] - 450, 700, 700);
+            LITO = [1, 1, 1];
+            o.k === 'gas' ? drawGas(o) : PROPS[o.s.pr](o.x, o.y, o.w, o.h, o.s, LITO);
+            const d = X.getImageData(0, 0, 700, 700).data;
+            let n = 0;
+            for (let i = 3; i < d.length; i += 64) if (d[i]) n++;
+            if (n < 150) throw new Error(id + ' is not painted');
+          }
+      } finally {
+        X = oX;
+        LITO = null;
+      }
+      if (seen.size !== 9) throw new Error('found ' + [...seen]);
+      if (pieces.size !== 3) throw new Error('the theatre repeats itself');
+    }),
+
   'every page of the pack opens': async page => {
     for (const name of await page.evaluate(() => Object.keys(PAGE))) {
       await page.evaluate(n => { openGear(n); }, name);
@@ -1476,6 +1509,29 @@ const tests = {
   'taking a thing apart still breaks it into pieces': async page => {
     const r = await page.evaluate(() => [shatter.length, String(shatter).includes('wait'), typeof breakNeedle]);
     if (r[0] < 2 || !r[1] || r[2] !== 'function') throw new Error(JSON.stringify(r));
+  },
+
+  'broken building glass stays in its pane, and breaks the same way each time': async page => {
+    const bad = await page.evaluate(() => {
+      const out = [];
+      for (const [w, h] of [[94, 28], [18, 22], [11, 10]])
+        for (const gone of [0, 1]) {
+          const shot = () => {
+              const c = paint(w + 20, h + 20, 1, g => hitGlass(g, 10, 10, w, h, 37, gone));
+              return c.getContext('2d').getImageData(0, 0, w + 20, h + 20).data;
+            },
+            a = shot(),
+            b = shot();
+          let ins = 0, over = 0;
+          for (let i = 3; i < a.length; i += 4) {
+            const x = (i >> 2) % (w + 20), y = Math.floor((i >> 2) / (w + 20));
+            if (a[i]) x >= 10 && x < w + 10 && y >= 10 && y < h + 10 ? ins++ : over++;
+          }
+          if (ins < w * h * 0.2 || over || a.some((v, i) => v !== b[i])) out.push([w, h, gone, ins, over]);
+        }
+      return out;
+    });
+    if (bad.length) throw new Error(JSON.stringify(bad));
   }
 };
 

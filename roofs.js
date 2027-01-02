@@ -143,11 +143,12 @@ const roofSkin = n =>
     }
     return c;
   })());
+const TARRED = { stone: 1, theatre: 1 }; // landmarks with an ordinary flat roof
 {
   const r0 = roof;
   const ROOFS = lru(170);
   roof = o => {
-    if (o.k === 'wall' || o.sty || o.hs?.st === 'glass' || o.hs?.st === 'shack') return r0(o);
+    if (o.k === 'wall' || (o.sty && !TARRED[o.sty]) || o.hs?.st === 'glass' || o.hs?.st === 'shack') return r0(o);
     const w = Math.round(o.w),
       h = Math.round(o.h),
       a = hq_(Math.round(o.x / 7), Math.round(o.y / 7), 401),
@@ -200,7 +201,7 @@ const RTOP = 62,
     if (
       o.k === 'wall' ||
       o.k === 'gas' ||
-      o.sty ||
+      (o.sty && !TARRED[o.sty]) ||
       o.hs?.st === 'glass' ||
       o.hs?.st === 'shack' ||
       !(o.z > 40) ||
