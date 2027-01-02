@@ -55,6 +55,7 @@ const POOL = [
   ['chalk', 1, 5, 4, 'gear'],
   ['oil', 3, 2, 2, 'gear', 'whel'],
   ['matches', 2, 1, 4, 'gear'],
+  ['batt', 3, 1, 3, 'gear'],
   ['knife', 7, 1, 1, 'gear'],
   ['whet', 4, 1, 2, 'gear'],
   ['amk', 5, 1, 1, 'gear'],

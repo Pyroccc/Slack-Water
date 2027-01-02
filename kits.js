@@ -38,6 +38,9 @@ function kitJobs(i) {
       if (ITEMS[a.k]?.t === 'ammo' && a.n >= 10) add('strip', `Break 10 of ${nameOf(a)}, ${a.n} left`, a.k);
     none = 'You need at least ten rounds of one kind to break down.';
     if (i.cond < 1) return '<small class="bad">This kit is used up.</small>';
+  } else if (k === 'batt') {
+    if (G.torch < 99.5) add('torch', `Recharge the flashlight, ${Math.ceil(G.torch)}%`, k);
+    none = 'Your flashlight is full.';
   } else if (k === 'tin') {
     for (const d of [...G.belt, ...G.inv]) if (d.drift && !d.tin) add('tinin', `Seal ${nameOf(d)}`, d.id);
     none = 'You are not carrying any loose drift.';

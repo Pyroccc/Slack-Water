@@ -20,6 +20,76 @@ const NEEDS_LAB = [
 ];
 
 const tests = {
+  'the flashlight burns its battery for 20 hours, only while it is on, and a pack of batteries fills it': page =>
+    page.evaluate(() => {
+      const ok = (v, why) => { if (!v) throw new Error(why); },
+        burn = h => { for (let s = (h * 60) / 1.5; s > 1e-9; s -= 0.05) stepWorld(Math.min(s, 0.05)); },
+        finish = () => { while (using) useTick(0.1); };
+      running = false; // nothing but this test moves time
+      ents = [];
+      G.snags = [];
+      G.inv = G.inv.filter(i => i.k !== 'batt');
+      ok(G.torch > 99 && !G.lamp, `a new game starts at ${G.torch}%, lamp ${G.lamp}`);
+      G.torch = 100;
+      burn(2);
+      ok(G.torch === 100, 'it ran down while it was off');
+      HB.lamp();
+      burn(10);
+      ok(Math.abs(G.torch - 50) < 0.5, `10 hours left ${G.torch}%`);
+      burn(9.9);
+      ok(G.lamp && G.torch > 0, 'dead before 20 hours');
+      ok(torchBeam() < 0.6, 'the beam never faded');
+      burn(0.2);
+      ok(!G.lamp && G.torch === 0, 'still lit after 20 hours');
+      HB.lamp();
+      ok(!G.lamp && !using, 'it lit with no battery');
+      give('batt', 2);
+      HB.lamp();
+      ok(using, 'the switch did not change the batteries');
+      finish();
+      ok(G.torch === 100 && G.lamp && count('batt') === 1, 'the batteries did not go in');
+      torchFill();
+      ok(!using && count('batt') === 1, 'it wasted a pack on a full flashlight');
+      G.torch = 40;
+      G.lamp = 0;
+      G.quick[0] = 'batt';
+      useQuick(0);
+      finish();
+      ok(G.torch === 100 && !G.lamp && !count('batt'), 'the quick slot did not change them, or turned the light on');
+    }),
+
+  'a save from before batteries loads with a full flashlight, and a used one keeps its charge': page =>
+    page.evaluate(() => {
+      const o = JSON.parse(JSON.stringify(packState()));
+      delete o.G.torch;
+      if (!load(JSON.parse(JSON.stringify(o))) || G.torch < 99.9) throw new Error('an old save came back at ' + G.torch);
+      o.G.torch = 31;
+      if (!load(o) || Math.abs(G.torch - 31) > 0.1) throw new Error('31% came back as ' + G.torch);
+    }),
+
+  'every trader sells batteries, and they turn up in cars, crates and on shelves': page =>
+    page.evaluate(() => {
+      for (const f of FK) {
+        G.stockDay[f] = -1e6;
+        if (!stockOf(f).some(i => i.k === 'batt' && i.n > 1)) throw new Error(f + ' has none');
+      }
+      for (const [n, L] of Object.entries({ cars: CARLOOT, shelves: SHLOOT, crates: BLOOT[0], lockers: BLOOT[4] }))
+        if (!L.some(q => q[0] === 'batt')) throw new Error('none in ' + n);
+      if (!PRINTS.batt || PRINTS.batt === PRINTS.cell) throw new Error('no picture of its own');
+    }),
+
+  'the flashlight icon shows its charge, and fits': async page => {
+    for (const [c, lamp, cls] of [[100, 1, 'on'], [60, 0, ''], [20, 1, 'low'], [5, 1, 'bad'], [0, 0, 'bad']]) {
+      await page.evaluate(([c, l]) => { G.torch = c; G.lamp = l; }, [c, lamp]);
+      await page.waitForTimeout(260);
+      const r = await page.evaluate(() => {
+        const e = $('#lamp'), a = e.getBoundingClientRect(), b = e.querySelector('u').getBoundingClientRect();
+        return { c: e.className, t: e.querySelector('u').textContent, l: e.getAttribute('aria-label'), in: a.left >= 0 && b.right < innerWidth && b.width > 5 };
+      });
+      if (r.t !== c + '%' || !r.c.includes(cls) || !r.l.includes(c + '%') || !r.in) throw new Error(`at ${c}: ` + JSON.stringify(r));
+    }
+  },
+
   'hooks run before, then the step, then after, in order': page =>
     page.evaluate(() => {
       const seen = [];

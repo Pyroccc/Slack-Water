@@ -362,6 +362,11 @@ const ITG = [
     'Hunger, thirst and tiredness all build slowly. Using anything takes a moment: the ring shows how long, and firing stops it. River meat must be cooked on a stove first.'
   ],
   [
+    'Light',
+    ['batt'],
+    'The flashlight runs for 20 hours of game time on a full charge, and only while it is on. Its icon empties from the top as it goes, and turns from gold to orange to red. Near the end the beam fades. A pack of batteries fills it again: turn on a dead flashlight, or pick the pack in yours. Traders sell them, and they turn up in cars, crates and on shelves.'
+  ],
+  [
     'Finding drift',
     ['sound1', 'sound2', 'sound3', 'chalk', 'tin', 'fork', 'matches'],
     'Drift is what the hazards leave behind. On your belt it works. Out of a lead tin it leaks silt, in your pack or on your belt, so give each piece a tin: drag one onto the other. Small snags you set off with scrap leave one behind 3 times in 100.'
