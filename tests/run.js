@@ -1926,7 +1926,75 @@ const tests = {
         X.stroke = stroke;
         mel = null;
       }
-    })
+    }),
+
+  'a name shows only close by or in a fight, and fades both ways': async page => {
+    const r = await page.evaluate(async () => {
+      const wait = s => new Promise(done => setTimeout(done, s * 1000)),
+        drawn = { a: 0, seen: [] },
+        l0 = labels,
+        e = mkMan(G.f, G.x, G.y, { rk: 2 }),
+        other = mkMan(G.f, G.x, G.y, {}),
+        out = {};
+      think = () => {};
+      hurtMe = () => {};
+      populate = () => {};
+      // an open line to stand on
+      let a = 0;
+      while (a < 6.3 && !los(G.x, G.y, G.x + Math.cos(a) * 320, G.y + Math.sin(a) * 320)) a += 0.05;
+      if (a > 6.3) throw new Error('nowhere open to test');
+      const at = d => { [e.x, e.y] = [G.x + Math.cos(a) * d, G.y + Math.sin(a) * d]; };
+      labels = (...v) => {
+        const mine = LBL.filter(q => q[0] === RANKS[2] && Math.hypot(q[1] - e.x, q[2] - e.y) < 2);
+        drawn.a = mine[0]?.[5] ?? 0;
+        drawn.seen.push(drawn.a);
+        l0(...v);
+      };
+      const fades = () => { const n = drawn.seen.filter(v => v > 0.02 && v < 0.98).length; drawn.seen = []; return n > 0; };
+      ents = [e];
+      at(300);
+      await wait(1);
+      out.far = drawn.a;
+      drawn.seen = [];
+      at(100);
+      await wait(1);
+      out.near = drawn.a;
+      out.fadesIn = fades();
+      at(300);
+      await wait(1.2);
+      out.left = drawn.a;
+      out.fadesOut = fades();
+      const g = newGun('tender', 90, 90);
+      fire(e, e.g, a + 3.14159, Object.assign(e, { tgt: other }));
+      await wait(0.6);
+      out.shootsOther = drawn.a;
+      e.tgt = P0;
+      fire(e, e.g, a + 3.14159, e);
+      await wait(0.6);
+      out.shootsMe = drawn.a;
+      e.tgt = null;
+      tick += TAGHOT;
+      await wait(1);
+      out.over = drawn.a;
+      fire(G, g, a + 1.5, P0);
+      await wait(0.6);
+      out.iMissWide = drawn.a;
+      fire(G, g, a, P0);
+      bullets.length = 0;
+      await wait(0.6);
+      out.iShoot = drawn.a;
+      drawn.seen = [];
+      e.hp = 1;
+      hurt(e, 9e4, P0);
+      ents = [];
+      await wait(1.2);
+      out.dead = drawn.a;
+      out.deadFades = fades();
+      return out;
+    });
+    const want = { far: 0, near: 1, fadesIn: true, left: 0, fadesOut: true, shootsOther: 0, shootsMe: 1, over: 0, iMissWide: 0, iShoot: 1, dead: 0, deadFades: true };
+    for (const k in want) if (r[k] !== want[k]) throw new Error(k + ': ' + JSON.stringify(r));
+  }
 };
 
 async function start(browser, screen) {

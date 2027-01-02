@@ -621,14 +621,16 @@ function labels(sx, sy) {
   X.font = '600 13px Barlow, sans-serif';
   X.lineWidth = 3;
   X.strokeStyle = '#0b090ac0';
-  for (const [t, x, y, c, up] of LBL) {
+  for (const [t, x, y, c, up, al = 1] of LBL) {
     const p = iso(x, y, up || 0),
       px = vw / 2 + (p[0] - sx) * zoom,
       py = vh / 2 + (p[1] - sy) * zoom;
+    X.globalAlpha = al;
     X.strokeText(t, px, py);
     X.fillStyle = c || '#efe6d6';
     X.fillText(t, px, py);
   }
+  X.globalAlpha = 1;
   LBL.length = 0;
 }
 // Three levels of drawing: 0 low, 1 medium, 2 high. On Auto it starts from what suited this device last time, steps down when frames run long or stutter, and climbs back if there is room.

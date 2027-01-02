@@ -656,8 +656,7 @@ function turretWreck(s, L) {
     }
     for (const e of ents) {
       if (!e.tur || !(e.hp > 0) || !vis(e.x, e.y, 90)) continue;
-      const d = hyp(e.x - G.x, e.y - G.y),
-        bad = hostile(e.f) || e.mad > 0;
+      const bad = hostile(e.f) || e.mad > 0;
       Q.push([
         e.x + e.y + 6,
         7,
@@ -679,7 +678,7 @@ function turretWreck(s, L) {
         },
         { x: e.x - 12, y: e.y - 12, w: 24, h: 24, z: 56 }
       ]);
-      if (d < 300) LBL.push([bad ? '\u25BC Turret' : 'Turret', e.x, e.y, bad ? '#e8543a' : '#c9beac', 68]);
+      nameTag(e, bad ? '\u25BC Turret' : 'Turret', bad ? '#e8543a' : '#c9beac', 68);
     }
   });
 }

@@ -423,7 +423,7 @@ Object.assign(HAZD, { 'a Grenade': 'Blown apart by a Grenade', 'a Molotov': 'Bur
     for (const e of ents) {
       if (!vis(e.x, e.y) || e.hp <= 0) continue;
       if (e.wn > 0) LBL.push([NK[e.nk][0], e.x, e.y, '#ffb08a', 92]);
-      else if (e.hide > 0.2 && los(G.x, G.y, e.x, e.y)) LBL.push(['Patching up', e.x, e.y, '#e8d8b8', 88]);
+      else if (e.hide > 0.2 && los(G.x, G.y, e.x, e.y)) nameTag(e, 'Patching up', '#e8d8b8', 88);
       if (e.ldr && e.man)
         Q.push([
           e.x + e.y + 30,
@@ -432,6 +432,7 @@ Object.assign(HAZD, { 'a Grenade': 'Blown apart by a Grenade', 'a Molotov': 'Bur
             const p = iso(e.x, e.y, 82),
               b = Math.sin(tick * 2.4) * 1.5;
             X.save();
+            X.globalAlpha *= tagFade(e);
             X.fillStyle = '#ffcf6a';
             X.strokeStyle = '#17100e';
             X.lineWidth = 2.5;
