@@ -118,7 +118,7 @@ function roomTick(dt) {
   for (const e of ents) if (!e.tur && (e.kvx || e.kvy)) shoveTick(e, dt, e.r || 12); // a turret is part of the street: only its footing stops you
   ROOM_.length = 0;
   for (const e of ents)
-    if (e.hp > 0 && !e.tur && !ghostly(e) && !e.sit && Math.abs(e.x - G.x) < 900 && Math.abs(e.y - G.y) < 900)
+    if (e.hp > 0 && !e.tur && !e.sub && !ghostly(e) && !e.sit && Math.abs(e.x - G.x) < 900 && Math.abs(e.y - G.y) < 900)
       ROOM_.push(e);
   ROOM_.sort((a, b) => a.x - b.x);
   const n = ROOM_.length;

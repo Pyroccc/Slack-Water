@@ -422,7 +422,8 @@ static H crabS(V p){H h={1e9,0};float b=bx(sub(p,v(9,0,15)),v(38,38,25),0);b-=DB
  for(int i=0;i<6;i++){V a=v(-8+i*3.2f,(i%2?12.6f:-12.6f),z0-2);U(cap(p,a,add(a,v(0,(i%2?.6f:-.6f),-3.4f-3*hs(i,2,2))),.5f,.14f),WEEDM);}
  return h;}
 static float gbx(V p,V c,V b,float a,float t,float r){V q=sub(p,c);q=rz(q,a);q=rx(q,t);return bx(q,b,r);}
-static H small(V p){H h={1e9,0};if(VAR>=50){V q=rz(p,ANGB);if(VAR>=60)return VAR==60?larkS(q):VAR==61?waderS(q):VAR==62?tollS(q):VAR==63?fitS(q):VAR==64?muleS(q):VAR==65?spinS(q):VAR==66?stokS(q):crabS(q);return VAR==50?quill(q):VAR==51?gull(q):VAR==54?squir(q):VAR==55?radio(q):rat(q);}if(VAR>=30)return carry(p);
+#include "horse-concepts.h"
+static H small(V p){H h={1e9,0};if(VAR>=50){V q=rz(p,ANGB);if(VAR>=70)return VAR==70?splitS(q):VAR==71?musS(q):VAR==72?scuS(q):VAR==73?ropS(q):dobS(q);if(VAR>=60)return VAR==60?larkS(q):VAR==61?waderS(q):VAR==62?tollS(q):VAR==63?fitS(q):VAR==64?muleS(q):VAR==65?spinS(q):VAR==66?stokS(q):crabS(q);return VAR==50?quill(q):VAR==51?gull(q):VAR==54?squir(q):VAR==55?radio(q):rat(q);}if(VAR>=30)return carry(p);
  if(VAR==20){ // a stump, broken off, hollow on the near side
   float b=len(sub(p,v(0,0,12)))-27;if(b>4)return (H){b,LOG};float a=atan2f(p.y,p.x),r=hypotf(p.x,p.y),z=p.z;float fl=.9f*sinf(a*7+1.3f*sinf(a*3+1))+.7f*sinf(a*13+z*.12f);float R0=9.6f+7.5f*expf(-fmaxf(z,0)*.36f)*(.72f+.45f*sinf(a*5+.6f))+fl*.55f-.03f*z;
   float d=(r-R0)*.62f;float top=20+5.5f*vn(v(p.x*.42f+9,p.y*.42f,2))+7.f*powf(vn(v(p.x*1.1f,p.y*1.1f,5)),2.2f)*ss(3,9,r)-4.5f*ss(6,0,r);d=smax(d,(z-top)*.55f,.5f);d=fmaxf(d,-(z+.4f));d-=.38f*(fb(v(cosf(a)*8,sinf(a)*8,z*.17f),3)-.5f);
@@ -537,7 +538,16 @@ static V shade(V p,V rd,int m){float fine=SC>=5?.07f:.1f;V n=grad(p,fine),PR=p;f
  case WOODM:c=mul(v(.125f,.066f,.034f),.5f+.9f*fb(v(s.x*2.4f,s.y*2.4f,s.z*.3f),3));sp=.35f;break;
  case BEAM:case PLANK:{int vz=fabsf(n.z)<.5f&&m==BEAM;float g=fb(v(s.x*(m==PLANK?2.2f:.25f),s.y*(m==PLANK?.3f:1.6f),s.z*1.9f),4);if(m==BEAM&&fabsf(rd.z)>0){float g2=fb(v(s.x*2.4f,s.y*2.4f,s.z*.16f),4);g=mx(g,g2,vz?.8f:.2f);}c=mul(mixv(v(.13f,.088f,.056f),v(.20f,.155f,.11f),big),.35f+1.15f*g);c=mixv(c,v(.05f,.045f,.04f),.55f*ss(.5f,.75f,mid));if(m==PLANK&&p.z>60)c=mul(c,.42f);sp=.14f;gl=.7f;bk=.3f;break;}
  case BAG:c=mul(mixv(v(.175f,.145f,.10f),v(.24f,.205f,.15f),big),.5f+.8f*mid);c=mul(c,.80f+.4f*(.5f+.5f*sinf(s.x*9)*sinf(s.z*9)));c=mixv(c,v(.06f,.05f,.04f),.6f*ss(.55f,.75f,mid));sp=.05f;bk=.3f;if(VAR==40){V q=rz(p,.7854f);if(q.x>2){float r=hypotf(q.y,q.z-34);float a=(r<1.9f||(r>3.9f&&r<5.3f))?ss(.36f,.52f,mid):0;c=mixv(c,v(.20f,.035f,.025f),a*.85f);if(q.z>54&&q.z<57.5f&&fabsf(fabsf(q.y)-1.7f)<.75f)c=mixv(c,v(.03f,.025f,.02f),.8f);}c=mixv(c,v(.05f,.04f,.03f),.55f*ss(22,12,p.z));}break;
- case PANTS:c=mul(v(.055f,.050f,.043f),.6f+.8f*mid);sp=.05f;break; case HIDEM:{float al_=s.x*.8f+s.z*.6f,ac_=s.x*.6f-s.z*.8f;float st=fb(v(al_*.35f,s.y*2.9f,ac_*2.9f),3),w=ss(.42f,.66f,mid);c=mixv(v(.062f,.046f,.036f),v(.150f,.112f,.082f),st*.8f+w*.35f);c=mul(c,.5f+.9f*fin);c=mixv(c,v(.17f,.075f,.058f),.55f*ss(.60f,.76f,big*.6f+mid*.4f));c=mixv(c,v(.085f,.074f,.056f),.75f*ss(13,3,p.z)*(.5f+.6f*mid));c=mul(c,.55f+.85f*st);sp=.14f;gl=.5f;bk=.30f;break;}
+ case PANTS:c=mul(v(.055f,.050f,.043f),.6f+.8f*mid);sp=.05f;break; case MUSM:{float rr=fb(mul(s,.5f),2);float z_=sinf(s.x*1.1f+s.y*.7f+s.z*.9f+rr*7);c=mixv(v(.030f,.034f,.046f),v(.085f,.075f,.065f),ss(.1f,.8f,z_*.5f+mid*.5f));c=mixv(c,v(.24f,.205f,.15f),.55f*ss(.62f,.95f,z_*.55f+fin*.6f));c=mixv(c,v(.05f,.065f,.03f),.4f*ss(.55f,.7f,big));c=mul(c,.7f+.6f*fin);sp=1.1f;gl=.2f;bk=.15f;break;}
+ case MUSI:c=mul(mixv(v(.46f,.44f,.47f),v(.20f,.18f,.30f),ss(.4f,.62f,mid)),.8f+.3f*fin);sp=1.2f;gl=.16f;break;
+ case STURM:{c=mixv(v(.070f,.078f,.070f),v(.125f,.120f,.092f),mid);c=mul(c,.55f+.8f*fin);c=mixv(c,v(.36f,.31f,.25f),.85f*ss(.05f,-.65f,n.z));sp=.42f;gl=.34f;bk=.25f;break;}
+ case SCUTM:c=mul(mixv(v(.27f,.235f,.165f),v(.085f,.074f,.054f),ss(.35f,.65f,mid*.6f+fin*.4f)),.75f+.45f*fin);sp=.55f;gl=.3f;bk=.15f;break;
+ case EELM:{c=mixv(v(.026f,.034f,.026f),v(.085f,.088f,.045f),mid);c=mixv(c,v(.14f,.125f,.055f),.6f*ss(.6f,.75f,vn(mul(s,.8f))));c=mixv(c,v(.30f,.25f,.16f),.7f*ss(-.2f,-.8f,n.z));sp=.85f;gl=.2f;bk=.15f;break;}
+ case HELM_:{c=mixv(v(.045f,.026f,.016f),v(.105f,.058f,.026f),big);c=mul(c,.5f+.95f*mid);c=mixv(c,v(.24f,.15f,.06f),.4f*ss(.6f,.75f,fin*.6f+mid*.4f));sp=.6f;gl=.3f;bk=.3f;break;}
+ case HELD:c=mul(mixv(v(.030f,.018f,.014f),v(.075f,.036f,.022f),mid),.7f+.6f*fin);sp=1.3f;gl=.16f;bk=.15f;break;
+ case PALEM:c=mul(mixv(v(.34f,.25f,.20f),v(.24f,.12f,.10f),mid),.75f+.4f*fin);sp=.9f;gl=.22f;bk=.15f;break;
+ case GLOWM:c=v(.75f,1.35f,1.15f);sp=1;bk=0;break;
+ case HIDEM:{float al_=s.x*.8f+s.z*.6f,ac_=s.x*.6f-s.z*.8f;float st=fb(v(al_*.35f,s.y*2.9f,ac_*2.9f),3),w=ss(.42f,.66f,mid);c=mixv(v(.062f,.046f,.036f),v(.150f,.112f,.082f),st*.8f+w*.35f);c=mul(c,.5f+.9f*fin);c=mixv(c,v(.17f,.075f,.058f),.55f*ss(.60f,.76f,big*.6f+mid*.4f));c=mixv(c,v(.085f,.074f,.056f),.75f*ss(13,3,p.z)*(.5f+.6f*mid));c=mul(c,.55f+.85f*st);sp=.14f;gl=.5f;bk=.30f;break;}
  case FURR:{float f=fb(v(s.x*1.5f,s.y*4,s.z*4),2);V a=VAR==54?v(.150f,.125f,.100f):VAR==53?v(.155f,.112f,.074f):v(.085f,.070f,.057f);c=mul(a,.45f+1.1f*f);if(VAR==54)c=mixv(c,v(.24f,.13f,.065f),.45f*ss(.45f,.7f,big));c=mixv(c,mul(v(.30f,.27f,.23f),.6f+.6f*f),.7f*ss(-.1f,-.8f,n.z));sp=.12f;gl=.5f;bk=.18f;break;}
  case RTAIL:c=mul(v(.20f,.115f,.098f),.7f+.5f*fin);sp=.25f;break;
  case DIALM:c=v(1.5f,1.02f,.42f);sp=.6f;gl=.1f;bk=0;break;

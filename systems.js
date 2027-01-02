@@ -90,10 +90,10 @@ const HIDES = {
     fx: { armor: 10, r_lamp: 25, speed: -1 }
   },
   h_mule: {
-    name: 'Towmule hide',
+    name: 'Scute hide',
     kg: 2.2,
     val: 2300,
-    d: 'A hundred years of harness did this.',
+    d: 'Grey, cold and studded with bone.',
     fx: { armor: 13, speed: -3 }
   }
 };
@@ -409,7 +409,7 @@ function meleeHit() {
           : 13) * boost;
   let any = 0;
   for (const e of ents) {
-    if (e.fix || e.hp <= 0 || (e.man && !hostile(e.f) && !(e.mad > 0))) continue;
+    if (e.fix || e.sub || e.hp <= 0 || (e.man && !hostile(e.f) && !(e.mad > 0))) continue;
     const D0 = hyp(e.x - G.x, e.y - G.y),
       d = D0 - e.r,
       away = D0 > 1 ? Math.atan2(e.y - G.y, e.x - G.x) : m.a,
@@ -691,7 +691,7 @@ const LONER = {
   wader: 'the Lame Heron',
   toll: 'the Ferry Bell',
   fitter: 'Number Nine',
-  mule: "Dutch Harry's mule",
+  mule: 'the Old Lady of Lock One',
   gullet: 'the Sluice Mother',
   spindle: 'Widow Bobbin',
   stoker: 'Night Shift'

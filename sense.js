@@ -251,9 +251,8 @@ function beastCall(e, dt) {
       layerT(t, 62, 0.8, 0.2 * v, 'sawtooth', 48);
     }
     if (e.k === 'mule') {
-      layerT(t, 170, 0.5, 0.2 * v, 'sawtooth', 300);
-      layerT(t + 0.5, 260, 0.7, 0.18 * v, 'sawtooth', 90);
-      layerN(t, 500, 1, 0.14 * v, 'lowpass');
+      for (let i = 0; i < 7; i++) layerT(t + i * 0.085, 74 - i * 3, 0.11, 0.24 * v, 'sawtooth', 46);
+      layerN(t, 320, 0.9, 0.16 * v, 'lowpass');
     }
   } catch (e_) {
     oops(e_, 'sense');

@@ -448,7 +448,7 @@ Object.assign(HAZD, { 'a Grenade': 'Blown apart by a Grenade', 'a Molotov': 'Bur
             X.restore();
           }
         ]);
-      if (ARMK[e.k] && plated(e) > 0.12 && hyp(e.x - G.x, e.y - G.y) < 640)
+      if (ARMK[e.k] && !(e.sunk > 0) && plated(e) > 0.12 && hyp(e.x - G.x, e.y - G.y) < 640)
         Q.push([e.x + e.y - 6, 7, () => softSpot(e)]);
     }
   });
