@@ -3362,11 +3362,12 @@ function drawScene({ cx, cy, z, hw, hh }, rm) {
     }
   }
   const see = e => OVER || hyp(e.x - G.x, e.y - G.y) < 90 || los(G.x, G.y, e.x, e.y),
-    seen = ents.filter(e => !e.tur && vis(e.x, e.y) && see(e) && !shutAt(e.x, e.y)),
+    seen = ents.filter(e => !e.tur && !e.sub && vis(e.x, e.y) && see(e) && !shutAt(e.x, e.y)),
     FL = FIXED.filter(l => vis(l.x, l.y, 90) && !shutAt(l.x, l.y));
   for (const e of seen) e.sn_ = tick;
   // bodies throw shadows away from the nearest light
-  castShadows(DIE || OVER ? seen : [...seen, G], FL);
+  const flat_ = seen.filter(e => !(e.sunk > 0)); // half out of the ground is no shape to throw a shadow
+  castShadows(DIE || OVER ? flat_ : [...flat_, G], FL);
   if (!G.in && !lowQ) fogPass(hw, hh, cx, cy);
   const glows = lightPass(cx, cy, vis),
     nd = NEED;
@@ -3698,7 +3699,7 @@ function aimAt() {
   let best = null,
     bs = 1e9;
   for (const e of ents)
-    if (e.hp > 0 && !e.fix && !e.crew && (e.man ? hostile(e.f) || e.mad > 0 : true)) {
+    if (e.hp > 0 && !e.fix && !e.sub && !e.crew && (e.man ? hostile(e.f) || e.mad > 0 : true)) {
       const d = hyp(e.x - G.x, e.y - G.y);
       if (d > rg) continue;
       let q = Math.atan2(e.y - G.y, e.x - G.x) - G.ang;

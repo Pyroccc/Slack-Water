@@ -502,19 +502,6 @@ function beastKit(e, q, L, sw) {
         2
       );
     }
-  } else if (e.k === 'mule') {
-    for (const r of [-1, 1])
-      for (let i = 0; i < 4; i++)
-        tube(
-          [q(4 - i * 4.2, r * 9.8, 40), q(3 - i * 4.2, r * 11, 33), q(4 - i * 4.2, r * 9.4, 27)],
-          [0.4, 0.62, 0.35],
-          '#4fc9b4',
-          G_,
-          r > 0 ? 13 : 5
-        );
-    for (let i = 0; i < 6; i++)
-      ball(q(-18 + i * 5.6, i % 2 ? 5 : -4, 45 + (i % 3)), 1.5 + (i % 2) * 0.5, '#b9b4a0', L, 9);
-    tube([q(16, 0, 26), q(14, 0, 15), q(16, 2, 10)], [0.9, 0.9, 1.4], '#77716c', L, 6);
   } else if (e.k === 'gullet') {
     const w = e.wind > 0 ? 1 - e.wind / 0.6 : 0;
     for (const r of [-4.6, 0, 4.6]) ball(q(20.6, r, 11 + Math.abs(r) * 0.3 + w * 9), 1.6 + w * 1.5, '#d8ff6a', G_, 7);

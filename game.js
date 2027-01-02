@@ -1915,19 +1915,6 @@ function think(e, dt) {
         if (ents.filter(o => o.k === 'lark').length < 7)
           for (let i = 0; i < 2; i++) ents.push(mkBeast('lark', e.x + R(-50, 50), e.y + R(-50, 50)));
       }
-      if (e.k === 'mule') {
-        if (e.chg > 0) {
-          e.chg -= dt;
-          gx = e.x + Math.cos(e.ca) * 100;
-          gy = e.y + Math.sin(e.ca) * 100;
-          sp = 375;
-        } else if (e.see && d > 120 && d < 330 && e.cd <= 0) {
-          e.chg = 1.25;
-          e.ca = e.ang;
-          e.cd = R(2.2, 3);
-          sfx('bell');
-        }
-      }
       {
         const q = beastMove(e, dt, d, dx, dy, pd);
         if (q) {
@@ -2704,6 +2691,7 @@ function update(dt) {
         if (
           e !== b.owner &&
           e.hp > 0 &&
+          !e.sub &&
           hyp(b.x - e.x, b.y - e.y) < e.r + 3 &&
           Math.abs(b.z - hill(e.x, e.y) - 30) < 36 &&
           !(b.owner.man && e.f === b.owner.f && !e.crew && !b.owner.crew) &&

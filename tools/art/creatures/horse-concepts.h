@@ -38,22 +38,21 @@ static H musS(V p){H h={1e9,0};float b=bx(sub(p,v(4,0,34)),v(58,34,44),0);if(b>6
  for(int i=0;i<12;i++){float q=i&1?1:-1;V a=v(14-i*3.2f,q*(13-.2f*i),27);U(bend(p,a,add(a,v(-1,q*1.4f,-6)),add(a,v(1.8f*sinf(PHB+i)*GOB-1,q*.5f,-11-6*hs(i,2,2))),.9f,.5f,.12f,.4f),WEEDM);}
  return h;}
 /* ---- 72: a river sturgeon that got up and ran ---- */
-static H scuS(V p){H h={1e9,0};float b=bx(sub(p,v(-2,0,36)),v(74,26,44),0);if(b>6)return (H){b,STURM};float bob=GOB*3*fabsf(sinf(PHB)),sw=sinf(PHB);V P=p;p.z-=bob;float W=fb(mul(p,.2f),3)-.5f;
- V B[7]={v(36,0,55-WB*12),v(20,0,51-WB*5),v(4,0,46),v(-14,0,43),v(-32,3*sw,42),v(-50,8*sw,46),v(-64,13*sw,54)};
+static H scuS(V p){H h={1e9,0};float b=bx(sub(p,v(-2,0,36)),v(80,27,48),0);b-=DB*30;if(b>6)return (H){b,STURM};if(DB){p.z-=9;p=rx(p,-1.42f);p.z+=40;}float bob=GOB*3*fabsf(sinf(PHB)),sw=sinf(PHB);V P=p;p.z-=bob;float W=fb(mul(p,.2f),3)-.5f;
+ float hz=WB<=.5f?-30*WB:mx(-15,13,(WB-.5f)*2),hx=WB>.5f?(WB-.5f)*12:-4*WB;V B[7]={v(36+hx,0,55+hz),v(20+hx*.5f,0,51+hz*.4f),v(4,0,46),v(-14,0,43),v(-32,3*sw,42),v(-50,8*sw,46),v(-64,13*sw,54)};
  float d=tubeR(v(p.x,p.y,p.z),B,7,16,7.5f,12,1.8f);d=smin(d,ell(sub(p,v(6,0,43)),v(15,10.5f,12.5f)),5);
- V hd=v(38,0,55-WB*13);float j=WB;{float k=ell(sub(p,add(hd,v(2,0,0))),v(12,7.6f,6.6f));k=smin(k,cap(p,add(hd,v(8,0,1.5f)),add(hd,v(30,0,5)),4.6f,1.3f),3);d=smin(d,k,3);}
+ V hd=v(38+hx,0,55+hz*1.05f);{float k=ell(sub(p,add(hd,v(2,0,0))),v(12,7.6f,6.6f));k=smin(k,cap(p,add(hd,v(8,0,1.5f)),add(hd,v(30,0,5)),4.6f,1.3f),3);d=smin(d,k,3);}
  d=smax(d,-ell(sub(p,add(hd,v(10,0,-6.5f))),v(6,4.2f,3.4f)),1);
  /* two big running legs, two little hooked arms */
  for(int q=-1;q<2;q+=2){float a=PHB+(q>0?0:3.14f),k=GOB*19*sinf(a),lf=GOB*13*fmaxf(0,cosf(a));V s=v(-3,q*9,42),e=v(13+k*.55f,q*14.5f,27+lf*.6f),w=v(-5+k*.8f-lf*.5f,q*14,13+lf),f=v(5+k,q*14,2.6f+lf*.8f);float l=bend(P,s,e,w,10.5f,5.4f,3,2.5f);l=smin(l,cap(P,w,f,2.9f,2.6f),1);d=smin(d,l,3);U(claws(P,f,1.6f,2.3f),HOOFM);U(shl(P,add(e,v(-3,q*2,5)),v(.5f,0,-1),v(.8f,q*.6f,.4f),9)*.7f,SCUTM);
-  V s2=v(22,q*10,46-WB*4),e2=v(20,q*16,36),w2=v(30+WB*9,q*13,33+WB*8);float l2=bend(p,s2,e2,w2,3.6f,2.4f,1.9f,1);d=smin(d,l2,1.5f);for(int i=-1;i<2;i++)U(hornc(p,w2,add(w2,v(4,i*1.8f,1)),add(w2,v(7.5f,i*2.5f,-1.5f)),add(w2,v(8.5f,i*2.3f,-6.5f)),1.2f,.12f),HOOFM);}
+  V s2=v(22,q*10,46+hz*.25f),e2=v(20,q*16,36),w2=v(30+hx*.5f,q*13,33+hz*.3f);float l2=bend(p,s2,e2,w2,3.6f,2.4f,1.9f,1);d=smin(d,l2,1.5f);for(int i=-1;i<2;i++)U(hornc(p,w2,add(w2,v(4,i*1.8f,1)),add(w2,v(7.5f,i*2.5f,-1.5f)),add(w2,v(8.5f,i*2.3f,-6.5f)),1.2f,.12f),HOOFM);}
  d+=W*.8f;U(pore(p,d,.22f)*.66f,STURM);
  /* five rows of plates */
  for(int i=0;i<11;i++){float t=.2f+i*.52f;V c=cr(B,7,t),c2=cr(B,7,t+.06f);V dr=nrm(sub(c,c2));dr=mul(dr,-1);float R=t<3?mx(8,12,ss(0,2.2f,t)):mx(12,2.3f,ss(3,6,t));float L=mx(11.5f,4.5f,ss(2.5f,6,t));if(len(sub(p,c))>34){U(len(sub(p,c))-28,SCUTM);continue;}U(shl(p,add(c,v(0,0,R-1.6f)),add(dr,v(0,0,.95f)),v(0,0,1),L*1.12f)*.62f,SCUTM);for(int q=-1;q<2;q+=2){U(shl(p,add(c,v(0,q*(R*.92f-1),R*.22f)),add(dr,v(0,q*.85f,.15f)),v(0,q,.25f),L*.78f)*.62f,SCUTM);if(t<4)U(shl(p,add(c,v(0,q*(R*.68f),-R*.70f)),add(dr,v(0,q*.4f,-.25f)),v(0,q*.7f,-.7f),L*.62f)*.62f,SCUTM);}}
  /* tail fin, uneven like the fish */
  {V c=B[6];V q=sub(p,c);q.y-=q.x*-.25f*sw;float up=poly((const float[][2]){{4,-3},{-6,10},{-20,25},{-15,8},{-9,0},{-12,-10},{-2,-6}},7,q.x,q.z);U(smax(up,fabsf(q.y)-.55f-.25f*fabsf(sinf((q.x+q.z*.6f)*1.3f)),.3f)*.7f,FINM);}
- /* a mouth that drops out on a stalk, and feelers */
- {V a=add(hd,v(10,0,-6)),e=add(a,v(4+j*13,0,-3-j*2));U(cap(p,a,e,3.4f,3.9f)+.3f*sinf(p.x*2.2f),PALEM);V q=sub(p,e);V ax=nrm(v(1,0,-.45f));float al=dot(q,ax),r=len(sub(q,mul(ax,al)));U(hypotf(r-4.3f,al-1.2f)-1.3f,PALEM);U(fmaxf(r-3.5f,fabsf(al-1.2f)-.4f),VOIDM);for(int i=0;i<10;i++){float g=i*.628f;V sd=v(.41f*sinf(g),cosf(g),.91f*sinf(g));V o=add(e,add(mul(sd,4),mul(ax,1.8f)));U(cap(p,o,add(o,add(mul(sd,-2.1f),mul(ax,1.3f))),.6f,.1f),BONEM);}}
- for(int i=0;i<4;i++){float y=(i-1.5f)*2.3f;V a=add(hd,v(19,y*.7f,.5f));U(bend(p,a,add(a,v(1,y*.5f,-6)),add(a,v(-2+2*sinf(PHB+i),y*.9f,-12)),.8f,.6f,.2f,.5f),PALEM);}
+ /* two tusks off the jaw, out, down and up again */
+ for(int q=-1;q<2;q+=2){if(DB&&q>0)continue;V a=add(hd,v(9,q*5.2f,-4));U(ell(sub(p,a),v(5,3,3.6f))*.8f,STURM);float g=hornc(p,a,add(a,v(11,q*6.5f,-11)),add(a,v(26,q*8.5f,-10)),add(a,v(37,q*4.5f,5)),3.1f,.45f);U((g+.10f*sinf(p.x*1.7f+p.z))*.85f,BONEM);}
  for(int q=-1;q<2;q+=2){U(len(sub(p,add(hd,v(6.5f,q*6.3f,2.6f))))-1.5f,GLOWM);for(int i=0;i<4;i++)U(bend(p,add(hd,v(-5-i*2.6f,q*7.4f,3)),add(hd,v(-6.5f-i*2.6f,q*(10+i*.3f),-1)),add(hd,v(-5-i*2.6f,q*7.6f,-6)),1,.9f,.5f,.4f),GILLM);}
  return h;}
 /* ---- 73: eels in one harness, galloping as one animal ---- */

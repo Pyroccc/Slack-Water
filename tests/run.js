@@ -16,7 +16,8 @@ const DESK = { viewport: { width: 1600, height: 900 } };
 const NEEDS_LAB = [
   'the test room holds everybody, and every one of them can be fought in the pit',
   'ammo sorts from weakest to best in every shop, the pack and the test room',
-  'a Vacant fights back in the pit'
+  'a Vacant fights back in the pit',
+  'a Scute comes up in the pit and can be beaten there'
 ];
 
 const tests = {
@@ -1476,7 +1477,104 @@ const tests = {
   'taking a thing apart still breaks it into pieces': async page => {
     const r = await page.evaluate(() => [shatter.length, String(shatter).includes('wait'), typeof breakNeedle]);
     if (r[0] < 2 || !r[1] || r[2] !== 'function') throw new Error(JSON.stringify(r));
-  }
+  },
+
+  'a Scute comes up in the pit and can be beaten there': page =>
+    page.evaluate(() => {
+      const ok = (v, why) => { if (!v) throw new Error(why); };
+      DEVR = 1;
+      labOpen();
+      openPanel({ t: 'labfight', s: { k: 'mule' } });
+      ACT.labgo(1);
+      const e = ents[0];
+      hits = [];
+      let up = 0, hit = 0;
+      for (let t = 0; t < 600 && !hit; t++) {
+        running = true;
+        if (t % 10 === 0) loud(G.x, G.y, SCUTE.gun, P0);
+        update(1 / 30);
+        up ||= e.st_ === 'up';
+        hit ||= hits.length > 0;
+      }
+      ok(up, 'it stayed under the floor');
+      ok(hit, 'it never touched you');
+      for (let t = 0; t < 300 && e.sub; t++) { running = true; healAll(); update(1 / 30); }
+      hurt(e, 9999, P0, 1);
+      for (let t = 0; t < 30; t++) { running = true; update(1 / 30); }
+      running = false;
+      ok(labFight.won, 'the fight did not end');
+    }),
+
+  'a Scute comes to noise and not to silence, and goes off to mend when it is hurt': page =>
+    page.evaluate(() => {
+      const ok = (v, why) => { if (!v) throw new Error(why); };
+      running = false;
+      let at = null;
+      const n = nearNode(G.x, G.y);
+      for (let c = -9; c < 10; c++)
+        for (let r = -9; r < 10; r++) {
+          if (!okN(n.c + c, n.r + r)) continue;
+          const q = node(n.c + c, n.r + r),
+            d = Math.min(...FK.map(f => hyp(campOf(f).x - q.x, campOf(f).y - q.y)));
+          if (d > 900 && (!at || d < at[0])) at = [d, q.x, q.y];
+        }
+      let e;
+      const fresh = dx => {
+          [, G.x, G.y] = at;
+          G.t = 720;
+          healAll();
+          e = mkBeast('mule', G.x + dx, G.y);
+          ents = [e];
+        },
+        go = (s, each) => {
+          const seen = new Set();
+          for (let t = 0; t < s * 30; t++) {
+            running = true;
+            spawnT = G.nextTurn = 999;
+            G.snags = [];
+            ents = ents.filter(o => o === e);
+            each?.();
+            update(1 / 30);
+            seen.add(e.st_);
+          }
+          running = false;
+          return seen;
+        };
+      // you are standing still and it hears nothing
+      fresh(330);
+      ok([...go(6)].join() === 'under', 'it came to silence');
+      // a shot goes through the street over it, and it cannot be hurt down there
+      const hp = e.hp;
+      hurt(e, 50, P0);
+      ok(e.hp === hp && !isFoe(e), 'it was hit through the paving');
+      // scrap somewhere else: it goes there and not to you
+      fresh(330);
+      scrapLands(G.x - 40, G.y + 210);
+      ok(go(4.5).has('up'), 'scrap did not bring it up');
+      ok(hyp(e.x - G.x, e.y - G.y) > 120, 'scrap brought it to you');
+      // a gunshot brings it to the gun
+      fresh(330);
+      fire(G, newGun('tender', 80, 80), 2, P0);
+      ok(go(3.5, healAll).has('up') && hyp(e.x - G.x, e.y - G.y) < 130, 'a gunshot did not bring it');
+      // badly hurt, it hides out of sight and heals alone
+      hurt(e, e.max * 0.7, P0, 1);
+      if (e.st_ !== 'dive') ok(0, 'it did not run: ' + e.st_);
+      go(5);
+      ok(e.st_ === 'mend' && !los(e.x, e.y, G.x, G.y), 'it did not hide: ' + e.st_);
+      const low = e.hp;
+      go(6);
+      ok(e.hp > low + e.max * 0.1, 'it did not heal');
+      // not while you are standing over it
+      [G.x, G.y] = [e.x + 200, e.y];
+      e.calm_ = 0;
+      const was = e.hp;
+      go(1.5);
+      ok(e.hp <= was || e.st_ !== 'mend', 'it healed with you beside it');
+      // and it can be finished there
+      e.fled = SCUTE.tries;
+      hurt(e, 9999, P0, 1);
+      ok(e.hp <= 0 && corpses.some(c => c.k === 'mule'), 'it could not be killed');
+    })
 };
 
 async function start(browser, screen) {
