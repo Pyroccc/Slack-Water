@@ -2,6 +2,7 @@
 // A low-resolution light map is built each frame. Every light is a colored gradient clipped to the area it can really
 // reach (rays cast to wall corners), added together, then multiplied over the painted world.
 const SET = {
+  stamup: 0, // the stamina bar: 0 under the quick slots, 1 over them
   gfx: 0,
   bright: 1,
   grain: 1,

@@ -37,7 +37,7 @@ Before you switch to a newer copy of the game, make a backup, then bring it in o
 Saves stay in the browser you play in. Keep the file in the same place, or your saves may not be found.
 Walk up to people who are not hostile to talk, barter or hire them. Jobs raise your rank, and better ranks mean better prices and better company.
 H, T, A and L are your head, torso, arms and legs. Each is sound first (black to light grey), then injured (black, red, yellow). Bandage an injury to 70 or more, then one ibuprofen makes every such part sound again.
-P/S is pain and sanity, the pale bar beside your body. Fires, sleep and food bring it back. At 0% you die.
+P/S is pain and sanity, the ring behind your body: white, yellow, red, then blinking dark red. Food, water and rest show as icons beside it from 40% down. Stamina is the faint bar under the quick slots. The Body page has every number. Fires, sleep and food bring it back. At 0% you die.
 Green flash on a creature: tap the flash itself on a phone, X twice on a controller, or Space (or V twice) on a keyboard. Wait for the green.
 Your chest and the beds are on the second floor of your base. The leader is on the third, and sells you a building of your own for $9,000.
 Throw scrap at a snag to see it, and to set off Live Wires, Updrafts and Pilot Lights from a distance.

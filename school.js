@@ -428,7 +428,7 @@ chap('Getting around', () => toYard(230), [
   {
     t: 'Run',
     d: () =>
-      `${K3('Push the stick <b>all the way</b>', 'Slide your thumb <b>further out</b>', 'Hold <b>{run}</b>')} to run. It uses stamina, the thin bar under your body, and noise carries. Run to the ring.`,
+      `${K3('Push the stick <b>all the way</b>', 'Slide your thumb <b>further out</b>', 'Hold <b>{run}</b>')} to run. It uses stamina, the faint bar under your quick slots that shrinks to the middle, and noise carries. Run to the ring.`,
     on() {
       SCH.p = yp(270, 0);
       SCH.run = 0;
@@ -442,14 +442,14 @@ chap('Getting around', () => toYard(230), [
   {
     t: 'Your body',
     d: () =>
-      `<b>H</b>ead, <b>T</b>orso, <b>A</b>rms and <b>L</b>egs each have a number. Above them is <b>P/S</b>, pain and sanity. If your head, torso or P/S runs out, you die. The badges are your helmet and armor.`,
+      `<b>H</b>ead, <b>T</b>orso, <b>A</b>rms and <b>L</b>egs each have a number. The ring behind is <b>P/S</b>, pain and sanity: white is fine, yellow and red are not. If your head, torso or P/S runs out, you die. The badges are your helmet and armor.`,
     hl: '#fig',
     next: 1
   },
   {
     t: 'What you need',
     d: () =>
-      `These bars are <b>food</b>, <b>water</b>, <b>rest</b>, <b>silt</b> and <b>weight</b>. Let the first three run dry and you get weak. Silt is poison from the river, and you want that one empty.`,
+      `These bars are <b>silt</b> and <b>weight</b>. Silt is poison from the river, so you want it empty. When <b>food</b>, <b>water</b> or <b>rest</b> drops to 40%, its icon shows above them and turns red as it runs out. Exact numbers are on the Body page.`,
     hl: '#nb',
     next: 1
   },
@@ -725,7 +725,7 @@ chap(
       t: 'Pain and sanity',
       d: () =>
         `Hits, bleeding, silt, hunger, no sleep and being alone in the dark all wear your <b>P/S</b> down. Fires, food, sleep, company and a medic bring it back. A fire is fastest.`,
-      hl: '#worst',
+      hl: '#fig',
       next: 1
     }
   ]

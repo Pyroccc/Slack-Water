@@ -52,18 +52,12 @@ $('#amm').addEventListener('click', () => {
     w.className = 'bar kgb' + (q > 1 ? ' bad' : q > 0.85 ? ' mid' : '');
     put('#kgn', `${Math.round(S.kg)}/${Math.round(S.carry)}`);
     $('#kgn').className = q > 1 ? 'bad' : '';
-    for (const [id, v] of [
-      ['food', G.food],
-      ['water', G.water],
-      ['rest', G.rest],
-      ['silt', 100 - G.silt]
-    ]) {
-      const e = $('#b-' + id),
-        r = id === 'silt' ? e.parentElement : e,
-        f = v > 60;
+    {
+      const r = $('#b-silt').parentElement,
+        f = G.silt < 40;
       if (r._f !== f) {
         r._f = f;
-        if (id === 'silt') r.classList.toggle('calm', f);
+        r.classList.toggle('calm', f);
         r.previousElementSibling.classList.toggle('calm', f);
       }
     }

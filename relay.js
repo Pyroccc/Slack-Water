@@ -531,7 +531,6 @@ KDEF.magic = ['KeyT', ''];
     castMagic();
   });
   $('#purse').insertAdjacentHTML('beforebegin', '<div id="cry" aria-label="Your drift crystals" hidden></div>');
-  $('#worst').insertAdjacentHTML('afterend', '<i class="bar" id="b-ps" aria-label="Pain and sanity"><b></b></i>');
   updateHud.after(() => {
     const own = crystals() > 0 || !!G.relay || count('fork') > 0,
       c = $('#cry'),
@@ -548,10 +547,6 @@ KDEF.magic = ['KeyT', ''];
     const st = `${MCAST ? Math.round((MCAST.t / MCAST.T) * 100) : 0}%`;
     if (b._s !== st) b.style.setProperty('--k', (b._s = st));
     b.classList.toggle('out', (G.magic || 0) < PULSE.cost);
-    const v = clamp(psOf(), 0, 100),
-      e = $('#b-ps');
-    wid(e.firstChild, v);
-    e.className = 'bar' + (v < 25 ? ' bad' : v < 50 ? ' mid' : '');
   });
 }
 document.head.insertAdjacentHTML(
@@ -559,7 +554,6 @@ document.head.insertAdjacentHTML(
   `<style>
 .cryi{width:.86em;height:1em;vertical-align:-.13em;margin-right:4px;filter:drop-shadow(0 0 3px #e2600faa)}.cryi.big{width:30px;height:34px;margin:0}
 #cry{position:absolute;left:0;top:0;white-space:nowrap;font-weight:700;color:#ff9a52}#cry[hidden]{display:none}#tl.cryo #purse{top:18px}.upr #cry{position:static;grid-column:1/-1}
-#b-ps{width:99px;height:5px;margin:2px 0 0}#b-ps b{background:#d9d3ee}#b-ps.mid b{background:#f0c25a}#b-ps.bad b{background:#ff5a40}
 .doll small.cryn{color:#ff9a52}
 .mini.bt>div{grid-template-columns:repeat(var(--bc,5),minmax(0,1fr))}.mini.bt>div:has(.dtool){--bc:6}.sq.relay{grid-column:5;grid-row:1;border-color:#a8501c}.mini.bt>div:has(.dtool) .sq.relay{grid-column:6}.sq.relay>small{top:-20px;left:6px}
 #rt #magb{width:46px;height:46px;right:187px;bottom:72px}#magb[hidden]{display:none}#magb{color:#ff9a52}#magb.out{color:#8a7466}#magb::after{content:"";position:absolute;inset:-4px;border-radius:50%;background:conic-gradient(#ff8a34 var(--k,0%),#0000 0);-webkit-mask:radial-gradient(closest-side,#0000 87%,#000 89%);mask:radial-gradient(closest-side,#0000 87%,#000 89%);pointer-events:none}.lefty #rt #magb{right:auto;left:187px}

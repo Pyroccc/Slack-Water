@@ -145,26 +145,33 @@ document.body.append(PSV);
     if (G.cash < c) G.ps = 100;
   };
 }
-{
-  updateHud.after(() => {
-    const v = psOf();
-    $('#worst').className = v < 25 ? 'bad' : v < 50 ? 'mid' : '';
-  });
-}
 TIPS.mind = [
   'Pain and sanity',
   () => tipArt('mind'),
   () =>
-    `<p><b>P/S</b> is how much more you can take. The pale bar beside your body figure shortens as it falls, and at <b>0%</b> you die.</p><p>Hits, bleeding, snags, silt, the Turn, hunger, thirst, no sleep and being alone in the dark all wear it down. Fires, sleep, food, company and ibuprofen bring it back.</p>`
+    `<p><b>P/S</b> is how much more you can take. The ring behind your body figure shows it: white, then yellow, then red, and a blinking dark red when you are nearly done. At <b>0%</b> you die.</p><p>Hits, bleeding, snags, silt, the Turn, hunger, thirst, no sleep and being alone in the dark all wear it down. Fires, sleep, food, company and ibuprofen bring it back.</p>`
 ];
 {
   const d0 = tipDue;
   tipDue = () => d0() || (!G.tips.mind && psOf() < 78 ? 'mind' : null);
 }
+// everything the street only hints at, as a bar and a number
+const condBars = () => {
+  const ic = d => `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="${d}"/></svg>`,
+    row = (i, l, v, m, c, n) => `<div>${ic(i)}<span>${l}</span>${bar(v, m, c)}<small>${n}</small></div>`,
+    pc = v => Math.round(v) + '%',
+    stam = clamp((G.stam / (100 + S.stam)) * 100, 0, 100),
+    kg = S.kg / S.carry;
+  return `<div class="parts conds">${Object.keys(NEEDI)
+    .map(k => row(NEEDI[k][1], NEEDI[k][0], G[k], 100, condC(G[k]), pc(G[k])))
+    .join(
+      ''
+    )}${row('M9.500 1L3 9h4l-1 6 7-8.500H8.500z', 'Stamina', stam, 100, 'stm', pc(stam))}${G.relay ? row('M8 .5l5 5-1.700 8L8 15.500 4.700 13.500 3 5.500z', 'Magic', G.magic || 0, 100, 'mag', pc(G.magic || 0)) : ''}${row('M2 2h12v1.600H2zM3 5.500c1.700-1 3.300 1 5 0s3.300 1 5 0V13a2 2 0 01-2 2H5a2 2 0 01-2-2z', 'Silt', G.silt, 100, G.silt >= 25 ? 'bad' : 'silt', pc(G.silt))}${row('M8 1.500a2.500 2.500 0 00-2.300 3.500H3L1.500 14.500h13L13 5h-2.700A2.500 2.500 0 008 1.500zM8 3a1 1 0 110 2 1 1 0 010-2z', 'Weight', kg, 1, kg > 1 ? 'bad' : kg > 0.85 ? 'mid' : 'kgb', `${Math.round(S.kg)}/${Math.round(S.carry)} kg`)}${row('M8 1c3 4 4.500 6.500 4.500 9a4.500 4.500 0 01-9 0C3.500 7.500 5 5 8 1z', 'Bleeding', G.bleed, 6, 'bad', G.bleed > 0.1 ? pc((G.bleed / 6) * 100) : 'no')}</div>`;
+};
 PAGE.body = (b0 => () => {
   const v = psOf();
   return b0().replace(
     /<div class="vit">[\s\S]*?<\/div><\/div>/,
-    `<div class="vit">${figure(1)}<div><h3>${esc(G.name || 'You')}, P/S ${pcOf(v / 100)}%</h3>${bar(v, 100, condC(v))}<p>P/S is pain and sanity: how much more you can take. ${(L => (L.length ? `Wearing on you now: <b class="bad">${L.map(q => q[0].toLowerCase()).join(', ')}</b>.` : nearPyre() ? '<b class="ok">The fire is helping.</b>' : 'Nothing is wearing on you right now.'))(psWhy())}</p><p>Each part is ${SND} first and costs you nothing. When that runs out it is ${INJ}, and works worse the redder it gets. You die if your head, your torso or your P/S reaches 0.</p></div></div>`
+    `<div class="vit">${figure(1)}<div><h3>${esc(G.name || 'You')}, P/S ${pcOf(v / 100)}%</h3>${bar(v, 100, condC(v))}<p>P/S is pain and sanity: how much more you can take. ${(L => (L.length ? `Wearing on you now: <b class="bad">${L.map(q => q[0].toLowerCase()).join(', ')}</b>.` : nearPyre() ? '<b class="ok">The fire is helping.</b>' : 'Nothing is wearing on you right now.'))(psWhy())}</p><p>Each part is ${SND} first and costs you nothing. When that runs out it is ${INJ}, and works worse the redder it gets. You die if your head, your torso or your P/S reaches 0.</p></div></div>${condBars()}`
   );
 })(PAGE.body);

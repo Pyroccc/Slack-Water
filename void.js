@@ -177,7 +177,7 @@ const voidPuff = (x, y) => {
     voidT = voidIn = 0;
   });
   updateHud.after(() => {
-    $('#worst').classList.toggle('pulse', voidIn > 0 || psFlash > 0);
+    $('#fig').classList.toggle('pulse', voidIn > 0 || psFlash > 0);
   });
   const c0 = checkDead;
   checkDead = why => c0(voidIn > 1.5 && psOf() <= 0 ? 'the void' : why);
