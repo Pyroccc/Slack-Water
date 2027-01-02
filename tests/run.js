@@ -1585,7 +1585,74 @@ const tests = {
     });
     for (const [k, want, got] of r)
       if (want === 'seldom' ? got < 0.06 || got > 0.14 : got < 0.44 || got > 0.56) throw new Error(`${k} ${want} ${got}`);
-  }
+  },
+
+  'nobody who works at a base can be pushed off their spot, and nobody is shut in by them': page =>
+    page.evaluate(() => {
+      const keep = [],
+        dt = 1 / 60,
+        staffOf = f => ents.filter(e => staff(e) && atOf(e) === f),
+        push = (e, a, run) => {
+          // straight at them from one side, the way the game moves the player and then makes room
+          for (let i = 0; i < 90; i++) {
+            G.x += Math.cos(a) * run * dt;
+            G.y += Math.sin(a) * run * dt;
+            moving = run;
+            collide(G, 11);
+            roomTick(dt);
+          }
+        };
+      G.silt = 0;
+      let n = 0, held = 0, shut = 0;
+      for (const f of FK)
+        for (const e of staffOf(f)) {
+          const x = e.x, y = e.y;
+          n++;
+          for (let k = 0; k < 8; k++) {
+            const a = (k * Math.PI) / 4, from = { x: x - Math.cos(a) * 34, y: y - Math.sin(a) * 34 };
+            if (!openAt(from.x, from.y, 11)) continue;
+            [G.x, G.y] = [from.x, from.y];
+            G.kvx = G.kvy = e.pass = e.lean = 0;
+            push(e, a, 260);
+            held++;
+            if (hyp(e.x - x, e.y - y) > 0.01) keep.push(`${f} ${e.role} moved ${hyp(e.x - x, e.y - y).toFixed(1)}`);
+          }
+          shove(e, 30, 0);
+          hitv = [900, 0];
+          bleedFx(e, 40);
+          hitv = null;
+          roomTick(dt);
+          if (hyp(e.x - x, e.y - y) > 0.01) keep.push(`${f} ${e.role} knocked back`);
+          // from every open spot around them there is a way out
+          for (let k = 0; k < 16; k++)
+            for (const d of [19, 30]) {
+              const a = (k * Math.PI) / 8;
+              if (!openAt(x + Math.cos(a) * d, y + Math.sin(a) * d, 11)) continue;
+              [G.x, G.y] = [x + Math.cos(a) * d, y + Math.sin(a) * d];
+              G.kvx = G.kvy = e.pass = e.lean = 0;
+              roomTick(dt);
+              if (!shutIn()) continue;
+              shut++;
+              // lean on them, then walk off in any one direction
+              const at = [G.x, G.y], u = Math.atan2(y - G.y, x - G.x);
+              let out = false;
+              for (let q = 0; q < 8 && !out; q++) {
+                [G.x, G.y] = at;
+                e.pass = e.lean = 0;
+                push(e, u, 150);
+                push(e, u + (q * Math.PI) / 4, 150);
+                out = !e.pass && !shutIn();
+              }
+              if (!out) keep.push(`${f} ${e.role} shuts the player in at ${k}/${d}`);
+            }
+        }
+      if (n < FK.length * 5 || held < n || !shut) keep.push(`only ${n} people, ${held} pushes, ${shut} tight spots`);
+      // a leader who has turned on the player gets up and fights, and gives way like anyone
+      const l = ents.find(e => e.role === 'leader');
+      l.fix = 0;
+      if (staff(l)) keep.push('a fighting leader is still rooted');
+      if (keep.length) throw new Error(keep.slice(0, 5).join('; ') + ` (${keep.length})`);
+    })
 };
 
 async function start(browser, screen) {
