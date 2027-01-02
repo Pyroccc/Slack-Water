@@ -119,6 +119,34 @@ const tests = {
       }
     }),
 
+  'gear worn in front never shows through an arm': page =>
+    page.evaluate(() => {
+      // pin a badge to the chest and turn side on, so an arm is in the way: not one dot may differ
+      const k0 = kitOut, s0 = tick, x0 = X;
+      const draw = (ang, badge) => {
+        const c = document.createElement('canvas');
+        c.width = 300;
+        c.height = 420;
+        X = c.getContext('2d');
+        X.setTransform(5, 0, 0, 5, 150, 370);
+        kitOut = (o, l, Q, H, hu, sw, L, dead) => {
+          k0(o, l, Q, H, hu, sw, L, dead);
+          if (badge) ball(Q(6.4, 0, H + 11), 1.6, '#ff2020', L, 6);
+        };
+        person(0, 0, { f: 'pick', me: 1, look: LOOK0, suit: 'coat', ang, step: 0, mv: 0, seed: 3, L: [1, 1, 1] });
+        return c.toDataURL();
+      };
+      tick = 1;
+      try {
+        if (draw(Math.PI * 0.75) !== draw(Math.PI * 0.75, 1)) throw new Error('the badge shows through an arm');
+        if (draw(Math.PI / 4) === draw(Math.PI / 4, 1)) throw new Error('the badge is missing from the front');
+      } finally {
+        kitOut = k0;
+        tick = s0;
+        X = x0;
+      }
+    }),
+
   'no room has the same thing on its walls twice': page =>
     page.evaluate(() => {
       const bad = [];
