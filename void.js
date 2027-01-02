@@ -13,7 +13,7 @@ Object.assign(ITEMS, {
 });
 MATK.u_vacant = 'metal';
 BEASTLORE.vacant =
-  'Drifts beside the Quiet, and is only really there about half the time. It cannot hurt your body. It throws something at your mind, in a straight line, so stand behind anything solid. Shoot it while you can see it.';
+  'Drifts beside the Quiet, and is only really there about half the time. It cannot hurt your body. It throws something at your mind, in a straight line, so stand behind anything solid. Shoot it while you can see it. It comes apart into ectoplasm, with a sac in the middle that is worth having.';
 BEASTD.Vacant = 'Emptied by a Vacant';
 ART.u_vacant = () =>
   `<path d="M10 14h60v24H10z" fill="#8d8aa8" stroke="#17100e" stroke-width="2"/><path d="M15 22h50v11H15z" fill="#d9d6ea"/><path d="M24 27q8-6 14 0t16-1" stroke="#15121e" stroke-width="7" fill="none" stroke-linecap="round"/><circle cx="40" cy="18" r="2" fill="#17100e"/>`;
@@ -237,12 +237,7 @@ const voidPuff = (x, y) => {
         if (see) {
           e.mode = 'charge';
           e.ph = e.ph0 = 1.55 * T_;
-          if (AC?.state === 'running' && G.vol) {
-            const v = clamp(1 - pd / 600, 0.1, 1);
-            layerT(AC.currentTime, 190, 1.45 * T_, 0.24 * v, 'sine', 760);
-            layerT(AC.currentTime + 0.1, 380, 1.3 * T_, 0.08 * v, 'triangle', 1520);
-            layerN(AC.currentTime, 1800, 1.3 * T_, 0.1 * v, 'bandpass', 5);
-          }
+          saidAt('creature:vacant_shot', e, { stage: 'windup', creature_id: e.id, duration_s: e.ph0 });
         } else e.ph = R(0.6, 1.4);
       }
     } else if (e.mode === 'charge') {
@@ -298,14 +293,10 @@ const voidPuff = (x, y) => {
   const b0 = beastDied;
   beastDied = (e, c, by) => {
     if (e.k !== 'vacant') return b0(e, c, by);
-    c.skin = 0;
-    c.bag = 1;
-    c.l = 240;
+    ectoBurst(e, c);
     if (rnd() < 0.4) give('u_vacant', 1, c.inv);
     if (rnd() < 0.12) c.inv.push(newDrift('breath'));
     for (let i = 0; i < 3; i++) voidPuff(e.x, e.y);
-    if (!c.inv.length) c.l = 0.01;
-    if (AC?.state === 'running' && G.vol) layerT(AC.currentTime, 520, 1.2, 0.2, 'sine', 60);
   };
 }
 {
@@ -552,7 +543,7 @@ TIPS.void = [
   'Something is missing here',
   () => tipArt('void'),
   () =>
-    `<p>The void only takes your <b>P/S</b>. Your body is safe, but at <b>0%</b> you die all the same, so back out. Scrap breaks the small ones, and opens the big ones for twelve seconds.</p><p><b>Vacants</b> drift nearby. One glows before it throws, and the throw goes in a straight line. Stand behind something, and shoot it while you can see it.</p>`
+    `<p>The void only takes your <b>P/S</b>. Your body is safe, but at <b>0%</b> you die all the same, so back out. Scrap breaks the small ones, and opens the big ones for twelve seconds.</p><p><b>Vacants</b> drift nearby. One glows before it throws, and the throw goes in a straight line. Stand behind something, and shoot it while you can see it. Take the <b>purple sac</b> it leaves behind.</p>`
 ];
 {
   const d0 = tipDue;

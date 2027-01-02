@@ -192,12 +192,14 @@ ART.fork = () =>
 const feedN = () => Math.min(crystals(), Math.ceil((100 - (G.magic || 0)) / MAGIC.per)),
   feedBtn = () => {
     const n = feedN();
-    return btn(
-      'feed',
-      n ? `Charge with ${cryWord(n)}` : (G.magic || 0) >= 100 ? 'Fully charged' : 'Charge: no drift crystals',
-      '',
-      '',
-      !n
+    return (
+      btn(
+        'feed',
+        n ? `Charge with ${cryWord(n)}` : (G.magic || 0) >= 100 ? 'Fully charged' : 'Charge: no drift crystals',
+        '',
+        '',
+        !n
+      ) + vesBtn()
     );
   };
 ACT.feed = () => {
@@ -269,7 +271,7 @@ function castMagic(k = 'pulse') {
   if (!s) return;
   if ((G.magic || 0) < s.cost) {
     castCd = 0.4;
-    if (!crystals()) {
+    if (!crystals() && !count('vesper')) {
       said('magic:denied', { reason: 'no_crystals' });
       return note('The relay is empty, and you have no drift crystals.');
     }

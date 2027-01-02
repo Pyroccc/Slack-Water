@@ -1,5 +1,69 @@
 // Slack Water: what things sound like when play only says that they happened. Nothing here changes the game; a name with no sound is silent.
+let vacHum = new Map(); // the rising note of each Vacant about to throw, so that it stops when the Vacant does
 const audioMap = {
+  'creature:vacant_shot': {
+    reach: 640,
+    play: (t, v, d) => {
+      if (d.stage !== 'windup') return;
+      const T = d.duration_s || 1.5,
+        g = AC.createGain();
+      g.connect(busTo('fx'));
+      for (const [at, f, to, a, type] of [
+        [0, 190, 760, 0.24, 'sine'],
+        [0.1, 380, 1520, 0.08, 'triangle']
+      ]) {
+        const o = AC.createOscillator(),
+          q = AC.createGain(),
+          n = T * 0.93 - at;
+        o.type = type;
+        o.frequency.setValueAtTime(f, t + at);
+        o.frequency.exponentialRampToValueAtTime(to, t + at + n);
+        q.gain.setValueAtTime(0.0001, t + at);
+        q.gain.linearRampToValueAtTime(a * v, t + at + 0.002);
+        q.gain.exponentialRampToValueAtTime(0.0006, t + at + n);
+        o.connect(q);
+        q.connect(g);
+        o.start(t + at);
+        o.stop(t + at + n + 0.02);
+      }
+      if (vacHum.size > 12) vacHum = new Map();
+      vacHum.set(d.creature_id, g);
+    }
+  },
+  // a bucket of something thick hitting the floor: the slap, the body of it, then it slides and drips. No note in it anywhere
+  'creature:vacant_defeat': {
+    reach: 760,
+    play: (t, v, d) => {
+      vacHum.get(d.creature_id)?.gain.setTargetAtTime(0, t, 0.02);
+      vacHum.delete(d.creature_id);
+      layerN(t, 1500, 0.05, 0.75 * v, 'lowpass');
+      layerN(t, 260, 0.2, 1.1 * v, 'lowpass');
+      layerT(t, 105, 0.13, 0.4 * v, 'sine', 48);
+      for (let i = 0; i < 9; i++)
+        layerN(
+          t + 0.03 + i * 0.03 + rnd() * 0.025,
+          420 + rnd() * 1300,
+          0.035 + rnd() * 0.05,
+          (0.6 - i * 0.045) * v,
+          'bandpass',
+          2.5
+        );
+      sweep(t + 0.09, 1150, 260, 0.34, 0.5 * v, 2.2);
+      sweep(t + 0.36, 340, 780, 0.15, 0.24 * v, 4);
+      for (let i = 0; i < 5; i++)
+        layerN(t + 0.5 + i * 0.12 + rnd() * 0.08, 700 + rnd() * 900, 0.03, (0.2 - i * 0.03) * v, 'bandpass', 6);
+    }
+  },
+  'loot:sac_burst': {
+    reach: 300,
+    play: (t, v) => {
+      layerN(t, 900, 0.05, 0.5 * v, 'lowpass');
+      sweep(t + 0.02, 420, 1250, 0.16, 0.4 * v, 3);
+      for (let i = 0; i < 4; i++) layerN(t + 0.12 + i * 0.05, 600 + rnd() * 900, 0.04, 0.25 * v, 'bandpass', 4);
+      layerT(t + 0.22, 1480, 0.5, 0.07 * v, 'triangle');
+      layerT(t + 0.27, 2217, 0.5, 0.05 * v, 'sine');
+    }
+  },
   'loot:drift_break': {
     reach: 300,
     play: (t, v) => {
