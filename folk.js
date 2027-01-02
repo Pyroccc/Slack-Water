@@ -426,7 +426,8 @@ function folkTick(dt) {
     rainCover(men);
   }
   if (G.turn === 2)
-    for (const e of ents.filter(e => e.man && !e.fix && !e.tur))
+    for (const e of ents.filter(e => e.man && !e.fix && !e.tur && !e.elite))
+      // elite guards stand through all of it
       if (!sheltered(e.x, e.y) && Math.abs(e.x - here().x) < 1300 && Math.abs(e.y - here().y) < 1300) turnMan(e);
   turnWas = G.turn;
 }

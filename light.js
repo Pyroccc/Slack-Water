@@ -302,7 +302,7 @@ function weather(dt) {
 const puffC = document.createElement('canvas');
 {
   puffC.width = puffC.height = 128;
-  const g = puffC.getContext('2d'),
+  const g = puffC.getContext('2d', { willReadFrequently: true }),
     q = g.createRadialGradient(64, 64, 4, 64, 64, 64);
   q.addColorStop(0, 'rgba(176,184,188,.5)');
   q.addColorStop(0.5, 'rgba(160,168,174,.2)');
@@ -573,7 +573,7 @@ const SNAGC = {
 const GR = document.createElement('canvas');
 {
   GR.width = GR.height = 160;
-  const g = GR.getContext('2d'),
+  const g = GR.getContext('2d', { willReadFrequently: true }),
     d = g.createImageData(160, 160);
   for (let i = 0; i < d.data.length; i += 4) {
     const v = rnd() * 255;

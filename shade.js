@@ -6,7 +6,7 @@ const SHC = new Map(),
 const BLOBS = (() => {
   const c = document.createElement('canvas');
   c.width = c.height = 64;
-  const g = c.getContext('2d'),
+  const g = c.getContext('2d', { willReadFrequently: true }),
     q = g.createRadialGradient(32, 32, 0, 32, 32, 32);
   q.addColorStop(0, 'rgba(4,3,6,.78)');
   q.addColorStop(0.45, 'rgba(4,3,6,.52)');

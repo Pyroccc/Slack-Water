@@ -33,11 +33,63 @@ body:not(.schon) .hud>#notes{top:calc(8px + var(--st))}.upr body:not(.schon) .hu
 }
 
 /* ---------- a drawing chip that restarts itself takes every picture with it: paint them again ---------- */
-cv.addEventListener('contextrestored', () => {
-  GSK = null;
-  for (const m of [FIGS, PEC, BST, STILL, STLAST, SHC, LF_, cache]) m.clear();
+// Phones do this when memory runs short or you have been in another app. Anything painted once and kept has to be listed here.
+function repaintAll() {
+  GSK = patW = CAUT = ringC = TVEIL = SALE_ = null;
+  for (const m of LRUS) m.clear();
+  for (const m of [
+    FIGS,
+    PEC,
+    BST,
+    STILL,
+    STLAST,
+    SHC,
+    LF_,
+    LIT_,
+    BOXES,
+    LAMPS,
+    FLC,
+    FLOORS,
+    DDIM,
+    GDY,
+    TUFTC,
+    LOOMS,
+    cache
+  ])
+    m.clear();
+  for (const m of [RTILE, DTILE, SPLAT, SA, SGLT, SDIM, BATLAS, GLOWS, GDTREE]) for (const k in m) delete m[k];
+  for (const L of [RATLAS, GRAF, SMK, SPOOL, LPOOL, LFP, BPOOL, FP, BSP, SHP]) L.length = 0;
   size();
+}
+const LOSTC = document.createElement('canvas'); // a sheet of white that is only there to be lost
+const LOSTT = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+const lostFill = () => {
+  const g = LOSTC.getContext('2d');
+  g.fillStyle = '#fff';
+  g.fillRect(0, 0, 256, 256);
+};
+function lostCheck() {
+  // not every browser says so when it happens: look whether the white is still white
+  LOSTT.clearRect(0, 0, 1, 1);
+  LOSTT.drawImage(LOSTC, 0, 0, 1, 1, 0, 0, 1, 1);
+  if (LOSTT.getImageData(0, 0, 1, 1).data[3] > 200) return false;
+  lostFill();
+  repaintAll();
+  return true;
+}
+LOSTC.width = LOSTC.height = 256;
+lostFill();
+for (const c of [cv, LOSTC])
+  c.addEventListener('contextrestored', () => {
+    lostFill();
+    repaintAll();
+  });
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) for (const t of [60, 1500]) setTimeout(lostCheck, t); // the chip may come back a moment after you do
 });
+setInterval(() => {
+  if (running && !document.hidden) lostCheck();
+}, 15000);
 
 /* ---------- the last thing it was doing ---------- */
 let noticeT = 0;

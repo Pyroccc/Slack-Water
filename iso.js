@@ -1,19 +1,22 @@
 // Slack Water: the isometric scene. Ground first, then light, then everything that stands up, sorted back to front
 // and shaded from the light map at its own feet.
-const lru =
-  (max, m = new Map()) =>
-  (k, make) => {
+const LRUS = []; // every one of them, so that all can be emptied at once
+const lru = (max, m = new Map()) => {
+  LRUS.push(m);
+  return (k, make) => {
     let v = m.get(k);
     if (v) return v;
     if (m.size >= max) m.delete(m.keys().next().value);
     m.set(k, (v = make()));
     return v;
   };
-const paint = (w, h, s, f) => {
+};
+// keep: painted once for good, so it stays in plain memory, where the drawing chip cannot lose it
+const paint = (w, h, s, f, keep) => {
   const c = document.createElement('canvas');
   c.width = Math.ceil(w * s);
   c.height = Math.ceil(h * s);
-  const g = c.getContext('2d');
+  const g = c.getContext('2d', { willReadFrequently: !!keep });
   g.scale(s, s);
   f(g);
   return c;
@@ -1517,8 +1520,12 @@ function prism(x, y, w, h, z0, z1, col, L) {
 }
 const TREES = [1, 2, 3, 4].map(n =>
   patina(
-    paint(120, 150, 1.6, g =>
-      growTree(g, seeded(n * 4001), 60, 146, 42, 10, ['#1f1a18', '#3b332e', '#574c43', '#75685a'], 5)
+    paint(
+      120,
+      150,
+      1.6,
+      g => growTree(g, seeded(n * 4001), 60, 146, 42, 10, ['#1f1a18', '#3b332e', '#574c43', '#75685a'], 5),
+      1
     ),
     { e: 0.7, n: 0.8, d: 1, s: 0.6 }
   )

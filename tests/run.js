@@ -1432,6 +1432,41 @@ const tests = {
       ok(!skyFlash, 'it flashed with lightning off');
     }),
 
+  'the Turn does nothing to elite guards, or to a player in power armor': page =>
+    page.evaluate(() => {
+      const ok = (v, why) => { if (!v) throw new Error(why); };
+      running = false;
+      checkDead = () => {};
+      const k = campOf(G.f), at = [k.x + 200, k.y + 850], spot = [k.x + 150, k.y + 900];
+      ok(!sheltered(...at) && !sheltered(...spot), 'not in the open');
+      const elite = ents.find(e => e.elite && e.f === G.f), plain = ents.find(e => e.man && e.guard && !e.elite && e.f === G.f);
+      const body = () => JSON.stringify([G.limb, G.silt, G.bleed]);
+      const go = suit => {
+        G.suit = suit && Object.assign(newSuit(suit, 100), { bat: 0 });
+        for (const e of [elite, plain]) Object.assign(e, { hp: e.max, low: 0 });
+        G.silt = 0;
+        G.turn = 2;
+        G.nextTurn = TURN.len;
+        const was = body();
+        let low = 0;
+        for (let i = 0; i < TURN.len * 10 + 9 && G.turn === 2; i++) {
+          ents = [elite, plain];
+          [elite.x, elite.y] = [plain.x, plain.y] = spot;
+          [G.x, G.y] = at;
+          tick += 0.1;
+          turnTick(0.1);
+          folkTick(0.1);
+          low = Math.max(low, elite.low || 0);
+        }
+        ok(G.turn === 0, 'it did not end');
+        ok(elite.hp === elite.max && !low, 'the elite guard took ' + (elite.max - elite.hp));
+        ok(plain.hp < plain.max, 'an ordinary guard came through untouched');
+        return was === body();
+      };
+      for (const s of ['pwc', 'pwm']) ok(go(s), s + ' let it in');
+      ok(!go(null), 'bare skin came through untouched');
+    }),
+
   'the Turn stays out of the room you are in, and moves on a device that asks for less motion': async page => {
     for (const less of [false, true]) {
       if (less) {
@@ -1474,6 +1509,51 @@ const tests = {
       if (r.moved < 0.1) throw new Error(`it stands still${less ? ' with less motion' : ''}: ${r.moved}`);
     }
   },
+
+  'when the phone drops every painted picture, they are painted again': page =>
+    page.evaluate(() => {
+      running = false;
+      const hall = HQ[G.f].rooms.find(r => !r.fl), seen = new Set(), P = CanvasRenderingContext2D.prototype, d0 = P.drawImage;
+      [G.x, G.y] = [hall.x + hall.w / 2, hall.y + hall.h * 0.6];
+      [camx, camy] = [G.x, G.y];
+      G.turn = 2;
+      G.nextTurn = 70;
+      ents = [];
+      const shot = () => {
+        for (let i = 0; i < 12; i++) draw();
+        const c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true });
+        c.width = 160;
+        c.height = 90;
+        d0.call(g, cv, 0, 0, 160, 90);
+        return g.getImageData(0, 0, 160, 90).data;
+      };
+      const off = (a, b) => a.reduce((n, v, i) => n + Math.abs(v - b[i]), 0) / a.length;
+      P.drawImage = function (c, ...q) {
+        if (c instanceof HTMLCanvasElement && c !== cv) seen.add(c);
+        return d0.call(this, c, ...q);
+      };
+      for (const m of [STILL, LF_, LIT_, BOXES, cache]) m.clear(); // so that what they are painted from is seen too
+      GSK = null;
+      const a = shot();
+      P.drawImage = d0;
+      if (lostCheck()) throw new Error('it thought they were gone already');
+      const wipe = () => {
+        for (const c of [...seen, LOSTC]) {
+          const g = c.getContext('2d');
+          if (g.getContextAttributes().willReadFrequently) continue; // kept in plain memory
+          g.save();
+          g.setTransform(1, 0, 0, 1, 0, 0);
+          g.clearRect(0, 0, c.width, c.height);
+          g.restore();
+        }
+      };
+      wipe();
+      const gone = off(a, shot());
+      wipe();
+      if (!lostCheck()) throw new Error('it did not notice');
+      const back = off(a, shot());
+      if (gone < 3 || back > gone * 0.25) throw new Error(`off by ${gone.toFixed(1)} when lost, ${back.toFixed(1)} after painting again`);
+    }),
 
   'rain, night and the Turn': async page => {
     await page.evaluate(() => { G.wx.rain = 1; G.wx.rt = 1; G.t = 1400; });

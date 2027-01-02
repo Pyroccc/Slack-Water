@@ -2932,7 +2932,7 @@ function turnTick(dt) {
     if (!sheltered(G.x, G.y)) {
       turnHurt(dt * hit);
       if (G.dead) return;
-      G.silt = Math.min(100, G.silt + dt * 4 * hit);
+      if (!inPower()) G.silt = Math.min(100, G.silt + dt * 4 * hit);
     }
     for (const e of ents) if (!e.man && !e.boss && !sheltered(e.x, e.y) && rnd() < dt * TURN.beasts * hit) hurt(e, 999);
     if (G.nextTurn <= 0) {
