@@ -99,7 +99,7 @@ Anything caught on purpose goes through `oops(error, where)`, which counts it fo
 | `hover.js` | On a phone, the crosshair over a cover arrow takes you there |
 | `shelf.js` | Searching a bookshelf: books tumbling out of the ring |
 | `chart.js` | The body on the HUD, drawn like a river pilot's chart |
-| `read.js` | What people left behind, as a screen, a typed page or a notepad. Its two fonts are cut from Comic Relief (SIL Open Font License) and TeX Gyre Cursor (GUST Font License) by `tools/art/lore-fonts.py` |
+| `read.js` | What people left behind: a USB drive writes itself across a screen, a book or a note lies on a worn sheet with all its words there at once. The sheet is painted once per page opened. Its two fonts are cut from La Belle Aurore (SIL Open Font License) and TeX Gyre Cursor (GUST Font License) by `tools/art/lore-fonts.py` |
 | `flock.js` | Pigeons and crows, and what scares them |
 | `tempest.js` | The Turn: lightning, thunder and creaking walls |
 | `lab.js` | A room for looking at everything and trying fights |

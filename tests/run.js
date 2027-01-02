@@ -401,8 +401,18 @@ const tests = {
         seen.add(loreAs(e));
         ok(el.classList.contains(e[2] === 'u' ? 'scr' : loreAs(e)), 'the wrong look: ' + e[0]);
         ok(el.querySelector('p').textContent === e[5], 'words went missing: ' + e[0]);
+        ok(calm || el.classList.contains('wr') === (e[2] === 'u'), 'only a drive writes itself out: ' + e[0]);
+        await 0;
+        const c = el.querySelector('.rdc');
+        ok(!!c === (e[2] !== 'u'), 'the wrong one lies on paper: ' + e[0]);
+        if (c) {
+          ok(c.getContext('2d').getImageData(c.width / 2, c.height / 2, 1, 1).data[3] === 255, 'blank paper: ' + e[0]);
+          ok([...el.querySelectorAll('i')].every(w => getComputedStyle(w).opacity > 0.8), 'words still hidden: ' + e[0]);
+        }
       }
       ok(seen.size === 3, 'only ' + [...seen]);
+      ACT.cxo(CODEX.find(e => e[2] === 'u')[0]);
+      render();
       await new Promise(r => setTimeout(r, 120));
       const el = document.querySelector('.rd');
       el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
