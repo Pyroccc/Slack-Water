@@ -187,19 +187,10 @@ const xpNeed = l => Math.round(135 * l ** 1.33 * (1 - 0.42 * clamp((l - 5) / 6, 
   };
 function addXp(n) {
   G.xp += Math.round(n);
-  let up = 0;
   while (G.xp >= xpNeed(G.lvl)) {
     G.xp -= xpNeed(G.lvl);
     G.lvl++;
     G.pts++;
-    up = 1;
-  }
-  if (up) {
-    const m = `Level ${G.lvl}. Tap the arrow to spend your point.`;
-    running && typeof levelMoment !== 'function' ? note(m, 5) : 0;
-    if (AC?.state === 'running' && G.vol)
-      [392, 494, 587, 784].forEach((f, i) => layerT(AC.currentTime + i * 0.1, f, 0.7, 0.09, 'triangle'));
-    buzz(60);
   }
 }
 const lucky = (p = 0.08) => rnd() < perk('scav') * p,
@@ -218,7 +209,10 @@ ACT.perk = k => {
       if (L.w > 0) L.w += u;
     }
   }
-  foley('bell', 0.4);
+  skillHit = { k, at: performance.now() };
+  eventBus.emit('audio:event', { name: 'progress:skill_up', skill_id: k, level: perk(k) });
+  buzz(35);
+  padBuzz(60);
   msg = PERKS[k][0] + ' improved.';
 };
 const body0 = PAGE.body;
@@ -226,10 +220,7 @@ PAGE.body = () =>
   `<div class="ph"><h3>Level ${G.lvl}</h3><span class="lvx">${G.xp} of ${xpNeed(G.lvl)} XP</span></div><i class="bar xp"><b style="width:${(G.xp / xpNeed(G.lvl)) * 100}%"></b></i>${G.pts ? `<p class="ok"><b>${G.pts} point${G.pts > 1 ? 's' : ''} to spend.</b></p>` : ''}${Object.keys(
     PERKS
   )
-    .map(
-      k =>
-        `<div class="rec"><b>${PERKS[k][0]} ${perk(k)}/${PMAX}</b><small>${PERKS[k][1]}</small>${btn('perk', 'Improve', k, '', !G.pts || perk(k) >= PMAX, G.pts ? 'go' : '')}</div>`
-    )
+    .map(k => skillPlate(k))
     .join(
       ''
     )}<p><small>Hurt legs slow you. Hurt arms and head spoil your aim. A hurt torso makes every hit worse.</small></p>${body0()}`;

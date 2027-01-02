@@ -829,8 +829,57 @@ const tests = {
   },
 
   'leveling up draws every frame of its moment': async page => {
-    await page.evaluate(() => levelMoment((G.lvl || 1) + 1));
-    await page.waitForTimeout(2400);
+    const r = await page.evaluate(() => {
+      window.up_ = [];
+      eventBus.on('audio:event', d => d.name === 'player:level_up' && up_.push(d.level));
+      const l = G.lvl, slow = slowT, sh = shake;
+      G.pts = 0;
+      addXp(xpNeed(l) - G.xp + 1);
+      return { l, lvl: G.lvl, pts: G.pts, up: up_.join(), jolt: slowT > slow || shake > sh };
+    });
+    if (r.lvl !== r.l + 1 || r.pts !== 1 || r.up !== String(r.lvl) || r.jolt) throw new Error(JSON.stringify(r));
+    await page.waitForFunction(() => !(LVF > 0), null, { timeout: 20000 }); // its light goes out again
+  },
+
+  'the level-up button hangs over the player, and keeps out of a fight': async page => {
+    await page.evaluate(() => {
+      G.pts = 1;
+      G.wx.rain = 0;
+      window.calmHere = setInterval(() => { ents = ents.filter(e => !e.see); }, 20);
+    });
+    await page.waitForFunction(() => !$('#lvup').hidden && !$('#lvup').classList.contains('wait'), null, { timeout: 15000 });
+    await page.waitForTimeout(500);
+    const r = await page.evaluate(() => {
+      const b = boxOf($('#lvup')), [x, y] = toScreen(G.x, G.y, 0);
+      return { off: Math.abs(b.left + b.width / 2 - x), gap: y - b.top - b.height, tall: b.height };
+    });
+    if (r.off > 3 || r.gap < 30 || r.gap > 220 || r.tall < 40) throw new Error(JSON.stringify(r));
+    await page.evaluate(() => { jammed = 1; });
+    await page.waitForFunction(() => $('#lvup').classList.contains('wait'), null, { timeout: 5000 });
+    await page.evaluate(() => { jammed = 0; });
+    await page.waitForFunction(() => !$('#lvup').classList.contains('wait'), null, { timeout: 15000 });
+    await page.click('#lvup');
+    if (await page.evaluate(() => $('#panel').hidden || !$('#pb [data-a=perk]'))) throw new Error('it did not open the skills');
+  },
+
+  'a level point is punched into its skill once, and says so once': async page => {
+    await page.evaluate(() => {
+      window.said_ = [];
+      eventBus.on('audio:event', d => d.name === 'progress:skill_up' && said_.push(d));
+      G.pts = 2;
+      G.perk.bart = PMAX - 2;
+      openPanel(null, 'body');
+    });
+    for (let i = 0; i < 2; i++) await page.evaluate(() => $('[data-a=perk][data-v=bart]').click());
+    const r = await page.evaluate(() => {
+      const b = $('[data-a=perk][data-v=bart]'), row = b.closest('.skl');
+      b.click();
+      ACT.perk('scav'); // nothing left to spend
+      return { said: said_.map(d => d.skill_id + d.level).join(), pts: G.pts, notches: row.querySelectorAll('.pn').length,
+        fresh: row.querySelectorAll('.new').length, off: b.disabled, word: b.textContent, peak: Math.max(...punchMake(0).getChannelData(0)) };
+    });
+    if (r.said !== 'bart11,bart12' || r.pts || r.notches !== 12 || r.fresh !== 1 || !r.off || r.word !== 'Full') throw new Error(JSON.stringify(r));
+    if (!(r.peak > 0.5 && r.peak <= 1)) throw new Error('the blow is silent or too loud: ' + r.peak);
   },
 
   'rain, night and the Turn': async page => {
