@@ -221,7 +221,8 @@ const ti = (a, n, d, c) =>
 function itemPages() {
   const listed = new Set(ITG.flatMap(q => q[1])),
     P = ITG.map(([t, L, d]) => {
-      const X_ = { Healing: ['pills'], Tools: ['amk'], Trophies: byT('trophy').filter(k => !L.includes(k)) }[t] || [];
+      const X_ =
+        { Healing: ['pills'], Tools: ['amk', 'dtool'], Trophies: byT('trophy').filter(k => !L.includes(k)) }[t] || [];
       X_.forEach(k => listed.add(k));
       return [t, `<p>${d}</p>${tl([...L, ...X_])}`];
     });
@@ -639,7 +640,7 @@ chap(
     {
       t: 'Search a body',
       d: () =>
-        `Walk to one of them and ${K3('press <b>A</b>', 'tap <b>the button that appears</b>', 'press <b>{use}</b>')}. <b>Take all</b> grabs everything, <b>Take apart</b> makes materials, and <b>Equip</b> puts something on right away.`,
+        `Walk to one of them and ${K3('press <b>A</b>', 'tap <b>the button that appears</b>', 'press <b>{use}</b>')}. <b>Take all</b> grabs everything, <b>Take apart</b> makes materials if you carry a disassembly tool, and <b>Equip</b> puts something on right away.`,
       on() {
         if (!corpses.some(c => c.inv.length)) {
           const p = yp(120, 0);
@@ -1084,7 +1085,7 @@ chap(
     {
       t: 'Take things apart',
       d: () =>
-        `Old gear breaks down into <b>scrap</b> and <b>cloth</b>. Choose the wool cap and take it apart. ${K3('<b>X</b> does it in one press', 'One-tap mode is at the top of the pack', 'Point at it and press <b>X</b>')}.`,
+        `Old gear breaks down into <b>scrap</b> and <b>cloth</b>. It takes a <b>disassembly tool</b> in the Tool slot, and one charge each time. Batteries fill it again. Choose the wool cap and take it apart. ${K3('<b>X</b> does it in one press', 'One-tap mode is at the top of the pack', 'Point at it and press <b>X</b>')}.`,
       on() {
         G.inv = G.inv.filter(i => !(i.hat && i.k === 'cap'));
         G.inv.push(newHat('cap', 40));
@@ -1683,6 +1684,7 @@ function startSchool(c, at) {
   h.mag = GUNS.stoop.mag;
   G.guns = [g, h];
   G.cur = 0;
+  G.dtool = { k: 'dtool', id: uid++, n: 1, cond: 100 };
   SCH = { i: 0, mem: {}, seen: {}, pg: -1 };
   give('sound1');
   give('tin');

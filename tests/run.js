@@ -2385,7 +2385,70 @@ const tests = {
       return out;
     });
     if (r.length) throw new Error(r.join('; '));
-  }
+  },
+
+  'the disassembly tool: slot, charges, what it refuses, and what it leaves alone': page =>
+    page.evaluate(() => {
+      const ok = (v, why) => { if (!v) throw new Error(why); },
+        has = i => G.inv.includes(i),
+        put = i => (G.inv.push(i), i);
+      G.inv = [];
+      G.guns = [null, null];
+      G.dtool = null;
+      openPanel(null, 'pack');
+      const a = put(newHat('cap', 40));
+      ok(toolLeft() === -1, 'there is a tool from nowhere');
+      ACT.strip(a.id);
+      ok(has(a) && /disassembly tool/.test(msg), 'came apart by hand');
+      give('dtool');
+      ACT.strip(a.id);
+      ok(has(a) && /slot first/.test(msg), 'worked from inside the pack');
+      stats();
+      const kg = S.kg;
+      ACT.equip(G.inv.find(i => i.k === 'dtool').id);
+      stats();
+      ok(toolLeft() === 50 && !count('dtool') && Math.abs(S.kg - kg) < 1e-6, 'not in its slot, or it weighs nothing there');
+      ACT.strip(a.id);
+      ok(!has(a) && toolLeft() === 49 && count('scrap') && count('cloth'), 'a cap costs one charge');
+      for (const i of [newGun('tender', 50, 50), newSuit('coat', 50), { k: 'tender', part: 'bolt', id: uid++, cond: 50 }]) ACT.strip(put(i).id);
+      ok(toolLeft() === 46, 'gun, coat, part: three charges, not ' + (49 - toolLeft()));
+      ACT.strip(put(newPack('satchel')).id);
+      ok(toolLeft() === 46, 'a pack is cut up by hand');
+      const d = put(newGun('ninth', 95, 95));
+      ACT.strip(d.id);
+      ok(has(d) && toolLeft() === 46, 'valuable, and it did not ask');
+      ACT.strip(d.id);
+      ok(!has(d) && toolLeft() === 45, 'said yes twice');
+      // a pack of batteries fills it, from either end, and a full one takes none
+      ITEMS.batt ??= { name: 'Pack of batteries', kg: 0.2, val: 60, t: 'gear', d: '' };
+      give('batt', 2);
+      const b = G.inv.find(i => i.k === 'batt');
+      ok(combo(b, G.dtool)?.[0] === 'toolcharge', 'cannot be dropped on it');
+      ACT.toolcharge(G.dtool.id);
+      ok(toolLeft() === 50 && count('batt') === 1, 'did not fill');
+      ACT.toolcharge(G.dtool.id);
+      ok(count('batt') === 1, 'wasted a pack');
+      // out of a body: cheap first, the valuable left, and nothing lost when the charge runs out
+      const c = { x: G.x, y: G.y, inv: [newGun('ninth', 95, 95), newHat('hardhat', 50), newHat('cap', 50), newPack('satchel')], name: 'Bag', bag: 1 };
+      corpses.push(c);
+      openPanel({ t: 'loot', c });
+      G.dtool.cond = 2;
+      ACT.lootstrip();
+      ok(toolLeft() === 0 && c.inv.length === 2 && c.inv[0].k === 'ninth' && c.inv[1].k === 'hardhat', 'left: ' + c.inv.map(i => i.k));
+      LSTRIP = 1;
+      ACT.loot1(1);
+      ok(c.inv.length === 2 && /flat/.test(msg), 'worked on no charge');
+      LSTRIP = 0;
+      closePanel();
+      // a save keeps it, and one from before it loads
+      const s = JSON.parse(JSON.stringify(packState()));
+      ok(load(s) && toolLeft() === 0, 'the save lost it');
+      delete s.G.dtool;
+      ok(load(s) && toolLeft() === -1, 'an old save');
+      // one on every counter, old stock too, and only one
+      for (const f of FK) ok(stockOf(f).filter(i => i.k === 'dtool').length === 1 && stockOf(f).filter(i => i.k === 'dtool').length === 1, f + ' has none');
+      ok(poolOf('dtool').p === 13, 'not in the points menu');
+    })
 };
 
 async function start(browser, screen) {

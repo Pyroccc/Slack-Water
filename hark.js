@@ -39,6 +39,14 @@ const audioMap = {
       layerN(t, 1500, 0.05, 0.3 * v, 'bandpass', 3);
       layerT(t + 0.08, 300, 0.22, 0.1 * v, 'triangle', 520);
     }
+  },
+  'inventory:tool_recharge': {
+    reach: 480,
+    play: (t, v) => {
+      layerN(t, 1700, 0.03, 0.4 * v, 'bandpass', 1.4);
+      layerT(t + 0.09, 220, 0.34, 0.12 * v, 'triangle', 660);
+      layerT(t + 0.4, 1320, 0.09, 0.07 * v, 'sine');
+    }
   }
 };
 eventBus.on('audio:event', d => {

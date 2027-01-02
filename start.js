@@ -60,6 +60,7 @@ const POOL = [
   ['whet', 4, 1, 2, 'gear'],
   ['amk', 5, 1, 1, 'gear'],
   ['axe', 7, 1, 1, 'gear'],
+  ['dtool', 13, 1, 1, 'gear'],
   ['tool1', 26, 1, 1, 'gear', 'pick'],
   ['fork', 24, 1, 1, 'gear', 'calm']
 ].map(([k, p, lot, max, cat, only]) => ({ k, p, lot, max, cat, only }));
@@ -597,6 +598,8 @@ function applyKit() {
       else give(k, q.lot);
     }
   } // first mod of each kind comes fitted
+  G.dtool = G.inv.find(i => i.k === 'dtool') || null; // it starts in its slot
+  if (G.dtool) rm(G.dtool);
   G.matched = 1;
   G.cash = left() * 3 + 35;
   G.quick = [

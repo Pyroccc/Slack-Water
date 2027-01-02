@@ -56,6 +56,7 @@ function load(o) {
     startWorld();
     G.marks ??= [];
     G.back ??= null;
+    G.dtool ??= null;
     using = null;
     stance = strafe = false;
     cross = null;
@@ -199,7 +200,8 @@ const find = id =>
   G.belt.find(b => sameId(b.id, id)) ||
   (sameId(G.suit?.id, id) ? G.suit : null) ||
   (sameId(G.head?.id, id) ? G.head : null) ||
-  (sameId(G.back?.id, id) ? G.back : null);
+  (sameId(G.back?.id, id) ? G.back : null) ||
+  (sameId(G.dtool?.id, id) ? G.dtool : null);
 const rm = i => {
   G.inv = G.inv.filter(o => o !== i);
   G.stash = G.stash.filter(o => o !== i);
@@ -223,9 +225,11 @@ const valOf = i =>
               ? [420, 1500, 4200, 9800][i.q] * (0.8 + (i.k.length % 4) * 0.15)
               : i.part
                 ? (115 * GUNS[i.k].g * i.cond) / 100
-                : ITEMS[i.k].cond
-                  ? (ITEMS[i.k].val * (i.cond ?? 100)) / 100
-                  : ITEMS[i.k].val;
+                : i.k === 'dtool'
+                  ? ITEMS.dtool.val * (0.85 + (0.15 * i.cond) / 100) // flat, it only wants batteries
+                  : ITEMS[i.k].cond
+                    ? (ITEMS[i.k].val * (i.cond ?? 100)) / 100
+                    : ITEMS[i.k].val;
 const isHome = () => !!houseHere();
 const atBench = () => isHome() || view?.role === 'tech';
 let healLimb = null;
@@ -323,6 +327,11 @@ const ACT = {
       if (G.head) G.inv.push(G.head);
       G.head = i;
     }
+    if (i.k === 'dtool') {
+      rm(i);
+      if (G.dtool) G.inv.push(G.dtool);
+      G.dtool = i;
+    }
     if (i.drift || i.hide) {
       if (G.belt.length >= S.slots) {
         msg = 'No free belt slot. Better suits have more.';
@@ -339,6 +348,7 @@ const ACT = {
       if (!G.guns[G.cur]) G.cur = G.guns[1 - G.cur] ? 1 - G.cur : G.cur;
     } else if (i.pack) G.back = null;
     else if (i.hat) G.head = null;
+    else if (i.k === 'dtool') G.dtool = null;
     else if (i.suit) {
       G.inv.push(...G.belt);
       G.belt = [];
@@ -831,7 +841,7 @@ function row(i, act = 'sel', right = '') {
 function detail(i) {
   const v = i.id || i.k,
     D = defOf(i),
-    on = G.guns.includes(i) || G.suit === i || G.head === i || G.back === i || G.belt.includes(i),
+    on = G.guns.includes(i) || G.suit === i || G.head === i || G.back === i || G.dtool === i || G.belt.includes(i),
     inStash = G.stash.includes(i);
   let h = '';
   if (isBlade(i.k)) h += `<p><b>${bladeNote(i.k)}</b></p>`;
@@ -896,7 +906,7 @@ function detail(i) {
               '',
               !smithKit()
             )
-          : btn('strip', 'Take apart', v);
+          : stripBtn(i, v);
     if (isHome()) h += btn('stash', inStash ? 'Take out' : 'Put in crate', v);
     if (!inStash && i.k !== 'plate') h += btn('drop', 'Drop', v, '', 0, 'bad');
   }
