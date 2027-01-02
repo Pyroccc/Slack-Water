@@ -9,6 +9,7 @@ const SET = {
   flash: 1,
   blood: 1,
   lefty: 0,
+  keycaps: 1,
   ...(() => {
     try {
       return JSON.parse(localStorage.getItem('slackwater-set')) || {};

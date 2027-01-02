@@ -421,30 +421,74 @@ $('#pb').addEventListener('contextmenu', e => {
 });
 
 /* ---------- names of keys on the screen ---------- */
+// what fits on a small key cap. A keyboard key wins over a mouse button, and nothing bound shows nothing
+const CAPN = {
+  Mouse0: 'LMB',
+  Mouse1: 'MMB',
+  Mouse2: 'RMB',
+  Mouse3: 'M4',
+  Mouse4: 'M5',
+  ControlRight: 'Ctrl',
+  ShiftRight: 'Shift',
+  AltRight: 'Alt',
+  ArrowUp: '↑',
+  ArrowDown: '↓',
+  ArrowLeft: '←',
+  ArrowRight: '→',
+  CapsLock: 'Caps',
+  PageUp: 'PgUp',
+  PageDown: 'PgDn',
+  Backspace: 'Bksp',
+  Delete: 'Del',
+  Insert: 'Ins'
+};
+const capOf = a => {
+  const L = (KB[a] || []).filter(Boolean),
+    c = L.find(k => !/^(Mouse|Wheel)/.test(k)) || L[0];
+  return !c ? '' : CAPN[c] || (c.startsWith('Wheel') ? 'Wheel' : codeName(c));
+};
+// every button on the street that a key also works: its id, the control, and what it is called when pointed at
+const KEYED = [
+  ['reload', 'reload', 'Reload'],
+  ['swap', 'swap', 'Swap guns'],
+  ['stance', 'stance', 'Shooting stance'],
+  ['strafe', 'strafe', 'Strafe'],
+  ['melee', 'melee', 'Melee'],
+  ['magb', 'magic', 'Magic'],
+  ['lamp', 'lamp', 'Flashlight'],
+  ['emb', 'emote', 'Gestures'],
+  ['makeb', 'make', 'Crafting'],
+  ['mapb', 'map', 'Map'],
+  ['menu', 'pack', 'Pack'],
+  ['turnb', '', 'Settings'], // Escape, which cannot be changed
+  ['amm', 'ammo', 'Swap ammo type'] // draws its own cap, in hand.js
+];
 {
   let was = '';
   updateHud.after(() => {
     const on = !TOUCH && !padLive,
-      s = on + '|' + kn('use');
-    if (s !== was) {
-      was = s;
-      const h = document.documentElement;
-      h.classList.toggle('kbm', on);
-      h.style.setProperty('--uk', JSON.stringify(kn('use')));
-      for (const [q, a, t] of [
-        ['#reload', 'reload', 'Reload'],
-        ['#swap', 'swap', 'Swap guns'],
-        ['#stance', 'stance', 'Shooting stance'],
-        ['#strafe', 'strafe', 'Strafe'],
-        ['#lamp', 'lamp', 'Flashlight'],
-        ['#amm', 'ammo', 'Swap ammo type']
-      ]) {
-        const b = $(q);
-        if (b) b.title = on ? `${t} (${kn(a)})` : '';
-      }
+      caps = on && lastPt !== 'touch' && !!SET.keycaps,
+      s = `${on}|${caps}|${KB.use}|${KEYED.map(k => KB[k[1]]).join('|')}`;
+    if (s === was) return;
+    was = s;
+    const h = document.documentElement;
+    h.classList.toggle('kbm', on);
+    h.classList.toggle('nocaps', !SET.keycaps);
+    h.style.setProperty('--uk', JSON.stringify(kn('use')));
+    for (const [id, a, t] of KEYED) {
+      const b = $('#' + id);
+      if (!b) continue;
+      const c = a ? capOf(a) : 'Esc';
+      b.title = on ? `${t} (${a ? kn(a) : 'Esc'})` : '';
+      if (caps && c && id !== 'amm') b.dataset.cap = c;
+      else delete b.dataset.cap;
     }
   });
 }
+document.head.insertAdjacentHTML(
+  'beforeend',
+  `<style>#tb button,#lt button{position:relative}#strafe{isolation:isolate}.hud [data-cap]::before{content:attr(data-cap);position:absolute;z-index:1;left:0;top:0;display:grid;place-items:center;box-sizing:border-box;min-width:17px;height:17px;padding:0 4px;border-radius:4px;background:#efe6d6;color:#17100e;font:800 11px/1 Barlow,sans-serif;letter-spacing:0;white-space:nowrap;text-shadow:none;box-shadow:inset 0 -2px 0 #0005,0 1px 3px #000a;opacity:.8;pointer-events:none}#tb [data-cap]::before{left:-4px;top:-8px}.nocaps #amm .kx,.nocaps #quick .dp.n{display:none!important}</style>`
+);
 
 /* ---------- settings, in four parts ---------- */
 let gtab = 'show',
@@ -532,7 +576,7 @@ const GP_ = {
             ['set:lefty:0', 'Left thumb', !SET.lefty],
             ['set:lefty:1', 'Right thumb', !!SET.lefty]
           ])
-        : ''
+        : onoff('Key labels on buttons', 'keycaps')
     }</div>${SET.pad !== 0 ? `<p class="${getPad() ? 'ok' : 'mid'}">${padName()}</p>` : ''}<h3>How to play</h3><div class="g3k">${[
       ['tkeys', 'Mouse and keyboard'],
       ['tpad', 'Controller'],
