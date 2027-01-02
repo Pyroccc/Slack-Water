@@ -251,6 +251,7 @@ function songStep() {
     SG.t += SG.S.b;
   }
 }
+const musicPlace = () => !LOADING && (document.body.className.includes('play') || document.body.className === 'paused'); // out there, or in a menu over it
 const songPos = () => SG.i - (SG.t - AC.currentTime) / SG.S.b; // in beats, as heard
 function songPause(q = 2) {
   // stop here, and remember the place
@@ -262,7 +263,7 @@ function songPause(q = 2) {
 function songBack() {
   // pick it up again, once nothing else has the floor
   if (!SGP || SG || !AC || AC.state !== 'running' || SET.music === 0 || document.hidden) return false;
-  if (!G || !running || G.dead || G.turn || RDX.aud || !document.body.className.includes('play')) return false;
+  if (!G || G.dead || G.turn || RDX.aud || !musicPlace()) return false;
   if (ents.some(e => e.tgt === P0 && e.see && e.hp > 0)) return false;
   const p = SGP;
   SGP = null;
@@ -441,18 +442,16 @@ SONGS.push(
 let sgWait = R(35, 60),
   sgBag = []; // soon after you set out, and then again every couple of minutes
 setInterval(() => {
-  const play = G && document.body.className.includes('play');
-  if (!play || G.dead || SCH_() || G.turn) {
-    // a menu only holds the place. The Turn, a death or the title page ends the song
-    if (G && !G.dead && !SCH_() && !G.turn && document.body.className === 'paused') songPause(3);
-    else {
-      songOff(3);
-      SGP = null;
-    }
+  const menu = document.body.className === 'paused';
+  if (!G || G.dead || SCH_() || G.turn || !(menu || document.body.className.includes('play'))) {
+    // a song plays on behind a menu. The Turn, a death or the title page ends it
+    songOff(3);
+    SGP = null;
     return;
   }
-  if (SET.music === 0 || !running || SG) return;
+  if (SET.music === 0 || SG) return;
   if (SGP) return songBack();
+  if (menu || !running) return; // a new one waits until you are back outside
   sgWait -= 1;
   if (sgWait > 0 || AC?.state !== 'running') return;
   if (ents.some(e => e.tgt === P0 && e.see && e.hp > 0) || fx.some(f => f.t === 'fl')) {

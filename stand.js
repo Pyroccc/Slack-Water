@@ -259,7 +259,10 @@ function crateShot(b) {
 /* ---------- volume ---------- */
 const VOLS = { fx: ['Effects', 1], amb: ['Rain and weather', 0.7], mus: ['Music', 1] },
   volOf = k => SET['v_' + k] ?? VOLS[k][1];
-let BUS = null;
+let BUS = null,
+  menuUp = false,
+  musLow = null; // all music passes through this after its volume slider, so a menu can lower it without touching the setting
+const MENULOW = 0.7; // how loud music stays behind a menu, next to 1 while you play
 function busOn() {
   if (!AC || BUS) return BUS;
   BUS = {};
@@ -268,8 +271,18 @@ function busOn() {
     g.gain.value = volOf(k) ** 1.6;
     g.connect(AC.destination);
   }
+  musLow = AC.createGain();
+  musLow.gain.value = menuUp ? MENULOW : 1;
+  BUS.mus.disconnect();
+  BUS.mus.connect(musLow);
+  musLow.connect(AC.destination);
   return BUS;
 }
+eventBus.on('audio:event', d => {
+  if (d?.name !== 'ui:menu_open') return;
+  menuUp = d.open;
+  musLow?.gain.setTargetAtTime(menuUp ? MENULOW : 1, AC.currentTime, 0.25);
+});
 const busTo = k => busOn()[k];
 const setVol = (k, v) => {
   setS('v_' + k, v);

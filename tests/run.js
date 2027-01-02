@@ -510,6 +510,87 @@ const tests = {
     });
   },
 
+  'music plays on behind a menu, a little lower': async page => {
+    await page.evaluate(() => {
+      hurtMe = () => {};
+      G.vol = 1;
+      SET.music = 1;
+      audioOn();
+      for (const f of FK) radState(f).on = false;
+      window.testStay = setInterval(() => { G.nextTurn = 900; G.t = 720; ents = ents.filter(e => !e.tgt); }, 50);
+      window.testLoud = async () => {
+        const a = AC.createAnalyser(), b = new Float32Array(a.fftSize = 2048);
+        musLow.connect(a);
+        let top = 0;
+        for (let i = 0; i < 20; i++) {
+          await new Promise(r => setTimeout(r, 100));
+          a.getFloatTimeDomainData(b);
+          top = Math.max(top, ...b.map(Math.abs));
+        }
+        musLow.disconnect(a);
+        return top;
+      };
+    });
+    await page.waitForFunction(() => AC.state === 'running' && !RDX.aud, null, { timeout: 9000 });
+    const r = await page.evaluate(async () => {
+      const wait = ms => new Promise(f => setTimeout(f, ms)),
+        out = {};
+      if (SG) songOff(0.1);
+      SGP = null;
+      songOn(2);
+      const song = SG, slider = BUS.mus.gain.value;
+      await wait(3000);
+      const at = songPos(), t = AC.currentTime;
+      openPanel(null, 'pack');
+      await wait(1500);
+      out.low = musLow.gain.value;
+      out.loud = await testLoud();
+      closePanel();
+      openPanel(null, 'map'); // straight from one menu to the next
+      await wait(800);
+      closePanel();
+      openGear(); // the settings are a menu too
+      await wait(1500);
+      out.gear = musLow.gain.value;
+      out.same = SG === song;
+      out.drift = songPos() - at - (AC.currentTime - t) / song.S.b;
+      out.slider = BUS.mus.gain.value - slider;
+      closeGear();
+      await wait(1500);
+      out.back = musLow.gain.value;
+      out.still = SG === song;
+      // set aside while the tab was away, it comes back behind the menu
+      openPanel(null);
+      songPause(0.1);
+      await wait(2200);
+      out.returned = SG?.n;
+      closePanel();
+      // a base radio near you plays on as well
+      radState(G.f).on = true;
+      const [x, y] = radAt(G.f);
+      window.testHold = setInterval(() => { [G.x, G.y] = [x + 60, y + 60]; }, 30);
+      for (let i = 0; i < 200 && !RDB.has(radKey(G.f)); i++) await wait(200);
+      radState(G.f).at = tickAll(); // from the top, so that it does not end during the test
+      for (let i = 0; i < 50 && !(RDX.g > 0.05 && RDN?.src); i++) await wait(200);
+      const src = RDN?.src;
+      const on = () => RDN?.src === src && RDX.want > 0 && RDX.g > 0.05;
+      openPanel(null, 'pack');
+      await wait(1500);
+      out.radio = [!!src, on()];
+      closePanel();
+      openGear();
+      await wait(1500);
+      out.radio.push(on());
+      closeGear();
+      clearInterval(testHold);
+      clearInterval(testStay);
+      return out;
+    });
+    const near = (a, b) => Math.abs(a - b) < 0.02;
+    if (!near(r.low, 0.7) || !near(r.gear, 0.7) || !near(r.back, 1) || r.slider || !(r.loud > 0.005) || !r.same || !r.still || Math.abs(r.drift) > 0.05 || r.returned !== 2 || r.radio.includes(false))
+      throw new Error(JSON.stringify(r));
+  },
+
   'ammo sorts from weakest to best in every shop, the pack and the test room': async page => {
     const bad = await page.evaluate(() => {
       const rounds = L => L.filter(i => ITEMS[i.k]?.t === 'ammo').sort((a, b) => a.gy - b.gy || a.gx - b.gx),
