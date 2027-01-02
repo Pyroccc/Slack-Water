@@ -719,6 +719,17 @@ function person(x, y, o) {
     PT = [];
   }
 }
+// power armor is bigger than a person, and women are narrower at the shoulder
+const build = (Q, exo, fem) =>
+  exo > 5
+    ? (f, r, u) => Q(f * 1.08, r * 1.1, u * 1.13)
+    : fem
+      ? (f, r, u) => {
+          const a = (u - 38) / 7,
+            b = (u - 27) / 4;
+          return Q(f, r * (1 - 0.15 * Math.exp(-a * a) + 0.05 * Math.exp(-b * b)), u * 0.965);
+        }
+      : Q;
 function figure_(x, y, o) {
   // o: ang, step, mv, f (faction), suit, gun, aim, rec, fall, back, L, wound, seed, idle, reload
   const l = tinted(o, {
@@ -743,16 +754,7 @@ function figure_(x, y, o) {
     L = o.L,
     Q0 = o.ride ? raised(rig(x, y, o.ang), o.ride.up) : rig(x, y, o.ang, o.fall || 0, o.back ?? 1),
     K_ = lookFor(o),
-    Q =
-      l.exo > 5
-        ? (f, r, u) => Q0(f * 1.08, r * 1.1, u * 1.13)
-        : K_.fem
-          ? (f, r, u) => {
-              const a = (u - 38) / 7,
-                b = (u - 27) / 4;
-              return Q0(f, r * (1 - 0.15 * Math.exp(-a * a) + 0.05 * Math.exp(-b * b)), u * 0.965);
-            }
-          : Q0,
+    Q = build(Q0, l.exo, K_.fem),
     dead = (o.fall || 0) > 0.5,
     sp = dead ? 1 : 0;
   const ph = o.step / 12,
@@ -1182,27 +1184,7 @@ function figure_(x, y, o) {
   } else if (o.gun) {
     const B = o.bash,
       gq = (f, r, u) => Q(f + hunch * 0.6, r, u + H - 27 - fl * 4 + cr * 3);
-    [h1, h2] = gunShape(
-      B
-        ? (f, r, u) => {
-            const a = f - 13,
-              b = r - 3,
-              c = u - 41,
-              x = a * Math.cos(B.p) - c * Math.sin(B.p),
-              z = a * Math.sin(B.p) + c * Math.cos(B.p);
-            return gq(
-              13 + B.f + x * Math.cos(B.y) - b * Math.sin(B.y),
-              3 + B.r + x * Math.sin(B.y) + b * Math.cos(B.y),
-              41 + B.u + z
-            );
-          }
-        : gq,
-      o.gun,
-      L,
-      B ? 1 : o.aim,
-      B ? 0 : o.rec || 0,
-      0
-    );
+    [h1, h2] = gunShape(B ? (f, r, u) => gq(...swung(B, f, r, u)) : gq, o.gun, L, B ? 1 : o.aim, B ? 0 : o.rec || 0, 0);
     if (o.reload) h2 = Q(8 + hunch, -2 + Math.sin(tick * 9) * 3, H + 3 + Math.cos(tick * 9) * 4);
   } else {
     const g = Math.sin(tick * 1.1 + (o.seed || 0));
@@ -1215,7 +1197,7 @@ function figure_(x, y, o) {
   }
   if (o.mel && !dead) {
     const t = clamp(o.mel.t / o.mel.T, 0, 1),
-      a = 1.5 - t * 3;
+      a = slashAt(t);
     if (o.mel.kind !== 'bash') {
       const f = 9 + Math.cos(a) * 15,
         r = Math.sin(a) * 17;

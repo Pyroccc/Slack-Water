@@ -408,7 +408,6 @@ function meleeHit() {
           ? 24 + GUNS[g.k].kg * 5
           : 13) * boost;
   let any = 0;
-  if (!m.v) fx.push({ t: 'sl', x: G.x, y: G.y, a: m.a, l: 0.16, r: m.reach, knife: m.kind === 'knife' });
   for (const e of ents) {
     if (e.fix || e.hp <= 0 || (e.man && !hostile(e.f) && !(e.mad > 0))) continue;
     const D0 = hyp(e.x - G.x, e.y - G.y),
@@ -1798,27 +1797,6 @@ const drawAir = hookable(function drawAir() {
     X.restore();
   }
   X.globalAlpha = 1;
-  for (const f of fx)
-    if (f.t === 'sl') {
-      const q = 1 - f.l / 0.16;
-      X.lineCap = 'round';
-      for (const [w, a, c] of [
-        [f.knife ? 9 : 13, 0.22, '#dfe9ee'],
-        [f.knife ? 3 : 5, 0.8, '#ffffff']
-      ]) {
-        X.globalAlpha = a * (1 - q * 0.7);
-        X.strokeStyle = c;
-        X.lineWidth = w * (1 - q * 0.4);
-        X.beginPath();
-        for (let i = 0; i <= 10; i++) {
-          const g = f.a + 1.15 - (i / 10) * 2.3 * Math.min(1, q * 1.7 + 0.25),
-            p = iso(f.x + Math.cos(g) * f.r * 0.82, f.y + Math.sin(g) * f.r * 0.82, 34 - i * 1.2);
-          i ? X.lineTo(...p) : X.moveTo(...p);
-        }
-        X.stroke();
-      }
-      X.globalAlpha = 1;
-    }
 });
 /* ---------- head-up extras ---------- */
 const updateHud = hookable(function updateHud() {

@@ -2741,7 +2741,8 @@ function person1(x, y, a) {
   // you, and anyone being hit: kept for as long as the pose holds
   const lively = a.emo || a.fall || a.use || a.mel || a.reload || a.flinch > 0 || (a.wound > 0.25 && LV > 1 && a.me),
     z = M0[0];
-  if (lively) return worn(x, y, 170, () => person(x, y, a), a.bash ? undefined : a.me && !a.co ? G : a.who, FIGH);
+  if (lively)
+    return worn(x, y, 170, () => person(x, y, a), a.bash || a.mel ? undefined : a.me && !a.co ? G : a.who, FIGH);
   const wk = a.mv > 0.06,
     NA = [24, 32, 40][LV],
     NP = [8, 10, 12][LV],
@@ -3165,6 +3166,8 @@ function drawQueue(Q, nd) {
         M0 = [M0[0], M0[1], M0[2] - lift * ZS * M0[0]];
         upright();
       }
+      const blur = me && mel ? swingBlur(o.x, o.y, L) : null;
+      blur?.(0);
       if (!me && !o.man) {
         creature(o, L);
       } else
@@ -3224,6 +3227,7 @@ function drawQueue(Q, nd) {
                 ...(o.co ? coArgs(o) : {})
               }
         );
+      blur?.(1);
       M0 = level;
       if (lift < -1) X.restore();
       upright();
