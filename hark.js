@@ -47,6 +47,51 @@ const audioMap = {
       layerT(t + 0.09, 220, 0.34, 0.12 * v, 'triangle', 660);
       layerT(t + 0.4, 1320, 0.09, 0.07 * v, 'sine');
     }
+  },
+  'robot:fire': {
+    reach: 560,
+    play: (t, v) => {
+      layerN(t, 1500, 0.035, 0.5 * v, 'bandpass', 0.9);
+      layerN(t, 420, 0.07, 0.34 * v, 'lowpass');
+      layerT(t, 190, 0.05, 0.26 * v, 'triangle', 84);
+    }
+  },
+  'robot:alert': {
+    reach: 340,
+    play: (t, v) => {
+      layerT(t, 150, 0.14, 0.13 * v, 'sawtooth', 240);
+      layerN(t, 620, 0.1, 0.1 * v, 'bandpass', 1.2);
+    }
+  },
+  'robot:hit': {
+    reach: 420,
+    play: (t, v) => {
+      layerN(t, 760, 0.05, 0.4 * v, 'bandpass', 1);
+      layerT(t, 140, 0.07, 0.24 * v, 'triangle', 88);
+    }
+  },
+  'robot:break': {
+    reach: 620,
+    play: (t, v) => {
+      layerN(t, 480, 0.3, 0.6 * v, 'lowpass');
+      layerT(t, 210, 0.7, 0.26 * v, 'sawtooth', 38);
+      layerN(t + 0.16, 620, 0.1, 0.34 * v, 'bandpass', 0.8);
+      layerN(t + 0.34, 360, 0.12, 0.28 * v, 'lowpass');
+    }
+  },
+  'robot:start': {
+    reach: 340,
+    play: (t, v) => {
+      layerT(t, 62, 0.7, 0.2 * v, 'sawtooth', 168);
+      layerN(t + 0.62, 540, 0.06, 0.34 * v, 'bandpass', 0.9);
+    }
+  },
+  'robot:repair': {
+    reach: 340,
+    play: (t, v) => {
+      for (let i = 0; i < 4; i++) layerN(t + i * 0.15, 560, 0.04, 0.3 * v, 'bandpass', 1);
+      layerT(t + 0.62, 96, 0.3, 0.2 * v, 'triangle', 168);
+    }
   }
 };
 eventBus.on('audio:event', d => {

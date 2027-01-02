@@ -3162,7 +3162,8 @@ function drawQueue(Q, nd) {
       }
       const blur = me && mel ? swingBlur(o.x, o.y, L) : null;
       blur?.(0);
-      if (!me && !o.man) {
+      if (!me && o.bot) botDraw(o, hot);
+      else if (!me && !o.man) {
         creature(o, L);
       } else
         (me || o.fl > 0.05 || o.hurt > 0 || o.co || o.emo
@@ -3226,6 +3227,10 @@ function drawQueue(Q, nd) {
       if (lift < -1) X.restore();
       upright();
       if (me) continue;
+      if (o.bot) {
+        if (o.hp < o.max) healthBar(o, lift + 36);
+        continue;
+      }
       const top =
         lift + (o.man ? 72 : { lark: 24, mule: 78, wader: 66, gullet: 44, spindle: 40, crab: 34, boar: 52 }[o.k] || 72);
       if (questFoe(o)) QM.push(o);
@@ -3244,8 +3249,9 @@ function drawQueue(Q, nd) {
                   smith: 'Smith',
                   medic: 'Medic',
                   gate: 'Portal master',
-                  engraver: 'Engraver'
-                }[o.role] + (o.role === 'gate' || o.role === 'engraver' ? '' : ', ' + R_),
+                  engraver: 'Engraver',
+                  robo: 'Tech vendor'
+                }[o.role] + (o.role === 'gate' || o.role === 'robo' || o.role === 'engraver' ? '' : ', ' + R_),
             '',
             top
           );
@@ -3359,7 +3365,8 @@ function drawScene({ cx, cy, z, hw, hh }, rm) {
     FL = FIXED.filter(l => vis(l.x, l.y, 90) && !shutAt(l.x, l.y));
   for (const e of seen) e.sn_ = tick;
   // bodies throw shadows away from the nearest light
-  castShadows(DIE || OVER ? seen : [...seen, G], FL);
+  const cast = seen.filter(e => !e.bot); // a robot draws its own
+  castShadows(DIE || OVER ? cast : [...cast, G], FL);
   if (!G.in && !lowQ) fogPass(hw, hh, cx, cy);
   const glows = lightPass(cx, cy, vis),
     nd = NEED;

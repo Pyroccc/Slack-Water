@@ -4,7 +4,7 @@
 
 const GARRISON = 11,
   HALFDAY = 720, // minutes between one new trade and the next at a base that has changed hands
-  TRADES = ['trader', 'medic', 'smith', 'tech', 'gate', 'engraver', 'leader'],
+  TRADES = ['trader', 'medic', 'smith', 'tech', 'gate', 'engraver', 'robo', 'leader'],
   TRADEN = {
     trader: 'A trader',
     medic: 'A medic',
@@ -12,6 +12,7 @@ const GARRISON = 11,
     tech: 'A technician',
     gate: 'A portal master',
     engraver: 'An engraver',
+    robo: 'A tech vendor',
     leader: 'Somebody to run the place'
   },
   HEIRS = [
@@ -85,7 +86,8 @@ function mkPost(p, role, i) {
                 o: {
                   ...{ role, hp, max, arm, ang, rk, fix: 1 },
                   ...(room ? { room, nm, lk } : {}),
-                  ...(e.suit === 'apron' ? { suit: 'apron' } : {})
+                  ...(e.suit === 'apron' ? { suit: 'apron' } : {}),
+                  ...(role === 'robo' ? { suit: e.suit, hat: e.hat } : {})
                 }
               }
             ];
