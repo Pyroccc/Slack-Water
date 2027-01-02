@@ -1595,10 +1595,10 @@ function drawLow(o) {
   const { x, y, w, h, s } = o,
     e = o.k === 'mon' ? 84 : 0,
     u = (w + h + e) * K,
-    z = s.pr === 'tower' ? 130 : s.pr === 'appr' ? 78 : s.pr ? Math.max(48, s.z + 10) : e ? 236 : 48;
+    z = s.pr === 'appr' ? 78 : s.pr ? Math.max(48, s.z + 10) : e ? 236 : 48;
   s.n ??= ++stN;
   still(
-    's' + s.n + ((s.pr === 'shelf' && G.shelf?.[s.sid] !== undefined) || (o.k === 'car' && carOpen(s)) ? 'd' : ''),
+    's' + s.n + (s.pr === 'shelf' && G.shelf?.[s.sid] !== undefined ? 'd' : ''),
     x + w / 2,
     y + h / 2,
     u / 2 + 16,
@@ -1716,30 +1716,6 @@ function drawLow0(o) {
     prism(x + w - 18, y + 4, 9, 8, 17.5, 21, '#4e5a5c', L);
     return;
   }
-  const c = ['#6d7a7b', '#84473a', '#97907f', '#46535a'][Math.floor(s.car * 4)],
-    rust = '#5c3a2a',
-    wheel = (a, b) => {
-      const p = iso(a, b, 5);
-      X.fillStyle = tint('#1c191a', L);
-      X.beginPath();
-      X.ellipse(p[0], p[1], 4.6, 5.8, 0.4, 0, 7);
-      X.fill();
-      X.fillStyle = tint('#7d7771', L);
-      X.beginPath();
-      X.ellipse(p[0], p[1], 2, 2.6, 0.4, 0, 7);
-      X.fill();
-    };
-  prism(x, y, w, h, 4, 15, c, L);
-  prism(x + 2, y + h - 0.5, w * 0.3, 0.6, 5, 9, rust, L);
-  const op = carOpen(s);
-  if (op) drawCarOpen(x, y, w, h, s, c, L, 1);
-  prism(x + 14, y + 3, 28, h - 6, 15, 25, '#20282b', L);
-  prism(x + 15, y + 3, 26, h - 6, 24.5, 26, c, L);
-  prism(x + w - 0.4, y + 3, 0.6, 5, 9, 12, '#cfc5a8', L);
-  prism(x + w - 0.4, y + h - 8, 0.6, 5, 9, 12, '#cfc5a8', L);
-  wheel(x + 11, y + h);
-  wheel(x + w - 12, y + h);
-  if (op) drawCarOpen(x, y, w, h, s, c, L, 0);
 }
 
 const flatQuad = (P, c, L, k = 1) => {
@@ -1750,7 +1726,7 @@ const flatQuad = (P, c, L, k = 1) => {
   X.fill();
 };
 function drawProp(o, L) {
-  // furniture, stairs, tents, towers
+  // furniture, stairs
   const { x, y, w, h, s } = o,
     z = s.z,
     P = (a, b, c) => iso(x + a, y + b, c);
@@ -1875,78 +1851,6 @@ function drawProp(o, L) {
     prism(x, y, w, h, 0, 14, '#54604e', L);
     prism(x + 4, y + 3, w - 16, h - 6, 14, 26, '#6a5a3e', L);
     prism(x + w - 11, y + 5, 9, 12, 14, 21, '#7a6a48', L);
-    return;
-  }
-  if (s.pr === 'tent') {
-    const c = '#6b6a50',
-      a = [P(0, h, 0), P(w, h, 0), P(w, h / 2, z), P(0, h / 2, z)],
-      b = [P(w, 0, 0), P(w, h, 0), P(w, h / 2, z)];
-    flatQuad([P(0, 0, 0), P(w, 0, 0), P(w, h / 2, z), P(0, h / 2, z)], c, L, 0.7);
-    flatQuad(a, c, L, 1.05);
-    flatQuad(b, c, L, 0.55);
-    flatQuad([P(w + 0.5, h * 0.33, 0), P(w + 0.5, h * 0.67, 0), P(w + 0.5, h / 2, z * 0.82)], '#0d0a0a', L);
-    X.strokeStyle = tint('#2f2c20', L);
-    X.lineWidth = 1.3;
-    for (const t of [0.25, 0.5, 0.75]) {
-      X.beginPath();
-      X.moveTo(...P(w * t, h, 0));
-      X.lineTo(...P(w * t, h / 2, z));
-      X.stroke();
-    }
-    const q = [
-      P(w * 0.3, h * 0.8, z * 0.4),
-      P(w * 0.5, h * 0.8, z * 0.4),
-      P(w * 0.5, h * 0.62, z * 0.75),
-      P(w * 0.3, h * 0.62, z * 0.75)
-    ];
-    flatQuad(q, s.col, L, 0.8);
-    return;
-  }
-  if (s.pr === 'tower') {
-    const c = '#5d4530';
-    X.lineCap = 'round';
-    const leg = (a, b) => {
-        X.strokeStyle = tint('#2b1f16', L);
-        X.lineWidth = 5;
-        X.beginPath();
-        X.moveTo(...P(a, b, 0));
-        X.lineTo(...P(a * 0.9 + w * 0.05, b * 0.9 + h * 0.05, 78));
-        X.stroke();
-        X.strokeStyle = tint(c, L, 1.2);
-        X.lineWidth = 3;
-        X.stroke();
-      },
-      br = (a, b, d, e) => {
-        X.strokeStyle = tint(c, L);
-        X.lineWidth = 2;
-        for (const [u, v] of [
-          [8, 40],
-          [40, 74]
-        ]) {
-          X.beginPath();
-          X.moveTo(...P(a, b, u));
-          X.lineTo(...P(d, e, v));
-          X.moveTo(...P(d, e, u));
-          X.lineTo(...P(a, b, v));
-          X.stroke();
-        }
-      };
-    leg(0, 0);
-    leg(w, 0);
-    leg(0, h);
-    br(0, h, w, h);
-    br(w, h, w, 0);
-    leg(w, h);
-    prism(x - 5, y - 5, w + 10, h + 10, 78, 82, '#6a4c33', L);
-    prism(x - 5, y + h + 1, w + 10, 4, 82, 97, s.col, L);
-    prism(x + w + 1, y - 5, 4, h + 10, 82, 97, s.col, L);
-    for (const [a, b] of [
-      [-3, h + 1],
-      [w + 1, h + 1],
-      [w + 1, -3]
-    ])
-      prism(x + a, y + b, 3, 3, 97, 118, '#4b3526', L);
-    prism(x - 9, y - 9, w + 18, h + 18, 118, 123, '#5a5049', L);
     return;
   }
   if (s.pr === 'appr') {

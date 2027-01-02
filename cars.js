@@ -1,5 +1,5 @@
 // Slack Water: the cars themselves, turned any way they were left. Sedans, wagons, pickups and vans, in the colors people
-// bought them in, with eleven years of river on them.
+// bought them in, with eleven years of river on them. And the tents and watchtowers in the yards, which come out of the same box.
 
 const CPAINT = ['#6d7a7b', '#84473a', '#97907f', '#46535a', '#5b6b52', '#a08a55', '#3d4a66', '#7c7f82'];
 const carCol = s => CPAINT[Math.floor(s.car * 997) % CPAINT.length];
@@ -112,273 +112,165 @@ function brokenPane(at, seed, L, gone) {
   X.fill();
   X.restore();
 }
-function carFrame(s) {
-  // a point on the car: f along it, r across it toward us, u up
-  const a = s.yaw || 0,
+/* ---------- the pictures, carved by tools/art/sculpt/camp.c ---------- */
+// A car has one for every way it can stand (CARTURN in lots.js), shut and searched. Paint and faction cloth are green in the file and
+// take their color here. Only what is near is unpacked, one at a time, and the oldest is let go.
+const DYED = new Map(), // picture and color, the oldest first
+  DYEQ = [],
+  DYEMAX = COARSE ? 70 : 110,
+  turnOf = s => (s.turn ??= nearTurn(s.yaw || 0)),
+  campKey = s =>
+    s.car !== undefined
+      ? s.ck + turnOf(s) + (carOpen(s) ? 'o' : '') + carCol(s)
+      : (s.pr === 'tent' ? 'tent' + (Math.floor(s.y / 176) % 2) : s.pr) + s.col;
+function campPic(s) {
+  // the picture to lay down. One that has just been searched stays shut until the open one is here
+  const k = campKey(s);
+  if (CAST[k]) return k;
+  wantCamp(s);
+  const shut = k.replace('o#', '#');
+  return CAST[shut] ? shut : k;
+}
+function campLost() {
+  // see repaintAll() in notice.js
+  for (const k of DYED.keys()) delete CAST[k];
+  DYED.clear();
+  DYEQ.length = 0;
+}
+function wantCamp(s, seen = 1) {
+  // seen: it is on the screen and missing, so it goes before whatever is only near
+  const k = campKey(s),
+    at = seen ? DYEQ.indexOf(k) : -1;
+  if (at > 0) DYEQ.splice(at, 1);
+  else if (DYED.has(k)) return;
+  DYED.set(k, 1);
+  seen ? DYEQ.unshift(k) : DYEQ.push(k);
+  if (!unpacking) unpackCamp();
+}
+let unpacking = 0;
+async function unpackCamp() {
+  unpacking = 1;
+  let t = performance.now();
+  const g = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+  while (DYEQ.length) {
+    const L = DYEQ.splice(0, 4).map(k => {
+      const im = new Image();
+      im.src = 'data:image/webp;base64,' + CAMPART[k.split('#')[0]][4];
+      return [k, im, im.decode().catch(e => oops(e, 'picture ' + k))]; // the browser does this beside the game
+    });
+    for (const [k, im, ready] of L) {
+      const t0 = performance.now();
+      await ready;
+      t += performance.now() - t0; // waiting is not work
+      if (!im.width || !DYED.has(k)) continue;
+      const [n, col] = k.split('#'),
+        o = document.createElement('canvas'),
+        w = (o.width = im.width),
+        h = (o.height = im.height);
+      g.canvas.width = w;
+      g.canvas.height = h;
+      g.drawImage(im, 0, 0);
+      const d = g.getImageData(0, 0, w, h);
+      dyeCast(d.data, parseInt(col, 16));
+      o.getContext('2d').putImageData(d, 0, 0);
+      CAST[k] = Object.assign(CAMPART[n].slice(0, 4), { im: o });
+      if (DYED.size > DYEMAX) {
+        const old = [...DYED.keys()].find(q => CAST[q] && q !== k);
+        DYED.delete(old);
+        delete CAST[old];
+      }
+      if (performance.now() - t > 3) {
+        await new Promise(r => setTimeout(r)); // a few thousandths of a second, then the game has its turn
+        t = performance.now();
+      }
+    }
+  }
+  unpacking = 0;
+}
+function dyeCast(d, c) {
+  // as much as the green stands over red and blue, that much is in the owner's color
+  const r = (c >> 16) / 255,
+    g = ((c >> 8) & 255) / 255,
+    b = (c & 255) / 255;
+  for (let i = 0; i < d.length; i += 4) {
+    const t = Math.max(d[i], d[i + 2]),
+      e = d[i + 1] - t;
+    if (e <= 0) continue;
+    const q = Math.min(1, e / 24);
+    d[i + 1] = t * (1 - q) + ((d[i] + d[i + 2]) / 2) * q + e * g;
+    d[i] += e * r;
+    d[i + 2] += e * b;
+  }
+}
+{
+  // ahead of you, so that they are there before you can see them
+  const CAMPS = solids.filter(s => s.car !== undefined || s.pr === 'tent' || s.pr === 'tower');
+  let next = 0;
+  const near = () => {
+    for (const s of CAMPS)
+      if (Math.abs(s.x - G.x) + Math.abs(s.y - G.y) < 1900) {
+        const k = campKey(s),
+          v = DYED.get(k);
+        if (v && CAST[k]) {
+          DYED.delete(k);
+          DYED.set(k, v);
+        } else wantCamp(s, 0);
+      }
+  };
+  startWorld.after(near);
+  stepWorld.after(dt => {
+    if ((next -= dt) > 0) return;
+    next = 0.5;
+    near();
+  });
+}
+
+/* ---------- glass that has been hit ---------- */
+// where the panes are: along the car, up and half across, at the foot and at the head. side: the front door, from and to at the foot and at the head
+const PANES = {
+  sedan: {
+    front: [13, 15.3, 9.7, 6, 20.5, 8.5],
+    back: [-19.4, 15.9, 9.5, -12.3, 20.4, 8.3],
+    side: [0.2, 11, 0.2, 5.4, 15.9, 20.5, 11.4, 9.5]
+  },
+  wagon: {
+    front: [13.5, 15.5, 9.7, 5.4, 21.1, 8.3],
+    back: [-28.8, 16.3, 9.2, -26.7, 21, 7.5],
+    side: [0.3, 11.4, 0.3, 5.5, 16, 21.2, 11.4, 9.4]
+  },
+  pickup: {
+    front: [13.3, 16.8, 10.1, 6.7, 22.9, 8.4],
+    back: [-6.5, 17.6, 10.3, -5.4, 22.8, 8.3],
+    side: [-4.6, 11, -3.8, 5.8, 17.3, 22.9, 11.7, 9.5]
+  },
+  van: { front: [18.7, 18.5, 9.6, 10.2, 28, 9.6], side: [6.2, 15.2, 6.2, 9.6, 19.1, 28.2, 12.4, 11] }
+};
+function drawCar(s, L) {
+  const x = s.x + s.w / 2,
+    y = s.y + s.h / 2;
+  if (!cast(campPic(s), x, y, L)) return;
+  const v = Math.floor(s.car * 9973),
+    end = v % 4 === 1,
+    side = v % 5 === 3 && !carOpen(s); // the door has swung away from it
+  if (!end && !side) return;
+  const a = (CARTURN[turnOf(s)] * Math.PI) / 180,
     c = Math.cos(a),
     n = Math.sin(a),
-    x = s.x + s.w / 2,
-    y = s.y + s.h / 2,
-    m = c - n >= 0 ? 1 : -1; // so that positive r is always the side we see
-  return {
-    P: (f, r, u) => iso(x + c * f - n * r * m, y + n * f + c * r * m, u),
-    nose: c + n >= 0, // the front end faces us
-    flank: 0.5 + 0.34 * clamp(Math.abs(c) * 0.9 + 0.1, 0, 1), // light on the side we see
-    end: 0.5 + 0.34 * clamp(Math.abs(n) * 0.9 + 0.1, 0, 1)
-  };
-}
-function drawCar(s, L) {
-  const { P, nose, flank, end } = carFrame(s),
-    { L: l, B: b, ck: k } = s,
-    v = Math.floor(s.car * 9973),
-    c = carCol(s),
-    glass = '#1d262a',
-    e = nose ? 1 : -1, // the end we see
-    op = carOpen(s),
-    way = (s.cid || 0) % 3;
-  // a slab from f0 to f1, b wide, u0 to u1, pulled in at the top by t (ends) and w (sides)
-  const slab = (f0, f1, h, u0, u1, col, t0 = 0, t1 = 0, w = 0, top = 1) => {
-    const E = e > 0 ? f1 : f0,
-      T = e > 0 ? f1 - t1 : f0 + t0;
-    flatQuad([P(T, -h + w, u1), P(T, h - w, u1), P(E, h, u0), P(E, -h, u0)], col, L, end);
-    flatQuad([P(f0 + t0, h - w, u1), P(f1 - t1, h - w, u1), P(f1, h, u0), P(f0, h, u0)], col, L, flank);
-    if (top)
-      flatQuad(
-        [P(f0 + t0, -h + w, u1), P(f1 - t1, -h + w, u1), P(f1 - t1, h - w, u1), P(f0 + t0, h - w, u1)],
-        col,
-        L,
-        top
-      );
-  };
-  const line = (A, w, col, q = 1) => {
-    X.strokeStyle = tint(col, L, q);
-    X.lineWidth = w;
-    X.beginPath();
-    A.forEach((p, i) => (i ? X.lineTo(...p) : X.moveTo(...p)));
-    X.stroke();
-  };
-  X.lineCap = 'butt';
-  X.lineJoin = 'round';
-  // under it
-  flatQuad([P(-l, -b, 0), P(l, -b, 0), P(l, b + 1.5, 0), P(-l, b + 1.5, 0)], '#0b090a', L, 0.8);
-  const roof = k === 'van' ? 32 : k === 'pickup' ? 27 : 26,
-    belt = k === 'van' ? 17 : 15.5,
-    // where the cabin begins and ends, and how far each window leans
-    [c0, c1, lean0, lean1] = {
-      sedan: [-15, 13, 6, 6],
-      wagon: [-27, 12, 2.5, 6],
-      pickup: [-5, 14, 1.5, 6],
-      van: [-28.5, 20, 0.5, 6]
-    }[k];
-  slab(-l, l, b, 3.5, belt, c, 0.8, 1.2, 0.5);
-  // sill, bumpers and a crease down the side
-  flatQuad([P(-l, b + 0.1, 5.4), P(l, b + 0.1, 5.4), P(l, b + 0.1, 3.5), P(-l, b + 0.1, 3.5)], '#231d1c', L, 0.8);
-  line([P(-l + 2, b, 11.6), P(l - 2, b, 11.6)], 0.8, c, flank * 1.45);
-  slab(e * l - (e > 0 ? 1.2 : 0.4), e * l + (e > 0 ? 0.4 : 1.2), b - 0.6, 5, 7.8, '#8a8880');
-  // lights and plate on the end we see
-  const Y = e * l + e * 0.3;
-  for (const r of [-b + 3.4, b - 3.4])
-    flatQuad(
-      [P(Y, r - 2.4, 12.6), P(Y, r + 2.4, 12.6), P(Y, r + 2.4, 9.4), P(Y, r - 2.4, 9.4)],
-      nose ? (v % 5 ? '#d5cbb0' : '#2a2624') : '#8c2a22',
-      L,
-      1.05
-    );
-  if (nose) {
-    flatQuad([P(Y, -5.4, 12), P(Y, 5.4, 12), P(Y, 5.4, 9), P(Y, -5.4, 9)], '#191718', L);
-    line([P(Y, -5, 10.5), P(Y, 5, 10.5)], 0.6, '#7e7c76');
-  } else flatQuad([P(Y, -2.8, 11), P(Y, 2.8, 11), P(Y, 2.8, 8.6), P(Y, -2.8, 8.6)], '#c9c2a4', L);
-  // hood seam, and rust where the water stood
-  if (nose || k === 'sedan') line([P(c1 + 1, -b + 2, belt + 0.1), P(c1 + 1, b - 2, belt + 0.1)], 0.7, '#1c1817', 0.9);
-  for (let i = 0; i < 3; i++) {
-    const f = -l + 4 + ((v * (i + 3) * 7) % (l * 2 - 12)),
-      w = 3 + ((v >> i) % 5);
-    flatQuad(
-      [P(f, b + 0.15, 7 + (i % 2) * 2), P(f + w, b + 0.15, 8), P(f + w + 1.4, b + 0.15, 5), P(f - 1, b + 0.15, 5)],
-      '#5c3a2a',
-      L,
-      flank
-    );
-  }
-  if (v % 3 === 0)
-    flatQuad(
-      [P(l - 12, -6, belt + 0.1), P(l - 5, -4, belt + 0.1), P(l - 6, 3, belt + 0.1), P(l - 13, 1, belt + 0.1)],
-      '#5c3a2a',
-      L,
-      0.8
-    );
-  // the trunk stands open once somebody has been in it
-  const lid = op && way !== 1;
-  const trunk = () => {
-    const t0 = -l + 2,
-      t1 = k === 'pickup' ? -l + 12 : Math.min(c0 - 1, -l + 13);
-    if (k === 'pickup' || k === 'van' || k === 'wagon') {
-      // tailgate, or a back door swung wide
-      const z = k === 'pickup' ? 14 : roof - 2;
-      flatQuad([P(-l, -b + 1, 5.5), P(-l, b - 1, 5.5), P(-l, b - 1, z), P(-l, -b + 1, z)], '#0d0b0c', L);
-      k === 'pickup'
-        ? flatQuad([P(-l, -b + 1, 6), P(-l, b - 1, 6), P(-l - 9, b - 1, 5), P(-l - 9, -b + 1, 5)], c, L, 0.95)
-        : flatQuad([P(-l, b - 1, 6), P(-l - 11, b + 4, 6), P(-l - 11, b + 4, z), P(-l, b - 1, z)], c, L, 0.8);
-      return;
-    }
-    flatQuad(
-      [P(t0, -b + 2, belt + 0.2), P(t1, -b + 2, belt + 0.2), P(t1, b - 2, belt + 0.2), P(t0, b - 2, belt + 0.2)],
-      '#0d0b0c',
-      L
-    );
-    const A = [
-      P(t1, -b + 2, belt + 0.4),
-      P(t1, b - 2, belt + 0.4),
-      P(t1 - 7, b - 2, belt + 17),
-      P(t1 - 7, -b + 2, belt + 17)
-    ];
-    flatQuad(A, c, L, 0.92);
-    line([...A, A[0]], 0.9, c, 0.4);
-  };
-  if (lid && !nose && k === 'sedan') trunk();
-  if (k === 'pickup') {
-    // the bed, and whatever is still in it
-    flatQuad(
-      [
-        P(-l + 2, -b + 2.4, belt + 0.1),
-        P(c0 - 1.4, -b + 2.4, belt + 0.1),
-        P(c0 - 1.4, b - 2.4, belt + 0.1),
-        P(-l + 2, b - 2.4, belt + 0.1)
-      ],
-      '#1f1b1a',
-      L
-    );
-    flatQuad(
-      [
-        P(-l + 2, -b + 2.4, belt + 0.1),
-        P(c0 - 1.4, -b + 2.4, belt + 0.1),
-        P(c0 - 1.4, -b + 2.4, 9),
-        P(-l + 2, -b + 2.4, 9)
-      ],
-      c,
-      L,
-      0.42
-    );
-    if (v % 2) slab(-l + 7, -l + 15, 5, 9, belt + 3, '#6a5a3e');
-  }
-  // cabin: glass all round, then posts, then the roof
-  slab(c0, c1, b - 1.4, belt, roof, glass, lean0, lean1, 1.8, 0);
-  const side = u => b - 1.4 - (1.8 * (u - belt)) / (roof - belt),
-    at = (f, u) => P(f, side(u) + 0.1, u),
-    lerp = (f0, f1, u) => f0 + ((f1 - f0) * (u - belt)) / (roof - belt),
-    posts = { sedan: [0, 1], wagon: [-14, -1, 0.5], pickup: [], van: [-9, 6] }[k];
-  if (k === 'van') {
-    // a panel van has no windows behind the front seats
-    flatQuad([at(c0, belt), at(6, belt), at(6, roof), at(c0 + lean0, roof)], c, L, flank);
-    line([at(-9, belt), at(-9, roof - 1)], 0.8, c, 0.35);
-    if (!nose)
-      flatQuad(
-        [
-          P(c0 - 0.1, -b + 2, belt),
-          P(c0 - 0.1, b - 1.4, belt),
-          P(c0 + lean0, b - 3.2, roof),
-          P(c0 + lean0, -b + 3.6, roof)
-        ],
-        c,
-        L,
-        end
-      );
-  }
-  for (const f of posts) line([at(f, belt), at(f, roof)], 1.7, c, flank);
-  line([at(c0, belt), at(c0 + lean0, roof)], 2, c, flank);
-  line([at(c1, belt), at(lerp(c1, c1 - lean1, roof), roof)], 2, c, flank);
-  {
-    // light along the pane, or a hole in it
-    const E = e > 0 ? [c1, c1 - lean1] : [c0, c0 + lean0],
-      h = b - 2.4,
-      G_ = (r, q) => P(E[0] + (E[1] - E[0]) * q + e * 0.1, r * (1 - q * 0.12), belt + (roof - belt) * q);
-    if (!(k === 'van' && !nose)) {
-      if (v % 4 === 1) {
-        brokenPane((r, q) => G_(r * h, q), v, L, v % 8 === 5);
-      } else flatQuad([G_(-h * 0.7, 0.1), G_(-h * 0.45, 0.1), G_(-h * 0.1, 0.92), G_(-h * 0.35, 0.92)], '#4c5e62', L);
-    }
-  }
-  if (v % 5 === 3 && k !== 'van') {
-    const f0 = k === 'pickup' ? 0 : 2,
-      f1 = k === 'pickup' ? c1 - 3 : 11.5;
+    m = c - n >= 0 ? 1 : -1, // so that positive r is always the side we see
+    P = (f, r, u) => iso(x + c * f - n * r * m, y + n * f + c * r * m, u),
+    mix = (p, q, t) => p + (q - p) * t,
+    W_ = PANES[s.ck],
+    E = end && (c + n >= 0 ? W_.front : carOpen(s) && s.ck !== 'pickup' ? 0 : W_.back);
+  if (E) brokenPane((r, q) => P(mix(E[0], E[3], q), r * mix(E[2], E[5], q), mix(E[1], E[4], q)), v, L, v % 8 === 5);
+  if (side) {
+    const [a0, a1, b0, b1, u0, u1, w0, w1] = W_.side;
     brokenPane(
-      (r, q) => at(f0 + ((r + 1) / 2) * (f1 - f0) * (1 - q * 0.12), belt + 0.6 + (roof - belt - 1.2) * q),
+      (r, q) => P(mix(mix(a0, b0, q), mix(a1, b1, q), (r + 1) / 2), mix(w0, w1, q), mix(u0, u1, q)),
       v + 7,
       L,
       v % 2
     );
   }
-  slab(c0 + lean0, c1 - lean1, b - 3.2, roof, roof + 1.2, c);
-  if (v % 5 === 2 && k !== 'pickup')
-    for (const f of [c0 + lean0 + 4, c1 - lean1 - 4])
-      line([P(f, -b + 3, roof + 2), P(f, b - 3, roof + 2)], 1.3, '#3a3634');
-  // doors
-  for (const f of k === 'pickup' ? [-4, 13] : k === 'van' ? [6, 17] : [-13, 0, 12])
-    line([P(f, b + 0.15, 6), P(f, b + 0.15, belt)], 0.7, c, 0.42);
-  for (const f of k === 'pickup' ? [-1] : k === 'van' ? [8] : [-10.5, 2.5])
-    line([P(f, b + 0.3, 13), P(f + 3, b + 0.3, 13)], 1, '#1c1918');
-  if (op && way) {
-    const [f0, f1] = k === 'pickup' || k === 'van' ? [5, 16] : [0.5, 12];
-    flatQuad([P(f0, b + 0.3, 5), P(f1, b + 0.3, 5), P(f1, b - 1.5, roof - 2), P(f0, b - 1.5, roof - 2)], '#0d0b0c', L);
-    flatQuad(
-      [P(f0 + 2, b + 0.4, 7), P(f1 - 2, b + 0.4, 7), P(f1 - 2, b + 0.4, 13), P(f0 + 2, b + 0.4, 13)],
-      '#4a3a30',
-      L,
-      0.8
-    );
-    flatQuad([P(f1, b, 5), P(f1 + 4, b + 13, 5), P(f1 + 4, b + 13, belt), P(f1, b, belt)], c, L, 0.74);
-    line(
-      [P(f1, b, belt), P(f1 - 0.6, b - 1, roof - 2), P(f1 + 3.6, b + 12, roof - 3), P(f1 + 4, b + 13, belt)],
-      1.5,
-      c,
-      0.9
-    );
-  }
-  // wheels, on the side we see; now and then one is flat or gone
-  for (const [f, i] of [
-    [-l + 10, 0],
-    [l - 10, 1]
-  ]) {
-    const gone = (v >> (3 + i)) % 7 === 0,
-      R_ = gone ? 3.4 : 5.4,
-      rim = (q, col, kk) => {
-        X.fillStyle = tint(col, L, kk);
-        X.beginPath();
-        for (let j = 0; j <= 14; j++) {
-          const t = (j / 14) * 6.2832,
-            p = P(f + Math.cos(t) * q, b + 0.7, R_ + Math.sin(t) * q);
-          j ? X.lineTo(...p) : X.moveTo(...p);
-        }
-        X.fill();
-      };
-    X.fillStyle = tint('#0c0a0b', L);
-    X.beginPath();
-    for (let j = 0; j <= 10; j++) {
-      const t = (j / 10) * 3.1416,
-        p = P(f + Math.cos(t) * 6.8, b + 0.4, 4 + Math.sin(t) * 7.4);
-      j ? X.lineTo(...p) : X.moveTo(...p);
-    }
-    X.fill();
-    if (gone) rim(3, '#5d5650', 0.9);
-    else {
-      rim(5.4, '#1c191a', 1);
-      rim(2.7, '#7d7771', 0.95);
-      rim(1, '#2c2a2a', 1);
-    }
-  }
-  if (lid && (nose || k !== 'sedan') && !(nose && k !== 'sedan')) trunk();
-  if (op)
-    for (const [f, r, q] of [
-      [-14, b + 9, '#c9bda6'],
-      [-5, b + 13, '#7d5a52'],
-      [4, b + 8, '#8f8566']
-    ]) {
-      const p = P(f + (s.cid % 5), r, 0);
-      X.fillStyle = tint(q, L, 0.9);
-      X.beginPath();
-      X.ellipse(p[0], p[1], 3.6, 1.8, f, 0, 7);
-      X.fill();
-    }
 }
 {
   const d0 = drawLow0;

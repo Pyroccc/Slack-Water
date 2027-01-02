@@ -8,6 +8,11 @@ const CARK = [
   ['pickup', 31, 14, 0.2],
   ['van', 30, 14.5, 0.18]
 ];
+const CARTURN = [0, 90, 180, 270].flatMap(q => [-3, 3, 22, 45, 68].map(a => q + a)), // the ways a car can stand, in degrees: there is a picture of each
+  nearTurn = yaw => {
+    const off = t => Math.abs(Math.atan2(Math.sin(yaw - (t * Math.PI) / 180), Math.cos(yaw - (t * Math.PI) / 180)));
+    return CARTURN.reduce((b, t, i) => (off(t) < off(CARTURN[b]) ? i : b), 0);
+  };
 const STALLS = new Map(); // painted spaces by block, for the ground: [x, y, half width, half length, turned]
 {
   let q = 77123;
@@ -68,9 +73,13 @@ const STALLS = new Map(); // painted spaces by block, for the ground: [x, y, hal
       return ok;
     });
   const settle = (s, x, y, a, gap = 9) => {
-    const k = kindOf((s.car * 7.31) % 1),
-      P = cover(x, y, a, k[1], k[2]);
+    const k = kindOf((s.car * 7.31) % 1);
+    let P = cover(x, y, a, k[1], k[2]);
     if (!free(P, gap)) return false;
+    // stand it just as its picture does, if there is room
+    const t = (CARTURN[nearTurn(a)] * Math.PI) / 180,
+      Q = cover(x, y, t, k[1], k[2]);
+    if (free(Q, Math.min(gap, 4))) [a, P] = [t, Q];
     const c = Math.abs(Math.cos(a)),
       n = Math.abs(Math.sin(a)),
       w = c * k[1] + n * k[2],

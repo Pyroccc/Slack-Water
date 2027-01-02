@@ -96,7 +96,7 @@ Anything caught on purpose goes through `oops(error, where)`, which counts it fo
 | `shots.js` | Gunfire: a voice for every gun, worked out sample by sample |
 | `tunes.js` | The title music: plucked strings worked out sample by sample, two pieces, and whose turn it is |
 | `turrets.js` | The three-barrel guns beside every way into a base |
-| `lots.js`, `cars.js` | Where cars were left and which way they face; what they look like |
+| `lots.js`, `cars.js`, `campart.js` | Where cars were left and which way they face; cars, tents and watchtowers, and their pictures |
 | `bend.js` | Anomalies beside a building bend up its wall |
 | `hover.js` | On a phone, the crosshair over a cover arrow takes you there |
 | `shelf.js` | Searching a bookshelf: books tumbling out of the ring |
@@ -150,7 +150,7 @@ Anything caught on purpose goes through `oops(error, where)`, which counts it fo
 | `temper.js` | Faction patience, the stance icon, the target crosshair |
 | `patina.js` | Weathering and relief for the whole world, flames, trees |
 | `prints.js`, `gloss.js`, `badges.js` | Baked item pictures, how they are shown, faction badges |
-| `casts.js`, `robe.js` | Baked cars, fires, stick piles, statues, trolley, ambulance and bags; the tutorial guide, the supply crate and your chest |
+| `casts.js`, `robe.js` | Baked fires, stick piles, statues, trolley, ambulance and bags; the tutorial guide, the supply crate and your chest |
 | `river.js` | River, ponds, falls, bridges and the roads under them |
 | `songs.js` | Ambient music, played by the game's own synthesizer |
 | `apart.js`, `ease.js` | Take-apart and sorting animation, parts flying to their stack; menu fades, the backpack swing, the map pop-out, loot flying to you |

@@ -1334,6 +1334,37 @@ const tests = {
       ok(shot > 5, 'you can stand behind it and shoot it');
     }),
 
+  'every car, tent and watchtower has its picture, and a car stands as it is drawn': async page => {
+    await page.evaluate(() => {
+      const ok = (v, why) => { if (!v) throw new Error(why); },
+        all = solids.filter(s => s.car !== undefined || s.pr === 'tent' || s.pr === 'tower');
+      let off = 0;
+      ok(all.length > 400, 'only ' + all.length);
+      for (const s of all) {
+        const n = campKey(s).split('#')[0];
+        ok(CAMPART[n], 'no picture ' + n);
+        if (s.car === undefined) continue;
+        ok(CAMPART[n.replace(/o?$/, 'o')], 'no picture of it searched: ' + n);
+        const d = s.yaw - (CARTURN[turnOf(s)] * Math.PI) / 180;
+        if (Math.abs(Math.atan2(Math.sin(d), Math.cos(d))) > 0.001) off++;
+      }
+      ok(off < 15, off + ' cars stand another way than they are drawn');
+      const c = CARS.find(c => c.x < W && !carOpen(c.s));
+      [G.x, G.y, camx, camy] = [c.x + 40, c.y + 60, c.x, c.y];
+      window.testCar = c;
+    });
+    await page.waitForFunction(() => CAST[campKey(testCar.s)], null, { timeout: 15000 });
+    await page.evaluate(() => {
+      const shut = campKey(testCar.s);
+      G.cars[testCar.id] = 1;
+      if (campPic(testCar.s) !== shut && !CAST[campPic(testCar.s)]) throw new Error('the car vanished as it was searched');
+    });
+    await page.waitForFunction(() => campPic(testCar.s).includes('o#') && CAST[campPic(testCar.s)], null, { timeout: 15000 });
+    await page.evaluate(() => repaintAll());
+    await page.waitForFunction(() => CAST[campKey(testCar.s)], null, { timeout: 15000 }); // and it comes back after the chip has restarted
+    await page.evaluate(() => { if (DYED.size > DYEMAX + 4) throw new Error(DYED.size + ' pictures held'); });
+  },
+
   'cars face every way, and none is on top of another or across a doorway': page =>
     page.evaluate(() => {
       const ok = (v, why) => { if (!v) throw new Error(why); },

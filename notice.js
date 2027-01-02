@@ -60,6 +60,7 @@ function repaintAll() {
   for (const m of [RTILE, DTILE, SPLAT, SA, SGLT, SDIM, BATLAS, GLOWS, GDTREE, EARTH, ECTOIM])
     for (const k in m) delete m[k];
   for (const L of [RATLAS, GRAF, SMK, SPOOL, LPOOL, LFP, BPOOL, FP, BSP, SHP, TORN, TUFTS]) L.length = 0;
+  campLost();
   ectoMade = 0;
   if (G) ectoMake();
   size();
