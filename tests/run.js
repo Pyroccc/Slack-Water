@@ -1582,6 +1582,51 @@ const tests = {
     });
     await page.waitForTimeout(200);
     await page.evaluate(() => { openPanel({ t: 'bot', b: G.bots[0] }); closePanel(); });
+  },
+
+  'a robot can be named at the tech vendor, by keyboard or controller, and a save keeps the name': async page => {
+    const shop = () => page.evaluate(() => $('#pb').textContent);
+    await page.evaluate(() => {
+      G.bots = [{ k: 'mk1', hp: 90, order: 'near' }];
+      botSync();
+      openPanel({ t: 'robo', f: G.f });
+    });
+    await page.click('[data-a=botnm]');
+    await page.keyboard.type("Rusty O'Malley <b>and friends");
+    await page.keyboard.press('Enter');
+    let t = await shop();
+    if (!t.includes('Rusty O\u2019Malley b') || !t.includes('QS Mark I') || !t.includes('Rename')) throw new Error('not named: ' + t.slice(0, 300));
+    await page.click('[data-a=botnm]');
+    await page.keyboard.type('No');
+    await page.keyboard.press('Escape');
+    t = await shop();
+    if (!t.includes('Rusty') || !t.includes('Robots for sale')) throw new Error('Escape did not go back: ' + t.slice(0, 200));
+    await page.evaluate(() => {
+      const ok = (v, why) => { if (!v) throw new Error(why); };
+      ok(ents.find(e => e.bot).nm.startsWith('Rusty'), 'the one in the street kept its old name');
+      // the letters a controller picks from
+      document.documentElement.classList.add('padon');
+      const press = (a, v) => [...document.querySelectorAll(`#pb [data-a=${a}]`)].find(b => v === undefined || b.dataset.v === v).click();
+      press('botnm');
+      for (let i = 0; i < 18; i++) press('botkey', 'del');
+      for (const c of 'K-9 BOXX') press('botkey', c);
+      press('botkey', 'del');
+      ok(document.querySelector('.rbk').offsetHeight > 0, 'no letters to pick from');
+      press('botnmok');
+      document.documentElement.classList.remove('padon');
+      ok(G.bots[0].nm === 'K-9 Box', 'picked out ' + G.bots[0].nm);
+      const save = JSON.parse(JSON.stringify(packState()));
+      ok(load(save) && G.bots[0].nm === 'K-9 Box', 'the save lost it');
+      G.bots[0].nm = '<img src=x>';
+      openPanel({ t: 'robo', f: G.f });
+      ok(!$('#pb').querySelector('img[src=x]'), 'a name got into the page as code');
+      ACT.botnm(0);
+      ACT.botkey('del');
+      view.nm = '  ';
+      ACT.botnmok();
+      ok(botName(G.bots[0]) === 'QS Mark I', 'an empty name should give the model back');
+      closePanel();
+    });
   }
 };
 

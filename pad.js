@@ -522,6 +522,10 @@ function padBack(root) {
       PF = null;
       return render();
     }
+    if (view?.t === 'botname') {
+      ACT.botnmno();
+      return render();
+    }
     if (view?.t === 'tree') {
       ACT.backtech();
       return render();

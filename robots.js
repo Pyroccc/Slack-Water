@@ -97,6 +97,17 @@ const botMan = e => !!e.bot && e.gh === undefined && !e.dev, // one of your own,
       distance: Math.round(hyp(e.x - G.x, e.y - G.y)),
       ...more
     });
+// what you call it, or its model if you have not named it. Names can come in with a pasted save, so they are cleaned on the way out too
+const NAMELONG = 18,
+  botClean = s =>
+    String(s ?? '')
+      .replace(/'/g, '\u2019')
+      .replace(/[<>&"`]/g, '')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, NAMELONG),
+  botName = b => botClean(b.nm) || BOTS[b.k].name,
+  botThe = b => botClean(b.nm) || 'The ' + BOTS[b.k].name;
 function mkBot(k, x, y, more = {}) {
   const D = BOTS[k];
   return {
@@ -145,7 +156,7 @@ function botSync() {
   ents = ents.filter(e => !(botMan(e) && e.hp <= 0));
   for (const b of botsOut()) {
     if (botOf(b)) continue;
-    const e = mkBot(b.k, G.x, G.y, { own: b, hp: Math.min(b.hp, BOTS[b.k].hp) });
+    const e = mkBot(b.k, G.x, G.y, { own: b, nm: botName(b), hp: Math.min(b.hp, BOTS[b.k].hp) });
     if (b.order === 'wait') Object.assign(e, { x: b.x, y: b.y, room: b.room ?? undefined });
     else botCome(e);
     ents.push(e);
@@ -320,7 +331,10 @@ function botHurt(e, d, by, ap) {
   e.hp = 0;
   for (let i = 0; i < 5; i++) fx.push({ t: 'sm', x: e.x + R(-8, 8), y: e.y + R(-8, 8), z: R(6, 22), l: R(0.6, 1.1) });
   botSay('robot:break', e);
-  note(`Your ${e.nm} is broken. You pack up the pieces. The tech vendor at any base can repair it.`, 6);
+  note(
+    `${botClean(e.own.nm) || 'Your ' + e.nm} is broken. You pack up the pieces. The tech vendor at any base can repair it.`,
+    6
+  );
 }
 {
   const t0 = think;
@@ -414,17 +428,17 @@ function botPic(k) {
   patina(c, { ...BOTWEAR(z), rim: 0 });
   return (BOTPIC[k] = c.toDataURL());
 }
-const botCard = (k, top, foot) =>
-    `<div class="rbc"><img src="${botPic(k)}" alt="${BOTS[k].name}"><div><b>${BOTS[k].name}</b>${top}${foot}</div></div>`,
+const botCard = (k, top, foot, b) =>
+    `<div class="rbc"><img src="${botPic(k)}" alt="${BOTS[k].name}"><div><b>${b ? botName(b) : BOTS[k].name}</b>${b && botClean(b.nm) ? `<small>${BOTS[k].name}</small>` : ''}${top}${foot}</div></div>`,
   botNums = (k, mine) => {
     const D = BOTS[k];
-    return `<small>${mine ? '' : `Health ${D.hp}, `}${mine ? 'Armor' : 'armor'} ${D.arm}. ${BOT.shots} rounds of ${D.dmg} damage, every ${(D.wait + BOT.gap * (BOT.shots - 1)).toFixed(1)} seconds, out to ${Math.round(D.range / 12)} m.</small>`;
+    return `<small>${mine ? '' : `Health ${D.hp}, `}${mine ? 'Armor' : 'armor'} ${D.arm}. ${BOT.shots} rounds of ${D.dmg} damage, every ${(D.wait + BOT.gap * (BOT.shots - 1)).toFixed(1)} seconds, out to ${Math.round(D.range / 12)}&nbsp;m.</small>`;
   },
   botState = b =>
     `<small>${b.hp <= 0 ? 'Broken' : `Health ${Math.ceil(b.hp)} of ${BOTS[b.k].hp}`}${b.hp <= 0 ? '' : b.off ? ', packed away' : b.order === 'wait' ? ', waiting where you left it' : ', walking with you'}</small>${bar(b.hp, BOTS[b.k].hp)}`;
 document.head.insertAdjacentHTML(
   'beforeend',
-  `<style>.rbs{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px;margin:8px 0 14px}.rbc{display:grid;grid-template-columns:104px 1fr;gap:10px;background:#1b1716;border-radius:5px;padding:8px 10px;align-items:center}.rbc img{width:104px;height:104px;object-fit:contain}.rbc b{font-size:18px}.rbc small{display:block;margin:3px 0 5px;line-height:1.3}.rbc .acts{margin-top:7px}</style>`
+  `<style>.rbs{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px;margin:8px 0 14px}.rbc{display:grid;grid-template-columns:104px 1fr;gap:10px;background:#1b1716;border-radius:5px;padding:8px 10px;align-items:center}.rbc img{width:104px;height:104px;object-fit:contain}.rbc b{font-size:18px}.rbc small{display:block;margin:3px 0 5px;line-height:1.3}.rbc .acts{margin-top:7px}#botin{display:block;box-sizing:border-box;width:100%;max-width:420px;margin:6px 0 12px;padding:11px 12px;font:600 18px/1.2 Barlow,sans-serif;color:#f1e7d6;background:#1b1716;border:1px solid #6b5d50;border-radius:5px}.rbk{display:none}.padon .rbk{display:grid;grid-template-columns:repeat(10,minmax(30px,46px));gap:5px;margin:0 0 12px}.rbk button{padding:9px 0;min-width:0}.rbk [data-v=' '],.rbk [data-v=del]{grid-column:span 5}</style>`
 );
 // what is on the bench, by heading. Anything else the vendor comes to sell goes in here as another shelf
 const ROBOSHELF = [
@@ -450,7 +464,8 @@ VIEW.robo = () =>
             botCard(
               b.k,
               botState(b),
-              `<div class="acts">${botFix(b) ? btn('botfix', `Repair, ${money(botFix(b))}`, i, '', G.cash < botFix(b), 'go') : ''}${btn('botback', view.sure === i ? `Really sell it for ${money(botBack(b))}?` : `Sell back, ${money(botBack(b))}`, i, '', 0, 'bad')}</div>`
+              `<div class="acts">${botFix(b) ? btn('botfix', `Repair, ${money(botFix(b))}`, i, '', G.cash < botFix(b), 'go') : ''}${btn('botback', view.sure === i ? `Really sell it for ${money(botBack(b))}?` : `Sell back, ${money(botBack(b))}`, i, '', 0, 'bad')}${btn('botnm', botClean(b.nm) ? 'Rename' : 'Name it', i)}</div>`,
+              b
             )
           )
           .join('')}</div>`
@@ -460,7 +475,7 @@ VIEW.bot = () => {
   const b = view.b,
     i = G.bots.indexOf(b);
   if (i < 0) return '<p>It is gone.</p>';
-  return `<h2>${BOTS[b.k].name}</h2><div class="rbs">${botCard(b.k, botState(b), botNums(b.k, 1))}</div><h3>Orders</h3><div class="acts">${[
+  return `<h2>${botName(b)}</h2><div class="rbs">${botCard(b.k, botState(b), botNums(b.k, 1), b)}</div><h3>Orders</h3><div class="acts">${[
     ['near', 'Follow me'],
     ['wait', 'Wait here']
   ]
@@ -469,7 +484,66 @@ VIEW.bot = () => {
       ''
     )}${btn('botpack', b.off ? 'Unpack it' : 'Pack it away')}</div><p><small>It holds its fire while you are in the shooting stance, until a fight starts. Repairs are done by the tech vendor in the main hall of a base.</small></p>`;
 };
+// naming one: typed on a keyboard or a phone, or picked out letter by letter with a controller
+VIEW.botname = () => {
+  const b = view.b;
+  return `<h2>Name your ${BOTS[b.k].name}</h2><label>Its name<input id="botin" maxlength="${NAMELONG}" value="${esc(view.nm)}" placeholder="${BOTS[b.k].name}" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done"></label><div class="rbk">${[
+    ...'1234567890QWERTYUIOPASDFGHJKL-ZXCVBNM.!?'
+  ]
+    .map(c => btn('botkey', c, c))
+    .join(
+      ''
+    )}${btn('botkey', 'Space', ' ')}${btn('botkey', 'Delete', 'del')}</div><div class="acts">${btn('botnmok', 'Save name', '', '', 0, 'go')}${btn('botnmno', 'Back')}</div><p><small>Up to ${NAMELONG} characters. Leave it empty to use the model name.</small></p>`;
+};
+{
+  // the field keeps the keyboard when the page is drawn again under it
+  const r0 = render;
+  render = (...a) => {
+    const o = $('#botin'),
+      at = o && o === document.activeElement ? [o.selectionStart, o.selectionEnd] : null;
+    r0(...a);
+    const n = $('#botin');
+    if (!n || view?.t !== 'botname' || !(at || view.start)) return;
+    view.start = false;
+    n.focus();
+    at ? n.setSelectionRange(...at) : n.select();
+  };
+}
+$('#pb').addEventListener('input', e => {
+  if (e.target.id === 'botin' && view?.t === 'botname') view.nm = e.target.value;
+});
+$('#pb').addEventListener('keydown', e => {
+  if (e.target.id !== 'botin' || e.isComposing) return;
+  e.stopPropagation();
+  if (e.key !== 'Enter' && e.key !== 'Escape') return;
+  e.preventDefault();
+  ACT[e.key === 'Enter' ? 'botnmok' : 'botnmno']();
+  render();
+});
 Object.assign(ACT, {
+  botnm(i) {
+    const b = G.bots[i];
+    if (!b) return;
+    view = { t: 'botname', b, nm: botClean(b.nm), from: view, start: !padLive };
+    view.from.sure = null;
+  },
+  botkey(c) {
+    const s = view.nm;
+    if (c === 'del') view.nm = s.slice(0, -1);
+    else if (s.length < NAMELONG && !(c === ' ' && (!s || s.endsWith(' '))))
+      view.nm = s + (s && !/[\s-]$/.test(s) ? c.toLowerCase() : c);
+  },
+  botnmok() {
+    const b = view.b,
+      e = botOf(b);
+    b.nm = botClean(view.nm);
+    if (e) e.nm = botName(b);
+    view = view.from;
+    msg = b.nm ? `The tech vendor stencils ${b.nm} on the plate.` : `It goes by ${BOTS[b.k].name} again.`;
+  },
+  botnmno() {
+    view = view.from;
+  },
   botbuy(k) {
     const D = BOTS[k];
     if (!D || G.cash < D.price || G.bots.length >= BOT.max) return;
@@ -490,7 +564,7 @@ Object.assign(ACT, {
     else if (!b.off) b.order = 'near'; // it was in pieces in your pack, not where you last left it
     botSync();
     botSay('robot:repair', { bot: b.k, x: G.x, y: G.y });
-    msg = `The ${BOTS[b.k].name} is as good as new.`;
+    msg = `${botThe(b)} is as good as new.`;
   },
   botback(i) {
     const b = G.bots[i];
@@ -503,7 +577,7 @@ Object.assign(ACT, {
     G.cash += botBack(b);
     G.bots = G.bots.filter(q => q !== b);
     botSync();
-    msg = `The ${BOTS[b.k].name} goes back on the bench.`;
+    msg = `${botThe(b)} goes back on the bench.`;
   },
   botgo(k) {
     const b = view.b;
@@ -526,7 +600,7 @@ Object.assign(ACT, {
   const f0 = PAGE.folk;
   PAGE.folk = () =>
     (G.bots.length
-      ? `<h3>Your robots, ${G.bots.length} of ${BOT.max}</h3>${G.bots.map((b, i) => `<div class="rec"><b>${BOTS[b.k].name}</b>${botState(b)}${b.hp > 0 ? btn('botsee', 'Orders', i) : ''}</div>`).join('')}`
+      ? `<h3>Your robots, ${G.bots.length} of ${BOT.max}</h3>${G.bots.map((b, i) => `<div class="rec"><b>${botName(b)}</b>${botClean(b.nm) ? `<small>${BOTS[b.k].name}</small>` : ''}${botState(b)}${b.hp > 0 ? btn('botsee', 'Orders', i) : ''}</div>`).join('')}`
       : '') + f0();
   ACT.botsee = i => {
     view = { t: 'bot', b: G.bots[i] };
@@ -534,7 +608,7 @@ Object.assign(ACT, {
   const t0 = TP.play;
   TP.play = () =>
     t0() +
-    `<h3>Robots</h3><p>The tech vendor in the main hall of every base sells walking robots, and you can keep ${BOT.max}. They follow you, upstairs and through portals too, and fire bursts of ${BOT.shots} at anyone who means you harm. Their rounds pass your friends by. Snags and weather do not hurt them, but bullets, claws and blades do. A broken one is not lost: take it to any tech vendor and pay for the repair.</p>`;
+    `<h3>Robots</h3><p>The tech vendor in the main hall of every base sells walking robots, and you can keep ${BOT.max}. They follow you, upstairs and through portals too, and fire bursts of ${BOT.shots} at anyone who means you harm. Their rounds pass your friends by. Snags and weather do not hurt them, but bullets, claws and blades do. A broken one is not lost: take it to any tech vendor and pay for the repair. The tech vendor can also put a name on any robot you own.</p>`;
 }
 
 /* ---------- the machine ---------- */
