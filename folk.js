@@ -6,14 +6,14 @@ const doorsOf = b =>
     .map(
       d =>
         ({
-          n: [b.x + b.w / 2, b.y, 0, -1],
-          s: [b.x + b.w / 2, b.y + b.h, 0, 1],
-          w: [b.x, b.y + b.h / 2, -1, 0],
-          e: [b.x + b.w, b.y + b.h / 2, 1, 0]
+          n: [b.x + b.w / 2, b.y, 0, -1, b.step?.n],
+          s: [b.x + b.w / 2, b.y + b.h, 0, 1, b.step?.s],
+          w: [b.x, b.y + b.h / 2, -1, 0, b.step?.w],
+          e: [b.x + b.w, b.y + b.h / 2, 1, 0, b.step?.e]
         })[d]
     )
     .filter(Boolean)
-    .map(([x, y, a, c]) => ({ o: { x: x + a * 34, y: y + c * 34 }, i: { x: x - a * 42, y: y - c * 42 } }));
+    .map(([x, y, a, c, q = 34]) => ({ o: { x: x + a * q, y: y + c * q }, i: { x: x - a * 42, y: y - c * 42 } }));
 const clear_ = (a, b) => {
   const d = hyp(b.x - a.x, b.y - a.y),
     n = Math.ceil(d / 16);

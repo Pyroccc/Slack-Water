@@ -24,7 +24,7 @@ function leafPress(o, e, r, solid) {
     n1 = segNear(e.x, e.y, doorGeo(c1).at(0), doorGeo(c1).at(1)),
     dir = n1.d > q.d ? 1 : -1,
     arm = Math.max(12, q.u * E.w),
-    turn = Math.min(0.09, gap / arm / 1.86),
+    turn = Math.min(0.09, gap / arm / (o.sw || 1.86)),
     was = o.a;
   o.a = clamp(o.a + dir * turn, 0, 1.12);
   o.v = dir * Math.min(3, turn * 40);

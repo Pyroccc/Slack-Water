@@ -819,7 +819,7 @@ const SHEL = {};
     for (const [a, e, p, q, pr, z] of down
       ? [[24, 24, 20, 20, 'drum', 24]]
       : [
-          [24, 280, 46, 30, 'pile', 26],
+          [226, 13, 46, 30, 'pile', 26], // behind the house: along the front it stopped up the only way to the door
           [288, 24, 20, 20, 'drum', 24]
         ])
       solids.push({ x: x + a, y: y + e, w: p, h: q, t: 'low', pr, z, col });
