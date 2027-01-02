@@ -545,37 +545,43 @@ function landTick() {
 /* ---------- drawing them ---------- */
 const DEADT = [1, 2, 3, 4].map(n =>
   patina(
-    paint(130, 170, 1.6, g => {
-      const r = seeded(n * 5077);
-      r();
-      growTree(g, r, 65, 164, 54, 14, ['#2b2623', '#5f564d', '#8a7f71', '#ada18f'], 5);
-      {
-        const w = Math.ceil(130 * 1.6),
-          d = g.getImageData(0, Math.round(136 * 1.6), w, 1).data;
-        let b = [0, 0],
-          q = -1;
-        for (let i = 0; i <= w; i++) {
-          const on = i < w && d[i * 4 + 3] > 200;
-          if (on && q < 0) q = i;
-          if (!on && q >= 0) {
-            if (i - q > b[1] - b[0]) b = [q, i];
+    paint(
+      130,
+      170,
+      1.6,
+      g => {
+        const r = seeded(n * 5077);
+        r();
+        growTree(g, r, 65, 164, 54, 14, ['#2b2623', '#5f564d', '#8a7f71', '#ada18f'], 5);
+        {
+          const w = Math.ceil(130 * 1.6),
+            d = g.getImageData(0, Math.round(136 * 1.6), w, 1).data;
+          let b = [0, 0],
             q = -1;
+          for (let i = 0; i <= w; i++) {
+            const on = i < w && d[i * 4 + 3] > 200;
+            if (on && q < 0) q = i;
+            if (!on && q >= 0) {
+              if (i - q > b[1] - b[0]) b = [q, i];
+              q = -1;
+            }
+          }
+          const m = (b[0] + b[1]) / 3.2,
+            k = (b[1] - b[0]) / 1.6;
+          if (k > 5) {
+            g.fillStyle = '#4b4038';
+            g.beginPath();
+            g.ellipse(m - 0.3, 136, k * 0.27, k * 0.46, 0.1, 0, 7);
+            g.fill();
+            g.fillStyle = '#0d0908';
+            g.beginPath();
+            g.ellipse(m, 136.3, k * 0.19, k * 0.36, 0.1, 0, 7);
+            g.fill();
           }
         }
-        const m = (b[0] + b[1]) / 3.2,
-          k = (b[1] - b[0]) / 1.6;
-        if (k > 5) {
-          g.fillStyle = '#4b4038';
-          g.beginPath();
-          g.ellipse(m - 0.3, 136, k * 0.27, k * 0.46, 0.1, 0, 7);
-          g.fill();
-          g.fillStyle = '#0d0908';
-          g.beginPath();
-          g.ellipse(m, 136.3, k * 0.19, k * 0.36, 0.1, 0, 7);
-          g.fill();
-        }
-      }
-    }),
+      },
+      1
+    ),
     { e: 0.7, n: 0.9, d: 1, s: 0.6 }
   )
 );

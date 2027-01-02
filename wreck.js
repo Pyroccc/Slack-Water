@@ -208,20 +208,18 @@ function binHit(c, b) {
 {
   const t0 = turnHurt;
   turnHurt = dt => {
-    const p = inPower() ? 0.12 : inExo_() ? 0.55 : 1;
-    if (p === 1) return t0(dt);
-    const r = red;
-    t0(dt * p);
-    red = Math.max(r, p * 0.4);
-    if (inPower() && !(turnHurt.t > tick)) {
-      turnHurt.t = tick + 30;
-      note('The armor takes most of it. It will not hold for ever.', 4);
+    if (inPower()) {
+      // power armor keeps all of it out, charged or not
+      if (!(turnHurt.t > tick)) {
+        turnHurt.t = tick + 60;
+        note('The armor keeps the Turn out.', 4);
+      }
+      return;
     }
-  };
-  const h0 = hurt;
-  hurt = (e, d, ...a) => {
-    if (e?.elite && G.turn === 2 && !a.length) return;
-    h0(e, d, ...a);
+    if (!inExo_()) return t0(dt);
+    const r = red;
+    t0(dt * 0.55);
+    red = Math.max(r, 0.22);
   };
 }
 function inExo_() {

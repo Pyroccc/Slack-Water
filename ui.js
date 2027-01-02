@@ -1357,12 +1357,12 @@ function hud() {
     '#turn',
     G.turn === 2
       ? {
-          build: `The Turn is building${sheltered(G.x, G.y) ? '' : ', find walls'}`,
+          build: `The Turn is building${sheltered(G.x, G.y) || inPower() ? '' : ', find walls'}`,
           peak: 'The Turn',
           ease: 'The Turn is easing'
         }[turnPhase()]
       : G.turn === 1
-        ? `Turn in ${Math.ceil(G.nextTurn)}s${sheltered(G.x, G.y) ? ', sheltered' : ', find walls'}`
+        ? `Turn in ${Math.ceil(G.nextTurn)}s${sheltered(G.x, G.y) ? ', sheltered' : inPower() ? ', armored' : ', find walls'}`
         : ''
   );
   cls('#turn', G.turn ? 'hot' : '');
