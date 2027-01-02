@@ -843,7 +843,7 @@ function aimStep(dt) {
   });
 }
 function drawLaser() {
-  // thin and faint, fading with distance, with a small dot where it breaks
+  // thin and faint, fading with distance, with a mark where it breaks
   const c = Math.cos(LAZ.a),
     s = Math.sin(LAZ.a),
     [x0, y0] = toScreen(G.x + c * 24, G.y + s * 24),
@@ -869,16 +869,8 @@ function drawLaser() {
     X.lineTo(x1, y1);
     X.stroke();
   }
-  X.fillStyle = LAZ.foe && !hot ? '#8fe39f' : '#ff4a30';
-  X.globalAlpha = 0.28;
-  X.beginPath();
-  X.arc(x1, y1, hot ? 10 : 6, 0, 7);
-  X.fill();
-  X.globalAlpha = 0.95;
-  X.beginPath();
-  X.arc(x1, y1, hot ? 3.6 : 2.4, 0, 7);
-  X.fill();
   X.restore();
+  drawLaserEnd(x1, y1, hot ? 'foe' : LAZ.foe ? 'friend' : 'wall');
 }
 const foeAt = () =>
   ents.find(
