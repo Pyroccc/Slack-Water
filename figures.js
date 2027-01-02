@@ -744,6 +744,8 @@ const build = (Q, exo, fem) =>
           return Q(f, r * (1 - 0.15 * Math.exp(-a * a) + 0.05 * Math.exp(-b * b)), u * 0.965);
         }
       : Q;
+// putting wood in a fire pit: how far into this piece you are, and how many are still in your arm. kindle.js moves them
+const STICKIN = { p: 0, n: 0 };
 function figure_(x, y, o) {
   // o: ang, step, mv, f (faction), suit, gun, aim, rec, fall, back, L, wound, seed, idle, reload
   const l = tinted(o, {
@@ -781,7 +783,7 @@ function figure_(x, y, o) {
     cr = dead ? 0 : o.cr || 0,
     H = 27 + bob - cr * 12,
     ub = o.use && !dead ? clamp(o.ub ?? 1, 0, 1) : 0,
-    handy = o.use === 'work' || o.use === 'skin',
+    handy = ['work', 'skin', 'lay'].includes(o.use),
     hunch = 1.9 + mv * 2.6 - fl * 5 + cr * 2.5 + (handy ? ub * (2 + cr * 4) : 0) + (o.bash ? o.bash.l : 0);
   if (
     o.use &&
@@ -1043,6 +1045,26 @@ function figure_(x, y, o) {
     const e = Q(25 - w * 34, 3, H - 6 + up * 1.35);
     seg(h2, e, 2.2, '#7a5434', L, 6);
     seg(e, Q(27 - w * 38, 3, H - 11 + up * 1.35), 5, '#b9b4ae', L, 7);
+  } else if (o.use === 'lay') {
+    // the left arm holds the bundle; the right takes a piece from it, leans out over the stones and lets go
+    const p = STICKIN.p,
+      e = v => v * v * (3 - 2 * v),
+      go = p < 0.25 ? 0 : p < 0.62 ? e((p - 0.25) / 0.37) : p < 0.74 ? 1 : 1 - e((p - 0.74) / 0.26),
+      u = H + 8 - cr * 6,
+      g = hand(1, 8 + go * 14, 4 - go * 3, u + 2 - go * 7 + Math.sin(go * 3.14) * 5),
+      b = hand(-1, 8, -5, u),
+      bark = ['#a07a4f', '#8a6643', '#b08a5c'];
+    h1 = Q(...g);
+    h2 = Q(...b);
+    if (ub > 0.5) {
+      const held = p > 0.14 && p < 0.7 ? 1 : 0;
+      for (let i = 0; i < STICKIN.n - (p > 0.14 ? 1 : 0); i++) {
+        const r = (i % 3) - 1,
+          z = b[2] + 2 + ((i / 3) | 0) * 2.2;
+        seg(Q(b[0] + 1 + r * 2, b[1] - 8, z), Q(b[0] + 2 + r * 2, b[1] + 11, z + 1.5), 2.4, bark[i % 3], L, 6 + i);
+      }
+      if (held) seg(Q(g[0] - 3, g[1] + 7, g[2] + 4), Q(g[0] + 4, g[1] - 9, g[2] - 3), 2.4, bark[STICKIN.n % 3], L, 9);
+    }
   } else if (o.use === 'work') {
     const a = Math.sin(tick * 7),
       b = Math.sin(tick * 3.1),

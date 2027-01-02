@@ -2259,6 +2259,62 @@ const tests = {
       r.seen.some((v, i) => i && v - r.seen[i - 1] > 1)
     )
       throw new Error(JSON.stringify(r));
+  },
+
+  'about three fire pits in ten have wood, the same ones every time, and base fires are left alone': async page => {
+    const r = await page.evaluate(() => {
+      const out = PYRES.filter(p => !p.camp), cs = G.cs, was = G.pits;
+      G.pits = {};
+      let n = 0;
+      for (let i = 1; i <= 60; i++) { G.cs = i * 7919; n += out.filter(p => !pitNeeds(p)).length; }
+      G.cs = cs;
+      const a = out.map(pitWood).join(), b = out.map(pitWood).join();
+      G.pits = was;
+      return { share: n / 60 / out.length, same: a === b, base: PYRES.every(p => !p.camp || (!pitNeeds(p) && G.fires[p.id] > 0)) };
+    });
+    if (Math.abs(r.share - 0.3) > 0.03 || !r.same || !r.base) throw new Error(JSON.stringify(r));
+  },
+
+  'an empty fire pit takes five wood, keeps what went in, then lights, and burns it up': async page => {
+    const r = await page.evaluate(() => {
+      hurtMe = () => {};
+      const out = [], ok = (v, why) => v || out.push(why),
+        go = s => { for (let i = 0; i < s * 30; i++) { ents = []; update(1 / 30); } },
+        heard = [], ear = d => heard.push(d.name),
+        p = PYRES.find(p => !p.camp && p.x > 0 && openAt(p.x + 35, p.y, 14));
+      eventBus.on('audio:event', ear);
+      take('wood', count('wood')); take('matches', count('matches'));
+      give('matches');
+      G.fires = {}; G.pits = { [p.id]: { n: 0, d: G.day } };
+      [G.x, G.y] = [p.x + 35, p.y];
+      give('wood', 4);
+      layFire(p);
+      ok(!using && count('wood') === 4, 'four wood was enough');
+      give('wood', 3);
+      layFire(p);
+      ok(using?.pit === p && Math.abs(using.T - 3.6) < 1e-6, 'it is not twice a match');
+      go(1.6);
+      ok(pitWood(p) === 2 && count('wood') === 5, `after 1.6 s: ${pitWood(p)} in, ${count('wood')} left`);
+      stopUse();
+      go(0.5);
+      ok(pitWood(p) === 2 && pitNeeds(p) === 3, 'stopping lost the wood');
+      const old = JSON.parse(JSON.stringify(G.pits));
+      ok(old[p.id].n === 2, 'not in the save');
+      layFire(p);
+      go(3);
+      ok(!using && pitNeeds(p) === 0 && count('wood') === 2, `not laid: ${pitWood(p)}, ${count('wood')}`);
+      ok(heard.filter(n => n === 'world:fire_stick').length === 5 && heard.includes('world:fire_laid'), 'events: ' + heard);
+      ok(pitLabel(p) === 'Light bonfire', pitLabel(p));
+      lightPyre(p);
+      go(2.2);
+      ok(G.fires[p.id] > 0 && nearPyre() === p, 'it did not light');
+      G.fires[p.id] = 0.01;
+      go(0.2);
+      ok(!(G.fires[p.id] > 0) && pitNeeds(p) === 5, 'the wood did not burn up');
+      eventBus.off('audio:event', ear);
+      return out;
+    });
+    if (r.length) throw new Error(r.join('; '));
   }
 };
 

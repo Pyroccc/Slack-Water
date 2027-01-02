@@ -184,7 +184,8 @@ Object.assign(ITEMS, {
   }
 });
 ITEMS.wood.name = 'Wood';
-ITEMS.wood.d = 'From sticks, broken crates and dead trees. For furniture, stoves and stocks.';
+ITEMS.wood.d =
+  'From sticks, broken crates and dead trees. For furniture, stoves and stocks. Five pieces fill an empty fire pit.';
 ITEMS.knife.d = 'For melee and skinning. At 0% it is useless until you sharpen it.';
 for (const [k, b] of [
   ['umech', 'Action'],

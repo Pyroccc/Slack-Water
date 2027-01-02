@@ -31,7 +31,7 @@ Every key can be changed in Settings, Controls. The right mouse button is melee 
 
 GOOD TO KNOW
 SAVING: nothing saves by itself. Stand beside a lit bonfire and choose Save your game. You can save every 5 minutes at a base or every 10 at any other fire, in ten slots.
-Every faction keeps a fire burning in its yard. Matches light the others.
+Every faction keeps a fire burning in its yard. Most others are empty fire pits: put in 5 wood (pick up sticks), then light it with matches.
 Tap the round i on the title screen, or in the bonfire window, to back up your saves or move them to another device.
 Before you switch to a newer copy of the game, make a backup, then bring it in on the new one.
 Saves stay in the browser you play in. Keep the file in the same place, or your saves may not be found.
