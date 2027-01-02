@@ -218,7 +218,10 @@ ACT.perk = k => {
       if (L.w > 0) L.w += u;
     }
   }
-  foley('bell', 0.4);
+  skillHit = { k, at: performance.now() };
+  eventBus.emit('audio:event', { name: 'progress:skill_up', skill_id: k, level: perk(k) });
+  buzz(35);
+  padBuzz(60);
   msg = PERKS[k][0] + ' improved.';
 };
 const body0 = PAGE.body;
@@ -226,10 +229,7 @@ PAGE.body = () =>
   `<div class="ph"><h3>Level ${G.lvl}</h3><span class="lvx">${G.xp} of ${xpNeed(G.lvl)} XP</span></div><i class="bar xp"><b style="width:${(G.xp / xpNeed(G.lvl)) * 100}%"></b></i>${G.pts ? `<p class="ok"><b>${G.pts} point${G.pts > 1 ? 's' : ''} to spend.</b></p>` : ''}${Object.keys(
     PERKS
   )
-    .map(
-      k =>
-        `<div class="rec"><b>${PERKS[k][0]} ${perk(k)}/${PMAX}</b><small>${PERKS[k][1]}</small>${btn('perk', 'Improve', k, '', !G.pts || perk(k) >= PMAX, G.pts ? 'go' : '')}</div>`
-    )
+    .map(k => skillPlate(k))
     .join(
       ''
     )}<p><small>Hurt legs slow you. Hurt arms and head spoil your aim. A hurt torso makes every hit worse.</small></p>${body0()}`;
