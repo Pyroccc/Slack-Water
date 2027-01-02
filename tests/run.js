@@ -3127,6 +3127,26 @@ const tests = {
     }
     await page.setViewportSize(was);
     if (bad.length) throw new Error(bad.join('; '));
+  },
+
+  'a level point is punched into its skill once, and says so once': async page => {
+    await page.evaluate(() => {
+      window.said_ = [];
+      eventBus.on('audio:event', d => d.name === 'progress:skill_up' && said_.push(d));
+      G.pts = 2;
+      G.perk.bart = PMAX - 2;
+      openPanel(null, 'body');
+    });
+    for (let i = 0; i < 2; i++) await page.evaluate(() => $('[data-a=perk][data-v=bart]').click());
+    const r = await page.evaluate(() => {
+      const b = $('[data-a=perk][data-v=bart]'), row = b.closest('.skl');
+      b.click();
+      ACT.perk('scav'); // nothing left to spend
+      return { said: said_.map(d => d.skill_id + d.level).join(), pts: G.pts, notches: row.querySelectorAll('.pn').length,
+        fresh: row.querySelectorAll('.new').length, off: b.disabled, word: b.textContent, peak: Math.max(...punchMake(0).getChannelData(0)) };
+    });
+    if (r.said !== 'bart11,bart12' || r.pts || r.notches !== 12 || r.fresh !== 1 || !r.off || r.word !== 'Full') throw new Error(JSON.stringify(r));
+    if (!(r.peak > 0.5 && r.peak <= 1)) throw new Error('the blow is silent or too loud: ' + r.peak);
   }
 };
 

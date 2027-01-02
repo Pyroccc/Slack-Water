@@ -661,7 +661,7 @@ let payBox = null;
 document.addEventListener(
   'click',
   e => {
-    const b = e.target.closest?.('[data-a="turnin"],[data-a="hand"],[data-a="perk"]');
+    const b = e.target.closest?.('[data-a="turnin"],[data-a="hand"]');
     if (b) payBox = boxOf(b);
   },
   true
@@ -696,20 +696,6 @@ const chime = () => {
     });
   }
 };
-{
-  const p0 = ACT.perk;
-  ACT.perk = k => {
-    const n = perk(k),
-      box = payBox;
-    payBox = null;
-    p0(k);
-    if (perk(k) > n) {
-      goldBurst(box);
-      chime();
-      buzz(25);
-    }
-  };
-}
 {
   const t0 = turnIn;
   turnIn = t => {
