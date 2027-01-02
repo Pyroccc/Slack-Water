@@ -411,7 +411,7 @@ function place(M_, o, x, y, z, m = M_.m) {
     N[i + 1] = x[1] * p + y[1] * q + z[1] * w;
     N[i + 2] = x[2] * p + y[2] * q + z[2] * w;
   }
-  return { P, N, A: M_.A, T: M_.T, m };
+  return { P, N, A: M_.A, T: M_.T, C: M_.C, m };
 }
 
 /* ---------- what a surface is made of ---------- */
@@ -538,6 +538,7 @@ const LTX = -0.5,
 const FLCV = document.createElement('canvas');
 let FLG = null;
 const PXO = [0, 0, 0]; // the painter's answer
+let HOLE = 0; // how sunk the dot being painted is, on a face
 function paintDots(i0, M_, S, ss, w, ox, oy, from) {
   // light every dot laid down since `from`, and hand them to the page
   const { z: Z, id: I_, t: TR } = GBUF,
@@ -607,19 +608,33 @@ function paintDots(i0, M_, S, ss, w, ox, oy, from) {
           }
           // is something between it and the light?
           let sh = inside;
+          const C = M_[id].C;
+          HOLE = C ? C[i0_ / 3] * o + C[i1 / 3] * u + C[i2 / 3] * v : 0;
+          if (C && DETAIL) {
+            // a face is looked at closely: walk toward the light, so a nose or a fringe throws a soft-edged shadow
+            let most = 0;
+            for (let q = 1; q < 9; q++) {
+              const t = q * q * 0.055 + 0.12,
+                a = Math.round(y + t * S * LTY) * w + Math.round(x + t * S * LTX);
+              if (a < 0 || !I_[a]) continue;
+              const k = (Z[a] - Z[i] - t * LTZ - 0.05) / (0.16 + t * 0.45);
+              if (k > most && Z[a] - Z[i] < 9) most = k;
+            }
+            sh += Math.min(1, most) * 0.58;
+          }
           const z = Z[i],
             ya = y - Math.round(s1 * 0.78),
             xa = x - Math.round(s1 * 0.63),
             yb = y - Math.round(s2 * 0.78),
             xb = x - Math.round(s2 * 0.63);
-          if (ya >= 0 && xa >= 0) {
+          if (!(C && DETAIL) && ya >= 0 && xa >= 0) {
             const a = ya * w + xa;
             if (I_[a]) {
               const d = Z[a] - z;
               if (d > 0.75) sh += d > 1.5 ? 0.5 : ((d - 0.75) / 0.75) * 0.5;
             }
           }
-          if (yb >= 0 && xb >= 0) {
+          if (!(C && DETAIL) && yb >= 0 && xb >= 0) {
             const a = yb * w + xb;
             if (I_[a]) {
               const d = Z[a] - z;
@@ -671,10 +686,12 @@ function shadeDot(m, nx, ny, nw, a, b, c, sh, px) {
     // light runs across a head of hair in a band, broken up by the strands
     const s = nz(a * 26, b * 0.8 + c * 2),
       s2 = nz(a * 85 + 40, b * 0.5),
-      st = Math.max(0, Math.min(1, (s * 0.45 + s2 * 0.55 - 0.5) * 1.7 + 0.5)),
+      // single hairs, when it is near enough to see them
+      s3 = DETAIL ? nz(a * 240 + 11, b * 0.9 + c) * 0.6 + nz(a * 120 + 77, b * 1.6) * 0.4 : s2,
+      st = Math.max(0, Math.min(1, (s * 0.3 + s2 * 0.3 + s3 * 0.4 - 0.5) * (DETAIL ? 2.6 : 1.7) + 0.5)),
       k0 = Math.max(0, (d + 0.3) / 1.3) * (1 - sh * 0.7),
-      band = Math.max(0, nx * HFX + ny * HFY + nw * HFZ + (st - 0.5) * 0.17),
-      hi = Math.pow(band, 22) * (1 - sh) * m.shine,
+      band = Math.max(0, nx * HFX + ny * HFY + nw * HFZ + (st - 0.5) * (DETAIL ? 0.26 : 0.17)),
+      hi = Math.pow(band, 22) * (1 - sh) * m.shine * (DETAIL ? 0.25 + st * 0.95 : 1),
       amb = 0.25 + 0.16 * (0.5 - ny * 0.5),
       k =
         (amb + 0.82 * k0) * (0.36 + st * 1.28) * (1 - edge * edge * 0.4) * (0.66 + 0.34 * Math.min(1, c * 3 + m.root));
@@ -699,6 +716,15 @@ function shadeDot(m, nx, ny, nw, a, b, c, sh, px) {
   }
   const kd = d > 0 ? d * (1 - sh) : 0,
     hemi = 0.5 - ny * 0.5;
+  if (DETAIL && t === MAT.plain && m.gl < 0.3) {
+    // wool, webbing and leather are never smooth when they are near
+    const th = Math.atan2(c, a) * 2.5;
+    wear =
+      0.78 +
+      nz(th * 3 + 9, b * 14) * 0.22 +
+      nz(th * 16, b * 90 + 30) * 0.2 +
+      0.07 * Math.sin(b * 120 + th * 3) * Math.sin(th * 14 - b * 20);
+  }
   let k = (0.27 + 0.2 * hemi + 0.7 * kd) * (1 - edge * edge * 0.42) * (1 - sh * 0.22) * wear;
   let sp = 0;
   if (m.gl) {
@@ -717,6 +743,14 @@ function shadeDot(m, nx, ny, nw, a, b, c, sh, px) {
   PXO[0] = m.r * k * (1 - cool) + sp * m.L[0];
   PXO[1] = m.g * k + sp * m.L[1];
   PXO[2] = m.b * k * (1 + cool) + sp * m.L[2];
+  if (DETAIL) {
+    // pale cloth under a near lamp goes pale, not yellow: the brightest part is held back evenly
+    const hi = Math.max(PXO[0], PXO[1], PXO[2]);
+    if (hi > 190) {
+      const q = (190 + 55 * (1 - Math.exp((190 - hi) / 75))) / hi;
+      for (let i = 0; i < 3; i++) PXO[i] *= q;
+    }
+  }
 }
 // draw a run of parts, in the order they sort: surfaces in one go, anything drawn by hand in between
 function flushFlesh() {
