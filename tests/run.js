@@ -3791,7 +3791,34 @@ const tests = {
         }
         if (yellow < 150 || gray < 600) throw new Error(`turned ${q}: ${yellow} yellow, ${gray} gray`);
       }
-    })
+    }),
+
+  'settings start with Game, and every tab leads back to the main menu during a game': async page => {
+    const bad = await page.evaluate(() => {
+      const wrong = [],
+        back = () => $('#gbox [data-gr="menu"]'),
+        tabs = () => [...document.querySelectorAll('#gbox [data-gt]')];
+      openGear();
+      const names = tabs().map(b => b.textContent).join(', ');
+      if (names !== 'Game, Display, Sound, Controls') wrong.push(names);
+      for (const k of tabs().map(b => b.dataset.gt)) {
+        $(`#gbox [data-gt="${k}"]`).click();
+        const r = back()?.getBoundingClientRect();
+        if (!r || !r.height || r.top < 0 || r.bottom > innerHeight) wrong.push(k + ': no button in sight');
+        else if (!back().contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))) wrong.push(k + ': covered');
+        if (document.querySelectorAll('#gbox [data-gr="menu"]').length > 1) wrong.push(k + ': two buttons');
+      }
+      back().click();
+      if (!$('#gearm').hidden || view?.t !== 'quit' || document.body.className === 'title') wrong.push('it did not ask first');
+      ACT.title();
+      if (document.body.className !== 'title') wrong.push('it did not reach the main menu');
+      openGear();
+      if (back()) wrong.push('the button shows on the main menu itself');
+      closeGear();
+      return wrong;
+    });
+    if (bad.length) throw new Error(bad.join('; '));
+  }
 };
 
 async function start(browser, screen) {
