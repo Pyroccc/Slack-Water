@@ -3824,6 +3824,14 @@ const tests = {
 async function start(browser, screen) {
   const context = await browser.newContext(screen), page = await context.newPage(), thrown = [];
   page.on('pageerror', e => thrown.push(e.stack || String(e)));
+  if (screen.isMobile) {
+    // turning a phone by resizing the browser window fails now and then, so the screen itself is changed
+    const cdp = await context.newCDPSession(page);
+    page.setViewportSize = async s => {
+      await cdp.send('Emulation.setDeviceMetricsOverride', { ...s, deviceScaleFactor: 1, mobile: true });
+      await page.waitForTimeout(80);
+    };
+  }
   await page.route('**/fonts.g*/**', route => route.abort());
   await page.goto(GAME);
   if (BUILD) {
