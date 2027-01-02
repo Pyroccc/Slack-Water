@@ -2768,7 +2768,7 @@ function update(dt) {
     warT = 40;
     war(1);
   }
-  shake *= 0.86;
+  shake *= 0.86 ** (PACE.step * 60);
   red = Math.max(0, red - dt);
   trail.push([G.x, G.y, tick]);
   while (trail.length && tick - trail[0][2] > 2.2) trail.shift();
@@ -3126,10 +3126,45 @@ const GROUND = {
   mire: ['#46483a', 1],
   mall: ['#4d4a4c', 0]
 };
+// A block takes 10 to 50 ms to paint, so what lies ahead of you is painted in small pieces, one or two a frame. blockSteps
+// stops for breath at every yield; LAID.over holds what other files lay on top of it. One block is in hand at a time,
+// because they all share the same spare sheets
+const LAID = { b: null, o: null, it: null, over: [] };
+function* wholeBlock(b, o) {
+  yield* blockSteps(b, o);
+  for (const f of LAID.over) yield* f(o, b);
+}
+function blockBegin(b) {
+  const o = document.createElement('canvas');
+  o.width = (CW + 2) * CS;
+  o.height = (CH + 2) * CS;
+  Object.assign(LAID, { b, o, it: wholeBlock(b, o) });
+}
+// one piece more; true once the block is finished
+function blockStep() {
+  let end = true;
+  try {
+    end = LAID.it.next().done;
+  } finally {
+    // finished, or it failed: either way it is not tried over and over
+    if (end) {
+      if (cache.size > 40) {
+        const f = cache.keys().next().value;
+        cache.delete(f);
+        const [c, r] = f.split(',').map(Number),
+          z = blocks.find(b => b.c === c && b.r === r);
+        if (z) z.wm = 0;
+      } /* the one not looked at for longest, and it may be painted ahead again */
+      cache.set(LAID.b.c + ',' + LAID.b.r, LAID.o);
+      LAID.b = LAID.o = LAID.it = null;
+    }
+  }
+  return end;
+}
 function chunk(b) {
   // one city block with the streets on its north and west sides, painted once
-  const k = b.c + ',' + b.r;
-  let o = cache.get(k);
+  const k = b.c + ',' + b.r,
+    o = cache.get(k);
   if (o) {
     if (cache.size > 24) {
       cache.delete(k);
@@ -3137,16 +3172,25 @@ function chunk(b) {
     }
     return o;
   }
-  if (cache.size > 40) {
-    const f = cache.keys().next().value;
-    cache.delete(f);
-    const [c, r] = f.split(',').map(Number),
-      z = blocks.find(b => b.c === c && b.r === r);
-    if (z) z.wm = 0;
-  } /* the one not looked at for longest, and it may be painted ahead again */
-  o = document.createElement('canvas');
-  o.width = (CW + 2) * CS;
-  o.height = (CH + 2) * CS;
+  // wanted this very moment: finish what is in hand, then this one
+  if (LAID.b) while (!blockStep());
+  if (!cache.has(k)) {
+    blockBegin(b);
+    while (!blockStep());
+  }
+  return cache.get(k);
+}
+// the same, a piece at a time: true while there is more to do
+function blockAhead(b) {
+  if (cache.has(b.c + ',' + b.r)) {
+    chunk(b); // whatever is laid on a finished block
+    return false;
+  }
+  if (LAID.b) blockStep();
+  else blockBegin(b);
+  return true;
+}
+function* blockSteps(b, o) {
   const g = o.getContext('2d');
   g.scale(CS, CS);
   let q = b.c * 97 + b.r * 31 + 7;
@@ -3196,6 +3240,7 @@ function chunk(b) {
       '3c'
     );
   }
+  yield;
   if (rur) {
     g.strokeStyle = '#2f291f88';
     g.lineWidth = 9;
@@ -3230,6 +3275,7 @@ function chunk(b) {
     g.stroke();
     g.restore();
   }
+  yield;
   const crackle = (x, y, n) => {
     g.beginPath();
     g.moveTo(x, y);
@@ -3263,6 +3309,7 @@ function chunk(b) {
     if (rr() < 0.85) g.fillRect(16 + i * 12, 102 - 9, 6, 16);
     if (rr() < 0.85) g.fillRect(102 - 9, 16 + i * 12, 16, 6);
   }
+  yield;
   // kerb and slabs
   const [lot, kind] = GROUND[b.k] || ((b.f || b.an) === 'coll' && ['#4b4735', 1]) || [camp ? '#544d48' : '#55504e', 0];
   g.fillStyle = '#26242699';
@@ -3296,6 +3343,7 @@ function chunk(b) {
   g.fillStyle = lot;
   g.fillRect(ST, ST, b.w + over, b.h + over);
   g.globalAlpha = 1;
+  yield;
   for (let i = 0; i < 9; i++)
     blot(
       ST + r2(0, b.w),
@@ -3305,6 +3353,7 @@ function chunk(b) {
       rr() < 0.55 ? '#191613' : kind === 1 ? '#8a7a48' : '#8a8078',
       '30'
     );
+  yield;
   if (kind === 1 || kind === 3) {
     // trodden paths with crumbling edges, and tufts where nobody walks
     const a = ST + b.w * 0.5,
@@ -3333,6 +3382,7 @@ function chunk(b) {
       g.restore();
     }
     for (let i = 0; i < 90; i++) {
+      if (i % 30 === 0) yield;
       const x = ST + r2(6, b.w - 2),
         y = ST + r2(6, b.h - 2),
         k = rr(),
@@ -3367,12 +3417,14 @@ function chunk(b) {
       }
     }
     for (let i = 0; i < 60; i++) {
+      if (i % 30 === 0) yield;
       const x = ST + (rr() < 0.5 ? r2(0, 12) : r2(0, b.w)),
         y = ST + (rr() < 0.5 ? r2(0, 12) : r2(0, b.h));
       tuft(g, x, y, rr(), r2(0.35, 0.75)); // weeds, mostly where the lot meets the kerb
     }
   }
   g.restore();
+  yield;
   for (let i = 0; i < 7; i++) {
     const px = rr() > 0.5 ? r2(10, 90) : r2(90, CW - 30),
       py = px < 95 ? r2(10, CH - 30) : r2(12, 84),
@@ -3380,6 +3432,7 @@ function chunk(b) {
       a = rr() * 3;
     puddle(g, px, py, pr, a, rr);
   }
+  yield;
   for (let i = 0; i < (kind === 1 || kind === 3 ? 130 : 46); i++) {
     g.save();
     const near_ = rr() < 0.5;
@@ -3391,6 +3444,7 @@ function chunk(b) {
     g.fill();
     g.restore();
   }
+  yield;
   for (let i = 0; i < 5; i++) blot(r2(0, CW), r2(0, CH), r2(24, 70), r2(16, 44), '#0d0a0b', '66');
   g.fillStyle = '#2a2829';
   g.beginPath();
@@ -3408,6 +3462,7 @@ function chunk(b) {
   g.fillRect(200, 84, 26, 5);
   g.fillRect(84, 300, 5, 26);
   g.translate(-(b.x - ST), -(b.y - ST));
+  yield;
   if (b.f)
     floorLook(
       g,
@@ -3415,6 +3470,7 @@ function chunk(b) {
       b.f,
       seeded(b.x + 7)
     );
+  yield;
   if (b.ad === 'E' || b.ad === 'S' || b.ad === 'Y') {
     const m = baseOf(b.an);
     floorLook(
@@ -3424,10 +3480,13 @@ function chunk(b) {
       seeded(m.x + 7)
     );
   }
-  for (const h of b.blds || [])
+  for (const h of b.blds || []) {
+    yield;
     h.f && HOMELOOK[h.f] && ['hq', 'smith'].includes(h.k)
       ? floorLook(g, { x: h.x, y: h.y, w: h.w, h: h.h, rug: h.rooms[0].rug }, h.f, seeded(h.x + 5))
       : floorOf(g, h, h.st === 'works' ? '#55504d' : h.st === 'glass' || h.st === 'store' ? '#67625c' : '#64503f', rr);
+  }
+  yield;
   // floors are painted plain; this is the grit trodden into them
   g.save();
   g.beginPath();
@@ -3454,6 +3513,7 @@ function chunk(b) {
       g.fillRect(b.x + b.w / 2 + r2(-62, 58), b.y + b.h / 2 + r2(-54, 66), r2(2, 13), r2(1, 5));
     g.restore();
   }
+  yield;
   for (const s of b.sol || []) {
     const { x, y, w, h } = s;
     if (s.t === 'water') pondIn(g, x, y, w, h, r2);
@@ -3477,9 +3537,8 @@ function chunk(b) {
       g.lineWidth = m;
       g.strokeRect(h.x - m / 2, h.y - m / 2, h.w + m, h.h + m);
     }
+  yield;
   if (b.silt) siltGround(g, b, r2, blot);
-  cache.set(k, o);
-  return o;
 }
 function puddle(g, x, y, R_, a, rr) {
   // standing water: a wandering edge, dark at the rim, the sky lying in it

@@ -538,6 +538,7 @@ const LTX = -0.5,
 const FLCV = document.createElement('canvas');
 let FLG = null;
 const PXO = [0, 0, 0]; // the painter's answer
+const unlit = m => !(m.r || m.g || m.b || m.L[0] || m.L[1] || m.L[2] || m.paint?.some(v => v));
 let HOLE = 0; // how sunk the dot being painted is, on a face
 function paintDots(i0, M_, S, ss, w, ox, oy, from) {
   // light every dot laid down since `from`, and hand them to the page
@@ -576,8 +577,13 @@ function paintDots(i0, M_, S, ss, w, ox, oy, from) {
             continue;
           }
           was = id;
-          const { P, N, A, T, m } = M_[id],
-            t = TR[i],
+          const { P, N, A, T, m } = M_[id];
+          if (unlit(m)) {
+            // painted for its glow alone, with the lights off: nothing to work out
+            PXO[0] = PXO[1] = PXO[2] = 0;
+            continue;
+          }
+          const t = TR[i],
             i0_ = T[t] * 3,
             i1 = T[t + 1] * 3,
             i2 = T[t + 2] * 3,
@@ -879,7 +885,11 @@ function flushFlesh() {
     at.h = h;
     if (w < 1 || h < 1) any = 0;
     else {
-      ss = w * h > 420000 || (!LV && !DETAIL) ? 1 : 2; // on Low the street is drawn plainly
+      // on Low the street is drawn plainly, and so is what is painted with the lights off, where only the glow will show
+      ss =
+        w * h > 420000 || (!LV && !DETAIL) || L_.every(p => typeof p[1] === 'function' || p[1].every(M_ => unlit(M_.m)))
+          ? 1
+          : 2;
       ox = (at.x - e) * ss;
       oy = (at.y - f) * ss;
       if (FLCV.width < w || FLCV.height < h) {

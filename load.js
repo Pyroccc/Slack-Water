@@ -87,8 +87,8 @@ function nextScene() {
 if (!NOLOAD) setTimeout(nextScene, 1200);
 
 /* ---------- what has to be ready ---------- */
-function paintNear(x, y, far) {
-  // streets, walls and roofs, nearest first
+function paintNear(x, y, far, slowly) {
+  // streets, walls and roofs, nearest first. Slowly: a job that gives back true has more to do
   const J = [];
   for (const [, b] of blocks
     .map(b => [hyp(b.x + b.w / 2 - x, b.y + b.h / 2 - y), b])
@@ -97,7 +97,7 @@ function paintNear(x, y, far) {
     .slice(0, 34)) {
     if (b.wm) continue;
     b.wm = 1;
-    J.push(() => chunk(b));
+    J.push(() => (slowly ? blockAhead(b) : chunk(b)));
     for (const o of b.segs)
       if (o.z && o.k !== 'gas') {
         if (o.ey) J.push(() => facade(o.k, o.v, o.w, o.z, 0, o.base, o.col, o));
@@ -116,7 +116,13 @@ let lastMe = null;
   };
 }
 function loadJobs() {
-  const J = [...Object.keys(SAK).map(k => () => sa(k)), ...EARTHS, () => gdSheets(G.own)], // what the anomalies are painted with, and the ground on the map
+  const J = [
+      ...Object.keys(SAK).map(k => () => sa(k)),
+      ...EARTHS,
+      ...[0, 1, 2, 3, 4, 5].map(i => () => ragOf(i)),
+      ...[0, 1, 2, 3, 4, 5, 6, 7, 8].map(i => () => tuftOf(i)),
+      () => gdSheets(G.own)
+    ], // what the anomalies are painted with, and the ground on the map
     o = here(),
     on = () => AC?.state === 'running';
   J.push(() => {
@@ -216,7 +222,6 @@ function loadJobs() {
 function tune(then) {
   // see how fast this device really draws, and settle the picture quality now instead of in front of you
   if (SET.gfx || G.in || document.hidden) return setTimeout(then, 100);
-  const goal = SET.half ? 33.4 : 16.7;
   let F = [],
     l = 0,
     rounds = 0,
@@ -234,8 +239,9 @@ function tune(then) {
       return requestAnimationFrame(go);
     }
     const m = F.slice(3).sort((a, b) => a - b)[6];
+    const goal = goalMs(resI);
     if (m > goal * 1.32 && resI < STEPS.length - 1 && ++rounds < 5) {
-      step_Q(m > goal * 2.2 && resI < STEPS.length - 2 ? 2 : 1);
+      step_Q(m > goal * 2.2 && resI < STEPS.length - 2 && (goal > 16 || resI + 2 <= MEDIUM) ? 2 : 1);
       setLevel();
       for (k = 0; k < 2; k++)
         try {
@@ -364,11 +370,11 @@ function loadUp() {
   ride.after((...a) => {
     if (!riding || NOLOAD) return;
     const g = GATE[riding.o.to],
-      J = paintNear(g.x, g.y, 1000);
+      J = paintNear(g.x, g.y, 1000, 1);
     const step = () => {
       if (!riding || !J.length) return;
-      J.shift()();
-      setTimeout(step, 24);
+      if (J[0]() !== true) J.shift();
+      setTimeout(step, 12);
     };
     setTimeout(step, 500);
   });

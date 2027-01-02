@@ -61,6 +61,7 @@ function repaintAll() {
     for (const k in m) delete m[k];
   for (const L of [RATLAS, GRAF, SMK, SPOOL, LPOOL, LFP, BPOOL, FP, BSP, SHP, TORN, TUFTS]) L.length = 0;
   ectoMade = 0;
+  LAID.b = null;
   if (G) ectoMake();
   size();
 }

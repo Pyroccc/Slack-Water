@@ -1972,6 +1972,145 @@ const tests = {
   },
 
   // a fast screen has to be used, evenly, and game time must match real time at any refresh rate
+  async 'a block painted in pieces comes out the same as one painted at once'(page) {
+    const bad = await page.evaluate(() => {
+      frame = () => {};
+      const wrong = [], keep = Math.random;
+      const look = o => {
+        const d = new Uint32Array(o.getContext('2d').getImageData(0, 0, o.width, o.height).data.buffer);
+        let h = 0;
+        for (let i = 0; i < d.length; i++) h = (Math.imul(h, 31) + d[i]) | 0;
+        return h;
+      };
+      const kinds = new Map(blocks.map(b => [isRural(b.c, b.r) + (b.silt ? ' silt' : '') + (b.f ? ' base' : ''), b]));
+      for (const [k, b] of kinds) {
+        const key = b.c + ',' + b.r;
+        cache.delete(key);
+        const whole = look(chunk(b));
+        cache.delete(key);
+        let n = 0;
+        while (blockAhead(b)) if (++n > 500) break;
+        if (n < 5) wrong.push(`${k} took only ${n} pieces`);
+        if (n > 500) wrong.push(`${k} is never finished`);
+        else if (look(cache.get(key)) !== whole) wrong.push(`${k} looks different in pieces`);
+        // wanted at once while another is half done
+        cache.delete(key);
+        blockAhead(b);
+        blockAhead(b);
+        const other = blocks.find(q => q !== b && !cache.has(q.c + ',' + q.r));
+        if (other) chunk(other);
+        if (look(chunk(b)) !== whole) wrong.push(`${k} looks different when it is hurried`);
+      }
+      return wrong;
+    });
+    if (bad.length) throw new Error(bad.join('; '));
+  },
+
+  async 'a crowd takes turns being painted, and you come first'(page) {
+    const r = await page.evaluate(() => {
+      frame = () => {};
+      newGame('pick');
+      running = true;
+      LOADING = 0;
+      G.nextTurn = 1e6;
+      const m = baseOf('pick');
+      [G.x, G.y] = [m.x - 50, m.y + m.h + 300];
+      camx = G.x;
+      camy = G.y;
+      ents = [];
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * 6.28, e = mkMan('lock', G.x + Math.cos(a) * 110, G.y + Math.sin(a) * 110, { rk: i % 4 });
+        e.ang = a;
+        ents.push(e);
+      }
+      ents = ents.filter(e => los(G.x, G.y, e.x, e.y)); // some of them stand behind a wall
+      for (let i = 0; i < 60; i++) {
+        tick += 1 / 120;
+        draw();
+      }
+      const shown = () => ents.map(e => e._f?.[0]), fresh = ents.map(() => 1e9), b0 = bake;
+      const unseen = shown().filter(v => !v).length;
+      let now = 0, most = 0, mine = 1e9;
+      bake = (...a) => {
+        if (!benchD) now++;
+        return b0(...a);
+      };
+      // everyone turns at once, you too
+      const was = shown(), my = PELAST.get(G)?.k;
+      for (const e of ents) e.ang += 1.6;
+      G.ang += 1.6;
+      let i = 0;
+      for (; i < 90; i++) {
+        tick += 1 / 120;
+        now = 0;
+        draw();
+        most = Math.max(most, now);
+        if (PELAST.get(G)?.k !== my) mine = Math.min(mine, i);
+        shown().forEach((k, j) => k !== was[j] && (fresh[j] = Math.min(fresh[j], i)));
+      }
+      bake = b0;
+      return { people: ents.length, unseen, mine, last: Math.max(...fresh), most };
+    });
+    if (r.people < 5 || r.unseen || r.mine > 4 || r.last > 75 || r.most > 7) throw new Error(JSON.stringify(r));
+  },
+
+  async 'the kick of the camera dies down as fast at 120 frames a second as at 60'(page) {
+    const r = await page.evaluate(() => {
+      frame = () => {};
+      newGame('pick');
+      running = true;
+      const keep = PACE.step, out = [];
+      for (const hz of [60, 120]) {
+        kick[0] = 10;
+        shake = 5;
+        PACE.step = 1 / hz;
+        for (let i = 0; i < hz / 10; i++) update(1 / hz);
+        out.push([kick[0], shake]);
+      }
+      PACE.step = keep;
+      return out;
+    });
+    for (const i of [0, 1]) if (Math.abs(r[0][i] - r[1][i]) > 0.05 * r[0][i] + 0.01) throw new Error(JSON.stringify(r));
+  },
+
+  async 'Auto graphics gives up detail for 120 frames a second, but no more than down to Medium'(page) {
+    const bad = await page.evaluate(() => {
+      frame = () => {};
+      running = true;
+      LOADING = 0;
+      const wrong = [], keep = { ...SET }, ref = PACE.ref;
+      // work: how long a picture takes at each step of the quality; hz: the screen
+      const play = (hz, work, start, secs = 60, fps = 120) => {
+        SET.gfx = 0;
+        SET.half = 0;
+        SET.fps = fps;
+        PACE.ref = 1000 / hz;
+        PACE.n = paceMin();
+        resI = start;
+        slow = fastT = climbed = jank = jn = settle = 0;
+        upAt = -99;
+        tick = 100;
+        for (const end = tick + secs; tick < end; ) {
+          const ms = Math.ceil(work[resI] / PACE.ref - 1e-6) * PACE.ref, got = Math.max(ms, PACE.n * PACE.ref);
+          tick += got / 1000;
+          watchSpeed(got);
+        }
+        return resI;
+      };
+      const say = (what, got, ok) => ok(got) || wrong.push(`${what}: step ${got}`);
+      say('a fast PC keeps everything', play(120, [5, 5, 5, 5, 5, 5], 0), v => v === 0);
+      say('a little less is enough', play(120, [10, 7, 6, 5, 5, 5], 0), v => v === 1);
+      say('too slow for 120 stops at Medium', play(120, [15, 14, 13, 12, 11, 10], 0), v => v === 2);
+      say('too slow for 60 goes on down', play(120, [40, 36, 30, 24, 14, 12], 0), v => v === 4);
+      say('a screen of 60 is as before', play(60, [15, 14, 13, 12, 11, 10], 0), v => v === 0);
+      say('a limit of 60 is as before', play(120, [15, 14, 13, 12, 11, 10], 0, 60, 60), v => v === 0);
+      Object.assign(SET, keep);
+      PACE.ref = ref;
+      return wrong;
+    });
+    if (bad.length) throw new Error(bad.join('; '));
+  },
+
   async 'frames come evenly on fast screens'(page) {
     const bad = await page.evaluate(() => {
       const wrong = [], keep = frame;

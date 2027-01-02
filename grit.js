@@ -34,8 +34,11 @@ const BSZ = {
       id = e.k === 'stoker' ? ((tick * 8) | 0) % 4 : ((tick * 2.1 + e.id * 0.37) | 0) % 4,
       k = `${e.k},${go | 0},${ph},${an},${id},${q.join('.')},${z.toFixed(2)}`;
     let c = BST.get(k);
-    if (!c && PNT > qPB() && e._f && e._f[1] === z && BST.get(e._f[0])) c = BST.get(e._f[0]);
-    else Object.defineProperty(e, '_f', { value: [k, z], writable: true, configurable: true });
+    const was = e._f && e._f[1] === z && BST.get(e._f[0]);
+    if (!c && !LITO && !mayPaint(e, was ? undefined : UNSEEN)) {
+      if (!was) return;
+      c = was;
+    } else Object.defineProperty(e, '_f', { value: [k, z], writable: true, configurable: true });
     if (!c) {
       PNT++;
       if (BST.size >= (lowQ ? 90 : 130)) {
