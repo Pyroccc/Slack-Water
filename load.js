@@ -102,17 +102,7 @@ function paintNear(x, y, far) {
     .slice(0, 34)) {
     if (b.wm) continue;
     b.wm = 1;
-    J.push(
-      () => {
-        RAWC = 1;
-        try {
-          chunk(b);
-        } finally {
-          RAWC = 0;
-        }
-      },
-      () => chunk(b)
-    );
+    J.push(() => chunk(b));
     for (const o of b.segs)
       if (o.z && o.k !== 'gas') {
         if (o.ey) J.push(() => facade(o.k, o.v, o.w, o.z, 0, o.base, o.col, o));
@@ -131,7 +121,7 @@ let lastMe = null;
   };
 }
 function loadJobs() {
-  const J = [...Object.keys(SAK).map(k => () => sa(k)), () => gdSheets(G.own)], // what the anomalies are painted with, and the ground on the map
+  const J = [...Object.keys(SAK).map(k => () => sa(k)), ...EARTHS, () => gdSheets(G.own)], // what the anomalies are painted with, and the ground on the map
     o = here(),
     on = () => AC?.state === 'running';
   J.push(() => {
@@ -144,16 +134,9 @@ function loadJobs() {
     },
     () => rideGL && LV > 0 && !calm && rideGL()
   );
-  for (const k of new Set([
-    ...G.guns.filter(Boolean).map(g => gunKind(g.k)),
-    'pistol',
-    'rifle',
-    'shot',
-    'smg',
-    'heavy'
-  ]))
+  for (const k of new Set([...G.guns.filter(Boolean).map(g => voiceOf(g.k)[0]), ...Object.keys(VOICE)]))
     J.push(() => {
-      if (on() && !BAKED[k]?.length) keepShot(k, bakeShot(k, AC.sampleRate));
+      if (on() && !TAKES[k]?.length) bakeShot(k);
     });
   J.push(() => {
     $('#load u').innerHTML = G.inv

@@ -238,7 +238,7 @@ function openTip() {
   running = false;
   inp.fire = 0;
   $('#tiptx').innerHTML =
-    `<b>You can only save beside a lit bonfire</b>, every 5 minutes at a base or every 10 at any other fire. Nothing saves by itself.<br><br>Every faction keeps one burning in its yard. The nearest lit fire is <b>${d} m</b> away. Out in the city, light one with matches.`;
+    `<b>You can only save beside a lit bonfire</b>, every 5 minutes at a base or every 10 at any other fire. Nothing saves by itself.<br><br>Every faction keeps one burning in its yard. The nearest lit fire is <b>${d} m</b> away. Out in the city most fire pits are empty: put in 5 wood, then light it with matches.`;
   $('#tip').hidden = false;
 }
 $('#tipok').addEventListener('click', () => {

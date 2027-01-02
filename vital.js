@@ -71,7 +71,7 @@ const BEASTD = {
   Wader: 'Run through by a Wader',
   Tollman: 'Beaten down by a Tollman',
   Fitter: 'Pinned and cut by a Fitter',
-  Towmule: 'Trampled by a Towmule',
+  Scute: 'Gored by a Scute',
   Gullet: 'Choked in silt by a Gullet',
   Spindle: 'Leapt on by a Spindle',
   Stoker: 'Burned by a Stoker'

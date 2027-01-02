@@ -187,9 +187,8 @@ function unseat(e, thrown) {
   creature = (e, L) => {
     if (!e.rider || LITO || e.fall) return c0(e, L);
     worn(e.x, e.y, 216, () => boarArt(e, L), e);
-    const r = e.rider,
-      d = hyp(e.x - G.x, e.y - G.y);
-    if (d < 420) LBL.push([d < 260 ? '\u25BC Boar rider' : '\u25BC', e.x, e.y, '#e8543a', 104]);
+    const r = e.rider;
+    nameTag(e, '\u25BC Boar rider', '#e8543a', 104);
     if (r.hp < r.max) {
       const p = iso(e.x, e.y, 98);
       X.fillStyle = '#000a';

@@ -462,7 +462,13 @@ const ITEMS = {
   roe: { name: 'Glass roe', kg: 0.1, val: 55, t: 'trophy', d: 'From a Mudlark.' },
   clapper: { name: 'Bell clapper', kg: 0.3, val: 160, t: 'trophy', d: 'From a Tollman.' },
   pin: { name: 'Dress pin', kg: 0.02, val: 130, t: 'trophy', d: 'From a Fitter.' },
-  shoe: { name: 'Drowned horseshoe', kg: 0.5, val: 300, t: 'trophy', d: 'From a Towmule.' },
+  shoe: {
+    name: 'Drowned horseshoe',
+    kg: 0.5,
+    val: 300,
+    t: 'trophy',
+    d: 'Cut out of a Scute. It eats along the bottom of the canal.'
+  },
   valve: { name: 'Sluice valve', kg: 0.3, val: 105, t: 'trophy', d: 'From a Gullet.' },
   needle: { name: 'Loom needle', kg: 0.05, val: 80, t: 'trophy', d: 'From a Spindle.' },
   clinker: { name: 'Firebox clinker', kg: 0.4, val: 190, t: 'trophy', d: 'From a Stoker. Still warm.' },
@@ -484,7 +490,13 @@ const ITEMS = {
     t: 'gear',
     d: 'Holds one piece of drift. Without one, drift leaks silt, even on your belt.'
   },
-  fork: { name: 'Tuning fork', kg: 0.3, val: 2600, t: 'gear', d: 'Needed to temper drift at a bench.' },
+  fork: {
+    name: 'Drift breaker',
+    kg: 0.3,
+    val: 2600,
+    t: 'gear',
+    d: 'Finds the note a piece of drift is held together by, and plays it. The drift comes apart into dark orange crystals. Also needed to temper drift at a bench.'
+  },
   tool1: { name: 'Hand tools', kg: 1.2, val: 900, t: 'tool', d: 'Opens basic recipes.' },
   tool2: { name: "Machinist's roll", kg: 2, val: 3200, t: 'tool', d: 'Opens advanced recipes.' },
   tool3: { name: "Master's chest", kg: 3, val: 9000, t: 'tool', d: 'Opens every recipe.' },
@@ -670,7 +682,7 @@ const BEASTS = {
   wader: { name: 'Wader', hp: 80, sp: 118, dmg: 17, r: 14, col: '#5b6470', drop: 'rib', pack: 2, cd: 1.1 },
   toll: { name: 'Tollman', hp: 150, sp: 74, dmg: 22, r: 16, col: '#7c6a45', drop: 'clapper', pack: 1, cd: 1.5 },
   fitter: { name: 'Fitter', hp: 130, sp: 230, dmg: 30, r: 13, col: '#d9cbb6', drop: 'pin', pack: 1, cd: 1.2 },
-  mule: { name: 'Towmule', hp: 420, sp: 92, dmg: 44, r: 24, col: '#4a3a38', drop: 'shoe', pack: 1, cd: 2 },
+  mule: { name: 'Scute', hp: 420, sp: 92, dmg: 44, r: 24, col: '#4a3a38', drop: 'shoe', pack: 1, cd: 2 },
   gullet: { name: 'Gullet', hp: 95, sp: 92, dmg: 12, r: 15, col: '#5b6a4a', drop: 'valve', pack: 1, cd: 1.3 },
   spindle: { name: 'Spindle', hp: 58, sp: 128, dmg: 15, r: 13, col: '#7a746b', drop: 'needle', pack: 2, cd: 0.9 },
   stoker: { name: 'Stoker', hp: 230, sp: 66, dmg: 26, r: 18, col: '#3b3432', drop: 'clinker', pack: 1, cd: 1.6 }
@@ -687,7 +699,7 @@ const BEASTLORE = {
   toll: 'Hurries between bells and rings. Every ring calls Mudlarks. Kill it first.',
   fitter:
     'A dress form from the collar floor. It stands stiff while you stare, and rounds skip off it. Look away and it comes, soft. Nobody can stare for ever.',
-  mule: 'A canal mule that drowned in harness. It charges in straight lines.'
+  mule: 'A river sturgeon that got up and walked, with plates down its back and two tusks. It is blind. It swims under the paving and comes up beneath whatever is loud: guns, running, things breaking. Creep or stand still and it loses you; thrown scrap sends it somewhere else. Watch for the red ring and step out of it. Badly hurt, it goes off to hide and mend, so follow the blood.'
 };
 const KITS = {
   pick: ['tender', 'coat', 'a38s', 30],

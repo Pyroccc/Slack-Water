@@ -176,39 +176,6 @@ function lanePts(c, r, v, amp = 1, n = 14) {
   }
   return P;
 }
-const TMEAD = () =>
-  rtile('meadow', 512, 512, (g, r, w, h) => {
-    g.fillStyle = '#4a4c33';
-    g.fillRect(0, 0, w, h);
-    for (let i = 0; i < 46; i++)
-      softB(
-        g,
-        r() * w,
-        r() * h,
-        30 + r() * 90,
-        24 + r() * 60,
-        ['#2f331f5c', '#6e6a4350', '#5a5a3a50', '#3a3d2660'][(r() * 4) | 0],
-        w,
-        h
-      );
-    for (let i = 0; i < 2600; i++) {
-      const x = r() * w,
-        y = r() * h,
-        l = 3 + r() * 6;
-      g.strokeStyle = ['#6d7348', '#7f7b4c', '#39412a', '#59623c', '#8a8054'][(r() * 5) | 0] + 'a0';
-      g.lineWidth = 1;
-      g.beginPath();
-      g.moveTo(x, y);
-      g.lineTo(x - l * 0.8 + r() * 2, y - l * 0.8 + r() * 2);
-      g.stroke();
-    }
-    for (let i = 0; i < 60; i++) {
-      g.fillStyle = ['#8c6a34', '#7a3f22', '#a39a88'][(r() * 3) | 0] + '90';
-      g.beginPath();
-      g.ellipse(r() * w, r() * h, 1.6 + r() * 1.6, 1 + r(), r() * 3, 0, 7);
-      g.fill();
-    }
-  });
 const patOf = (g, t) => {
   const p = g.createPattern(t, 'repeat');
   p.setTransform?.(new DOMMatrix().scale(t.sx, t.sy));
@@ -239,27 +206,43 @@ function layLane(g, P, t, r) {
       });
       g.stroke();
     };
+  // a way through: solid along the middle, torn along both sides
+  const worn = (w, sheet, a) =>
+    seep(
+      g,
+      patOf(g, sheet),
+      s => {
+        s.lineCap = s.lineJoin = 'round';
+        s.lineWidth = w * 0.72;
+        s.beginPath();
+        P.forEach((p, i) => (i ? s.lineTo(...p) : s.moveTo(...p)));
+        s.stroke();
+        for (let i = 1; i < P.length; i++)
+          for (let j = 0; j < 4; j++) {
+            const u = r(),
+              [x0, y0] = P[i - 1],
+              [x1, y1] = P[i],
+              l = hyp(x1 - x0, y1 - y0) || 1,
+              d = (j % 2 ? 1 : -1) * w * (0.3 + r() * 0.12),
+              z = Math.max(5, w * (0.14 + r() * 0.12));
+            dab(s, x0 + (x1 - x0) * u - ((y1 - y0) / l) * d, y0 + (y1 - y0) * u + ((x1 - x0) / l) * d, z, r());
+          }
+      },
+      a
+    );
   if (t === 2) {
-    run(74, '#5b5340', 0.35);
-    run(64, '#6b6149', 0.55);
-    run(54, patOf(g, TROAD()));
-    side(-26, 1.6, '#b9ae9266', 0.8);
-    side(26, 1.6, '#b9ae9266', 0.8);
+    worn(82, TDIRT(), 0.8);
+    worn(62, TROAD(), 1);
     g.setLineDash([24, 22]);
-    run(2.6, '#c9a94e', 0.5);
+    run(2.6, '#c9a94e', 0.42);
     g.setLineDash([]);
   } else if (t === 1) {
-    run(50, '#5d5238', 0.3);
-    run(41, '#6a5c42', 0.6);
-    run(35, patOf(g, TDIRT()));
-    run(33, '#7a6a4b', 0.34);
-    side(-8.5, 6, '#3b3021', 0.5);
-    side(8.5, 6, '#3b3021', 0.5);
-    run(5, '#5c6038', 0.42);
-  } else {
-    run(13, '#5f5238', 0.28);
-    run(7, '#75664a', 0.4);
-  }
+    worn(50, TDIRT(), 1);
+    side(-8.5, 7, '#2e2519', 0.2);
+    side(8.5, 7, '#2e2519', 0.2);
+    side(-8.5, 3.6, '#2e2519', 0.3);
+    side(8.5, 3.6, '#2e2519', 0.3);
+  } else worn(20, TDIRT(), 0.75);
   g.globalAlpha = 1;
 }
 // Bare silt creeping into a green tile: solid at the shared edge, scattered patches further in.
@@ -267,17 +250,15 @@ function siltBleed(g, x0, y0, dc, dr, rnd_) {
   const reach = 150,
     along = dc ? CH : CW,
     at = (a, d) => (dc ? [x0 + (dc < 0 ? d : CW - d), y0 + a] : [x0 + a, y0 + (dr < 0 ? d : CH - d)]);
-  g.fillStyle = patOf(g, TDIRT());
-  g.beginPath();
-  for (let i = 0; i < 190; i++) {
-    const near = i < 80,
-      d = near ? rnd_() * 16 - 4 : rnd_() ** 1.9 * reach,
-      p = at(rnd_() * along, d),
-      s = near ? 14 + rnd_() * 16 : (5 + rnd_() * 20) * (1.1 - d / reach);
-    g.moveTo(p[0] + s, p[1]);
-    g.ellipse(p[0], p[1], s, s * (0.55 + rnd_() * 0.4), rnd_() * 3, 0, 7);
-  }
-  g.fill();
+  seep(g, patOf(g, TDIRT()), m => {
+    for (let i = 0; i < 190; i++) {
+      const near = i < 80,
+        d = near ? rnd_() * 16 - 4 : rnd_() ** 1.9 * reach,
+        p = at(rnd_() * along, d),
+        s = near ? 18 + rnd_() * 20 : (7 + rnd_() * 25) * (1.1 - d / reach);
+      dab(m, p[0], p[1], s, rnd_());
+    }
+  });
 }
 function greenOver(o, b) {
   const { c, r } = b,
@@ -297,18 +278,15 @@ function greenOver(o, b) {
   g.fillRect(x0 - 2, y0 - 2, ST + e, CH + 6);
   g.fillRect(x0 - 2, y0 - 2, CW + 6, ST + e);
   if (!paved) {
-    g.beginPath();
-    for (let i = 0; i < 74; i++) {
-      const v = i % 2,
-        a = ST + R_() * (v ? b.h : b.w),
-        d = ST + 2 + R_() * 20,
-        s = 7 + R_() * 17,
-        x = x0 + (v ? d : a),
-        y = y0 + (v ? a : d);
-      g.moveTo(x + s, y);
-      g.ellipse(x, y, s, s * (0.6 + R_() * 0.4), R_() * 3, 0, 7);
-    }
-    g.fill();
+    seep(g, pat, m => {
+      for (let i = 0; i < 90; i++) {
+        const v = i % 2,
+          a = ST + R_() * (v ? b.h : b.w),
+          d = ST + 2 + R_() * 20,
+          s = 10 + R_() * 21;
+        dab(m, x0 + (v ? d : a), y0 + (v ? a : d), s, R_());
+      }
+    });
   }
   // the far edges of the block are grass too, so two fields meet as one
   if (!paved)
@@ -317,17 +295,13 @@ function greenOver(o, b) {
       [isRural(c, r + 1), 0]
     ])
       if (far) {
-        g.beginPath();
-        for (let i = 0; i < 26; i++) {
-          const a = ST + R_() * (v ? b.h : b.w),
-            s = 6 + R_() * 14,
-            d = (v ? CW : CH) - R_() * 16,
-            x = x0 + (v ? d : a),
-            y = y0 + (v ? a : d);
-          g.moveTo(x + s, y);
-          g.ellipse(x, y, s, s * 0.7, 0, 0, 7);
-        }
-        g.fill();
+        seep(g, pat, m => {
+          for (let i = 0; i < 34; i++) {
+            const a = ST + R_() * (v ? b.h : b.w),
+              d = (v ? CW : CH) - R_() * 16;
+            dab(m, x0 + (v ? d : a), y0 + (v ? a : d), 9 + R_() * 17, R_());
+          }
+        });
       }
   if (!b.silt)
     for (const [dc, dr] of [
@@ -369,20 +343,11 @@ function greenOver(o, b) {
       const t = (v ? KV : KH)[a + ',' + z] || (hq_(a, z, v + 8) < 0.3 ? -1 : 0);
       if (t === (T || -1)) layLane(g, lanePts(a, z, v), t < 0 ? 0 : t, R_);
     }
-  for (let i = 0; i < 240; i++) {
+  for (let i = 0; i < 64; i++) {
     const v = i % 2,
       a = R_() * (v ? CH : CW),
-      d = R_() * 104,
-      x = x0 + (v ? d : a),
-      y = y0 + (v ? a : d),
-      l = 4 + R_() * 6;
-    g.strokeStyle = ['#7d8152', '#93895a', '#454d30'][(R_() * 3) | 0];
-    g.globalAlpha = 0.55;
-    g.lineWidth = 1;
-    g.beginPath();
-    g.moveTo(x, y);
-    g.lineTo(x - l * 0.7 + R_() * 2, y - l * 0.7 + R_() * 2);
-    g.stroke();
+      d = R_() * 104;
+    tuft(g, x0 + (v ? d : a), y0 + (v ? a : d), R_(), 0.5 + R_() * 0.55);
   }
   g.globalAlpha = 1;
   for (const s of b.sol || [])

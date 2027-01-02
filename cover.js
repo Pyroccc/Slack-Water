@@ -140,13 +140,20 @@ const stanceTick = hookable(function stanceTick(dt) {
   if (snapTo) {
     snapTo.l -= dt;
     const d = hyp(snapTo.x - G.x, snapTo.y - G.y);
-    if (d < 4 || snapTo.l <= 0) {
-      const n = d < 9 && snapTo.next?.length ? snapTo.next : null;
-      if (n) {
-        const q = n.shift();
-        q.next = n;
-        snapTo = q;
-      } else snapTo = null;
+    const n = snapTo.next?.length ? snapTo.next : null,
+      to = snapTo.to; // where the run ends, when it was a run to a chosen spot
+    if (n && d < (snapTo.l <= 0 ? 9 : 4)) {
+      const q = n.shift();
+      q.next = n;
+      q.to = to;
+      snapTo = q;
+    } else if (!n && d < (to ? 0.5 : 4)) {
+      if (to) [G.x, G.y] = [to.x, to.y]; // exactly on the mark
+      snapTo = null;
+    } else if (snapTo.l <= 0) {
+      // something held you up: look for the way again, twice at most
+      snapTo = null;
+      if (to?.n > 0 && openAt(to.x, to.y, 11)) slideTo(to.x, to.y, to.n - 1);
     } else {
       const v = Math.min(d, (snapTo.v || 190) * dt);
       G.step = (G.step || 0) + v;
@@ -162,38 +169,8 @@ const drawCross = hookable(function drawCross() {
   if (!stance || !cross || !running || LAZ.on) return;
   const [x, y] = toScreen(cross.x, cross.y),
     g = gun(),
-    s = 6 + (g ? GUNS[g.k].spread * 60 : 0) + (1 - clamp(steady, 0, 1)) * 12 + moving / 14 + (fireT > 0 ? 7 : 0),
-    on = cross.e;
-  X.lineCap = 'butt';
-  for (const [c, w] of [
-    ['#0009', 5],
-    [on ? '#ff3b26' : '#e8402c', 2.4]
-  ]) {
-    X.strokeStyle = c;
-    X.lineWidth = w;
-    X.beginPath();
-    for (const [a, b] of [
-      [1, 0],
-      [-1, 0],
-      [0, 1],
-      [0, -1]
-    ]) {
-      X.moveTo(x + a * s, y + b * s);
-      X.lineTo(x + a * (s + 13), y + b * (s + 13));
-    }
-    X.stroke();
-  }
-  X.fillStyle = '#ff3b26';
-  X.beginPath();
-  X.arc(x, y, 2.4, 0, 7);
-  X.fill();
-  if (on) {
-    X.strokeStyle = '#ff3b26';
-    X.lineWidth = 1.5;
-    X.beginPath();
-    X.arc(x, y, s + 6, 0, 7);
-    X.stroke();
-  }
+    s = 6 + (g ? GUNS[g.k].spread * 60 : 0) + (1 - clamp(steady, 0, 1)) * 12 + moving / 14 + (fireT > 0 ? 7 : 0);
+  drawReticle(x, y, s, 'red', cross.e);
 });
 function takeCover(e, dt, D) {
   // people in a fight run for something low, duck, and pop up to shoot

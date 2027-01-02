@@ -70,7 +70,9 @@ function pressed(c) {
   for (const a of actsOf(c)) {
     if (!running) return;
     keys[a] = 1;
-    DO_[a]?.();
+    if (a === 'use')
+      useDown(); // by the supply crate it waits to see if the key is held
+    else DO_[a]?.();
   }
 }
 function released(c) {
@@ -80,10 +82,12 @@ function released(c) {
     keys[a] = 0;
     if (a === 'fire') inp.fire = 0;
     if (a === 'aim' && aimH) aimH = 2;
+    if (a === 'use') useUp();
   }
 }
 function letGo() {
   DOWN_.clear();
+  useT = 0;
   for (const k in keys) keys[k] = 0;
   if (inp.mouse) inp.fire = 0;
   if (aimH) aimH = 2;
@@ -98,6 +102,67 @@ function letGo() {
       if (G.stam < 3) winded = true;
       if (G.stam > 30) winded = false;
     }
+  });
+}
+
+/* ---------- the main stash, from the supply crate ---------- */
+// A press uses what is in reach, as anywhere. Held, by the supply crate, it opens the chest on the base's second floor
+const USEHOLD = 380;
+let useT = 0; // when the key or button went down, while it could still turn into a hold
+function crateNear() {
+  // the base whose supply crate is in reach, if they let you upstairs
+  if (!running || G.in) return null;
+  return (
+    FK.find(f => {
+      const [x, y] = supSpot(f);
+      return hyp(x - G.x, y - G.y) < 74 && !hostileAt(f);
+    }) || null
+  );
+}
+function mainStash() {
+  useT = 0;
+  const f = crateNear();
+  if (f) openPanel({ t: 'chest', f });
+}
+function useDown() {
+  if (crateNear() && !using) useT = performance.now();
+  else doUse();
+}
+function useUp() {
+  if (!useT) return;
+  useT = 0;
+  if (running) doUse();
+}
+{
+  const u = $('#use'),
+    b = document.createElement('button');
+  b.id = 'ustash';
+  b.textContent = 'Main stash';
+  b.hidden = true;
+  b.addEventListener('click', () => {
+    audioOn();
+    mainStash();
+  });
+  u.after(b);
+  document.head.insertAdjacentHTML(
+    'beforeend',
+    '<style>#ustash{position:absolute;background:none!important;border:0 solid #0000!important;border-radius:0!important;border-image:var(--p-bn) 32 fill/16px/0 repeat!important;color:#1b1510!important;text-shadow:0 1px 0 #fff6;filter:drop-shadow(0 2px 2px #0009);font-weight:700;white-space:nowrap;min-height:48px;padding:7px 15px;zoom:var(--hz,1)}#ustash:active{filter:brightness(.78)}.kbm #ustash::before,.padon #ustash::before{content:"Hold " var(--uk);display:inline-grid;place-items:center;height:22px;padding:0 6px;margin-right:7px;border-radius:4px;background:#17100e;color:#efe4cf;font:700 14px/1 Barlow,sans-serif;box-sizing:border-box}.padon #ustash::before{content:"Hold A";border-radius:11px;background:#3f8f4a;color:#fff}</style>'
+  );
+  let was = '';
+  updateHud.after(() => {
+    if (useT && !running) useT = 0;
+    if (useT && performance.now() - useT > USEHOLD) return mainStash();
+    const on = !!crateNear();
+    if (b.hidden === on) b.hidden = !on;
+    if (!on) return (was = '');
+    // it sits on top of the button for the crate itself, wherever that is on this screen
+    const s = [LW, LH, u.hidden, u.textContent, document.documentElement.className, document.body.className].join();
+    if (s === was || u.hidden) return;
+    was = s;
+    const c = getComputedStyle(u);
+    b.style.bottom = parseFloat(c.bottom) + u.offsetHeight + 8 + 'px';
+    b.style.left = SET.lefty && !padLive ? c.left : 'auto';
+    b.style.right = SET.lefty && !padLive ? 'auto' : c.right;
   });
 }
 addEventListener(
@@ -450,7 +515,8 @@ $('#pb').addEventListener('contextmenu', e => {
 let gtab = 'show',
   rst = 0,
   knote = '';
-const GT = { show: 'Display', sound: 'Sound', ctrl: 'Controls', play: 'Game' };
+const GT = { play: 'Game', show: 'Display', sound: 'Sound', ctrl: 'Controls' };
+const midGame = () => G && !G.dead && /\b(play|paused)\b/.test(document.body.className); // not on the title, where the last game may still be in memory
 const segs = (h, L) =>
     `<div><h3>${h}</h3><div class="seg">${L.map(([v, l, on, off]) => `<button data-gr="${v}" class="${on ? 'on' : ''}" ${off ? 'disabled' : ''}>${l}</button>`).join('')}</div></div>`,
   onoff = (h, k) =>
@@ -503,12 +569,18 @@ const GP_ = {
         [2, 'High']
       ].map(([v, l]) => ['set:gfx:' + v, l, (SET.gfx || 0) === v])
     )}<small class="kh" style="grid-column:1/-1;margin-top:-4px">${SET.gfx ? 'Low is the smoothest and easiest on the battery: simple shadows, no fog, plainer figures.' : `${COARSE ? 'Phone' : 'Computer'} detected. Auto is on ${['low', 'medium', 'high'][LV]} right now.${COARSE ? ' High adds body-shaped shadows.' : ''}`}</small>${segs(
-      'Frame rate',
+      'Frame rate limit',
+      [30, 60, 120, 200].map(v => ['fps:' + v, v, fpsMax() === v])
+    )}<small class="kh" style="grid-column:1/-1;margin-top:-4px">The most frames a second. 30 saves battery. No limit can pass what your screen shows, and the game settles on an even rate if it cannot keep up.</small>${segs(
+      'FPS counter',
       [
-        ['set:half:0', '60', !SET.half],
-        ['set:half:1', '30, saves battery', !!SET.half]
+        ['fpsc:0', 'Off', !SET.showfps],
+        ['fpsc:1', 'On', !!SET.showfps]
       ]
-    )}${onoff('Film grain', 'grain')}${onoff('Screen shake', 'shake')}${onoff('Lightning', 'flash')}${segs('Blood', [
+    )}${segs('Stamina bar', [
+      ['set:stamup:0', 'Below slots', !SET.stamup],
+      ['set:stamup:1', 'Above slots', !!SET.stamup]
+    ])}${onoff('Film grain', 'grain')}${onoff('Screen shake', 'shake')}${onoff('Lightning', 'flash')}${segs('Blood', [
       ['set:blood:0', 'Reduced', !SET.blood],
       ['set:blood:1', 'Full', !!SET.blood]
     ])}</div>${scrBox()}`,
@@ -552,7 +624,7 @@ const GP_ = {
     ])}${segs('Fill empty quick slots', [
       ['aqoff', 'Off', SET.autoq === 0],
       ['aqon', 'On', SET.autoq !== 0]
-    ])}</div><h3>Reset the tutorial</h3><p>Clears your progress in the playable tutorial and shows every pop-up tip in the game again. Your saves are not touched.</p><button data-gr="tutreset" class="${rst === 1 ? 'warn' : ''}">${rst === 2 ? 'Tutorial reset' : rst === 1 ? 'Press again to reset' : 'Reset the tutorial'}</button>${G && document.body.className.includes('play') ? '<h3>This game</h3><button data-gr="menu">Main menu</button>' : ''}`
+    ])}</div><h3>Reset the tutorial</h3><p>Clears your progress in the playable tutorial and shows every pop-up tip in the game again. Your saves are not touched.</p><button data-gr="tutreset" class="${rst === 1 ? 'warn' : ''}">${rst === 2 ? 'Tutorial reset' : rst === 1 ? 'Press again to reset' : 'Reset the tutorial'}</button>`
 };
 drawGear = () => {
   const b = $('#gbox'),
@@ -566,7 +638,7 @@ drawGear = () => {
     )
     .join(
       ''
-    )}</div><div class="gw">${GP_[gtab]()}</div><button data-gr="close" class="go">Done</button><small class="ver">Slack Water, ${PATCH}</small>`;
+    )}</div><div class="gw">${GP_[gtab]()}</div><div class="acts gend">${midGame() ? '<button data-gr="menu">Back to main menu</button>' : ''}<button data-gr="close" class="go">Done</button></div><small class="ver">Slack Water, ${PATCH}</small>`;
   if (same) b.querySelector('.gw').scrollTop = st;
 };
 function resetTutorial() {
@@ -617,6 +689,14 @@ function resetTutorial() {
         const [a, i] = k.dataset.kb.split(':');
         CAP = { a, i: +i };
         knote = '';
+        drawGear();
+      } else if (v?.startsWith('fps:')) {
+        eat();
+        setFps(+v.slice(4));
+        drawGear();
+      } else if (v?.startsWith('fpsc:')) {
+        eat();
+        showFps(+v.slice(5));
         drawGear();
       } else if (v?.startsWith('set:')) {
         eat();
@@ -720,7 +800,7 @@ if (!TOUCH) {
   tt = 'keys';
 }
 TP.keys = () =>
-  `<p>Every key can be changed in <b>Settings, Controls</b>.</p>${KACT.map(([g, L]) => `<h3>${g}</h3>${pmap(L.map(([a, l]) => [KB[a].filter(Boolean).map(codeName).join(' or ') || 'No key', l]))}`).join('')}<h3>In menus</h3>${pmap(
+  `<p>Every key can be changed in <b>Settings, Controls</b>.</p>${KACT.map(([g, L]) => `<h3>${g}</h3>${pmap(L.map(([a, l]) => [KB[a].filter(Boolean).map(codeName).join(' or ') || 'No key', l]))}`).join('')}<p>Hold <b>${kn('use')}</b> by the supply crate to open your main stash, the chest on the second floor.</p><h3>In menus</h3>${pmap(
     [
       ['Left mouse', 'Choose, or drag to move, wear and combine'],
       ['Right mouse', 'Equip it, use it, or take it'],
@@ -740,7 +820,7 @@ TP.keys = () =>
   ])}`;
 document.head.insertAdjacentHTML(
   'beforeend',
-  `<style>#gearm #gbox{display:flex!important;align-items:stretch!important;flex-direction:column;gap:8px;width:min(760px,100%)!important;max-height:calc(var(--vh)*100 - 28px);padding:14px 18px 12px}#gbox h2{margin:0}#gbox .gtabs{flex:none}#gbox .gtabs button{font-weight:700}#gbox .gw{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 4px 6px 0}#gbox .gw>button{width:100%;margin-top:10px}#gbox .gset{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:0 18px}#gbox .vols{margin:8px 0}#gbox .go{flex:none;margin:0}#gbox .ver{flex:none}#gbox .msr label{display:grid!important;grid-template-columns:138px minmax(0,1fr) 52px!important;gap:10px}#gbox .msr b{width:auto;text-align:right}#gbox .g3k{display:grid;gap:6px;grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}#gbox .g3k button{margin:0;width:100%}#gbox .gtabs button{padding-left:4px;padding-right:4px;min-width:0}#gbox .vols{max-width:none;width:100%}#gbox .scr{margin:0}#gbox .warn{background:#a8402e;color:#fff}.kh{display:block}.kt{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(330px,100%),1fr));gap:4px 22px;align-items:center}.kt h3{grid-column:1/-1}.kr{display:grid;grid-template-columns:minmax(0,1fr) 104px 104px;gap:5px;align-items:center;font-size:14.5px}.kr button{min-height:34px;padding:4px 6px;font-size:13.5px;background:#231e1d;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.kr button em{opacity:.5;font-style:normal}.kr .cap{background:#e3c17e!important;color:#17100e!important}.kbm #use::before,.kbm #thumbs #ta::before{content:var(--uk);display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 5px;margin-right:7px;border-radius:4px;background:#17100e;color:#efe4cf;font:700 14px/1 Barlow,sans-serif;box-sizing:border-box}@media(max-width:420px){.kr{grid-template-columns:minmax(0,1fr) 84px 84px}}</style>`
+  `<style>#gearm #gbox{display:flex!important;align-items:stretch!important;flex-direction:column;gap:8px;width:min(760px,100%)!important;max-height:calc(var(--vh)*100 - 28px);padding:14px 18px 12px}#gbox h2{margin:0}#gbox .gtabs{flex:none}#gbox .gtabs button{font-weight:700}#gbox .gw{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 4px 6px 0}#gbox .gw>button{width:100%;margin-top:10px}#gbox .gset{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:0 18px}#gbox .vols{margin:8px 0}#gbox .gend{flex:none;display:flex;gap:8px;margin:0}#gbox .gend button{flex:1 1 0;min-width:0;margin:0}#gbox .ver{flex:none}#gbox .msr label{display:grid!important;grid-template-columns:138px minmax(0,1fr) 52px!important;gap:10px}#gbox .msr b{width:auto;text-align:right}#gbox .g3k{display:grid;gap:6px;grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}#gbox .g3k button{margin:0;width:100%}#gbox .gtabs button{padding-left:4px;padding-right:4px;min-width:0}#gbox .vols{max-width:none;width:100%}#gbox .scr{margin:0}#gbox .warn{background:#a8402e;color:#fff}.kh{display:block}.kt{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(330px,100%),1fr));gap:4px 22px;align-items:center}.kt h3{grid-column:1/-1}.kr{display:grid;grid-template-columns:minmax(0,1fr) 104px 104px;gap:5px;align-items:center;font-size:14.5px}.kr button{min-height:34px;padding:4px 6px;font-size:13.5px;background:#231e1d;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.kr button em{opacity:.5;font-style:normal}.kr .cap{background:#e3c17e!important;color:#17100e!important}.kbm #use::before,.kbm #thumbs #ta::before{content:var(--uk);display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 5px;margin-right:7px;border-radius:4px;background:#17100e;color:#efe4cf;font:700 14px/1 Barlow,sans-serif;box-sizing:border-box}@media(max-width:420px){.kr{grid-template-columns:minmax(0,1fr) 84px 84px}}</style>`
 );
 
 // Ctrl and W together close a browser tab, and no page can stop that key. So ask first if it happens in the middle of a game, and take the keys over in full screen, where that is allowed.

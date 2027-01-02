@@ -18,7 +18,7 @@ Object.assign(ITEMS, {
   u_wader: rare('Wader beak', 0.3, 290, 'Brass at the tip. It clicks shut by itself at night.'),
   u_toll: rare('Tollman ear', 0.2, 430, 'Bronze, and warm. Hold it up and you hear a bell far away.'),
   u_fitter: rare('Fitter thimble', 0.05, 520, 'Grown, not made. It fits you exactly.'),
-  u_mule: rare('Towmule tooth', 0.6, 980, 'Worn flat by a hundred years of the same bit.'),
+  u_mule: rare('Scute tooth', 0.6, 980, 'Worn flat on canal stone.'),
   u_gullet: rare('Gullet pearl', 0.2, 480, 'River silt, swallowed until it shone.'),
   u_spindle: rare('Spindle fang', 0.1, 350, 'Hollow, threaded, and very sharp.'),
   u_stoker: rare('Stoker heart', 0.8, 760, 'A coal that will not go out. Keep it off the cloth.'),
@@ -641,7 +641,7 @@ function stow(i) {
 const BASIC = i =>
   ['med', 'food'].includes(ITEMS[i.k]?.t) ||
   isBlade(i.k) ||
-  ['matches', 'whet', 'chalk', 'tin', 'alcohol', 'perox'].includes(i.k) ||
+  ['matches', 'batt', 'whet', 'chalk', 'tin', 'alcohol', 'perox'].includes(i.k) ||
   ITEMS[i.k]?.t === 'sound' ||
   (ITEMS[i.k]?.t === 'ammo' && G.guns.some(g => g && GUNS[g.k].cal === ITEMS[i.k].cal));
 function stowAll(keep) {

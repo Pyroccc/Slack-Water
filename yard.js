@@ -17,6 +17,8 @@ const CARLOOT = [
     ['aspirin', 1, 4],
     ['perox', 2, 5],
     ['matches', 1, 1],
+    ['batt', 1, 1],
+    ['batt', 1, 1], // twice: cars are the likeliest place
     ['coffee', 1, 1],
     ['whet', 1, 1],
     ['tin', 1, 1],

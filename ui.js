@@ -56,6 +56,7 @@ function load(o) {
     startWorld();
     G.marks ??= [];
     G.back ??= null;
+    G.dtool ??= null;
     using = null;
     stance = strafe = false;
     cross = null;
@@ -195,11 +196,13 @@ const oneTool = t => count('tool' + t) || count('tool' + t, G.stash),
 const find = id =>
   G.inv.find(i => sameId(i.id || i.k, id)) ||
   G.stash.find(i => sameId(i.id || i.k, id)) ||
+  (sameId(G.relay?.id, id) ? G.relay : null) ||
   G.guns.find(g => sameId(g?.id, id)) ||
   G.belt.find(b => sameId(b.id, id)) ||
   (sameId(G.suit?.id, id) ? G.suit : null) ||
   (sameId(G.head?.id, id) ? G.head : null) ||
-  (sameId(G.back?.id, id) ? G.back : null);
+  (sameId(G.back?.id, id) ? G.back : null) ||
+  (sameId(G.dtool?.id, id) ? G.dtool : null);
 const rm = i => {
   G.inv = G.inv.filter(o => o !== i);
   G.stash = G.stash.filter(o => o !== i);
@@ -223,9 +226,11 @@ const valOf = i =>
               ? [420, 1500, 4200, 9800][i.q] * (0.8 + (i.k.length % 4) * 0.15)
               : i.part
                 ? (115 * GUNS[i.k].g * i.cond) / 100
-                : ITEMS[i.k].cond
-                  ? (ITEMS[i.k].val * (i.cond ?? 100)) / 100
-                  : ITEMS[i.k].val;
+                : i.k === 'dtool'
+                  ? ITEMS.dtool.val * (0.85 + (0.15 * i.cond) / 100) // flat, it only wants batteries
+                  : ITEMS[i.k].cond
+                    ? (ITEMS[i.k].val * (i.cond ?? 100)) / 100
+                    : ITEMS[i.k].val;
 const isHome = () => !!houseHere();
 const atBench = () => isHome() || view?.role === 'tech';
 let healLimb = null;
@@ -323,6 +328,11 @@ const ACT = {
       if (G.head) G.inv.push(G.head);
       G.head = i;
     }
+    if (i.k === 'dtool') {
+      rm(i);
+      if (G.dtool) G.inv.push(G.dtool);
+      G.dtool = i;
+    }
     if (i.drift || i.hide) {
       if (G.belt.length >= S.slots) {
         msg = 'No free belt slot. Better suits have more.';
@@ -339,6 +349,7 @@ const ACT = {
       if (!G.guns[G.cur]) G.cur = G.guns[1 - G.cur] ? 1 - G.cur : G.cur;
     } else if (i.pack) G.back = null;
     else if (i.hat) G.head = null;
+    else if (i.k === 'dtool') G.dtool = null;
     else if (i.suit) {
       G.inv.push(...G.belt);
       G.belt = [];
@@ -358,7 +369,7 @@ const ACT = {
     const i = find(v);
     if (i.t === 'quest') return;
     rm(i);
-    let c = corpses.find(c => c.bag && hyp(c.x - G.x, c.y - G.y) < 40);
+    let c = corpses.find(c => c.bag && !c.ecto && hyp(c.x - G.x, c.y - G.y) < 40);
     if (!c)
       corpses.push((c = { x: G.x, y: G.y, ang: 0, man: 1, f: G.f, inv: [], l: 400, name: 'Dropped bag', bag: 1 }));
     c.inv.push(i);
@@ -395,16 +406,6 @@ const ACT = {
       msg = 'Cut it up for cloth.';
     } else if (i.part) {
       give('scrap', 1);
-    } else if (ITEMS[i.k].t === 'ammo') {
-      const n = Math.min(10, i.n),
-        h = i.n - n;
-      give('powder', Math.ceil(n * 0.25));
-      if (rnd() < 0.7) give('scrap', 1);
-      i.n = h;
-      if (h > 0) {
-        stats();
-        return;
-      }
     }
     rm(i);
     sel = null;
@@ -436,7 +437,7 @@ const ACT = {
       o = G.inv.find(q => q.drift && q !== i && q.k === i.k && q.q === i.q),
       t = Object.keys(ITEMS).find(k => ITEMS[k].t === 'trophy' && count(k) >= i.q + 1);
     if (!count('fork') || !o || !t || i.q >= 3) {
-      msg = 'Tempering needs a tuning fork, two matching pieces of drift and trophies.';
+      msg = 'Tempering needs a drift breaker, two matching pieces of drift and trophies.';
       return;
     }
     take(t, i.q + 1);
@@ -448,12 +449,8 @@ const ACT = {
   melt(v) {
     const i = find(v);
     rm(i);
-    give('wire', 6 + i.q * 8);
-    {
-      const k = pick(['oil', 'umech', 'ubody', 'uopt', 'antib', 'gk2']);
-      give(k, k === 'antib' ? 5 : 1);
-    }
-    msg = 'The drift came apart into useful things.';
+    G.cry = crystals() + cryOf(i);
+    msg = `${nameOf(i)} came apart into ${cryWord(cryOf(i))}.`;
     sel = null;
   },
   craft(v) {
@@ -738,6 +735,7 @@ function stockOf(f) {
   if (rnd() < 0.6) add('amk', 1);
   if (rnd() < 0.7) add('axe', 1);
   add('matches', 2);
+  add('batt', RI(2, 4));
   add('sound1', 1);
   add('scrap', 3, 5);
   add('cloth', 3, 5);
@@ -830,7 +828,7 @@ function row(i, act = 'sel', right = '') {
 function detail(i) {
   const v = i.id || i.k,
     D = defOf(i),
-    on = G.guns.includes(i) || G.suit === i || G.head === i || G.back === i || G.belt.includes(i),
+    on = G.guns.includes(i) || G.suit === i || G.head === i || G.back === i || G.dtool === i || G.belt.includes(i),
     inStash = G.stash.includes(i);
   let h = '';
   if (isBlade(i.k)) h += `<p><b>${bladeNote(i.k)}</b></p>`;
@@ -872,7 +870,8 @@ function detail(i) {
     h +=
       `<p>${D.d}</p><p>${fxs(i)}</p>${i.tin ? `<p>Sealed in lead: it leaks nothing.${on ? '' : ' It works once it is on your belt.'}</p>` : '<p class="bad">Not in a lead tin: it leaks silt into you, in your pack or on your belt.</p>'}<div class="acts">${i.tin ? btn('tinout', 'Take out of tin', v) : btn('tinin', 'Put in tin', v, '', !count('tin'))}` +
       (on ? btn('off', 'Take off belt', v) : btn('equip', 'Put on belt', v));
-    if (!on && atBench()) h += btn('temper', 'Temper', v) + btn('melt', 'Break down', v);
+    if (!on) h += meltBtn(i, v);
+    if (!on && atBench()) h += btn('temper', 'Temper', v);
     else if (!on) h += '<small>Temper drift at a bench or with a technician.</small>';
   } else if (i.part) h += `<p>Fits the ${GUNS[i.k].name}. Select that gun to fit it.</p><div class="acts">`;
   else
@@ -882,20 +881,9 @@ function detail(i) {
       kitJobs(i) +
       (i.k === 'cell' ? btn('cell', 'Fit to your suit', v, '', !(G.suit?.bat < 99)) : '') +
       sharpen(i);
-  if (!on) {
+  if (!on && i !== G.relay) {
     if (i.gun || i.suit || i.hat || i.pack || i.hide || i.part || ITEMS[i.k]?.t === 'ammo')
-      h +=
-        ITEMS[i.k]?.t === 'ammo'
-          ? btn(
-              'strip',
-              smithKit()
-                ? `Break 10 for powder (kit: ${Math.round(smithKit().cond)} left)`
-                : 'Break down: needs an ammo smithing kit',
-              v,
-              '',
-              !smithKit()
-            )
-          : btn('strip', 'Take apart', v);
+      h += ITEMS[i.k]?.t === 'ammo' ? roundsBtn(i, v) : stripBtn(i, v);
     if (isHome()) h += btn('stash', inStash ? 'Take out' : 'Put in crate', v);
     if (!inStash && i.k !== 'plate') h += btn('drop', 'Drop', v, '', 0, 'bad');
   }
@@ -942,15 +930,7 @@ const PAGE = {
     return `<p class="sum">${money(G.cash)}<span class="${S.kg > S.carry ? 'bad' : ''}">${S.kg.toFixed(1)} of ${S.carry.toFixed(0)} kg</span></p>${S.loose ? `<p class="bad">${S.loose} loose drift is leaking silt into you. Carry a lead tin for each.</p>` : ''}<h3>On you</h3>${list([...G.guns.filter(Boolean), G.suit, ...G.belt].filter(Boolean))}<h3>In the pack</h3>${list(sorted(G.inv)) || '<p>Empty.</p>'}`;
   },
   body() {
-    return `<h3>Limbs</h3><div class="parts">${Object.keys(LIMB).map(limbRow).join('')}</div><p>Bandages heal the ${INJ} layer. Above 50 it slowly fades back to 50, so while a part is at 70 or more, take ibuprofen or antibiotics. One dose makes every part at 70 or more ${SND} again.</p><h3>Condition</h3><div class="parts">${[
-      ['Food', G.food],
-      ['Water', G.water],
-      ['Rest', G.rest]
-    ]
-      .map(([l, v]) => `<div><span>${l}</span>${bar(v, 100, condC(v))}<small>${Math.round(v)}</small></div>`)
-      .join(
-        ''
-      )}<div><span>Silt</span>${bar(G.silt, 100, 'bad')}<small>${Math.round(G.silt)}</small></div><div><span>Bleeding</span>${bar(G.bleed, 6, 'bad')}<small>${G.bleed > 0.1 ? 'yes' : 'no'}</small></div></div><h3>Protection</h3><p>Armor ${S.armor.toFixed(0)}, snag resist ${S.env.toFixed(0)}, speed ${S.speed >= 0 ? '+' : ''}${S.speed.toFixed(0)}%, quiet ${S.stealth.toFixed(0)}.</p><h3>Medicine and food</h3>${list(sorted(G.inv.filter(i => ['med', 'food'].includes(ITEMS[i.k]?.t)))) || '<p>None.</p>'}`;
+    return `<h3>Limbs</h3><div class="parts">${Object.keys(LIMB).map(limbRow).join('')}</div><p>Bandages heal the ${INJ} layer. Above 50 it slowly fades back to 50, so while a part is at 70 or more, take ibuprofen or antibiotics. One dose makes every part at 70 or more ${SND} again.</p><h3>Protection</h3><p>Armor ${S.armor.toFixed(0)}, snag resist ${S.env.toFixed(0)}, speed ${S.speed >= 0 ? '+' : ''}${S.speed.toFixed(0)}%, quiet ${S.stealth.toFixed(0)}.</p><h3>Medicine and food</h3>${list(sorted(G.inv.filter(i => ['med', 'food'].includes(ITEMS[i.k]?.t)))) || '<p>None.</p>'}`;
   },
   make() {
     const at = atBench();
@@ -1087,7 +1067,7 @@ function openPanel(v, t) {
   filt = 'all';
   msg = '';
   render();
-  $('#pb').scrollTop = 0;
+  $('#pb').scrollTop = !view && tab === 'body' && G.pts ? Math.max(0, $('#lvpts').offsetTop - 6) : 0; // straight to the points, if there are any
   document.body.className = 'paused';
 }
 function closePanel() {
@@ -1206,6 +1186,7 @@ function doUse() {
         give(k, scavN(RI(a, b)), inv);
       }
       if (rnd() < 0.2) give('matches', 1, inv);
+      if (rnd() < 0.15) give('batt', 1, inv);
       if (rnd() < 0.22)
         inv.push(
           newGun(
@@ -1292,6 +1273,7 @@ function hud() {
     Object.keys(LIMB)
       .map(k => (isWhite(k) ? 'w' : 'y') + pcOf(partPc(k)))
       .join() +
+    (G.relay ? 'r' + Math.round(G.magic || 0) : '') +
     Math.round(psOf()) +
     (G.look?.fem ? 'f' : 'm');
   if (sig !== hud.s) {
@@ -1299,7 +1281,6 @@ function hud() {
     $('#fig').innerHTML = figure(1);
   }
   put('#purse', money(G.cash));
-  put('#worst', `P/S ${pcOf(psOf() / 100)}%`);
   const qs = G.quick.map(k => k + count(k)).join();
   if (qs !== hud.q) {
     hud.q = qs;
@@ -1310,7 +1291,7 @@ function hud() {
       )
       .join('');
   }
-  cls('#lamp', 'ib' + (G.lamp ? ' on' : ''));
+  cls('#lamp', 'ib' + (G.lamp ? ' on' : '') + (G.torch <= 10 ? ' bad' : G.torch <= 25 ? ' low' : ''));
   const sup = G.tasks.filter(t => t.t === 'fetch'),
     tk = G.tasks.find(t => t.id === G.track && t.t !== 'fetch');
   put(
@@ -1330,11 +1311,26 @@ function hud() {
                 : '')
           : STORY[storyNow()][0]
   );
-  wid($('#h-st').firstChild, clamp(G.stam, 0, 100));
+  {
+    // stamina drains from both ends to the middle. Faint while full, clearer as it goes
+    const v = clamp(G.stam / (100 + S.stam), 0, 1).toFixed(2);
+    if (hud.sm !== v) {
+      hud.sm = v;
+      $('#quick').style.setProperty('--stam', v);
+      $('#quick').style.setProperty('--stamo', v > 0.99 ? 0.45 : 0.9);
+    }
+    if (hud.su !== !!SET.stamup) document.documentElement.classList.toggle('stamup', (hud.su = !!SET.stamup)); // below the quick slots, or above
+  }
   const g = gun();
   put(
     '#ammo',
-    g ? (reload > 0 ? 'Reloading' : jammed ? 'Jammed' : g.mag + ' / ' + count('a' + GUNS[g.k].cal + g.am)) : 'No gun'
+    g
+      ? reload > 0 && !RL?.one
+        ? 'Reloading'
+        : jammed
+          ? 'Jammed'
+          : g.mag + ' / ' + count('a' + GUNS[g.k].cal + g.am)
+      : 'No gun'
   );
   put('#gun', g ? GUNS[g.k].name + ' ' + ROMAN[GUNS[g.k].g] + ', ' + gunAvg(g) + '%' : '');
   if (hud.gt !== g?.k) {
@@ -1344,21 +1340,30 @@ function hud() {
   cls('#ammo', g && (jammed || g.mag <= magOf(g) * 0.25) ? 'bad' : '');
   const st = [];
   if (G.bleed > 0.2) st.push('Bleeding');
-  if (G.food < 25) st.push('Hungry');
-  if (G.water < 25) st.push('Thirsty');
-  if (G.rest < 20) st.push('Tired');
   if (S.kg > S.carry) st.push('Overloaded');
   else if (S.crowd) st.push('Out of pack space');
   put('#hst', st.join(', '));
+  {
+    // needs that have begun to hurt, in words over the quick slots
+    const t = [G.food < 25 && 'Hungry', G.water < 25 && 'Thirsty', G.rest < 20 && 'Tired'].filter(Boolean).join(', ');
+    if (hud.nt !== t) {
+      hud.nt = t;
+      $('#needt').innerHTML = t && `<span>${t}</span>`;
+    }
+  }
   const h = Math.floor(G.t / 60),
     mi = Math.floor(G.t % 60);
   put('#clock', `Day ${G.day}, ${h % 12 || 12}:${String(mi).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`);
   put(
     '#turn',
     G.turn === 2
-      ? 'The Turn'
+      ? {
+          build: `The Turn is building${sheltered(G.x, G.y) || inPower() ? '' : ', find walls'}`,
+          peak: 'The Turn',
+          ease: 'The Turn is easing'
+        }[turnPhase()]
       : G.turn === 1
-        ? `Turn in ${Math.ceil(G.nextTurn)}s${sheltered(G.x, G.y) ? ', sheltered' : ', find walls'}`
+        ? `Turn in ${Math.ceil(G.nextTurn)}s${sheltered(G.x, G.y) ? ', sheltered' : inPower() ? ', armored' : ', find walls'}`
         : ''
   );
   cls('#turn', G.turn ? 'hot' : '');
@@ -1560,10 +1565,7 @@ const HB = {
   stance: () => setStance(),
   strafe: () => setStrafe(),
   reload: () => startReload(),
-  lamp: () => {
-    G.lamp = G.lamp ? 0 : 1;
-    sfx('click');
-  },
+  lamp: () => torchToggle(),
   swap: swapGun,
   use: () => doUse(),
   menu: () => openPanel(null, 'pack'),
@@ -1651,6 +1653,7 @@ function frame(t) {
   }
   last = t;
   if (running && !LOADING) watchSpeed(real * 1000);
+  if (!running || LOADING) FPSC.fresh = 1;
   if (!G || document.body.className === 'title' || LOADING) return;
   if (running) {
     update(dt);
@@ -1664,6 +1667,7 @@ function frame(t) {
   }
   drawn = !running;
   paceDone(performance.now() - w0_, gap_, t);
+  if (running) fpsSeen(gap_, t);
 }
 let drawn = false;
 let waitId = 0;

@@ -93,3 +93,67 @@ function settleBoxes(L) {
     if (done) return;
   }
 }
+
+/* ---------- what is inside, seen through a roof that is fading ---------- */
+// A big building is drawn as several pieces, and the furniture is sorted in among them. So a shelf lands on top of the
+// far piece of roof and under the near one. That is fine once the roof is nearly gone, but while it is still solid the
+// shelf looks as if it sticks out through it. Nothing inside shows until the roof is half gone, and then it fades in.
+const ROOFSEEN = [0.5, 0.15]; // how solid the roof is when the inside starts to show, and when it shows in full
+const throughRoof = h => clamp((ROOFSEEN[0] - (h.fa ?? 1)) / (ROOFSEEN[0] - ROOFSEEN[1]), 0, 1);
+// the building a queued thing stands in, for everything that belongs under a roof. Doors and birds are on the outside
+function roofOver([, t, o, box]) {
+  if (t === 0) return o.ib;
+  if (t === 7) return box?.ib;
+  if (t === 2 || t === 6 || o.x > W) return null;
+  return inBld(blockAt(o.x, o.y), o.x, o.y);
+}
+const veilC = document.createElement('canvas'),
+  veilX = veilC.getContext('2d');
+let veiling = false;
+// true if the thing was drawn faint here, or not at all. It is painted on its own first, so that all of it fades as one
+const drawPlain = drawQueue;
+function drawVeiled(q, nd) {
+  if (veiling || G.in) return false;
+  const h = roofOver(q);
+  if (!h || h === CUT) return false;
+  const a = throughRoof(h);
+  if (a >= 1) return false;
+  if (a <= 0) return true;
+  const [, t, o, box] = q,
+    b = t === 0 ? o : t === 7 ? box : { x: o.x - 8, y: o.y - 8, w: 16, h: 16, z: 100 },
+    m = M0[0],
+    pad = 40,
+    l = Math.floor(iso(b.x, b.y + b.h)[0] - pad),
+    top = Math.floor(iso(b.x, b.y, Math.max(b.z || 0, 90))[1] - pad),
+    w = Math.ceil((iso(b.x + b.w, b.y)[0] + pad - l) * m),
+    d = Math.ceil((iso(b.x + b.w, b.y + b.h)[1] + pad - top) * m),
+    oX = X,
+    oM = M0;
+  // whole pixels from the real frame, so nothing shifts as it turns solid
+  const ox = Math.round(M0[1] + l * m),
+    oy = Math.round(M0[2] + top * m);
+  if (ox > cv.width || oy > cv.height || ox + w < 0 || oy + d < 0) return true;
+  veiling = true;
+  // only ever made larger, because a new size costs more than the drawing does
+  if (veilC.width < w || veilC.height < d) {
+    veilC.width = Math.max(veilC.width, w);
+    veilC.height = Math.max(veilC.height, d);
+  }
+  X = veilX;
+  X.setTransform(1, 0, 0, 1, 0, 0);
+  X.clearRect(0, 0, w, d);
+  M0 = [m, oM[1] - ox, oM[2] - oy];
+  try {
+    drawPlain([q], nd);
+  } finally {
+    X = oX;
+    M0 = oM;
+    veiling = false;
+  }
+  X.setTransform(1, 0, 0, 1, 0, 0);
+  X.globalAlpha = a;
+  X.drawImage(veilC, 0, 0, w, d, ox, oy, w, d);
+  X.globalAlpha = 1;
+  upright();
+  return true;
+}

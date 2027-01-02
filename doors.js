@@ -578,7 +578,8 @@ function drawDoor(o) {
           y: Math.min(p0[1], p1[1]),
           w: Math.abs(p0[0] - p1[0]),
           h: Math.abs(p0[1] - p1[1]),
-          z: 60
+          z: 60,
+          ib: front ? null : o.b // a door in a far wall is behind the roof
         }
       ]);
     }

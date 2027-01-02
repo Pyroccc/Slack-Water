@@ -272,12 +272,12 @@ Object.assign(ACT, {
     if (G.vow || hostile(f) || G.lvl < 10) return;
     G.vow = { f, foe: o, n: Math.min(VNEED - 1, purged(o)) };
     vowPin(o);
-    msg = 'Agreed. The house arrow points to them.';
+    msg = 'Agreed. The base arrow points to them.';
     foley('gun', 0.8);
   },
   vowpin: o => {
     vowPin(o);
-    msg = 'The house arrow points to them.';
+    msg = 'The base arrow points to them.';
     foley('dial', 0.7);
   },
   vowoff: f => {

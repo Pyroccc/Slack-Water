@@ -16,10 +16,177 @@ const DESK = { viewport: { width: 1600, height: 900 } };
 const NEEDS_LAB = [
   'the test room holds everybody, and every one of them can be fought in the pit',
   'ammo sorts from weakest to best in every shop, the pack and the test room',
-  'a Vacant fights back in the pit'
+  'a Vacant fights back in the pit',
+  'a Scute comes up in the pit and can be beaten there'
 ];
 
+// one section of the tutorial, or the way out of it, by a player who only ever goes where the green points and presses what is green.
+// Fights are won for them.
+const followGreen = from => async page => {
+  const stuck = await page.evaluate(async from => {
+    const wait = ms => new Promise(r => setTimeout(r, ms)),
+      shown = e => e && e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden',
+      bad = [];
+    keepSet(SCHK, CHAP.map((_, i) => i).slice(0, from));
+    startSchool();
+    for (let c = from; c < Math.min(from + 1, CHAP.length); c++) {
+      let step = '', since = performance.now(), dark = 0, left = 0;
+      while (performance.now() - since < 14000) {
+        await wait(110);
+        if (!SCH) return [...bad, 'thrown out of the tutorial'];
+        if (SCH.hub && left) break;
+        const s = cardOf(), name = SCH.hub ? 'the hall' : s.t;
+        if (!SCH.hub) left = 1;
+        if (name !== step) {
+          step = name;
+          since = performance.now();
+          dark = 0;
+        }
+        if (SCH.dn && !$('#limbs').hidden) closeLimb(''); // the step was done as the picker came up: shut it, as anybody would
+        if (SCH.dn || using || snapTo || reload > 0) {
+          since = performance.now(); // under way, however slow the machine
+          continue;
+        }
+        if (!$('#scn').hidden) bad.push(`${step}: asks for a tap on the card`);
+        if (pageOpen()) {
+          if (!shown($('#spb .go'))) bad.push(`${step}: no way on in the book`);
+          ($('#spb [data-sp=done]') || $('#spb .go')).click();
+          continue;
+        }
+        const p = s.at?.(), c_ = schCue(),
+          lit = [...document.querySelectorAll('.schg, .schl')].filter(shown);
+        if (!$('#limbs').hidden || !$('#panel').hidden) {
+          const b = lit.find(e => e.closest('#limbs, #panel'));
+          if (b) {
+            dark = 0;
+            b.click();
+          } else if (++dark > 8) {
+            bad.push(`${step}: nothing green in ${view ? view.t : tab}`);
+            closePanel();
+          }
+          continue;
+        }
+        if (!p && !c_) {
+          if (++dark > 8) {
+            bad.push(`${step}: nothing green in the street`);
+            dark = -1e9;
+          }
+          continue;
+        }
+        dark = 0;
+        if (c_ && c_[0] && c_[3] && TOUCH && !lit.includes($(c_[3])) && c_[3] !== '#comp') {
+          await wait(200);
+          if (schCue() === c_ && !shown($(c_[3]))) bad.push(`${step}: ${c_[3]} is not on the screen`);
+        }
+        if (s.t === 'Run') SCH.run = 1;
+        if (s.t === 'Parry') Object.assign(mobs()[0], { safe: 1, stun: 2 });
+        else if (c_ && !c_[0]) SCH.st = 2;
+        else if (c_ && c_[0] !== 'fire' && c_[0] !== 'melee') {
+          if (c_[0] === 'scrap') {
+            const a = Math.atan2(p.y - G.y, p.x - G.x);
+            G.x = p.x - Math.cos(a) * 70;
+            G.y = p.y - Math.sin(a) * 70;
+            G.ang = a;
+          }
+          DO_[c_[0]]();
+          await wait(250);
+        } else if (s.t === 'Shoot from cover') SCH.sthits = 3;
+        else if (p?.hp !== undefined && p.sch && !p.role && s.t !== 'Talk to someone') hurt(p, 9e4, P0);
+        else if (p) {
+          if (stance) setStance(false);
+          G.x = p.x;
+          G.y = p.y + (p.flight ? 0 : 14);
+        }
+      }
+      if (!SCH.hub || !left) {
+        bad.push(`${CHAP[c].n}: stuck on ${step}`);
+      }
+    }
+    if (allDone()) {
+      G.x = GD.x + 30;
+      G.y = GD.y + 30;
+      await wait(200);
+      if (schCue()?.[0] !== 'use') bad.push('no green at the end');
+      doUse();
+      await wait(1100);
+      if (SCH || $('#title').hidden) bad.push('never finished');
+    }
+    return [...new Set(bad)];
+  }, from);
+  if (stuck.length) throw new Error(stuck.join('\n'));
+};
+
 const tests = {
+  'the flashlight burns its battery for 20 hours, only while it is on, and a pack of batteries fills it': page =>
+    page.evaluate(() => {
+      const ok = (v, why) => { if (!v) throw new Error(why); },
+        burn = h => { for (let s = (h * 60) / 1.5; s > 1e-9; s -= 0.05) stepWorld(Math.min(s, 0.05)); },
+        finish = () => { while (using) useTick(0.1); };
+      running = false; // nothing but this test moves time
+      ents = [];
+      G.snags = [];
+      G.inv = G.inv.filter(i => i.k !== 'batt');
+      ok(G.torch > 99 && !G.lamp, `a new game starts at ${G.torch}%, lamp ${G.lamp}`);
+      G.torch = 100;
+      burn(2);
+      ok(G.torch === 100, 'it ran down while it was off');
+      HB.lamp();
+      burn(10);
+      ok(Math.abs(G.torch - 50) < 0.5, `10 hours left ${G.torch}%`);
+      burn(9.9);
+      ok(G.lamp && G.torch > 0, 'dead before 20 hours');
+      ok(torchBeam() < 0.6, 'the beam never faded');
+      burn(0.2);
+      ok(!G.lamp && G.torch === 0, 'still lit after 20 hours');
+      HB.lamp();
+      ok(!G.lamp && !using, 'it lit with no battery');
+      give('batt', 2);
+      HB.lamp();
+      ok(using, 'the switch did not change the batteries');
+      finish();
+      ok(G.torch === 100 && G.lamp && count('batt') === 1, 'the batteries did not go in');
+      torchFill();
+      ok(!using && count('batt') === 1, 'it wasted a pack on a full flashlight');
+      G.torch = 40;
+      G.lamp = 0;
+      G.quick[0] = 'batt';
+      useQuick(0);
+      finish();
+      ok(G.torch === 100 && !G.lamp && !count('batt'), 'the quick slot did not change them, or turned the light on');
+    }),
+
+  'a save from before batteries loads with a full flashlight, and a used one keeps its charge': page =>
+    page.evaluate(() => {
+      const o = JSON.parse(JSON.stringify(packState()));
+      delete o.G.torch;
+      if (!load(JSON.parse(JSON.stringify(o))) || G.torch < 99.9) throw new Error('an old save came back at ' + G.torch);
+      o.G.torch = 31;
+      if (!load(o) || Math.abs(G.torch - 31) > 0.1) throw new Error('31% came back as ' + G.torch);
+    }),
+
+  'every trader sells batteries, and they turn up in cars, crates and on shelves': page =>
+    page.evaluate(() => {
+      for (const f of FK) {
+        G.stockDay[f] = -1e6;
+        if (!stockOf(f).some(i => i.k === 'batt' && i.n > 1)) throw new Error(f + ' has none');
+      }
+      for (const [n, L] of Object.entries({ cars: CARLOOT, shelves: SHLOOT, crates: BLOOT[0], lockers: BLOOT[4] }))
+        if (!L.some(q => q[0] === 'batt')) throw new Error('none in ' + n);
+      if (!PRINTS.batt || PRINTS.batt === PRINTS.cell) throw new Error('no picture of its own');
+    }),
+
+  'the flashlight icon shows its charge, and fits': async page => {
+    for (const [c, lamp, cls] of [[100, 1, 'on'], [60, 0, ''], [20, 1, 'low'], [5, 1, 'bad'], [0, 0, 'bad']]) {
+      await page.evaluate(([c, l]) => { G.torch = c; G.lamp = l; }, [c, lamp]);
+      await page.waitForTimeout(260);
+      const r = await page.evaluate(() => {
+        const e = $('#lamp'), a = e.getBoundingClientRect(), b = e.querySelector('u').getBoundingClientRect();
+        return { c: e.className, t: e.querySelector('u').textContent, l: e.getAttribute('aria-label'), in: a.left >= 0 && b.right < innerWidth && b.width > 5 };
+      });
+      if (r.t !== c + '%' || !r.c.includes(cls) || !r.l.includes(c + '%') || !r.in) throw new Error(`at ${c}: ` + JSON.stringify(r));
+    }
+  },
+
   'hooks run before, then the step, then after, in order': page =>
     page.evaluate(() => {
       const seen = [];
@@ -39,6 +206,57 @@ const tests = {
       if (store.get('test')?.a[1] !== 2) throw new Error('lost a value');
       if (store.get('nothing here', 7) !== 7) throw new Error('no fallback');
       localStorage.removeItem('test');
+    }),
+
+  'every gun has a voice of its own, and one that is worked by hand is heard to be': page =>
+    page.evaluate(() => {
+      const ok = (v, why) => { if (!v) throw new Error(why); },
+        seen = {},
+        heard = [],
+        [A0, C0, L0] = [AC, clk, layerN],
+        gain = () => ({ gain: { value: 1, setTargetAtTime() {} }, connect() {} });
+      for (const k in GUNS) {
+        if (k === 'xbow') continue;
+        const [v, pitch] = GUNVOICE[k] || [];
+        ok(VOICE[v], k + ' has no voice');
+        ok(!seen[v + pitch], k + ' sounds just like ' + seen[v + pitch]);
+        seen[v + pitch] = k;
+      }
+      for (const v in VOICE) {
+        const m = shotMaker(VOICE[v], 22050);
+        let r = m.next();
+        while (!r.done) r = m.next();
+        const top = r.value.reduce((a, b) => Math.max(a, Math.abs(b)), 0);
+        ok(top > 0.5 && top <= 1, v + ' peaks at ' + top);
+      }
+      clk = (k, at) => heard.push([k, at]);
+      layerN = () => {};
+      try {
+        AC = {
+          state: 'running', currentTime: 0, sampleRate: 22050, destination: {},
+          createGain: gain,
+          createBiquadFilter: () => ({ frequency: {}, connect() {} }),
+          createBufferSource: () => ({ playbackRate: {}, connect() {}, start() {} }),
+          createDynamicsCompressor: () => ({ threshold: {}, ratio: {}, attack: {}, release: {}, connect() {} }),
+          createBuffer: (c, n) => ({ n, copyToChannel() {} })
+        };
+        const shot = (k, mag, far) => {
+          heard.length = 0;
+          gunSound({ k, mag, up: {}, parts: {} }, 1, far);
+          return heard.map(h => h[0]).join();
+        };
+        for (const k of ['sexton', 'puddler', 'ridge', 'slackline', 'taconic']) {
+          ok(shot(k, 3) === 'back,home', k + ' is not worked after a shot');
+          ok(heard[1][1] < GUNS[k].rate, k + ' is still being worked when the next shot goes');
+          ok(shot(k, 0) === '', k + ' is worked with nothing left to load');
+          ok(shot(k, 3, true) === '', k + ' is heard being worked from far off');
+        }
+        ok(shot('kestrel', 3) === '', 'a pistol was pumped');
+      } finally {
+        [AC, clk, layerN] = [A0, C0, L0];
+        BUS = SHOTBUS = lastShot = null;
+        for (const k in TAKES) delete TAKES[k];
+      }
     }),
 
   'every page of the pack opens': async page => {
@@ -119,6 +337,34 @@ const tests = {
       }
     }),
 
+  'gear worn in front never shows through an arm': page =>
+    page.evaluate(() => {
+      // pin a badge to the chest and turn side on, so an arm is in the way: not one dot may differ
+      const k0 = kitOut, s0 = tick, x0 = X;
+      const draw = (ang, badge) => {
+        const c = document.createElement('canvas');
+        c.width = 300;
+        c.height = 420;
+        X = c.getContext('2d');
+        X.setTransform(5, 0, 0, 5, 150, 370);
+        kitOut = (o, l, Q, H, hu, sw, L, dead) => {
+          k0(o, l, Q, H, hu, sw, L, dead);
+          if (badge) ball(Q(6.4, 0, H + 11), 1.6, '#ff2020', L, 6);
+        };
+        person(0, 0, { f: 'pick', me: 1, look: LOOK0, suit: 'coat', ang, step: 0, mv: 0, seed: 3, L: [1, 1, 1] });
+        return c.toDataURL();
+      };
+      tick = 1;
+      try {
+        if (draw(Math.PI * 0.75) !== draw(Math.PI * 0.75, 1)) throw new Error('the badge shows through an arm');
+        if (draw(Math.PI / 4) === draw(Math.PI / 4, 1)) throw new Error('the badge is missing from the front');
+      } finally {
+        kitOut = k0;
+        tick = s0;
+        X = x0;
+      }
+    }),
+
   'no room has the same thing on its walls twice': page =>
     page.evaluate(() => {
       const bad = [];
@@ -130,6 +376,28 @@ const tests = {
         if (new Set(hung).size < hung.length) bad.push(`room ${r.id}: ${hung}`);
       }
       if (bad.length) throw new Error(bad.slice(0, 4).join('; '));
+    }),
+
+  'every gun has a crosshair, it opens with the spread, and every state of it draws': page =>
+    page.evaluate(() => {
+      const ok = (v, why) => { if (!v) throw new Error(why); };
+      running = false;
+      for (const k in GUNS) ok(RETS[retKind(newGun(k, 50, 50))], 'no crosshair for ' + k);
+      const kinds = Object.keys(GUNS).map(k => retKind(newGun(k, 50, 50)));
+      for (const k in RETS) ok(k === 'none' || kinds.includes(k), 'no gun uses ' + k);
+      const far = [];
+      for (const k in GUNS) {
+        G.guns[G.cur] = newGun(k, 50, 50);
+        for (const j of [true, false]) {
+          jammed = j;
+          for (const on of [null, {}]) for (const s of [6, 40]) { RETG.t = 0; drawReticle(200, 200, s, 'red', on); far.push(RETG.s === s); }
+        }
+      }
+      ok(far.every(Boolean), 'the opening is not the one asked for');
+      for (const t of [0, 1]) for (const hot of [0, 1]) drawLock(200, 200, t, hot);
+      for (const k of ['foe', 'friend', 'wall']) drawLaserEnd(200, 200, k);
+      for (const f of [0, 0.5, 1]) drawReload(200, 200, f);
+      ok(X.globalAlpha === 1, 'the canvas was left faded');
     }),
 
   'the wheel, the keys and two fingers zoom the street, and aiming stays true': async page => {
@@ -227,6 +495,46 @@ const tests = {
     });
     if (twice.length) throw new Error(twice.join(', '));
   },
+
+  'a base hall has one way in, from the yard, and its people can use it': page =>
+    page.evaluate(() => {
+      for (const f of FK) {
+        const b = baseOf(f),
+          h = hallOf(f),
+          open = [...'nswe'].filter(d => {
+            const q = doorsOf({ ...h, doors: d })[0];
+            return clear_(q.o, q.i);
+          });
+        if (open.join('') !== HALLDOOR) throw new Error(f + ' is open on ' + (open.join('') || 'no side'));
+        // on foot from the yard, everybody who works in there can be reached
+        const m = campOf(f),
+          S = 8,
+          seen = new Set(),
+          todo = [],
+          go = (i, j) => {
+            const k = i + ',' + j;
+            if (Math.abs(i) > 60 || Math.abs(j) > 60 || seen.has(k) || !freeAt(m.x + i * S, m.y + j * S, 11)) return;
+            seen.add(k);
+            todo.push([i, j]);
+          };
+        for (let i = -4; i < 5; i++) for (let j = -4; j < 5; j++) go(i, j);
+        while (todo.length) {
+          const [i, j] = todo.pop();
+          go(i + 1, j);
+          go(i - 1, j);
+          go(i, j + 1);
+          go(i, j - 1);
+        }
+        const at = [...seen].map(k => k.split(',')).map(([i, j]) => [m.x + i * S, m.y + j * S]),
+          inHall = ents.filter(e => e.role && e.at === f && hallAt(e) === h);
+        if (inHall.length < 3) throw new Error(f + ' has nobody in its hall');
+        for (const e of inHall)
+          if (!at.some(q => hyp(q[0] - e.x, q[1] - e.y) < 40)) throw new Error(`no way to the ${e.role} of ${f}`);
+        // and a walk home from the street out front goes round by the door, not at the wall
+        const way = byStreet({ x: b.x + 194, y: b.y - 54 }, { x: b.x + 172, y: b.y + 142 });
+        if (way.length < 3) throw new Error(f + ': straight through the wall');
+      }
+    }),
 
   'rain is muffled in every base hall, and only under its roof': page =>
     page.evaluate(() => {
@@ -387,6 +695,52 @@ const tests = {
       running = false;
     }),
 
+  'a cover mark holds still while you look around it, and you end up exactly on it': page =>
+    page.evaluate(() => {
+      const ok = (v, why) => { if (!v) throw new Error(why); };
+      running = false;
+      hurtMe = () => {};
+      lastPt = TOUCH ? 'touch' : 'mouse';
+      const S_ = LOWS.filter(s => s.t !== 'tree' && s.pr !== 'nil'),
+        aim = (x, y) => {
+          if (TOUCH) cross = toWorld(x, y);
+          else [inp.mouse, inp.ax, inp.ay] = [1, x, y];
+        },
+        step = () => { ents = []; G.snags = []; update(1 / 30); draw(); };
+      let went = 0;
+      for (let i = 0; i < 300 && went < 8; i++) {
+        const s = S_[(i * 97) % S_.length], x = s.x - 70, y = s.y + s.h / 2;
+        if (!openAt(x, y, 14)) continue;
+        [G.x, G.y, camx, camy] = [x, y, x, y];
+        running = true;
+        if (stance) setStance(false);
+        setStance(true);
+        aim(vw * 0.7, vh * 0.3);
+        for (let k = 0; k < 40; k++) step();
+        const c = COVS[0], on = () => COVS.some(q => q.x === c.x && q.y === c.y);
+        if (!c) continue;
+        for (let k = 0; k < 12 && on(); k++) { aim(...toScreen(c.x, c.y, 0)); inp.fire = 0; hovShut = covKey(c); step(); }
+        const [px, py] = toScreen(c.x, c.y, 0);
+        for (let k = 0; k < 30; k++) {
+          hovShut = covKey(c); // looking, not choosing
+          aim(px + Math.cos(k * 0.4) * 50, py + Math.sin(k * 0.4) * 50);
+          step();
+          ok(on(), 'the mark went away');
+          const q = toScreen(c.x, c.y, 0);
+          ok(hyp(q[0] - px, q[1] - py) < 2, 'the mark slid ' + hyp(q[0] - px, q[1] - py));
+        }
+        const top = covTop(c);
+        ok(Math.abs(top[0] - px) < 2 && top[1] < py, 'the arrows are not over the ring');
+        goCover(c);
+        ok(snapTo, 'marked, but there is no way there');
+        for (let k = 0; k < 150 && snapTo; k++) step();
+        ok(hyp(G.x - c.x, G.y - c.y) < 0.01, 'missed the mark by ' + hyp(G.x - c.x, G.y - c.y));
+        went++;
+      }
+      running = false;
+      ok(went > 5, 'hardly any marks: ' + went);
+    }),
+
   'every lore entry opens as a screen, a page or a pad, with all of its words': page =>
     page.evaluate(async () => {
       const ok = (v, why) => { if (!v) throw new Error(why); };
@@ -448,7 +802,7 @@ const tests = {
       let struck = 0;
       for (let i = 0; i < 400; i++) {
         ents = [];
-        G.nextTurn = 15;
+        G.nextTurn = 70;
         running = true;
         const n = STRK.at(-1);
         update(1 / 30);
@@ -508,6 +862,158 @@ const tests = {
       if (radState(G.f).on) throw new Error('it did not turn off');
       closePanel();
     });
+  },
+
+  'music plays on behind a menu, a little lower': async page => {
+    await page.evaluate(() => {
+      hurtMe = () => {};
+      G.vol = 1;
+      SET.music = 1;
+      audioOn();
+      for (const f of FK) radState(f).on = false;
+      window.testStay = setInterval(() => { G.nextTurn = 900; G.t = 720; ents = ents.filter(e => !e.tgt); }, 50);
+      window.testLoud = async () => {
+        const a = AC.createAnalyser(), b = new Float32Array(a.fftSize = 2048);
+        musLow.connect(a);
+        let top = 0;
+        for (let i = 0; i < 20; i++) {
+          await new Promise(r => setTimeout(r, 100));
+          a.getFloatTimeDomainData(b);
+          top = Math.max(top, ...b.map(Math.abs));
+        }
+        musLow.disconnect(a);
+        return top;
+      };
+    });
+    await page.waitForFunction(() => AC.state === 'running' && !RDX.aud, null, { timeout: 9000 });
+    const r = await page.evaluate(async () => {
+      const wait = ms => new Promise(f => setTimeout(f, ms)),
+        out = {};
+      if (SG) songOff(0.1);
+      SGP = null;
+      songOn(2);
+      const song = SG, slider = BUS.mus.gain.value;
+      await wait(3000);
+      const at = songPos(), t = AC.currentTime;
+      openPanel(null, 'pack');
+      await wait(1500);
+      out.low = musLow.gain.value;
+      out.loud = await testLoud();
+      closePanel();
+      openPanel(null, 'map'); // straight from one menu to the next
+      await wait(800);
+      closePanel();
+      openGear(); // the settings are a menu too
+      await wait(1500);
+      out.gear = musLow.gain.value;
+      out.same = SG === song;
+      out.drift = songPos() - at - (AC.currentTime - t) / song.S.b;
+      out.slider = BUS.mus.gain.value - slider;
+      closeGear();
+      await wait(1500);
+      out.back = musLow.gain.value;
+      out.still = SG === song;
+      // set aside while the tab was away, it comes back behind the menu
+      openPanel(null);
+      songPause(0.1);
+      await wait(2200);
+      out.returned = SG?.n;
+      closePanel();
+      // a base radio near you plays on as well
+      radState(G.f).on = true;
+      const [x, y] = radAt(G.f);
+      window.testHold = setInterval(() => { [G.x, G.y] = [x + 60, y + 60]; }, 30);
+      for (let i = 0; i < 200 && !RDB.has(radKey(G.f)); i++) await wait(200);
+      radState(G.f).at = tickAll(); // from the top, so that it does not end during the test
+      for (let i = 0; i < 50 && !(RDX.g > 0.05 && RDN?.src); i++) await wait(200);
+      const src = RDN?.src;
+      const on = () => RDN?.src === src && RDX.want > 0 && RDX.g > 0.05;
+      openPanel(null, 'pack');
+      await wait(1500);
+      out.radio = [!!src, on()];
+      closePanel();
+      openGear();
+      await wait(1500);
+      out.radio.push(on());
+      closeGear();
+      clearInterval(testHold);
+      clearInterval(testStay);
+      return out;
+    });
+    const near = (a, b) => Math.abs(a - b) < 0.02;
+    if (!near(r.low, 0.7) || !near(r.gear, 0.7) || !near(r.back, 1) || r.slider || !(r.loud > 0.005) || !r.same || !r.still || Math.abs(r.drift) > 0.05 || r.returned !== 2 || r.radio.includes(false))
+      throw new Error(JSON.stringify(r));
+  },
+
+  'nothing you do cuts the music off': async page => {
+    await page.evaluate(() => {
+      SET.music = 1;
+      G.vol = 1;
+      audioOn();
+      for (const f of FK) radState(f).on = false;
+    });
+    await page.waitForFunction(() => SG && !MU, null, { timeout: 15000 }); // one starts soon after you set out
+    const r = await page.evaluate(async () => {
+      const wait = ms => new Promise(f => setTimeout(f, ms)),
+        out = {},
+        mad = setInterval(() => { G.hp = 100; for (const e of ents.slice(0, 4)) Object.assign(e, { tgt: P0, see: 1 }); }, 50);
+      songOff(0.1);
+      SGP = null;
+      songOn(2);
+      const song = SG, t0 = AC.currentTime, at0 = songPos(),
+        goes = why => {
+          if (SG !== song) out[why] = 'another song, or none';
+          else if (Math.abs(songPos() - at0 - (AC.currentTime - t0) / song.S.b) > 0.05) out[why] = 'lost the beat';
+        };
+      await wait(1500);
+      goes('a fight');
+      G.turn = 2;
+      G.nextTurn = 50;
+      await wait(1500);
+      goes('the Turn');
+      G.turn = 0;
+      G.nextTurn = 900;
+      const b = BLD.find(q => q.rooms?.length);
+      if (b) { G.in = { r: b.rooms[0].id, gate: { x: G.x, y: G.y } }; await wait(1300); goes('a room'); G.in = null; }
+      loadUp();
+      await wait(2500);
+      goes('loading');
+      await AC.suspend();
+      await wait(1800);
+      if (AC.state !== 'running') out.phone = AC.state;
+      goes('a phone call');
+      clearInterval(mad);
+      // the next song follows, with its first notes before the last ones have died away
+      song.i = song.S.len;
+      const t = performance.now();
+      while ((!SG || SG === song) && performance.now() - t < 12000) await wait(50);
+      out.next = SG && SG !== song ? 0 : 'nothing followed';
+      const after = SG;
+      G.hp = 0;
+      onDeath('a test', 'head');
+      await wait(3000);
+      if (SG !== after) out.death = 'stopped';
+      if (!out.next) delete out.next;
+      return out;
+    });
+    if (Object.keys(r).length) throw new Error(JSON.stringify(r));
+  },
+
+  'the title music holds its place while the tab is away': async page => {
+    const r = await page.evaluate(async () => {
+      const wait = ms => new Promise(f => setTimeout(f, ms));
+      SET.music = 1;
+      audioOn();
+      showTitle();
+      for (let i = 0; i < 60 && !MU; i++) await wait(100);
+      await wait(5000);
+      const S = MU.S, b = MU.b;
+      musicOff();
+      const held = MUP?.b;
+      musicOn();
+      return [MU.S === S, held > 0 && held <= b, MU.b >= held, MUP === null];
+    });
+    if (r.includes(false)) throw new Error(JSON.stringify(r));
   },
 
   'ammo sorts from weakest to best in every shop, the pack and the test room': async page => {
@@ -790,6 +1296,44 @@ const tests = {
       ok(there(), 'it never came back');
     }),
 
+  'a turret shoots whoever attacks it at its foot, from any side, and still misses what it has not noticed': page =>
+    page.evaluate(() => {
+      const ok = (v, why) => { if (!v) throw new Error(why); };
+      let shot = 0;
+      hurtMe = () => shot++;
+      running = false;
+      const fight = (side, secs, each) => {
+        const e = mkTurret('surv', 0);
+        bullets = [];
+        ents = [e];
+        shot = 0;
+        const add = each(e, side);
+        for (let i = 0; i < secs * 60; i++) {
+          add(i / 60);
+          ents = ents.filter(o => o === e || o.test);
+          update(1 / 60);
+        }
+        return e;
+      };
+      const put = (e, a, d) => { [G.x, G.y] = [e.x + Math.cos(e.out + a) * d, e.y + Math.sin(e.out + a) * d]; };
+      G.rep.surv = 60;
+      for (const side of [0, 1.6, 3.1]) {
+        fight(side, 12, (e, a) => {
+          for (const o of [-0.25, 0.25]) {
+            const b = mkBeast('lark', e.x + Math.cos(e.out + a + o) * 50, e.y + Math.sin(e.out + a + o) * 50);
+            ents.push(Object.assign(b, { test: 1, tgt: e, mem: 5, see: 1, lx: e.x, ly: e.y }));
+          }
+          return () => put(e, 2.4, 420);
+        });
+        ok(!ents.some(o => o.test && o.hp > 0), 'Mudlarks got away with it from ' + side);
+      }
+      G.rep.surv = -100;
+      fight(3.1, 4, (e, a) => () => put(e, a, 45));
+      ok(!shot, 'it saw somebody behind it who had done nothing');
+      fight(3.1, 4, (e, a) => t => { put(e, a, 45); if (!t) hurt(e, 1, P0); });
+      ok(shot > 5, 'you can stand behind it and shoot it');
+    }),
+
   'cars face every way, and none is on top of another or across a doorway': page =>
     page.evaluate(() => {
       const ok = (v, why) => { if (!v) throw new Error(why); },
@@ -832,6 +1376,184 @@ const tests = {
     await page.evaluate(() => levelMoment((G.lvl || 1) + 1));
     await page.waitForTimeout(2400);
   },
+
+  'the Turn builds, blows and dies away, and comes every one to three days': page =>
+    page.evaluate(() => {
+      const ok = (v, why) => { if (!v) throw new Error(why); };
+      running = false;
+      hurtMe = () => {};
+      checkDead = () => {};
+      for (let i = 0; i < 300; i++) {
+        const days = (turnGap() + TURN.len) / DAYSEC;
+        ok(days >= 1 && days <= 3, 'a gap of ' + days);
+      }
+      // a night's sleep counts toward the next one, and never lands you in the middle of it
+      G.turn = 0;
+      G.nextTurn = 1000;
+      sleepFor(8);
+      ok(Math.abs(G.nextTurn - 680) < 1, 'sleep left it at ' + G.nextTurn);
+      G.nextTurn = 200;
+      sleepFor(8);
+      ok(G.nextTurn > turnWarn(), 'woke up in it');
+      const said = [], dose = { build: 0, peak: 0, ease: 0 }, secs = { build: 0, peak: 0, ease: 0 };
+      eventBus.on('audio:event', d => { if (d.name.startsWith('world:turn_')) said.push(d.name.slice(11)); });
+      turnHurt = d => { dose[turnPhase()] += d; };
+      const at = [campOf(G.f).x + 900, campOf(G.f).y + 700];
+      let flashes = 0, last_ = -99, was = 0, clock = 0, top = 0;
+      G.turn = 0;
+      G.nextTurn = turnWarn() - 0.1;
+      for (let i = 0; i < 300 * 30 && !(said.at(-1) === 'end'); i++) {
+        ents = [];
+        [G.x, G.y] = at;
+        G.silt = 0;
+        running = true;
+        update(1 / 30);
+        running = false;
+        clock += 1 / 30;
+        const p = turnPhase();
+        if (p) secs[p] += 1 / 30;
+        top = Math.max(top, turnForce());
+        if (skyFlash > was) {
+          flashes++;
+          ok(clock - last_ > 3.5, 'two white-outs in a row');
+          last_ = clock;
+        }
+        was = skyFlash;
+      }
+      ok(said.join() === 'warning,start,peak,ease,end', said.join());
+      ok(Math.abs(secs.build - 30) < 1 && Math.abs(secs.peak - 80) < 1 && Math.abs(secs.ease - 30) < 1, JSON.stringify(secs));
+      for (const k of ['build', 'ease']) ok(Math.abs(dose[k] / secs[k] / (dose.peak / secs.peak) - 0.5) < 0.03, k + ' hits wrong');
+      ok(top > 0.99, 'it never got going');
+      ok(flashes >= 3, 'hardly a flash: ' + flashes);
+      ok(G.turn === 0 && G.nextTurn > 700, 'the next one is too soon');
+      SET.flash = 0;
+      skyFlash = 0;
+      for (let i = 0; i < 8; i++) { whiteAt = 0; strikeAt(G.x + 160, G.y); }
+      ok(!skyFlash, 'it flashed with lightning off');
+    }),
+
+  'the Turn does nothing to elite guards, or to a player in power armor': page =>
+    page.evaluate(() => {
+      const ok = (v, why) => { if (!v) throw new Error(why); };
+      running = false;
+      checkDead = () => {};
+      const k = campOf(G.f), at = [k.x + 200, k.y + 850], spot = [k.x + 150, k.y + 900];
+      ok(!sheltered(...at) && !sheltered(...spot), 'not in the open');
+      const elite = ents.find(e => e.elite && e.f === G.f), plain = ents.find(e => e.man && e.guard && !e.elite && e.f === G.f);
+      const body = () => JSON.stringify([G.limb, G.silt, G.bleed]);
+      const go = suit => {
+        G.suit = suit && Object.assign(newSuit(suit, 100), { bat: 0 });
+        for (const e of [elite, plain]) Object.assign(e, { hp: e.max, low: 0 });
+        G.silt = 0;
+        G.turn = 2;
+        G.nextTurn = TURN.len;
+        const was = body();
+        let low = 0;
+        for (let i = 0; i < TURN.len * 10 + 9 && G.turn === 2; i++) {
+          ents = [elite, plain];
+          [elite.x, elite.y] = [plain.x, plain.y] = spot;
+          [G.x, G.y] = at;
+          tick += 0.1;
+          turnTick(0.1);
+          folkTick(0.1);
+          low = Math.max(low, elite.low || 0);
+        }
+        ok(G.turn === 0, 'it did not end');
+        ok(elite.hp === elite.max && !low, 'the elite guard took ' + (elite.max - elite.hp));
+        ok(plain.hp < plain.max, 'an ordinary guard came through untouched');
+        return was === body();
+      };
+      for (const s of ['pwc', 'pwm']) ok(go(s), s + ' let it in');
+      ok(!go(null), 'bare skin came through untouched');
+    }),
+
+  'the Turn stays out of the room you are in, and moves on a device that asks for less motion': async page => {
+    for (const less of [false, true]) {
+      if (less) {
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+        await page.reload();
+        await page.waitForTimeout(1200);
+        await page.evaluate(() => { endSplash(); SET.tips = 0; SET.ask = 0; $('#start').click(); $('#tipok')?.click(); });
+        await page.waitForTimeout(1800);
+      }
+      const r = await page.evaluate(() => {
+        running = false;
+        const hall = HQ[G.f].rooms.find(r => !r.fl), W_ = cv.width, H_ = cv.height;
+        [G.x, G.y] = [hall.x + hall.w / 2, hall.y + hall.h * 0.6];
+        [camx, camy] = [G.x, G.y];
+        G.turn = 2;
+        G.nextTurn = 70;
+        skyFlash = 0;
+        draw();
+        // the storm alone, over plain grey
+        const sky = at => {
+          const was = tick;
+          tick = at;
+          X.setTransform(1, 0, 0, 1, 0, 0);
+          X.globalAlpha = 1;
+          X.globalCompositeOperation = 'source-over';
+          X.fillStyle = '#808080';
+          X.fillRect(0, 0, W_, H_);
+          X.setTransform(dpr, 0, 0, dpr, 0, 0);
+          turnSky();
+          tick = was;
+          return X.getImageData(0, 0, W_, H_).data;
+        };
+        const a = sky(100), b = sky(101), p = iso(G.x, G.y), me = ((M0[2] + p[1] * M0[0]) | 0) * W_ + ((M0[1] + p[0] * M0[0]) | 0);
+        let moved = 0;
+        for (let i = 0; i < a.length; i += 404) if (Math.abs(a[i] - b[i]) > 3) moved++;
+        return { calm, moved: moved / (a.length / 404), room: [...a.slice(me * 4, me * 4 + 3)] };
+      });
+      if (r.calm !== less) throw new Error('the setting did not take');
+      if (r.room.some(v => v !== 128)) throw new Error('the storm is in the hall: ' + r.room);
+      if (r.moved < 0.1) throw new Error(`it stands still${less ? ' with less motion' : ''}: ${r.moved}`);
+    }
+  },
+
+  'when the phone drops every painted picture, they are painted again': page =>
+    page.evaluate(() => {
+      running = false;
+      const hall = HQ[G.f].rooms.find(r => !r.fl), seen = new Set(), P = CanvasRenderingContext2D.prototype, d0 = P.drawImage;
+      [G.x, G.y] = [hall.x + hall.w / 2, hall.y + hall.h * 0.6];
+      [camx, camy] = [G.x, G.y];
+      G.turn = 2;
+      G.nextTurn = 70;
+      ents = [];
+      const shot = () => {
+        for (let i = 0; i < 12; i++) draw();
+        const c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true });
+        c.width = 160;
+        c.height = 90;
+        d0.call(g, cv, 0, 0, 160, 90);
+        return g.getImageData(0, 0, 160, 90).data;
+      };
+      const off = (a, b) => a.reduce((n, v, i) => n + Math.abs(v - b[i]), 0) / a.length;
+      P.drawImage = function (c, ...q) {
+        if (c instanceof HTMLCanvasElement && c !== cv) seen.add(c);
+        return d0.call(this, c, ...q);
+      };
+      for (const m of [STILL, LF_, LIT_, BOXES, cache]) m.clear(); // so that what they are painted from is seen too
+      GSK = null;
+      const a = shot();
+      P.drawImage = d0;
+      if (lostCheck()) throw new Error('it thought they were gone already');
+      const wipe = () => {
+        for (const c of [...seen, LOSTC]) {
+          const g = c.getContext('2d');
+          if (g.getContextAttributes().willReadFrequently) continue; // kept in plain memory
+          g.save();
+          g.setTransform(1, 0, 0, 1, 0, 0);
+          g.clearRect(0, 0, c.width, c.height);
+          g.restore();
+        }
+      };
+      wipe();
+      const gone = off(a, shot());
+      wipe();
+      if (!lostCheck()) throw new Error('it did not notice');
+      const back = off(a, shot());
+      if (gone < 3 || back > gone * 0.25) throw new Error(`off by ${gone.toFixed(1)} when lost, ${back.toFixed(1)} after painting again`);
+    }),
 
   'rain, night and the Turn': async page => {
     await page.evaluate(() => { G.wx.rain = 1; G.wx.rt = 1; G.t = 1400; });
@@ -935,6 +1657,118 @@ const tests = {
     });
     if (pairs < 500) throw new Error(`only ${pairs} overlaps looked at`);
     if (wrong / pairs > 0.005) throw new Error(`${wrong} of ${pairs} in the wrong order`);
+  },
+
+  'the supply crate gives on a press, and opens the stash from upstairs on a hold': async page => {
+    const near = () =>
+      page.evaluate(() => {
+        if (!$('#panel').hidden) closePanel();
+        const [x, y] = supSpot(G.f);
+        ents = ents.filter(e => hyp(e.x - x, e.y - y) > 160);
+        corpses.length = 0;
+        G.in = null;
+        [G.x, G.y] = [x + 30, y + 30];
+        delete G.supply[G.f];
+        running = true;
+      });
+    const open = () => page.evaluate(() => [$('#panel').hidden ? '' : view?.t, view?.f, G.f].join());
+    const want = async (how, kind) => {
+      await page.waitForTimeout(150);
+      const got = await open(), f = got.split(',')[2];
+      if (!(kind === 'loot' ? got.startsWith('loot,') : got === `chest,${f},${f}`)) throw new Error(`${how}: ${got}`);
+    };
+    const hold = async (down, up, ms) => {
+      await near();
+      await page.waitForTimeout(150);
+      await down();
+      await page.waitForTimeout(ms);
+      await up();
+    };
+    const E = [() => page.keyboard.down('KeyE'), () => page.keyboard.up('KeyE')];
+    await hold(...E, 60);
+    await want('E', 'loot');
+    await hold(...E, 700);
+    await want('E held', 'chest');
+    // what goes in here is what is upstairs, and comes out again
+    const moved = await page.evaluate(() => {
+      give('scrap', 3);
+      const had = count('scrap');
+      ACT.lock('scrap');
+      const r = HQ[G.f].rooms[1], put = chestOf(G.f).find(i => i.k === 'scrap')?.n;
+      closePanel();
+      G.in = { r: r.id, gate: { x: G.x, y: G.y } };
+      [G.x, G.y] = r.spots.chest;
+      const up = interact();
+      doUse();
+      const same = up?.t === 'chest5' && view?.t === 'chest' && view.f === G.f;
+      ACT.unlock(chestOf(G.f).findIndex(i => i.k === 'scrap'));
+      return { put: put === had, same, back: count('scrap') === had };
+    });
+    if (!moved.put || !moved.same || !moved.back) throw new Error(JSON.stringify(moved));
+    await near();
+    await page.waitForTimeout(200);
+    await page.locator('#ustash').click({ force: true });
+    await want('the button', 'chest');
+    await page.evaluate(() => {
+      const B = (window.PADB = {});
+      navigator.getGamepads = () => [
+        { connected: true, mapping: 'standard', id: 'Xbox', index: 0, timestamp: performance.now(), axes: [0, 0, 0, 0],
+          buttons: Array.from({ length: 17 }, (_, i) => ({ pressed: !!B[i], value: B[i] ? 1 : 0, touched: false })) }
+      ];
+      closePanel();
+      dispatchEvent(new Event('gamepadconnected'));
+    });
+    const A = [1, 0].map(v => () => page.evaluate(v => { PADB[0] = v; }, v));
+    await hold(...A, 300); // the first press only wakes the controller up
+    await near();
+    await page.waitForTimeout(300);
+    await A[0]();
+    await page.waitForFunction(() => useT || !$('#panel').hidden); // however slow the machine
+    await A[1]();
+    await page.waitForFunction(() => !useT);
+    await want('A', 'loot');
+    await hold(...A, 700);
+    await want('A held', 'chest');
+    // away from it there is no button, and a press acts at once
+    const far = await page.evaluate(() => {
+      closePanel();
+      G.x += 300;
+      running = true;
+      updateHud();
+      useDown();
+      return $('#ustash').hidden && !useT;
+    });
+    if (!far) throw new Error('still there from across the yard');
+  },
+
+  'in the lesson about the supply crate, looking in the stash does not get in the way': async page => {
+    const r = await page.evaluate(async () => {
+      const at = S_.findIndex(s => s.t === 'Supply crate'),
+        wait = ms => new Promise(done => setTimeout(done, ms));
+      startSchool(S_[at].c, at);
+      await wait(600);
+      $('#schp').hidden || $('#schp .go')?.click();
+      await wait(300);
+      const [x, y] = supSpot(SF), bad = [];
+      [G.x, G.y] = [x + 30, y + 30];
+      G.in = null;
+      running = true;
+      await wait(300);
+      if (cardOf().t !== 'Supply crate') return ['wrong lesson: ' + cardOf().t];
+      if ($('#ustash').hidden || $('#use').hidden) bad.push('a button is missing');
+      mainStash();
+      await wait(400);
+      if (view?.t !== 'chest') bad.push('no stash');
+      if (SCH.dn || cardOf().t !== 'Supply crate') bad.push('the stash finished the lesson');
+      closePanel();
+      await wait(300);
+      if (!running) bad.push('stuck after the stash');
+      doUse();
+      await wait(300);
+      if (view?.t !== 'loot' || !cardOf().ok()) bad.push('the crate no longer finishes the lesson');
+      return bad;
+    });
+    if (r.length) throw new Error(r.join('; '));
   },
 
   'claimed supply jobs stay on the line, at the end, and are all marked at once': async page => {
@@ -1050,6 +1884,53 @@ const tests = {
     if (r.wide !== 5 || r.still !== 5 || !r.last || r.picked || r.tracked) throw new Error(JSON.stringify(r));
   },
 
+  'on the map, a job takes one round and then only glows, and the hole stays on its pin': async page => {
+    const r = await page.evaluate(async () => {
+      const wait = ms => new Promise(done => setTimeout(done, ms)), out = { shots: 0, glows: 0, off: 0, seen: 0 };
+      const [x, y] = spotOf(G.f, 'jboard') || spotOf(G.f, 'sboard'), s0 = shotSound;
+      G.x = x + 30;
+      G.y = y + 10;
+      shotSound = () => out.shots++;
+      eventBus.on('audio:event', d => d.name === 'ui:task_glow' && out.glows++);
+      SET.bmap = 1;
+      openPanel({ t: 'board', f: G.f });
+      const job = mapJobs().find(q => !q.has && q.t.t !== 'fetch' && !jfull(q.t)).t, id = job.id;
+      // how far the middle of the hole is from the middle of its pin, as drawn on the screen
+      const gap = () => {
+        const h = $('.mhole'), c = $('#mapc'), q = c._jobs.find(q => q.id === id);
+        if (!h || h.hidden || !q) return;
+        const a = h.getBoundingClientRect(), b = c.getBoundingClientRect(), u = b.width / c.clientWidth;
+        out.seen++;
+        out.off = Math.max(out.off, Math.hypot(a.x - b.x - q.x * u, a.y - b.y - q.y * u));
+      };
+      ACT.mlist();
+      render();
+      $(`.jl[data-v="${id}"]`).click(); // the map flies to it
+      for (let i = 0; i < 30; i++) {
+        await wait(33);
+        if (!FLY.id) gap();
+      }
+      await wait(1600);
+      out.left = document.querySelectorAll('.mhole').length;
+      const pin = () => $('#mapc')._jobs.find(q => q.id === id);
+      for (let i = 0; i < 4; i++) {
+        mapTap($('#mapc'), pin().x, pin().y);
+        await wait(520);
+        out.most = Math.max(out.most || 0, document.querySelectorAll('.mglow').length);
+      }
+      out.free = [out.shots, out.glows];
+      $('.jcard [data-a=mtake]').click();
+      await wait(300);
+      mapTap($('#mapc'), pin().x, pin().y);
+      await wait(100);
+      out.mine = [out.shots, out.glows];
+      shotSound = s0;
+      return out;
+    });
+    if (r.seen < 5 || r.off > 1.5 || r.left || r.most !== 1 || String(r.free) !== '1,4' || String(r.mine) !== '1,5')
+      throw new Error(JSON.stringify(r));
+  },
+
   'the title music takes turns': async page => {
     const names = await page.evaluate(() => {
       const L = [];
@@ -1098,11 +1979,20 @@ const tests = {
       running = true;
       LOADING = 0;
       SET.gfx = 0;
-      for (const [hz, want] of COARSE ? [[60, 59], [120, 59]] : [[60, 59], [100, 95], [144, 135], [165, 155]]) {
+      // screen, the limit in Settings (0: as the game starts out), the fewest and the most frames a second
+      const keepFps = SET.fps;
+      delete SET.fps;
+      if (fpsMax() !== (COARSE ? 60 : 120)) wrong.push(`starts at ${fpsMax()}`);
+      for (const [hz, cap, want, most] of COARSE
+        ? [[60, 0, 59, 61], [120, 0, 59, 61], [120, 120, 118, 121], [90, 0, 88, 91]]
+        : [[60, 0, 59, 61], [100, 0, 95, 101], [120, 0, 118, 121], [144, 0, 117, 121.5], [165, 0, 117, 121.5], [240, 0, 118, 121],
+          [144, 200, 135, 145], [165, 200, 155, 166], [240, 200, 195, 202], [144, 60, 58.5, 61], [144, 30, 28, 31]]) {
         const beat = 1000 / hz, seen = [];
+        setFps(cap || 120);
+        if (!cap) delete SET.fps;
         let t = last + 5000, busy = 0;
         last = t;
-        Object.assign(PACE, { cb: [], n: 1, late: [], work: [], hold: 0, slow: 0, up: 0, owe: 0, lastCb: 0 });
+        Object.assign(PACE, { cb: [], n: 1, due: 0, late: [], work: [], hold: 0, slow: 0, up: 0, owe: 0, lastCb: 0 });
         for (let i = 0; i < 15000 / beat; i++) {
           t += beat;
           if (t < busy || !paceTick(t)) continue;
@@ -1116,10 +2006,42 @@ const tests = {
         const tail = seen.slice(-200), mean = tail.reduce((a, q) => a + q[0], 0) / 200;
         const uneven = tail.filter(q => Math.abs(q[0] - mean) > mean * 0.35).length, drift = tail.reduce((a, q) => a + q[1] - q[0], 0) / (mean * 200);
         if (1000 / mean < want) wrong.push(`${hz} a second drew ${Math.round(1000 / mean)}`);
-        if (uneven > 6) wrong.push(`${hz} a second was uneven ${uneven} times in 200`);
+        if (1000 / mean > most) wrong.push(`${hz} a second with a limit of ${cap || 'its own'} drew ${Math.round(1000 / mean)}`);
+        // a limit that does not divide the screen evenly skips a beat now and then, and only then may it be uneven
+        if (uneven > 6 && Number.isInteger(PACE.n)) wrong.push(`${hz} a second was uneven ${uneven} times in 200`);
         if (Math.abs(drift) > 0.03) wrong.push(`${hz} a second ran ${drift} off real time`);
       }
+      setFps(120);
+      SET.fps = keepFps;
       frame = keep;
+      return wrong;
+    });
+    if (bad.length) throw new Error(bad.join('; '));
+  },
+
+  async 'the frame rate limit and the FPS counter are in Settings and stay as they were set'(page) {
+    const bad = await page.evaluate(async () => {
+      const wrong = [], wait = ms => new Promise(r => setTimeout(r, ms));
+      const press = v => $(`#gbox [data-gr="${v}"]`)?.click();
+      gtab = 'show';
+      openGear();
+      await wait(100);
+      for (const v of [200, 30, 60, 120]) {
+        if (!$(`#gbox [data-gr="fps:${v}"]`)) wrong.push('no button for ' + v);
+        press('fps:' + v);
+        if (fpsMax() !== v || !$(`#gbox [data-gr="fps:${v}"]`).classList.contains('on')) wrong.push(v + ' did not take');
+        const kept = JSON.parse(localStorage.getItem('slackwater-set'));
+        if (!!kept.half !== (v === 30) || (v !== 30 && kept.fps !== v)) wrong.push(v + ' was not kept');
+      }
+      press('fpsc:1');
+      fpsSeen(900, 1e9); // back from the menu: not a slow frame
+      // 99 quick frames and one slow one: the rate hides it, the second number does not
+      for (let i = 0; i < 300; i++) fpsSeen(i % 100 ? 1000 / 120 : 50, (FPSC.t_ = (FPSC.t_ || 1e9) + 10));
+      const { fps, low } = fpsNow();
+      if (fps < 110 || fps > 120 || low !== 20) wrong.push(`counted ${fps} and ${low}`);
+      if (!/FPS/.test($('#fpsc')?.textContent)) wrong.push('the counter is not there');
+      press('fpsc:0');
+      if ($('#fpsc')) wrong.push('the counter did not go away');
       return wrong;
     });
     if (bad.length) throw new Error(bad.join('; '));
@@ -1327,6 +2249,130 @@ const tests = {
     if (bad.length) throw new Error(bad.join('; '));
   },
 
+  async 'the arrows at the edge fade in and out, and never jump'(page) {
+    const bad = await page.evaluate(() => {
+      const wrong = [], key = () => 'home' + homeCol(G.home.b), c = campOf(G.f);
+      frame = () => {};
+      running = true;
+      G.in = 0;
+      G.marks.length = 0;
+      G.pin = null;
+      G.tasks.length = 0;
+      homeTo(G.f);
+      G.x = c.x - 1500;
+      G.y = c.y;
+      const k = key();
+      for (const q in GLS) delete GLS[q]; // whatever play was already showing
+      // each arrow is followed on its own: one that has to cross the screen may hand over to a new one, but both must fade
+      let was = new Map(), far = 0, step = 0, seen = [];
+      const go = n => {
+        for (let i = 0; i < n; i++) {
+          tick += 1 / 60;
+          [camx, camy] = [G.x, G.y];
+          drawMarkers();
+          const now = new Map(Object.values(GLS).map(o => [o, { x: o.x, y: o.y, v: arrEase(o.v) }]));
+          for (const [o, q] of now) {
+            const p = was.get(o);
+            if (p) far = Math.max(far, hyp(q.x - p.x, q.y - p.y));
+            step = Math.max(step, Math.abs(q.v - (p?.v || 0)));
+          }
+          for (const [o, p] of was) if (!now.has(o)) step = Math.max(step, p.v);
+          was = now;
+          seen.push(now.get(GLS[k])?.v || 0);
+        }
+      };
+      go(40);
+      if (seen[0] > 0.05 || seen.at(-1) < 0.99) wrong.push(`did not fade in: ${seen[0]}, ${seen.at(-1)}`);
+      for (let i = 0; i < 200; i++) { G.y += 6; go(1); }
+      if (far > 20) wrong.push(`moved ${far} pixels in one frame`);
+      G.home = null;
+      go(5);
+      if (!GLS[k]) wrong.push('went out at once');
+      go(40);
+      if (GLS[k]) wrong.push('never went out');
+      if (step > 0.12) wrong.push(`strength jumped by ${step}`);
+      // another base: one fades out while the other fades in
+      const other = FK.find(f => f !== G.f);
+      homeTo(G.f);
+      go(40);
+      homeTo(other);
+      go(6);
+      if (!GLS[k] || !GLS[key()] || GLS[k].v >= 1 || GLS[key()].v >= 1) wrong.push('two bases did not cross over');
+      return wrong;
+    });
+    if (bad.length) throw new Error(bad.join('; '));
+  },
+
+  'the guide arrows grow and shrink with the map, a little on every frame': async page => {
+    const look = () => page.evaluate(() => {
+      const c = $('#mapc'), me = ldScreen(c._v, ...toM(G.x, G.y));
+      return { k: c._v.k, me, L: LDA.filter(o => !o.gone).map(o => ({ id: o.id, to: o.to, z: o.z, l: o.l, far: hyp(o.pt[0][0] - me[0], o.pt[0][1] - me[1]) })), n: document.querySelectorAll('#leads g > g').length };
+    });
+    await page.evaluate(() => { SET.leadn = 0; G.done = 0; openPanel(null, 'map'); });
+    await page.waitForTimeout(2200);
+    const first = await look();
+    if (first.L.length !== 3) throw new Error(`${first.L.length} arrows`);
+    await page.evaluate(() => {
+      window.ldSeen = [];
+      const was = new Map(), els = LDA.map(o => o.el);
+      const go = () => {
+        const c = $('#mapc');
+        for (const o of LDA) {
+          const p = was.get(o);
+          if (p) ldSeen.push({ dz: Math.abs(o.z - p.z), dk: Math.abs(Math.log(c._v.k / p.k)), dl: Math.abs(Math.log(o.l / p.l)), same: els.includes(o.el), slot: o.slot, pos: o.pos && p.pos ? hyp(o.pos[0] - p.pos[0], o.pos[1] - p.pos[1]) : 0 });
+          was.set(o, { z: o.z, l: o.l, k: c._v.k, pos: o.pos });
+        }
+        window.ldSeenId = requestAnimationFrame(go);
+      };
+      go();
+      const c = $('#mapc'), b = c.getBoundingClientRect();
+      window.turn = d => c.dispatchEvent(new WheelEvent('wheel', { deltaY: d, clientX: b.left + b.width / 2, clientY: b.top + b.height / 2, bubbles: true, cancelable: true }));
+    });
+    for (const d of [100, 100, 100, 100, -100, -100, -100, -100]) {
+      await page.evaluate(d => turn(d), d);
+      await page.waitForTimeout(d > 0 ? 60 : 300);
+    }
+    await page.waitForTimeout(900);
+    const r = await page.evaluate(() => { cancelAnimationFrame(ldSeenId); return ldSeen; }), last = await look();
+    const top = f => Math.max(...r.map(f));
+    if (!(top(q => q.dk) > 0.01)) throw new Error('the map did not zoom');
+    if (top(q => q.dk) > 0.13) throw new Error(`the map zoomed ${top(q => q.dk)} in one frame`);
+    if (top(q => q.dz) > 0.1) throw new Error(`an arrow changed size by ${top(q => q.dz)} in one frame`);
+    if (r.some(q => q.slot < 2 && !q.same)) throw new Error('an arrow was made again');
+    const gold = o => o.L.filter(q => q.to).slice(0, 2).map(q => q.id).join();
+    if (gold(first) !== gold(last)) throw new Error(`pointed at ${gold(first)}, then ${gold(last)}`);
+  },
+
+  'arrows over the street keep their size while it is zoomed': async page => {
+    const r = await page.evaluate(() => {
+      frame = () => {};
+      running = true;
+      G.in = 0;
+      const out = [], m0 = CanvasRenderingContext2D.prototype.fillText;
+      homeTo(G.f);
+      G.x = campOf(G.f).x - 1500;
+      G.pin = null;
+      for (const s of [1, 1.2, 1.4]) {
+        zoomSeen = s;
+        for (let i = 0; i < 90; i++) { tick += 1 / 60; [camx, camy] = [G.x, G.y]; drawMarkers(); }
+        const unit = X.getTransform().a;
+        X.fillText = function (t, ...q) {
+          if (/ m$/.test(t) && t.startsWith('Your base')) {
+            const M = this.getTransform();
+            out.push([M.a / unit * s, vw / 2 + (M.e / unit - vw / 2) * s, vh / 2 + (M.f / unit - vh / 2) * s]);
+          }
+          return m0.call(this, t, ...q);
+        };
+        drawMarkers();
+        delete X.fillText;
+      }
+      zoomSeen = 1;
+      return out;
+    });
+    if (r.length !== 3) throw new Error(`drawn ${r.length} times`);
+    for (const q of r) if (Math.abs(q[0] - 1) > 0.01 || Math.abs(q[1] - r[0][1]) > 2 || Math.abs(q[2] - r[0][2]) > 2) throw new Error(JSON.stringify(r));
+  },
+
   async 'a pack of Spindles sends one or two back to spit needles, and the needles go past the others'(page) {
     const bad = await page.evaluate(() => {
       const wrong = [], F = 1 / 60;
@@ -1412,14 +2458,54 @@ const tests = {
       await page.evaluate(c => { G.cash = c; }, cash);
       await page.waitForTimeout(300);
       const bad = await page.evaluate(() => {
-        const e = $('#purse'), b = boxOf(e), f = boxOf($('#fig')), p = boxOf($('#worst'));
+        const e = $('#purse'), b = boxOf(e), f = boxOf($('#fig')), p = boxOf($('#needs')), a = boxOf($('#av'));
         if (e.textContent !== money(G.cash)) return `it says ${e.textContent}, not ${money(G.cash)}`;
         if (b.width < 5 || b.left > LW / 4 || b.top > LH / 8) return 'it is not at the upper left';
         if (b.bottom > f.top && b.right > f.left) return 'it covers the body figure';
-        if (b.right > p.left && b.bottom > p.top) return 'it covers the P/S line';
+        if (b.right > p.left && b.bottom > p.top) return 'it covers the food, water and rest icons';
+        if (getComputedStyle($('#av')).display !== 'none' && b.right > a.left && b.bottom > boxOf($('#av').firstElementChild).top) return 'it covers the armor';
       });
       if (bad) throw new Error(`with ${cash}: ${bad}`);
     }
+  },
+
+  'nothing inside a building shows through its roof until the roof is half gone': async page => {
+    const bad = await page.evaluate(async () => {
+      const out = [],
+        rest = t => new Promise(r => setTimeout(r, t)),
+        big = BLD.filter(h => h.w > 200 && h.st !== 'glass'),
+        d0 = drawLow;
+      let now, low = 0, faint = 0;
+      drawLow = o => {
+        if (o.ib && o.ib === now) veiling ? faint++ : low++;
+        d0(o);
+      };
+      ents = [];
+      // the smith's in Green Island, where a shelf was seen through the roof, and a spread of others
+      for (const h of [BLD.find(h => h.st === 'hq' && streetAt(h.x - 30, h.y - 30) === 'Paine Street'), ...big.filter((h, i) => i % 45 === 0)]) {
+        [G.x, G.y, G.hp] = [h.x + h.w * 0.3, h.y - 50, 100];
+        let f = 0.8;
+        Object.defineProperty(h, 'fa', { get: () => f, set() {}, configurable: true });
+        const look = async v => {
+          f = v;
+          faders.add(h);
+          await rest(60);
+          now = h;
+          low = faint = 0;
+          await rest(120);
+          now = null;
+          return [low, faint];
+        };
+        const shut = await look(0.8), half = await look(0.3), open = await look(0.13);
+        if (shut[0] + shut[1]) out.push(`${h.st} at ${h.x}, ${h.y}: furniture over a solid roof`);
+        if (half[0]) out.push(`${h.st} at ${h.x}, ${h.y}: furniture not faded with the roof`);
+        if (!open[0]) out.push(`${h.st} at ${h.x}, ${h.y}: nothing inside once the roof is gone`);
+        delete h.fa;
+      }
+      drawLow = d0;
+      return out;
+    });
+    if (bad.length) throw new Error(bad.join('; '));
   },
 
   'guards and chests stand clear of walls and furniture': async page => {
@@ -1473,15 +2559,1279 @@ const tests = {
     if (!/hold Z\./.test(r[0]) || !/hold N\./.test(r[1])) throw new Error(r.join(' | '));
   },
 
+  'the ground keeps still under what stands on it as you walk, at every zoom': async page => {
+    const bad = await page.evaluate(() => {
+      const P = CanvasRenderingContext2D.prototype,
+        d0 = P.drawImage,
+        [x0, y0, by] = [G.x, G.y, zoomBy],
+        out = [];
+      let at = null;
+      P.drawImage = function (c, ...a) {
+        if (c === GS && this.canvas === cv) at = a;
+        return d0.call(this, c, ...a);
+      };
+      running = false;
+      shake = 0;
+      try {
+        for (const k of [ZMIN, 1, 1.3, ZMAX]) {
+          zoomBy = k;
+          zoom = zoomFor();
+          let moved = 0;
+          for (let i = 0; i < 60; i++) {
+            G.x = camx = x0 + i * 1.7;
+            G.y = camy = y0 + i * 0.6;
+            draw();
+            // the middle of the sheet was painted for one place on the land: that place must sit where the camera puts it
+            const dx = at[0] + GSK.ox - M0[1],
+              dy = at[1] + GSK.oy - M0[2];
+            if (dx || dy || at[0] % 1 || at[1] % 1) moved++;
+          }
+          if (moved) out.push(`zoom ${k}: the ground slipped in ${moved} of 60 pictures`);
+        }
+      } finally {
+        P.drawImage = d0;
+        [G.x, G.y, zoomBy] = [x0, y0, by];
+        zoom = zoomFor();
+        running = true;
+      }
+      return out;
+    });
+    if (bad.length) throw new Error(bad.join('; '));
+  },
+
   'taking a thing apart still breaks it into pieces': async page => {
     const r = await page.evaluate(() => [shatter.length, String(shatter).includes('wait'), typeof breakNeedle]);
     if (r[0] < 2 || !r[1] || r[2] !== 'function') throw new Error(JSON.stringify(r));
+  },
+
+  'a hit seldom opens a bleed on a part that is sound or at 90%, and as often as ever below that': async page => {
+    const r = await page.evaluate(() => {
+      const N = 1500,
+        kept = JSON.stringify(G.limb),
+        out = [];
+      running = false; // the street holds still while the hits are counted
+      for (const k in LIMB) {
+        const m = LIMB[k][1],
+          share = (w, hp) => {
+            let n = 0;
+            for (let i = 0; i < N; i++) {
+              for (const q in LIMB) Object.assign(G.limb[q], { w: 0, hp: LIMB[q][1] });
+              Object.assign(G.limb[k], { w: m * w, hp: m * hp });
+              G.bleed = G.dead = 0;
+              // through armor, and hard enough to count but not to kill
+              hurtMe(9, k, 1, 'a test');
+              if (G.bleed > 0) n++;
+            }
+            return n / N;
+          };
+        out.push([k, 'seldom', share(1, 1)], [k, 'seldom', share(0.3, 1)], [k, 'seldom', share(0, 1)], [k, 'seldom', share(0, 0.9)]);
+        out.push([k, 'often', share(0, 0.89)], [k, 'often', share(0, 0.5)]);
+      }
+      G.limb = JSON.parse(kept);
+      G.bleed = 0;
+      running = true;
+      return out;
+    });
+    for (const [k, want, got] of r)
+      if (want === 'seldom' ? got < 0.06 || got > 0.14 : got < 0.44 || got > 0.56) throw new Error(`${k} ${want} ${got}`);
+  },
+
+  'nobody who works at a base can be pushed off their spot, and nobody is shut in by them': page =>
+    page.evaluate(() => {
+      const keep = [],
+        dt = 1 / 60,
+        staffOf = f => ents.filter(e => staff(e) && atOf(e) === f),
+        push = (e, a, run) => {
+          // straight at them from one side, the way the game moves the player and then makes room
+          for (let i = 0; i < 90; i++) {
+            G.x += Math.cos(a) * run * dt;
+            G.y += Math.sin(a) * run * dt;
+            moving = run;
+            collide(G, 11);
+            roomTick(dt);
+          }
+        };
+      G.silt = 0;
+      let n = 0, held = 0, shut = 0;
+      for (const f of FK)
+        for (const e of staffOf(f)) {
+          const x = e.x, y = e.y;
+          n++;
+          for (let k = 0; k < 8; k++) {
+            const a = (k * Math.PI) / 4, from = { x: x - Math.cos(a) * 34, y: y - Math.sin(a) * 34 };
+            if (!openAt(from.x, from.y, 11)) continue;
+            [G.x, G.y] = [from.x, from.y];
+            G.kvx = G.kvy = e.pass = e.lean = 0;
+            push(e, a, 260);
+            held++;
+            if (hyp(e.x - x, e.y - y) > 0.01) keep.push(`${f} ${e.role} moved ${hyp(e.x - x, e.y - y).toFixed(1)}`);
+          }
+          shove(e, 30, 0);
+          hitv = [900, 0];
+          bleedFx(e, 40);
+          hitv = null;
+          roomTick(dt);
+          if (hyp(e.x - x, e.y - y) > 0.01) keep.push(`${f} ${e.role} knocked back`);
+          // from every open spot around them there is a way out
+          for (let k = 0; k < 16; k++)
+            for (const d of [19, 30]) {
+              const a = (k * Math.PI) / 8;
+              if (!openAt(x + Math.cos(a) * d, y + Math.sin(a) * d, 11)) continue;
+              [G.x, G.y] = [x + Math.cos(a) * d, y + Math.sin(a) * d];
+              G.kvx = G.kvy = e.pass = e.lean = 0;
+              roomTick(dt);
+              if (!shutIn()) continue;
+              shut++;
+              // lean on them, then walk off in any one direction
+              const at = [G.x, G.y], u = Math.atan2(y - G.y, x - G.x);
+              let out = false;
+              for (let q = 0; q < 8 && !out; q++) {
+                [G.x, G.y] = at;
+                e.pass = e.lean = 0;
+                push(e, u, 150);
+                push(e, u + (q * Math.PI) / 4, 150);
+                out = !e.pass && !shutIn();
+              }
+              if (!out) keep.push(`${f} ${e.role} shuts the player in at ${k}/${d}`);
+            }
+        }
+      if (n < FK.length * 5 || held < n || !shut) keep.push(`only ${n} people, ${held} pushes, ${shut} tight spots`);
+      // a leader who has turned on the player gets up and fights, and gives way like anyone
+      const l = ents.find(e => e.role === 'leader');
+      l.fix = 0;
+      if (staff(l)) keep.push('a fighting leader is still rooted');
+      if (keep.length) throw new Error(keep.slice(0, 5).join('; ') + ` (${keep.length})`);
+    }),
+
+  'a swing blurs along the way the weapon came, and not when it is still': page =>
+    page.evaluate(() => {
+      running = false;
+      ents = [];
+      const L = [1, 1, 1],
+        long = Object.keys(GUNS).find(k => GUNS[k].kg > 3),
+        short = Object.keys(GUNS).find(k => GUNS[k].kg < 1.2),
+        stroke = X.stroke;
+      let n = 0;
+      const lines = t => {
+        mel.t = t * mel.T;
+        n = 0;
+        const blur = swingBlur(G.x, G.y, L);
+        blur(0);
+        blur(1);
+        return n;
+      };
+      try {
+        X.stroke = () => n++;
+        for (const [kind, gk] of [['knife'], ['fist'], ['bash', long], ['bash', short]])
+          for (const v of gk ? [0, 1] : [0]) {
+            mel = { a0: G.ang, a: G.ang, kind, t: 0, T: kind === 'knife' ? 0.3 : 0.5, hit: 1, reach: 58, v, gk };
+            const say = `${kind} ${gk || ''} ${v}: `;
+            if (lines(0)) throw new Error(say + 'blurred before it moved');
+            if (lines(0.45) < 40) throw new Error(say + 'no blur mid swing, ' + n);
+            if (lines(1)) throw new Error(say + 'blur left over at the end');
+          }
+      } finally {
+        X.stroke = stroke;
+        mel = null;
+      }
+    }),
+
+  'a name shows only close by or in a fight, and fades both ways': async page => {
+    const r = await page.evaluate(async () => {
+      const wait = s => new Promise(done => setTimeout(done, s * 1000)),
+        drawn = { a: 0, seen: [] },
+        l0 = labels,
+        e = mkMan(G.f, G.x, G.y, { rk: 2 }),
+        other = mkMan(G.f, G.x, G.y, {}),
+        out = {};
+      think = () => {};
+      hurtMe = () => {};
+      populate = () => {};
+      // an open line to stand on
+      let a = 0;
+      while (a < 6.3 && !los(G.x, G.y, G.x + Math.cos(a) * 320, G.y + Math.sin(a) * 320)) a += 0.05;
+      if (a > 6.3) throw new Error('nowhere open to test');
+      const at = d => { [e.x, e.y] = [G.x + Math.cos(a) * d, G.y + Math.sin(a) * d]; };
+      labels = (...v) => {
+        const mine = LBL.filter(q => q[0] === RANKS[2] && Math.hypot(q[1] - e.x, q[2] - e.y) < 2);
+        drawn.a = mine[0]?.[5] ?? 0;
+        drawn.seen.push(drawn.a);
+        l0(...v);
+      };
+      const fades = () => { const n = drawn.seen.filter(v => v > 0.02 && v < 0.98).length; drawn.seen = []; return n > 0; };
+      ents = [e];
+      at(300);
+      await wait(1);
+      out.far = drawn.a;
+      drawn.seen = [];
+      at(100);
+      await wait(1);
+      out.near = drawn.a;
+      out.fadesIn = fades();
+      at(300);
+      await wait(1.2);
+      out.left = drawn.a;
+      out.fadesOut = fades();
+      const g = newGun('tender', 90, 90);
+      fire(e, e.g, a + 3.14159, Object.assign(e, { tgt: other }));
+      await wait(0.6);
+      out.shootsOther = drawn.a;
+      e.tgt = P0;
+      fire(e, e.g, a + 3.14159, e);
+      await wait(0.6);
+      out.shootsMe = drawn.a;
+      e.tgt = null;
+      tick += TAGHOT;
+      await wait(1);
+      out.over = drawn.a;
+      fire(G, g, a + 1.5, P0);
+      await wait(0.6);
+      out.iMissWide = drawn.a;
+      fire(G, g, a, P0);
+      bullets.length = 0;
+      await wait(0.6);
+      out.iShoot = drawn.a;
+      drawn.seen = [];
+      e.hp = 1;
+      hurt(e, 9e4, P0);
+      ents = [];
+      await wait(1.2);
+      out.dead = drawn.a;
+      out.deadFades = fades();
+      return out;
+    });
+    const want = { far: 0, near: 1, fadesIn: true, left: 0, fadesOut: true, shootsOther: 0, shootsMe: 1, over: 0, iMissWide: 0, iShoot: 1, dead: 0, deadFades: true };
+    for (const k in want) if (r[k] !== want[k]) throw new Error(k + ': ' + JSON.stringify(r));
+  },
+
+  'every kind of ground repeats without a seam, and blocks are painted with it edge to edge': page =>
+    page.evaluate(() => {
+      const bad = [],
+        px = c => c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+      for (const f of EARTHS) {
+        const c = f(), n = c.width, D = px(c), name = Object.keys(EARTH).find(k => EARTH[k] === c);
+        if (f() !== c) bad.push(name + ' is made more than once');
+        // how much one column, or row, differs from the one after it
+        const step = (a, b, v) => {
+          let t = 0;
+          for (let i = 0; i < n; i++) {
+            const o = (v ? i * n + a : a * n + i) * 4, q = (v ? i * n + b : b * n + i) * 4;
+            t += Math.abs(D[o] - D[q]) + Math.abs(D[o + 1] - D[q + 1]) + Math.abs(D[o + 2] - D[q + 2]);
+          }
+          return t / n;
+        };
+        for (const v of [0, 1]) {
+          let most = 0;
+          for (let i = 0; i < n - 1; i++) most = Math.max(most, step(i, i + 1, v));
+          if (step(n - 1, 0, v) > most * 1.05) bad.push(`a seam in ${name}`);
+        }
+      }
+      const kinds = new Map(blocks.map(b => [b.k + (b.silt ? ' silt' : ''), b]));
+      for (const [k, b] of [...kinds].slice(0, 24)) {
+        const D = px(chunk(b));
+        for (let i = 3; i < D.length; i += 4)
+          if (D[i] < 255) {
+            bad.push('a hole in the ground: ' + k);
+            break;
+          }
+      }
+      if (bad.length) throw new Error(bad.slice(0, 5).join('; '));
+    }),
+
+  'every gun can be loaded full, empty or not, and a jam cleared': page =>
+    page.evaluate(() => {
+      const bad = [];
+      G.in = null;
+      for (const k in GUNS)
+        for (const [mag, jam] of [[0, 0], [1, 0], [1, 1]]) {
+          const g = newGun(k, 90, 90), a = 'a' + GUNS[k].cal + g.am;
+          G.guns = [g, null];
+          G.cur = 0;
+          G.inv = G.inv.filter(i => i.k !== a);
+          give(a, 400);
+          g.mag = mag;
+          if (!jam && mag >= magOf(g)) continue;
+          jammed = !!jam;
+          inp.fire = reload = 0;
+          startReload();
+          const had = count(a), steps = [], hear = d => d.name === 'weapon:reload_step' && steps.push(d.step);
+          eventBus.on('audio:event', hear);
+          let t = 0;
+          while (reload > 0 && t < 12) {
+            // the whole picture at every step, so a hand that has nowhere to go shows up
+            if (Math.round(t * 60) % 12 === 0) {
+              const c = document.createElement('canvas').getContext('2d'), x = X;
+              X = c;
+              try {
+                person(G.x, G.y, { me: 1, ang: 1, step: 0, mv: 0, f: G.f, gun: k, aim: 0, L: [1, 1, 1], wound: 0, seed: 3, reload: RL });
+              } finally {
+                X = x;
+              }
+            }
+            reload -= 1 / 60;
+            t += 1 / 60;
+            rlTick();
+            if (reload <= 0) endReload();
+          }
+          eventBus.off('audio:event', hear);
+          const want = jam ? mag : magOf(g);
+          if (g.mag !== want || jammed || had - count(a) !== want - mag) bad.push(`${k} ${mag} ${jam}: ${g.mag} of ${want}`);
+          // a slide, pump or handle is worked only when there was nothing left to fire
+          const racks = steps.includes('rack_home');
+          if (!jam && rlKind(k) === 'mag' && racks !== !mag) bad.push(`${k} ${mag}: ${steps}`);
+        }
+      if (bad.length) throw new Error(bad.join('; '));
+    }),
+
+  'a shotgun takes one shell at a time, and firing stops it': async page => {
+    const r = await page.evaluate(() => {
+      running = false;
+      G.in = null;
+      const g = newGun('sexton', 100, 100), a = 'a12' + g.am, seen = [];
+      G.guns = [g, null];
+      G.cur = 0;
+      give(a, 20);
+      g.mag = 0;
+      cool = inp.fire = reload = 0;
+      jammed = false;
+      const step = n => {
+        for (let i = 0; i < n; i++) {
+          cool -= 1 / 60;
+          if (reload > 0) {
+            reload -= 1 / 60;
+            rlTick();
+            if (reload <= 0 && RL) endReload();
+          }
+          if (inp.fire) tryFire();
+          if (seen.at(-1) !== g.mag) seen.push(g.mag);
+        }
+      };
+      // the trigger that found it empty is still down: it must not cut the reload short
+      inp.fire = 1;
+      step(50);
+      const held = [g.mag, reload > 0];
+      inp.fire = 0;
+      step(20);
+      const before = count(a) + g.mag, mag = g.mag, shots = bullets.length;
+      inp.fire = 1;
+      step(1);
+      inp.fire = 0;
+      step(40);
+      const cut = [mag, g.mag, reload > 0, bullets.length > shots, count(a) + g.mag - before];
+      startReload();
+      step(300);
+      const full = g.mag;
+      g.mag = 1;
+      startReload();
+      step(45);
+      melee();
+      const left = g.mag;
+      step(60);
+      return { seen, held, cut, full, max: magOf(g), left, after: g.mag };
+    });
+    const [mag, now, busy, fired, lost] = r.cut;
+    if (
+      !r.held[1] ||
+      r.held[0] < 1 ||
+      now !== mag - 1 ||
+      busy ||
+      !fired ||
+      lost !== -1 ||
+      r.full !== r.max ||
+      r.left < 2 ||
+      r.after !== r.left ||
+      r.seen.some((v, i) => i && v - r.seen[i - 1] > 1)
+    )
+      throw new Error(JSON.stringify(r));
+  },
+
+  'about three fire pits in ten have wood, the same ones every time, and base fires are left alone': async page => {
+    const r = await page.evaluate(() => {
+      const out = PYRES.filter(p => !p.camp), cs = G.cs, was = G.pits;
+      G.pits = {};
+      let n = 0;
+      for (let i = 1; i <= 60; i++) { G.cs = i * 7919; n += out.filter(p => !pitNeeds(p)).length; }
+      G.cs = cs;
+      const a = out.map(pitWood).join(), b = out.map(pitWood).join();
+      G.pits = was;
+      return { share: n / 60 / out.length, same: a === b, base: PYRES.every(p => !p.camp || (!pitNeeds(p) && G.fires[p.id] > 0)) };
+    });
+    if (Math.abs(r.share - 0.3) > 0.03 || !r.same || !r.base) throw new Error(JSON.stringify(r));
+  },
+
+  'an empty fire pit takes five wood, keeps what went in, then lights, and burns it up': async page => {
+    const r = await page.evaluate(() => {
+      hurtMe = () => {};
+      const out = [], ok = (v, why) => v || out.push(why),
+        go = s => { for (let i = 0; i < s * 30; i++) { ents = []; update(1 / 30); } },
+        heard = [], ear = d => heard.push(d.name),
+        p = PYRES.find(p => !p.camp && p.x > 0 && openAt(p.x + 35, p.y, 14));
+      eventBus.on('audio:event', ear);
+      take('wood', count('wood')); take('matches', count('matches'));
+      give('matches');
+      G.fires = {}; G.pits = { [p.id]: { n: 0, d: G.day } };
+      [G.x, G.y] = [p.x + 35, p.y];
+      give('wood', 4);
+      layFire(p);
+      ok(!using && count('wood') === 4, 'four wood was enough');
+      give('wood', 3);
+      layFire(p);
+      ok(using?.pit === p && Math.abs(using.T - 3.6) < 1e-6, 'it is not twice a match');
+      go(1.6);
+      ok(pitWood(p) === 2 && count('wood') === 5, `after 1.6 s: ${pitWood(p)} in, ${count('wood')} left`);
+      stopUse();
+      go(0.5);
+      ok(pitWood(p) === 2 && pitNeeds(p) === 3, 'stopping lost the wood');
+      const old = JSON.parse(JSON.stringify(G.pits));
+      ok(old[p.id].n === 2, 'not in the save');
+      layFire(p);
+      go(3);
+      ok(!using && pitNeeds(p) === 0 && count('wood') === 2, `not laid: ${pitWood(p)}, ${count('wood')}`);
+      ok(heard.filter(n => n === 'world:fire_stick').length === 5 && heard.includes('world:fire_laid'), 'events: ' + heard);
+      ok(pitLabel(p) === 'Light bonfire', pitLabel(p));
+      lightPyre(p);
+      go(2.2);
+      ok(G.fires[p.id] > 0 && nearPyre() === p, 'it did not light');
+      G.fires[p.id] = 0.01;
+      go(0.2);
+      ok(!(G.fires[p.id] > 0) && pitNeeds(p) === 5, 'the wood did not burn up');
+      eventBus.off('audio:event', ear);
+      return out;
+    });
+    if (r.length) throw new Error(r.join('; '));
+  },
+
+  'the disassembly tool: slot, charges, what it refuses, and what it leaves alone': page =>
+    page.evaluate(() => {
+      const ok = (v, why) => { if (!v) throw new Error(why); },
+        has = i => G.inv.includes(i),
+        put = i => (G.inv.push(i), i);
+      G.inv = [];
+      G.guns = [null, null];
+      G.dtool = null;
+      openPanel(null, 'pack');
+      const a = put(newHat('cap', 40));
+      ok(toolLeft() === -1, 'there is a tool from nowhere');
+      ACT.strip(a.id);
+      ok(has(a) && /disassembly tool/.test(msg), 'came apart by hand');
+      give('dtool');
+      ACT.strip(a.id);
+      ok(has(a) && /slot first/.test(msg), 'worked from inside the pack');
+      stats();
+      const kg = S.kg;
+      ACT.equip(G.inv.find(i => i.k === 'dtool').id);
+      stats();
+      ok(toolLeft() === 50 && !count('dtool') && Math.abs(S.kg - kg) < 1e-6, 'not in its slot, or it weighs nothing there');
+      ACT.strip(a.id);
+      ok(!has(a) && toolLeft() === 49 && count('scrap') && count('cloth'), 'a cap costs one charge');
+      for (const i of [newGun('tender', 50, 50), newSuit('coat', 50), { k: 'tender', part: 'bolt', id: uid++, cond: 50 }]) ACT.strip(put(i).id);
+      ok(toolLeft() === 46, 'gun, coat, part: three charges, not ' + (49 - toolLeft()));
+      ACT.strip(put(newPack('satchel')).id);
+      ok(toolLeft() === 46, 'a pack is cut up by hand');
+      const d = put(newGun('ninth', 95, 95));
+      ACT.strip(d.id);
+      ok(has(d) && toolLeft() === 46, 'valuable, and it did not ask');
+      ACT.strip(d.id);
+      ok(!has(d) && toolLeft() === 45, 'said yes twice');
+      // a pack of batteries fills it, from either end, and a full one takes none
+      ITEMS.batt ??= { name: 'Pack of batteries', kg: 0.2, val: 60, t: 'gear', d: '' };
+      give('batt', 2);
+      const b = G.inv.find(i => i.k === 'batt');
+      ok(combo(b, G.dtool)?.[0] === 'toolcharge', 'cannot be dropped on it');
+      ACT.toolcharge(G.dtool.id);
+      ok(toolLeft() === 50 && count('batt') === 1, 'did not fill');
+      ACT.toolcharge(G.dtool.id);
+      ok(count('batt') === 1, 'wasted a pack');
+      // out of a body: cheap first, the valuable left, and nothing lost when the charge runs out
+      const c = { x: G.x, y: G.y, inv: [newGun('ninth', 95, 95), newHat('hardhat', 50), newHat('cap', 50), newPack('satchel')], name: 'Bag', bag: 1 };
+      corpses.push(c);
+      openPanel({ t: 'loot', c });
+      G.dtool.cond = 2;
+      ACT.lootstrip();
+      ok(toolLeft() === 0 && c.inv.length === 2 && c.inv[0].k === 'ninth' && c.inv[1].k === 'hardhat', 'left: ' + c.inv.map(i => i.k));
+      LSTRIP = 1;
+      ACT.loot1(1);
+      ok(c.inv.length === 2 && /flat/.test(msg), 'worked on no charge');
+      LSTRIP = 0;
+      closePanel();
+      // a save keeps it, and one from before it loads
+      const s = JSON.parse(JSON.stringify(packState()));
+      ok(load(s) && toolLeft() === 0, 'the save lost it');
+      delete s.G.dtool;
+      ok(load(s) && toolLeft() === -1, 'an old save');
+      // one on every counter, old stock too, and only one
+      for (const f of FK) ok(stockOf(f).filter(i => i.k === 'dtool').length === 1 && stockOf(f).filter(i => i.k === 'dtool').length === 1, f + ' has none');
+      ok(poolOf('dtool').p === 13, 'not in the points menu');
+    }),
+
+  'rounds need the tool; a kit in the pack gives more and spends its own charge instead': page =>
+    page.evaluate(() => {
+      const ok = (v, why) => { if (!v) throw new Error(why); },
+        K = 'a9s',
+        set = (n, kit, tool) => {
+          G.inv = [];
+          G.dtool = null;
+          if (tool !== undefined) {
+            give('dtool');
+            G.dtool = G.inv.pop();
+            G.dtool.cond = tool * 2;
+          }
+          give(K, n);
+          if (kit) {
+            give('amk');
+            G.inv.find(i => i.k === 'amk').cond = kit;
+          }
+        },
+        uses = () => {
+          let n = 0;
+          while (smithKit() && n < 200) { ACT.strip(K); n++; }
+          return n;
+        };
+      set(20, 100);
+      ACT.strip(K);
+      ok(count(K) === 20 && smithLeft(smithKit()) === 50 && !count('powder'), 'worked with no tool');
+      set(20, 0, 0);
+      ACT.strip(K);
+      ok(count(K) === 20 && !count('powder'), 'worked on a flat tool and no kit');
+      // with a kit: fifty charges, always something, and the tool is left alone, even a flat one
+      for (const tool of [50, 0]) {
+        set(2000, 100, tool);
+        ok(brief(smithKit()) === '50 of 50 charges left', brief(smithKit()));
+        ACT.strip(K);
+        ok(brief(smithKit()) === '49 of 50 charges left' && count('powder') === 3 && count('scrap') === 1, msg);
+        ok(uses() === 49 && count(K) === 1500 && count('powder') === 150 && toolLeft() === tool, 'a kit gave ' + count('powder'));
+      }
+      // an older kit keeps its share
+      for (const [cond, want] of [[60, 30], [37, 19], [1, 1]]) {
+        set(2000, cond, 50);
+        const n = uses();
+        ok(n === want, `a kit saved at ${cond} gave ${n}, not ${want}`);
+      }
+      // without one: the tool pays, and about half come to nothing
+      let none = 0;
+      for (let j = 0; j < 400; j++) {
+        set(10, 0, 50);
+        ACT.strip(K);
+        ok(toolLeft() === 49 && !count(K) && !count('scrap') && [0, 1].includes(count('powder')), msg);
+        none += !count('powder');
+      }
+      ok(none > 140 && none < 260, none + ' of 400 came to nothing');
+      // never worth more than the rounds were
+      for (const r of RECIPES.filter(r => ITEMS[r.out]?.t === 'ammo')) {
+        const got = roundParts(r.out, 10, true), worth = Object.entries(got).reduce((a, [m, q]) => a + q * ITEMS[m].val, 0);
+        ok(worth * 0.8 < ITEMS[r.out].val * 10, r.out + ' pays ' + worth);
+        ok(got.scrap < r.need.scrap && got.powder <= r.need.powder, r.out + ' can be made and broken for ever');
+      }
+      // what the pack says
+      set(20, 100, 50);
+      openPanel(null, 'pack');
+      ACT.sel(smithKit().id);
+      render();
+      ok(/50 of 50 charges left/.test($('#panel .sheet').textContent), 'the kit does not show its charges');
+      ok(!$('#panel .kitj') && /Ammo disassembly kit/.test($('#panel').textContent), 'the kit still has buttons of its own');
+      ACT.sel(K);
+      render();
+      ok(/kit: 50 left/.test($('#panel').textContent), 'the button does not say what it uses');
+      closePanel();
+    }),
+
+  'a robot follows, fires in threes at enemies only, and breaks without being lost': page =>
+    page.evaluate(() => {
+      const ok = (v, why) => { if (!v) throw new Error(why); },
+        run = s => { for (let i = 0; i < s * 30; i++) update(1 / 30); };
+      const own = G.f, bad = FK.find(f => f !== own), pal = FK.find(f => f !== own && f !== bad);
+      [G.x, G.y] = [node(8, 20).x, node(8, 20).y];
+      G.snags = [];
+      ents = [];
+      G.rep[bad] = -90;
+      G.rep[pal] = 20;
+      G.cash = 6500;
+      view = { t: 'robo', f: own };
+      for (const k of ['mk3', 'mk2', 'mk1']) ACT.botbuy(k);
+      view = null;
+      ok(G.bots.length === 2 && G.cash === 1500, 'bought the wrong thing: ' + G.cash);
+      ok(ents.filter(e => e.bot).length === 2 && !crew().length, 'they are not out, or count as hired hands');
+      const b = botOf(G.bots[0]);
+      // it keeps up with somebody running down the street
+      for (let i = 0; i < 90; i++) { G.y += 7; update(1 / 30); }
+      run(2);
+      ok(hyp(b.x - G.x, b.y - G.y) < 110, 'left behind by ' + hyp(b.x - G.x, b.y - G.y));
+      // one enemy, and a friend standing in the way
+      ents = ents.filter(e => e.bot);
+      const at = d => { for (let i = 0; i < 64; i++) { const a = i * 0.0982, x = G.x + Math.cos(a) * d, y = G.y + Math.sin(a) * d; if (openAt(x, y, 14) && los(G.x, G.y, x, y) && ents.every(e => los(e.x, e.y, x, y))) return [x, y, a]; } throw new Error('no room'); },
+        [x, y, a] = at(200),
+        foe_ = mkMan(bad, x, y, { fix: 0, hp: 4000, max: 4000, arm: 0 }),
+        pal_ = mkMan(pal, G.x + Math.cos(a) * 110, G.y + Math.sin(a) * 110, { hp: 500, max: 500 }),
+        rep0 = G.rep[pal],
+        sound = pal_.hp;
+      const t0 = think;
+      think = (e, dt) => (e === foe_ || e === pal_ ? 0 : t0(e, dt)); // both stand still and take it
+      ents.push(foe_, pal_);
+      const shots = [], f = d => d.name === 'robot:fire' && d.robot_type === 'mk3' && shots.push(tick);
+      eventBus.on('audio:event', f);
+      run(5);
+      eventBus.off('audio:event', f);
+      think = t0;
+      ok(foe_.hp < 4000, 'never hit the enemy');
+      ok(pal_.hp === sound && G.rep[pal] === rep0, 'hurt a friend: ' + [sound, pal_.hp, rep0, G.rep[pal]]);
+      ok(shots.length >= 6, 'only fired ' + shots.length);
+      const gaps = shots.slice(1).map((t, i) => t - shots[i]), long = gaps.map((g, i) => (g > 0.5 ? i + 1 : 0)).filter(Boolean);
+      ok(long.every(n => n % 3 === 0), 'not in threes: ' + gaps.map(g => g.toFixed(2)));
+      // the weather does nothing, and neither do you. An enemy does
+      hurt(b, 50);
+      hurt(b, 50, P0);
+      ok(b.hp === 240, 'hurt by the wrong things');
+      hurt(b, 100, foe_);
+      ok(b.hp < 240 && G.bots[0].hp === b.hp, 'not hurt');
+      hurt(b, 9999, foe_);
+      ents = ents.filter(e => e.bot);
+      run(1);
+      ok(!botOf(G.bots[0]) && G.bots.length === 2 && G.bots[0].hp === 0, 'a broken one is gone for good');
+      // it comes back from a save broken, and is mended for a price
+      const o = JSON.parse(JSON.stringify(packState()));
+      ok(load(o), 'did not load');
+      running = true;
+      run(0.5);
+      ok(G.bots[0].hp === 0 && ents.filter(e => e.bot).length === 1, 'the save changed it');
+      view = { t: 'robo', f: own };
+      const c = G.cash;
+      ACT.botfix(0);
+      view = null;
+      ok(c - G.cash === 900 && G.bots[0].hp === 240 && botOf(G.bots[0]), 'repair: ' + (c - G.cash));
+    }),
+
+  'a robot waits where it is told, and finds you after a portal or a flight of stairs': page =>
+    page.evaluate(() => {
+      const ok = (v, why) => { if (!v) throw new Error(why); },
+        run = s => { for (let i = 0; i < s * 30; i++) update(1 / 30); };
+      G.snags = [];
+      const m = baseOf(G.f);
+      [G.x, G.y] = [m.x + 150, m.y + 160];
+      G.bots = [{ k: 'mk1', hp: 90, order: 'near' }];
+      run(1);
+      botOrder(G.bots[0], 'wait');
+      const e = botOf(G.bots[0]), [x, y] = [e.x, e.y];
+      const p = baseOf(FK.find(f => f !== G.f));
+      [G.x, G.y] = [p.x + 150, p.y + 160];
+      run(2);
+      ok(botOf(G.bots[0]) === e && hyp(e.x - x, e.y - y) < 20, 'did not wait');
+      botOrder(G.bots[0], 'near');
+      run(2);
+      ok(hyp(e.x - G.x, e.y - G.y) < 120, 'did not come through');
+      const r = ROOMS.find(r => r.fl === 2 && r.b?.f === G.f) || ROOMS.find(r => r.fl);
+      G.in = { r: r.id, gate: { x: G.x, y: G.y } };
+      [G.x, G.y] = [r.x + r.w / 2, r.y + r.h / 2];
+      run(3);
+      ok(e.room === r.id && hyp(e.x - G.x, e.y - G.y) < 140, 'did not come upstairs');
+    }),
+
+  'every base has a tech vendor you can walk up to, and the shop opens': async page => {
+    await page.evaluate(() => {
+      for (const f of FK) {
+        const e = tradeAt(f, 'robo'), m = baseOf(f);
+        if (!e) throw new Error('nobody at ' + f);
+        if (!sheltered(e.x, e.y) || !openAt(e.x, e.y, 11) || !openAt(e.x + 30, e.y + 10, 11)) throw new Error('boxed in at ' + f);
+        if (openAt(m.x + 52, m.y + 128, 5)) throw new Error('no bench at ' + f);
+      }
+      G.bots = [{ k: 'mk2', hp: 0, order: 'near' }];
+      openPanel({ t: 'robo', f: G.f });
+      if (!/Repair, \$600/.test($('#pb').textContent) || !/Buy, \$3,000/.test($('#pb').textContent)) throw new Error($('#pb').textContent.slice(0, 300));
+    });
+    await page.waitForTimeout(200);
+    await page.evaluate(() => { openPanel({ t: 'bot', b: G.bots[0] }); closePanel(); });
+  },
+
+  'a robot can be named at the tech vendor, by keyboard or controller, and a save keeps the name': async page => {
+    const shop = () => page.evaluate(() => $('#pb').textContent);
+    await page.evaluate(() => {
+      G.bots = [{ k: 'mk1', hp: 90, order: 'near' }];
+      botSync();
+      openPanel({ t: 'robo', f: G.f });
+    });
+    await page.click('[data-a=botnm]');
+    await page.keyboard.type("Rusty O'Malley <b>and friends");
+    await page.keyboard.press('Enter');
+    let t = await shop();
+    if (!t.includes('Rusty O\u2019Malley b') || !t.includes('QS Mark I') || !t.includes('Rename')) throw new Error('not named: ' + t.slice(0, 300));
+    await page.click('[data-a=botnm]');
+    await page.keyboard.type('No');
+    await page.keyboard.press('Escape');
+    t = await shop();
+    if (!t.includes('Rusty') || !t.includes('Robots for sale')) throw new Error('Escape did not go back: ' + t.slice(0, 200));
+    await page.evaluate(() => {
+      const ok = (v, why) => { if (!v) throw new Error(why); };
+      ok(ents.find(e => e.bot).nm.startsWith('Rusty'), 'the one in the street kept its old name');
+      // the letters a controller picks from
+      document.documentElement.classList.add('padon');
+      const press = (a, v) => [...document.querySelectorAll(`#pb [data-a=${a}]`)].find(b => v === undefined || b.dataset.v === v).click();
+      press('botnm');
+      for (let i = 0; i < 18; i++) press('botkey', 'del');
+      for (const c of 'K-9 BOXX') press('botkey', c);
+      press('botkey', 'del');
+      ok(document.querySelector('.rbk').offsetHeight > 0, 'no letters to pick from');
+      press('botnmok');
+      document.documentElement.classList.remove('padon');
+      ok(G.bots[0].nm === 'K-9 Box', 'picked out ' + G.bots[0].nm);
+      const save = JSON.parse(JSON.stringify(packState()));
+      ok(load(save) && G.bots[0].nm === 'K-9 Box', 'the save lost it');
+      G.bots[0].nm = '<img src=x>';
+      openPanel({ t: 'robo', f: G.f });
+      ok(!$('#pb').querySelector('img[src=x]'), 'a name got into the page as code');
+      ACT.botnm(0);
+      ACT.botkey('del');
+      view.nm = '  ';
+      ACT.botnmok();
+      ok(botName(G.bots[0]) === 'QS Mark I', 'an empty name should give the model back');
+      closePanel();
+    });
+  },
+
+  async 'drift breaks into crystals, crystals charge the relay, and the relay casts while you shoot'(page) {
+    const bad = await page.evaluate(() => {
+      const wrong = [],
+        ok = (v, why) => {
+          if (!v) wrong.push(why);
+        },
+        F = 1 / 60,
+        step = (n = 1) => {
+          while (n--) {
+            ents = ents.filter(e => e.probe);
+            G.snags = [];
+            running = true;
+            update(F);
+          }
+        };
+      frame = () => {};
+      populate = () => {};
+      onDeath = () => {};
+      delete G.cry;
+      delete G.magic;
+      delete G.relay;
+      delete G.mpad; // a save from before any of this
+      startWorld();
+      ok(crystals() === 0 && G.relay === null, 'an older save does not load clean');
+      Object.assign(G, { x: 890, y: 10370, day: 1, in: null });
+      G.inv = G.inv.filter(i => !i.drift && i.k !== 'tin' && i.k !== 'fork');
+      // breaking drift: needs the tool, asks first, gives the tin back
+      const d = Object.assign(newDrift('cork'), { tin: 1 });
+      G.inv.push(d);
+      ACT.melt(d.id);
+      ACT.melt(d.id);
+      ok(G.inv.includes(d), 'broke drift without a breaker');
+      give('fork');
+      ACT.melt(d.id);
+      ok(G.inv.includes(d) && d.tin && !crystals(), 'did not ask first');
+      ACT.melt(d.id);
+      ok(
+        !G.inv.includes(d) && crystals() === 6 && count('tin') === 1,
+        `broke into ${crystals()} crystals, ${count('tin')} tins`
+      );
+      // no relay, no magic
+      castMagic();
+      ok(!MCAST, 'cast without a relay');
+      give('relay');
+      ACT.equip('relay');
+      ok(G.relay && !count('relay') && G.magic === 50, 'the relay did not go on');
+      ACT.feed();
+      ok(G.magic === 100 && crystals() === 1, `charged to ${G.magic}, ${crystals()} left`);
+      // it charges, and the gun goes on firing
+      G.guns[0].mag = 6;
+      jammed = false;
+      reload = cool = 0;
+      HOLS = false;
+      const P = PK.map(p => (G.guns[0].parts[p] = 100)),
+        e = Object.assign(mkBeast('mule', G.x + 120, G.y), { probe: 1, hp: 9e3, max: 9e3, arm: 0 }),
+        hurts = [],
+        h0 = hurt,
+        t0 = think;
+      hurt = (o, n, by, ap) => {
+        if (o === e && ap === PULSE.ap && n === PULSE.dmg) hurts.push(n);
+        h0(o, n, by, ap);
+      };
+      think = o => {
+        o.x = G.x + 120;
+        o.y = G.y;
+      };
+      ents = [e];
+      G.ang = 0;
+      inp.mouse = 0;
+      inp.ax = inp.ay = 0;
+      castMagic();
+      tryFire();
+      ok(G.guns[0].mag === 5, 'could not shoot while it charged');
+      let n = 0;
+      while (!PULSES.length && n++ < 200) {
+        G.ang = 0;
+        step();
+      }
+      ok(Math.abs(n * F - PULSE.charge) < 0.06, `took ${(n * F).toFixed(2)} s to charge`);
+      ok(G.magic === 90, `left ${G.magic} magic`);
+      const q = PULSES[0],
+        x0 = q.x;
+      step(30);
+      ok(Math.abs(q.x - x0 - PULSE.speed * 0.5) < 4, `went ${Math.round(q.x - x0)} in half a second`);
+      for (let i = 0; i < 300 && PULSES.length; i++) step();
+      ok(hurts.length === 1, `hit ${hurts.length} times`);
+      ok(!PULSES.length, 'it never ended');
+      // a wall stops it
+      const s0 = stopsAt,
+        wall = G.x + 60;
+      stopsAt = x => (x > wall ? 'wall' : '');
+      addPulse(G.x, G.y, 0);
+      const w = PULSES[0];
+      for (let i = 0; i < 200 && PULSES.length; i++) step();
+      ok(w.x <= wall + 1, 'it went through a wall');
+      stopsAt = s0;
+      // empty: it drinks crystals. Empty with none: nothing
+      G.magic = 0;
+      G.cry = 2;
+      castCd = 0;
+      castMagic();
+      step(100);
+      ok(G.magic === 20 && crystals() === 0, `drank to ${G.magic}`);
+      G.magic = 0;
+      castCd = 0;
+      castMagic();
+      ok(!MCAST, 'cast on nothing');
+      // D-pad: a tap is a quick item, a hold is magic
+      const used = [],
+        u0 = useQuick,
+        now0 = performance.now.bind(performance);
+      let t = 1e6;
+      performance.now = () => t;
+      useQuick = i => used.push(i);
+      const press = ms => {
+        const p = { axes: [0, 0, 0, 0] };
+        padPlay(p, { left: 1 }, { left: 1 }, {});
+        for (let i = 0; i < ms; i += 20) {
+          t += 20;
+          padPlay(p, {}, { left: 1 }, {});
+        }
+        padPlay(p, {}, {}, { left: 1 });
+      };
+      G.magic = 100;
+      castCd = 0;
+      press(100);
+      ok(used.join() === '3' && !MCAST, `a tap used ${used}`);
+      press(600);
+      ok(used.length === 1 && MCAST?.k === 'pulse', 'a hold did not cast');
+      performance.now = now0;
+      useQuick = u0;
+      // off again, and nothing is left running
+      ACT.off(G.relay.id);
+      step();
+      ok(!G.relay && count('relay') === 1 && !MCAST, 'did not come off');
+      hurt = h0;
+      think = t0;
+      return wrong;
+    });
+    if (bad.length) throw new Error(bad.join('; '));
+  },
+
+  'food, water and rest show as icons from 40 down, and close up when one goes': async page => {
+    const see = () =>
+        page.evaluate(() =>
+          [...document.querySelectorAll('#needs .on')]
+            .sort((a, b) => boxOf(a).left - boxOf(b).left)
+            .map(e => [e.dataset.n, Math.round(boxOf(e).left - boxOf($('#needs')).left), getComputedStyle(e).color])
+        ),
+      set = async v => {
+        await page.evaluate(q => { Object.assign(G, q); }, v);
+        await page.waitForTimeout(900);
+        return see();
+      };
+    let r = await set({ food: 41, water: 90, rest: 90 });
+    if (r.length) throw new Error(`shown above 40: ${r}`);
+    r = await set({ food: 40 });
+    if (r.length !== 1 || r[0][1] !== 0) throw new Error(`at 40: ${r}`);
+    if (!/^rgb\(255, 25[0-5], 25[0-5]\)/.test(r[0][2])) throw new Error(`not white at 40: ${r[0][2]}`);
+    r = await set({ water: 20, rest: 0 });
+    if (r.map(q => q[0]).join() !== 'food,water,rest') throw new Error(`order: ${r}`);
+    if (r[2][2] !== 'rgb(255, 38, 26)') throw new Error(`not red at 0: ${r[2][2]}`);
+    const second = r[1][1];
+    r = await set({ food: 90 });
+    if (r.map(q => q[0]).join() !== 'water,rest' || r[0][1] !== 0 || Math.abs(r[1][1] - second) > 1) throw new Error(`did not close up: ${r}`);
+  },
+
+  'hungry, thirsty and tired are written over the quick slots, clear of the stamina bar': async page => {
+    for (const up of [0, 1]) {
+      const bad = await page.evaluate(async up => {
+        SET.stamup = up;
+        Object.assign(G, { food: 30, water: 30, rest: 30 });
+        await new Promise(r => setTimeout(r, 400));
+        if ($('#needt').textContent) return 'shown too early';
+        Object.assign(G, { food: 20, water: 20, rest: 15 });
+        await new Promise(r => setTimeout(r, 400));
+        const e = $('#needt span');
+        if (e?.textContent !== 'Hungry, Thirsty, Tired') return `says ${e?.textContent}`;
+        if ($('#hst').textContent.includes('Hungry')) return 'still under the bars';
+        const b = boxOf(e), L = [...document.querySelectorAll('#quick button, #quick .dp')].map(boxOf),
+          top = Math.min(...L.map(q => q.top)), q = boxOf($('#quick')), s = getComputedStyle($('#quick'), '::before');
+        if (b.bottom > top) return `it covers the slots: ${b.bottom} over ${top}`;
+        if (top - b.bottom > 40) return 'it floats too far up';
+        if (Math.abs((b.left + b.right) / 2 - (q.left + q.right) / 2) > 3) return 'it is not centered on them';
+        const bar = q.top + parseFloat(s.top) * (q.height / $('#quick').offsetHeight);
+        if (up && b.bottom > bar) return `it covers the stamina bar: ${b.bottom} over ${bar}`;
+      }, up);
+      if (bad) throw new Error(`stamina ${up ? 'above' : 'below'}: ${bad}`);
+    }
+  },
+
+  'the ring is pain and sanity, and stamina shrinks to the middle': async page => {
+    const bad = await page.evaluate(async () => {
+      const wrong = [], ok = (v, why) => { if (!v) wrong.push(why); },
+        col = v => { G.ps = v; const d = document.createElement('div'); d.innerHTML = figure(1); document.body.append(d);
+          const g = d.querySelector('.psr'), r = [getComputedStyle(g).getPropertyValue('--r').replace(/ /g, ''), g.classList.contains('crit')]; d.remove(); return r.join(); };
+      onDeath = () => {};
+      ok(col(100) === 'rgb(255,255,255),false', 'not white at full: ' + col(100));
+      ok(col(50) === 'rgb(255,212,26),false', 'not yellow at half: ' + col(50));
+      ok(col(25) === 'rgb(232,42,30),false', 'not red at a quarter: ' + col(25));
+      ok(col(10).endsWith('true'), 'does not blink at 10');
+      G.ps = 100;
+      ok(!$('#worst') && !$('#b-ps') && !$('#h-st'), 'an old bar is still there');
+      frame = () => {}; // hold still while it is measured
+      const at = v => { G.stam = v * (100 + S.stam); hudT = 0; hud(); const s = getComputedStyle($('#quick'), '::after'); return parseFloat(s.width); };
+      $('#quick').insertAdjacentHTML('beforebegin', '<style>#quick::after{transition:none!important}</style>');
+      const full = at(1), half = at(0.5);
+      ok(full > 150 && Math.abs(half / full - 0.5) < 0.02, `stamina ${half} of ${full}`);
+      ok(at(0) >= 4 && at(0) < 8, 'no sliver left at nothing');
+      return wrong;
+    });
+    if (bad.length) throw new Error(bad.join('; '));
+  },
+
+  'the Body page has a bar for everything, and opens at the points when there are any': async page => {
+    const bad = await page.evaluate(() => {
+      const wrong = [];
+      G.pts = 0;
+      openPanel(null, 'body');
+      if ($('#pb').scrollTop) wrong.push('scrolled with nothing to spend');
+      const L = [...document.querySelectorAll('#pb .conds>div')].map(e => e.querySelector('span').textContent);
+      for (const k of ['Food', 'Water', 'Rest', 'Stamina', 'Silt', 'Weight', 'Bleeding']) if (!L.includes(k)) wrong.push('no ' + k);
+      closePanel();
+      G.pts = 1;
+      $('#lvup').hidden = false;
+      $('#lvup').click();
+      const b = boxOf($('#pb [data-a=perk]')), v = boxOf($('#pb'));
+      if (b.top < v.top || b.bottom > v.bottom) wrong.push('the first skill is out of view');
+      if (!$('#pb').scrollTop) wrong.push('did not scroll');
+      closePanel();
+      return wrong;
+    });
+    if (bad.length) throw new Error(bad.join('; '));
+  },
+
+  'the tutorial shows the way in green: Getting around': followGreen(0),
+
+  'the tutorial shows the way in green: Shooting': followGreen(1),
+
+  'the tutorial shows the way in green: Cover': followGreen(2),
+
+  'the tutorial shows the way in green: Staying alive': followGreen(3),
+
+  'the tutorial shows the way in green: Creatures': followGreen(4),
+
+  'the tutorial shows the way in green: Snags and drift': followGreen(5),
+
+  'the tutorial shows the way in green: The Turn': followGreen(6),
+
+  'the tutorial shows the way in green: Your pack': followGreen(7),
+
+  'the tutorial shows the way in green: Jobs': followGreen(8),
+
+  'the tutorial shows the way in green: Services': followGreen(9),
+
+  'the tutorial shows the way in green: Out in the city': followGreen(10),
+
+  'the tutorial shows the way in green: the way out': followGreen(11),
+
+  'the face you are choosing is never under the list you choose it from': async page => {
+    const was = page.viewportSize(), bad = [];
+    await page.evaluate(() => document.fullscreenElement && document.exitFullscreen()); // a full screen can't be resized
+    // phone both ways, a phone with the interface made small, a tablet both ways, a laptop
+    for (const [width, height, ui] of [[412, 839, 1], [839, 412, 1], [839, 412, 0.7], [820, 1180, 1], [1180, 820, 1], [1280, 720, 1]]) {
+      await page.setViewportSize({ width, height });
+      bad.push(...await page.evaluate(async ([ui, size]) => {
+        const wrong = [], ui0 = SCR.ui, wait = t => new Promise(r => setTimeout(r, t));
+        SCR.ui = ui;
+        dispatchEvent(new Event('resize'));
+        await wait(60);
+        openMirr({ ...LOOK0, fem: 0 }, () => {});
+        for (const key of Object.keys(PKS)) {
+          $(`#mirr [data-key="${key}"]`).click();
+          await wait(40);
+          const a = $('#pkm .pkv canvas, #mirr .mpv canvas').getBoundingClientRect(), b = $('.pkb').getBoundingClientRect();
+          if (a.right > b.left + 1 && b.right > a.left + 1 && a.bottom > b.top + 1 && b.bottom > a.top + 1) wrong.push(`${key} at ${size}: covered`);
+          if (a.width < 100 || a.left < -1 || a.top < -1 || a.right > innerWidth + 1 || a.bottom > innerHeight + 1) wrong.push(`${key} at ${size}: off the screen`);
+          if (b.left < -1 || b.top < -1 || b.right > innerWidth + 1 || b.bottom > innerHeight + 1) wrong.push(`${key} at ${size}: the list runs off`);
+          pkClose();
+        }
+        $('#mirx').click();
+        SCR.ui = ui0;
+        return wrong;
+      }, [ui, `${width}x${height}, interface ${ui}`]));
+    }
+    await page.setViewportSize(was);
+    if (bad.length) throw new Error(bad.join('; '));
+  },
+
+  'a level point is punched into its skill once, and says so once': async page => {
+    await page.evaluate(() => {
+      window.said_ = [];
+      eventBus.on('audio:event', d => d.name === 'progress:skill_up' && said_.push(d));
+      G.pts = 2;
+      G.perk.bart = PMAX - 2;
+      openPanel(null, 'body');
+    });
+    for (let i = 0; i < 2; i++) await page.evaluate(() => $('[data-a=perk][data-v=bart]').click());
+    const r = await page.evaluate(() => {
+      const b = $('[data-a=perk][data-v=bart]'), row = b.closest('.skl');
+      b.click();
+      ACT.perk('scav'); // nothing left to spend
+      return { said: said_.map(d => d.skill_id + d.level).join(), pts: G.pts, notches: row.querySelectorAll('.pn').length,
+        fresh: row.querySelectorAll('.new').length, off: b.disabled, word: b.textContent, peak: Math.max(...punchMake(0).getChannelData(0)) };
+    });
+    if (r.said !== 'bart11,bart12' || r.pts || r.notches !== 12 || r.fresh !== 1 || !r.off || r.word !== 'Full') throw new Error(JSON.stringify(r));
+    if (!(r.peak > 0.5 && r.peak <= 1)) throw new Error('the blow is silent or too loud: ' + r.peak);
+  },
+
+  'a Scute comes up in the pit and can be beaten there': page =>
+    page.evaluate(() => {
+      const ok = (v, why) => { if (!v) throw new Error(why); };
+      DEVR = 1;
+      labOpen();
+      openPanel({ t: 'labfight', s: { k: 'mule' } });
+      ACT.labgo(1);
+      const e = ents[0];
+      hits = [];
+      let up = 0, hit = 0;
+      for (let t = 0; t < 600 && !hit; t++) {
+        running = true;
+        if (t % 10 === 0) loud(G.x, G.y, SCUTE.gun, P0);
+        update(1 / 30);
+        up ||= e.st_ === 'up';
+        hit ||= hits.length > 0;
+      }
+      ok(up, 'it stayed under the floor');
+      ok(hit, 'it never touched you');
+      for (let t = 0; t < 300 && e.sub; t++) { running = true; healAll(); update(1 / 30); }
+      hurt(e, 9999, P0, 1);
+      for (let t = 0; t < 30; t++) { running = true; update(1 / 30); }
+      running = false;
+      ok(labFight.won, 'the fight did not end');
+    }),
+
+  'a Scute comes to noise and not to silence, and goes off to mend when it is hurt': page =>
+    page.evaluate(() => {
+      const ok = (v, why) => { if (!v) throw new Error(why); };
+      running = false;
+      let at = null;
+      const n = nearNode(G.x, G.y);
+      for (let c = -9; c < 10; c++)
+        for (let r = -9; r < 10; r++) {
+          if (!okN(n.c + c, n.r + r)) continue;
+          const q = node(n.c + c, n.r + r),
+            d = Math.min(...FK.map(f => hyp(campOf(f).x - q.x, campOf(f).y - q.y)));
+          if (d > 900 && (!at || d < at[0])) at = [d, q.x, q.y];
+        }
+      let e;
+      const fresh = dx => {
+          [, G.x, G.y] = at;
+          G.t = 720;
+          healAll();
+          e = mkBeast('mule', G.x + dx, G.y);
+          ents = [e];
+        },
+        go = (s, each) => {
+          const seen = new Set();
+          for (let t = 0; t < s * 30; t++) {
+            running = true;
+            spawnT = G.nextTurn = 999;
+            G.snags = [];
+            ents = ents.filter(o => o === e);
+            each?.();
+            update(1 / 30);
+            seen.add(e.st_);
+          }
+          running = false;
+          return seen;
+        };
+      // you are standing still and it hears nothing
+      fresh(330);
+      ok([...go(6)].join() === 'under', 'it came to silence');
+      // a shot goes through the street over it, and it cannot be hurt down there
+      const hp = e.hp;
+      hurt(e, 50, P0);
+      ok(e.hp === hp && !isFoe(e), 'it was hit through the paving');
+      // scrap somewhere else: it goes there and not to you
+      fresh(330);
+      scrapLands(G.x - 40, G.y + 210);
+      ok(go(4.5).has('up'), 'scrap did not bring it up');
+      ok(hyp(e.x - G.x, e.y - G.y) > 120, 'scrap brought it to you');
+      // a gunshot brings it to the gun
+      fresh(330);
+      fire(G, newGun('tender', 80, 80), 2, P0);
+      ok(go(3.5, healAll).has('up') && hyp(e.x - G.x, e.y - G.y) < 130, 'a gunshot did not bring it');
+      // badly hurt, it hides out of sight and heals alone
+      hurt(e, e.max * 0.7, P0, 1);
+      if (e.st_ !== 'dive') ok(0, 'it did not run: ' + e.st_);
+      go(5);
+      ok(e.st_ === 'mend' && !los(e.x, e.y, G.x, G.y), 'it did not hide: ' + e.st_);
+      const low = e.hp;
+      go(6);
+      ok(e.hp > low + e.max * 0.1, 'it did not heal');
+      // not while you are standing over it
+      [G.x, G.y] = [e.x + 200, e.y];
+      e.calm_ = 0;
+      const was = e.hp;
+      go(1.5);
+      ok(e.hp <= was || e.st_ !== 'mend', 'it healed with you beside it');
+      // and it can be finished there
+      e.fled = SCUTE.tries;
+      hurt(e, 9999, P0, 1);
+      ok(e.hp <= 0 && corpses.some(c => c.k === 'mule'), 'it could not be killed');
+    }),
+
+  'pictures lost by the drawing chip are painted again, the ground and what a Vacant leaves too': async page => {
+    await page.waitForFunction(() => Object.keys(ECTOIM).length === 5);
+    const was = await page.evaluate(() => {
+      TROAD();
+      ragOf(0);
+      tuftOf(0);
+      const was = EARTH.road;
+      repaintAll();
+      if (EARTH.road || TORN.length || TUFTS.length || Object.keys(ECTOIM).length) return 'kept an old picture';
+      return TROAD() === was ? 'the same sheet came back' : '';
+    });
+    if (was) throw new Error(was);
+    await page.waitForFunction(() => Object.keys(ECTOIM).length === 5);
+  },
+
+  'a Vacant bursts into ectoplasm, and one press takes its crystal': async page => {
+    // its pictures are made in slices, so that nothing stutters when the first one dies
+    await page.evaluate(() => { frame = () => {}; });
+    await page.waitForFunction(() => Object.keys(ECTOIM).length === 5, null, { timeout: 20000 });
+    await page.evaluate(() => {
+      const ok = (v, why) => { if (!v) throw new Error(why); },
+        heard = [],
+        step = n => {
+          while (n--) {
+            ents = ents.filter(e => e.probe);
+            G.snags = [];
+            running = true;
+            update(1 / 30);
+          }
+        };
+      frame = () => {};
+      populate = () => {};
+      eventBus.on('audio:event', d => heard.push(d.name));
+      Object.assign(G, { x: 890, y: 10370, day: 1, in: null, inv: [], relay: null, cry: 0 });
+      corpses = [];
+      const e = mkBeast('vacant', G.x + 30, G.y);
+      Object.assign(e, { probe: 1, vis: 1, hid: 0, mode: 'charge', ph: 1, ph0: 1.5 });
+      ents = [e];
+      hurt(e, 9e4, P0);
+      const c = corpses.at(-1);
+      ok(c?.ecto && c.inv.some(i => i.k === 'vesper'), 'no sac');
+      ok(heard.includes('creature:vacant_defeat'), 'it died in silence');
+      step(20);
+      // something dropped beside it does not fall into it
+      give('scrap');
+      ACT.drop('scrap');
+      ok(!c.inv.some(i => i.k === 'scrap') && corpses.length === 2, 'the sac took what was dropped');
+      corpses = [c];
+      [G.x, G.y] = [c.x - 20, c.y];
+      ok(interact()?.l === 'Take the sac', 'offered ' + interact()?.l);
+      doUse();
+      step(30);
+      ok(count('vesper') === 1 && !c.inv.length && c.burst, 'no crystal');
+      ok($('#panel').hidden, 'a window opened');
+      ok(heard.includes('loot:sac_burst') && interact()?.c !== c, 'still on offer');
+      ACT.vesper();
+      ok(count('vesper') === 1, 'used with no relay');
+      give('relay');
+      ACT.equip('relay');
+      G.magic = 5;
+      castMagic();
+      step(60);
+      ok(G.magic === 5 + ECTO.magic && !count('vesper'), `the relay drank to ${G.magic}`);
+      step(30 * ECTO.dry);
+      ok(!corpses.includes(c), 'the puddle never dried');
+      // somebody else's kill is still theirs until they leave it
+      const q = mkBeast('vacant', G.x + 30, G.y), m = mkMan(G.f, G.x + 60, G.y);
+      Object.assign(q, { probe: 1, vis: 1, hid: 0 });
+      Object.assign(m, { probe: 1 });
+      ents = [q, m];
+      q.hp = 0;
+      die(q, m);
+      ok(interact()?.l === 'Claimed', 'a claimed sac was offered');
+    });
+  },
+
+  'the mill hard hat is gray steel with yellow stripes, seen from every side': page =>
+    page.evaluate(() => {
+      const c = document.createElement('canvas');
+      for (let q = 0; q < 8; q++) {
+        bake(c, 240, 400, null, () => {
+          const was = M0;
+          M0 = [6, 120, 380];
+          upright();
+          person(0, 0, { f: 'pick', me: 1, ang: q * 0.785, step: 0, mv: 0, seed: 3, wound: 0, aim: 0, L: [1.5, 1.42, 1.32], hat: 'hardhat' });
+          M0 = was;
+        });
+        const D = c.getContext('2d').getImageData(0, 0, 240, 400).data;
+        let top = 0;
+        while (!D[top * 4 + 3]) top++;
+        let gray = 0,
+          yellow = 0;
+        for (let i = top * 4; i < (top + 240 * 60) * 4; i += 4) {
+          if (D[i + 3] < 200) continue;
+          if (D[i] > 90 && D[i + 2] < D[i] * 0.45) yellow++;
+          else if (Math.abs(D[i] - D[i + 2]) < 30) gray++;
+        }
+        if (yellow < 150 || gray < 600) throw new Error(`turned ${q}: ${yellow} yellow, ${gray} gray`);
+      }
+    }),
+
+  'settings start with Game, and every tab leads back to the main menu during a game': async page => {
+    const bad = await page.evaluate(() => {
+      const wrong = [],
+        back = () => $('#gbox [data-gr="menu"]'),
+        tabs = () => [...document.querySelectorAll('#gbox [data-gt]')];
+      openGear();
+      const names = tabs().map(b => b.textContent).join(', ');
+      if (names !== 'Game, Display, Sound, Controls') wrong.push(names);
+      for (const k of tabs().map(b => b.dataset.gt)) {
+        $(`#gbox [data-gt="${k}"]`).click();
+        const r = back()?.getBoundingClientRect();
+        if (!r || !r.height || r.top < 0 || r.bottom > innerHeight) wrong.push(k + ': no button in sight');
+        else if (!back().contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))) wrong.push(k + ': covered');
+        if (document.querySelectorAll('#gbox [data-gr="menu"]').length > 1) wrong.push(k + ': two buttons');
+      }
+      back().click();
+      if (!$('#gearm').hidden || view?.t !== 'quit' || document.body.className === 'title') wrong.push('it did not ask first');
+      ACT.title();
+      if (document.body.className !== 'title') wrong.push('it did not reach the main menu');
+      openGear();
+      if (back()) wrong.push('the button shows on the main menu itself');
+      closeGear();
+      return wrong;
+    });
+    if (bad.length) throw new Error(bad.join('; '));
   }
 };
 
 async function start(browser, screen) {
   const context = await browser.newContext(screen), page = await context.newPage(), thrown = [];
   page.on('pageerror', e => thrown.push(e.stack || String(e)));
+  if (screen.isMobile) {
+    // turning a phone by resizing the browser window fails now and then, so the screen itself is changed
+    const cdp = await context.newCDPSession(page);
+    page.setViewportSize = async s => {
+      await cdp.send('Emulation.setDeviceMetricsOverride', { ...s, deviceScaleFactor: 1, mobile: true });
+      await page.waitForTimeout(80);
+    };
+  }
   await page.route('**/fonts.g*/**', route => route.abort());
   await page.goto(GAME);
   if (BUILD) {

@@ -251,8 +251,9 @@ function padPlay(p, hit, down, up_) {
   if (hit.lb && !stance) setStrafe();
   if (hit.a) {
     audioOn();
-    if (!(stance && aimGo())) doUse();
+    if (!(stance && aimGo())) useDown();
   }
+  if (up_.a) useUp();
   if (hit.rb) {
     xT = performance.now();
     xDid = 0;
@@ -520,6 +521,10 @@ function padBack(root) {
       shopSel = null;
       PFsig = padHold.item || PFsig;
       PF = null;
+      return render();
+    }
+    if (view?.t === 'botname') {
+      ACT.botnmno();
       return render();
     }
     if (view?.t === 'tree') {
@@ -877,13 +882,16 @@ TP.phone = () =>
     ]
   )}<h3>The rest</h3>${pmap([
     ['Two fingers', 'Spread them on the street to zoom in, pinch to zoom out.'],
-    ['Flashlight', 'On the left. Enemies see you from further away while it is on.'],
+    [
+      'Flashlight',
+      'On the left. Enemies see you from further away while it is on. It empties as the battery does: 20 hours of light, then it needs a pack of batteries.'
+    ],
     ['Four slots', 'Along the bottom. Tap one to use it.'],
     ['Weight', 'The last bar by your health. Red means you are overloaded and slow.'],
     ['Gear', 'Turn the screen, switch to a controller, or open this.'],
     ['Hammer', 'Crafting, straight away.'],
     ['Map, Pack', 'Everything else.']
-  ])}<p>When there is something to pick up, open or climb, a pale button appears above Fire.</p><h3>In your pack</h3><p>Tap an item to see it, or press and hold for what it does. Hold and drag to move, wear or combine it. <b>Take apart</b> turns on one-tap dismantling. When selling, <b>One-tap sell</b> sells the whole stack, and <b>Sell junk / trinkets</b> clears out worn parts and things that are only good for selling. Mark anything as Junk or Keep from its details. The <b>Current / Repaired</b> button switches gear numbers between now and fully mended.</p>`;
+  ])}<p>When there is something to pick up, open or climb, a pale button appears above Fire.</p><h3>In your pack</h3><p>Tap an item to see it, or press and hold for what it does. Hold and drag to move, wear or combine it. <b>Take apart</b> turns on one-tap dismantling. Guns, armor and gun parts need a disassembly tool in the Tool slot, and each one takes a charge. When selling, <b>One-tap sell</b> sells the whole stack, and <b>Sell junk / trinkets</b> clears out worn parts and things that are only good for selling. Mark anything as Junk or Keep from its details. The <b>Current / Repaired</b> button switches gear numbers between now and fully mended.</p>`;
 TP.pad = () =>
   `<p>Pair an Xbox controller with your device, then press any button on it. It takes over by itself: the touch buttons go away and every menu works from the controller. Touch the screen to go back. The gear menu can turn controllers off.</p><h3>In the street</h3>${pmap(
     [
@@ -898,11 +906,13 @@ TP.pad = () =>
         'Hold the left stick to face that way with a laser that stops where your shot would. Let go and the crosshair takes over there; the right stick moves it. The nearest cover the laser crosses shows an A: press it to run there. Push the right stick to pick other cover.'
       ],
       ['A', 'Loot, talk, save'],
+      ['A, held', 'Your main stash, when you are by the supply crate'],
       ['B', 'Stop what you are doing, or throw scrap'],
       ['RB', 'Reload. Hold it to swap ammo type.'],
       ['Y', 'Swap guns'],
       ['D-pad', 'Tap for quick items 1 to 4: up, right, down, left'],
       ['D-pad up, held', 'Quick item 5, marked LNG for long press'],
+      ['D-pad left, down or right, held', 'The magic you put there, with a Psychic Relay on your belt'],
       ['Left stick click', 'Flashlight'],
       ['Right stick click', 'Crafting'],
       ['Both sticks together', 'Level up'],

@@ -194,7 +194,7 @@ const TALK = [
 ];
 
 /* ---------- talking, bartering, hiring ---------- */
-const crew = () => ents.filter(e => e.crew && e.hp > 0),
+const crew = () => ents.filter(e => e.crew && !e.bot && e.hp > 0),
   crewMax = () => (rankOf(G.f) === 6 ? 3 : 2),
   nowMin = () => G.day * 1440 + G.t;
 const hireCost = (e, h) =>
@@ -214,6 +214,7 @@ function npcStock(e) {
     ['herb', 3],
     ['chalk', 5],
     ['matches', 1],
+    ['batt', 1],
     ['coffee', 1],
     ['oil', 1],
     ['kit', 1],
@@ -355,6 +356,7 @@ Object.assign(ACT, {
     for (const e of ents)
       if (
         e.man &&
+        !e.bot &&
         !e.role &&
         !e.fix &&
         Math.abs(e.x - G.x) < 60 &&

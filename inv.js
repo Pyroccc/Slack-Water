@@ -187,7 +187,7 @@ PAGE.pack = () => {
   const s = theSel(),
     belts = Math.max(1, S.slots);
   return `<div class="inv"><section class="eq">${slot('g0', 'Gun 1', G.guns[0], 'gunslot' + (G.cur === 0 ? ' cur' : ''))}${slot('g1', 'Gun 2', G.guns[1], 'gunslot' + (G.cur === 1 ? ' cur' : ''))}${slot('head', 'Head', G.head, 'headslot')}${slot('back', 'Back', G.back, 'backslot')}${slot('suit', 'Suit', G.suit, 'suitslot')}<div class="doll" data-slot="body">${figure(1)}<small>${money(G.cash)}</small></div>
-  <div class="mini"><small>Belt: drift and hides</small><div>${Array.from({ length: Math.max(4, belts) }, (_, n) => (n < belts ? slot('belt', '', G.belt[n], 'sq') : '<div class="slot sq shut"></div>')).join('')}</div></div><div class="mini"><small>Quick slots</small><div>${G.quick
+  <div class="mini bt"><small>Belt: drift and hides</small><div>${Array.from({ length: Math.max(4, belts) }, (_, n) => (n < belts ? slot('belt', '', G.belt[n], 'sq') : '<div class="slot sq shut"></div>')).join('')}${slot('dtool', 'Tool', G.dtool, 'sq dtool')}</div></div><div class="mini"><small>Quick slots</small><div>${G.quick
     .map((k, n) => {
       const it = { k, n: count(k) };
       return `<div class="slot sq q" data-slot="q${n}">${k ? art(it) + `<u>${it.n}</u>` : ''}</div>`;
@@ -272,6 +272,7 @@ Object.assign(ACT, {
   },
   set(k, v) {
     SET[k] = k === 'bright' || k === 'gfx' ? +v : SET[k] ? 0 : 1;
+    if (k === 'flash' || k === 'shake') SET.own = 1;
     saveSettings();
     document.body.classList.toggle('lefty', !!SET.lefty);
     document.documentElement.classList.toggle('lefty', !!SET.lefty);
@@ -435,19 +436,23 @@ function targetAt(x, y) {
   return null;
 }
 const slotOk = (id, i) =>
-  id[0] === 'g' && id !== 'ground'
-    ? i.gun
-    : id === 'suit'
-      ? i.suit
-      : id === 'head'
-        ? i.hat
-        : id === 'back'
-          ? i.pack
-          : id === 'belt'
-            ? i.drift || i.hide
-            : id[0] === 'q'
-              ? !i.id && ['med', 'food', 'gear'].includes(ITEMS[i.k]?.t)
-              : id === 'ground';
+  id === 'relay'
+    ? i.k === 'relay'
+    : id[0] === 'g' && id !== 'ground'
+      ? i.gun
+      : id === 'suit'
+        ? i.suit
+        : id === 'head'
+          ? i.hat
+          : id === 'back'
+            ? i.pack
+            : id === 'belt'
+              ? i.drift || i.hide
+              : id === 'dtool'
+                ? i.k === 'dtool'
+                : id[0] === 'q'
+                  ? !i.id && ['med', 'food', 'gear'].includes(ITEMS[i.k]?.t)
+                  : id === 'ground';
 function move(x, y) {
   drag.x = x;
   drag.y = y;
