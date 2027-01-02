@@ -36,6 +36,7 @@ const NEWS = [
       'Melee swings blur in thin streaks along the way the weapon went, in place of the thick white arc.',
       'Spindle venom is smaller and wetter: thin barbed spines of pea soup that wobble, drip and splash.',
       'Music no longer stops. It plays on through menus, fights, doors, loading, the Turn and your own death, and when one song ends the next follows. Menus lower it a little.',
+      'Game is the first page of Settings, and Back to main menu is beside Done on every page while you play.',
       'Settings, Display has a frame rate limit of 30, 60, 120 or 200, and can show an FPS counter. Computers start at 120.',
       'The ground no longer shakes under you as you walk, and shelves and lamps no longer poke through a roof as it fades.'
     ]
