@@ -3453,6 +3453,30 @@ const tests = {
     if (r.map(q => q[0]).join() !== 'water,rest' || r[0][1] !== 0 || Math.abs(r[1][1] - second) > 1) throw new Error(`did not close up: ${r}`);
   },
 
+  'hungry, thirsty and tired are written over the quick slots, clear of the stamina bar': async page => {
+    for (const up of [0, 1]) {
+      const bad = await page.evaluate(async up => {
+        SET.stamup = up;
+        Object.assign(G, { food: 30, water: 30, rest: 30 });
+        await new Promise(r => setTimeout(r, 400));
+        if ($('#needt').textContent) return 'shown too early';
+        Object.assign(G, { food: 20, water: 20, rest: 15 });
+        await new Promise(r => setTimeout(r, 400));
+        const e = $('#needt span');
+        if (e?.textContent !== 'Hungry, Thirsty, Tired') return `says ${e?.textContent}`;
+        if ($('#hst').textContent.includes('Hungry')) return 'still under the bars';
+        const b = boxOf(e), L = [...document.querySelectorAll('#quick button, #quick .dp')].map(boxOf),
+          top = Math.min(...L.map(q => q.top)), q = boxOf($('#quick')), s = getComputedStyle($('#quick'), '::before');
+        if (b.bottom > top) return `it covers the slots: ${b.bottom} over ${top}`;
+        if (top - b.bottom > 40) return 'it floats too far up';
+        if (Math.abs((b.left + b.right) / 2 - (q.left + q.right) / 2) > 3) return 'it is not centered on them';
+        const bar = q.top + parseFloat(s.top) * (q.height / $('#quick').offsetHeight);
+        if (up && b.bottom > bar) return `it covers the stamina bar: ${b.bottom} over ${bar}`;
+      }, up);
+      if (bad) throw new Error(`stamina ${up ? 'above' : 'below'}: ${bad}`);
+    }
+  },
+
   'the ring is pain and sanity, and stamina shrinks to the middle': async page => {
     const bad = await page.evaluate(async () => {
       const wrong = [], ok = (v, why) => { if (!v) wrong.push(why); },
