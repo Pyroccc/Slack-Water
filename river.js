@@ -116,8 +116,6 @@ const TWATER = () =>
     c.sx = c.sy = 512 / n;
     return c;
   })());
-const TROAD = () => rtile('road', 512, 512, (g, r, w, h) => asphalt(g, r, w, h)),
-  TDIRT = () => rtile('dirtr', 256, 256, (g, r, w, h) => asphalt(g, r, w, h, '#4d463a'));
 const TWALL = () =>
   rtile(
     'quay',

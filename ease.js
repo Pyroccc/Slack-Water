@@ -79,6 +79,24 @@ for (const id of MENUS) {
     setTimeout(end, ms + 80);
   }).observe(e, { attributes: true, attributeFilter: ['hidden'] });
 }
+{
+  // and it is said once when the first menu opens and when the last one closes; going from one to another says nothing
+  let L = [],
+    open = false;
+  const seen = new MutationObserver(() => {
+    const e = L.find(m => !m.hidden);
+    if (!!e === open) return;
+    open = !!e;
+    eventBus.emit('audio:event', { name: 'ui:menu_open', menu_id: e?.id || '', open });
+  });
+  addEventListener('DOMContentLoaded', () => {
+    // later scripts bring menus of their own
+    L = ['panel', 'gearm', 'saves', 'limbs', 'tut', 'keep', 'news']
+      .map(id => document.getElementById(id))
+      .filter(Boolean);
+    for (const e of L) seen.observe(e, { attributes: true, attributeFilter: ['hidden'] });
+  });
+}
 const bodyAt = () => {
   const p = toScreen(G.x, G.y, 26);
   return [clamp(p[0], 30, vw - 30), clamp(p[1], 30, vh - 30)];

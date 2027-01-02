@@ -37,6 +37,7 @@ function labFolk(f, n, x, y) {
     return man(3, { role, ...(role === 'smith' ? { suit: 'apron' } : {}) });
   }
   if (n === 9) return o ? null : mkTurret(f, 0);
+  if (n === 11) return o ? null : man(3, { role: 'robo', suit: 'linesman', hat: 'hardhat' });
   return o ? null : man(n === 10 ? 5 : 3, n === 10 ? { role: 'gate' } : { role: 'engraver', suit: 'apron' });
 }
 function labDress(e, k) {
@@ -50,7 +51,13 @@ function labDress(e, k) {
 function labPut(s) {
   // s: {f, n} for people, {k} for creatures, and the spot
   // Anyone new to the game belongs in labFolk, LABCOLS and labSpots; creatures added to BEASTS turn up by themselves
-  const e = s.ride ? mkRider(s.x, s.y, 4) : s.k ? mkBeast(s.k, s.x, s.y) : labFolk(s.f, s.n, s.x, s.y);
+  const e = s.ride
+    ? mkRider(s.x, s.y, 4)
+    : s.bot
+      ? mkBot(s.bot, s.x, s.y)
+      : s.k
+        ? mkBeast(s.k, s.x, s.y)
+        : labFolk(s.f, s.n, s.x, s.y);
   if (!e) return null;
   Object.assign(e, { x: s.x, y: s.y, dev: s, ang: s.a, home: { x: s.x, y: s.y }, mad: 99, fix: 0, room: LAB.id });
   for (const k of ['guard', 'at', 'hunt', 'plan', 'bi']) delete e[k];
@@ -70,6 +77,7 @@ const labSpots = () => {
     L.push({ f, n, suit, x: LAB.x + 270 + (i % 6) * 96, y: LAB.y + 330 + Math.floor(i / 6) * 112, a: 0 });
     i++;
   }
+  Object.keys(BOTS).forEach((bot, i) => L.push({ bot, x: LAB.x + 480 + i * 96, y: LAB.y + 600, a: 0 }));
   labGroups()[LABSHOW.k].forEach((q, i) =>
     L.push({ ...q, x: LAB.x + 1060 + (i % 2) * 140, y: LAB.y + 330 + (i >> 1) * 128, a: 0 })
   );
@@ -288,7 +296,7 @@ offerActions.after(tryIt => {
   for (const w of LABSW)
     if (hyp(w.x - G.x, w.y - G.y) < 60) tryIt(w.x, w.y, { t: 'labw', w, l: 'Next: ' + w.n.toLowerCase() }, 24);
   const near = ents
-    .filter(e => e.dev && e.hp > 0 && hyp(e.x - G.x, e.y - G.y) < 62)
+    .filter(e => e.dev && !e.bot && e.hp > 0 && hyp(e.x - G.x, e.y - G.y) < 62)
     .sort((a, b) => hyp(a.x - G.x, a.y - G.y) - hyp(b.x - G.x, b.y - G.y))[0];
   if (near) tryIt(near.x, near.y, { t: 'labf', e: near, l: 'Fight: ' + labTitle(near.dev) }, 10);
   for (const b of LABCRATES)
@@ -427,9 +435,10 @@ const LABCOLS = [
     'Technician',
     'Turret',
     'Portal master',
-    'Engraver'
+    'Engraver',
+    'Tech vendor'
   ],
-  labTitle = s => (s.ride ? 'Boar rider' : s.k ? BEASTS[s.k].name : LABCOLS[s.n]),
+  labTitle = s => (s.ride ? 'Boar rider' : s.bot ? BOTS[s.bot].name : s.k ? BEASTS[s.k].name : LABCOLS[s.n]),
   LABSET = 1.6; // seconds to get your bearings before they move
 VIEW.labfight = () => {
   const s = view.s,

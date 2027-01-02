@@ -6,6 +6,10 @@ const TURR = 430, // how far they see
   TSWEEP = 0.95, // and how far it does when nothing is happening
   TDRUM = 34,
   TRATE = 0.078,
+  TNEAR = 220, // inside this the motor works harder, and is at its hardest by TNEAR - 120
+  TTURN = 1.7, // how fast the head follows somebody far off, in radians a second
+  TTURNN = 4.4, // and somebody at its foot: enough for a Mudlark running round it, not for you at a run
+  TGRUDGE = 4, // seconds it remembers who hit it
   TLOAD = 2.9, // seconds to change the drum
   TBACK = 1.5 * 1440; // minutes until a wreck is replaced
 const TPOST = {}; // for every base: where they stand, and which way is out
@@ -71,16 +75,21 @@ function mkTurret(p, i) {
 
 /* ---------- looking, turning, firing ---------- */
 const offOut = (e, x, y) => wrapA(Math.atan2(y - e.y, x - e.x) - e.out);
+// whoever is at its foot and has hit it, or is already its target, it will follow all the way round
+const turnsTo = (e, o) =>
+  (o === e.tgt || (o === e.atk && e.atkT > tick)) && hyp(o.x - e.x, o.y - e.y) < (o === e.tgt ? TNEAR : TNEAR - 40);
 function turretLook(e) {
+  const reach = e.hitT > tick ? TURR + 220 : TURR;
   let best = null,
-    bd = e.hitT > tick ? TURR + 220 : TURR;
+    bd = 1e9;
   const can = (o, far) => {
-    const d = hyp(o.x - e.x, o.y - e.y);
-    if (d > bd * far || Math.abs(offOut(e, o.x, o.y)) > TARC) return;
+    const d = hyp(o.x - e.x, o.y - e.y),
+      k = (d / far) * (o === e.tgt ? 0.7 : 1); // it finishes with one before it swings to another just as near
+    if (d > reach * far || k > bd || (Math.abs(offOut(e, o.x, o.y)) > TARC && !turnsTo(e, o))) return;
     // it notices what the beam comes near, and does not forget it while it can still see it
     if (e.tgt !== o && !(e.hitT > tick) && Math.abs(wrapA(Math.atan2(o.y - e.y, o.x - e.x) - e.ang)) > 0.55) return;
     if (!los(e.x, e.y, o.x, o.y)) return;
-    bd = d / far;
+    bd = k;
     best = o;
   };
   if ((!G.in || labFight) && foe(e, P0)) can(P0, e.tgt === P0 ? 1 : (1 - S.stealth / 100) * (stance ? 0.7 : 1));
@@ -109,6 +118,7 @@ function turretThink(e, dt) {
       if (t !== e.tgt) {
         e.lock = e.tgt ? 0.25 : 0.65;
         if (!e.tgt) turretSound('wake', e, near);
+        e.way = null;
       }
       e.tgt = t;
       e.see = 1;
@@ -116,22 +126,37 @@ function turretThink(e, dt) {
     } else e.see = 0;
   }
   if (e.tgt && (e.tgt.hp <= 0 || (!e.see && (e.mem -= dt) <= 0) || !foe(e, e.tgt))) {
-    e.tgt = null;
+    e.tgt = e.way = null;
     e.mem = e.see = 0;
     // pick the sweep up from wherever the head happens to be
     e.ph = Math.asin(clamp(wrapA(e.ang - e.out) / TSWEEP, -1, 1));
   }
   // where the head wants to be, and an easy hand on the motor
-  let want;
-  if (e.tgt && !e.load) want = e.out + clamp(offOut(e, e.tgt.x, e.tgt.y) + leadA(e) * 0.8, -TARC, TARC);
-  else if (e.load) want = e.ang;
+  let want,
+    close = 0, // 1 for a target at its foot, 0 for one a street away
+    td = 1e9;
+  if (e.tgt) {
+    // how fast the target goes round it: the nearer, the more that matters
+    const way = Math.atan2(e.tgt.y - e.y, e.tgt.x - e.x),
+      w = e.way == null || !(dt > 0) ? 0 : clamp(wrapA(way - e.way) / dt, -TTURNN, TTURNN);
+    e.wayV = e.way == null ? 0 : e.wayV + (w - e.wayV) * Math.min(1, dt * 12);
+    e.way = way;
+    td = hyp(e.tgt.x - e.x, e.tgt.y - e.y);
+    close = clamp((TNEAR - td) / 120, 0, 1);
+  }
+  if (e.tgt && !e.load) {
+    const off = offOut(e, e.tgt.x, e.tgt.y) + leadA(e) * 0.8;
+    want = e.out + (turnsTo(e, e.tgt) ? off : clamp(off, -TARC, TARC));
+  } else if (e.load) want = e.ang;
   else {
     e.ph += dt * 0.62;
     want = e.out + Math.sin(e.ph) * TSWEEP;
   }
   const gap = wrapA(want - e.ang),
-    top = e.tgt ? 1.7 : 0.75;
-  e.av += (clamp(gap * 5.5, -top, top) - e.av) * Math.min(1, dt * 7);
+    top = e.tgt ? TTURN + (TTURNN - TTURN) * close : 0.75;
+  e.av +=
+    (clamp(gap * (5.5 + 3 * close) + (e.load ? 0 : (e.wayV || 0) * close), -top, top) - e.av) *
+    Math.min(1, dt * (7 + 9 * close));
   e.ang += e.av * dt;
   if (e.load > 0) {
     const was = e.load;
@@ -155,7 +180,14 @@ function turretThink(e, dt) {
     millHum(clamp(1 - near / 640, 0, 1) * 0.55, e.spin * 0.8);
   }
   e.cd -= dt;
-  if (!ready || e.spin < 0.95 || Math.abs(gap) > 0.16 || e.cd > 0 || inJar(e.x, e.y)) return;
+  if (
+    !ready ||
+    e.spin < 0.95 ||
+    Math.abs(gap) > Math.max(0.16, close * Math.atan((e.tgt.r * 0.6) / td)) ||
+    e.cd > 0 ||
+    inJar(e.x, e.y)
+  )
+    return;
   e.cd = TRATE;
   e.bst = 1;
   fire(e, e.g, e.ang + R(-1, 1) * 0.058 * shaky(e), e);
@@ -163,8 +195,9 @@ function turretThink(e, dt) {
   if (b?.owner === e) {
     b.dmg = e.tgt === P0 ? 9 + threat() * 6 : 13;
     b.left = TURR + 120;
-    b.x += Math.cos(e.ang) * 12;
-    b.y += Math.sin(e.ang) * 12;
+    const m = Math.min(12, td - 24); // never let go of beyond somebody standing against the barrels
+    b.x += Math.cos(e.ang) * m;
+    b.y += Math.sin(e.ang) * m;
   }
   e.kick = 1;
   e.hot = Math.min(1, e.hot + 0.05);
@@ -291,6 +324,10 @@ function turretDown(e, by) {
     // the housing stands open while the drum is out
     d *= by === P0 || by.crew ? tHurt() * (e.load ? 1.5 : 1) : 0.35;
     h0(e, d, by, ap);
+    if (foe(e, by)) {
+      e.atk = by;
+      e.atkT = tick + TGRUDGE;
+    }
     if (by === P0 && !G.trT && isFoe(e)) {
       G.trT = 1;
       note(
@@ -338,7 +375,7 @@ function turretDown(e, by) {
   const p0 = TP.play;
   TP.play = () =>
     p0() +
-    '<h3>Turrets</h3><p>Every way into a base is watched by a turret with three barrels. It looks outward and sweeps from side to side, and the red beam shows where. Come at it from the side, or wait until the drum runs dry and it has to stop to change it. Below level 10 most of what you fire will glance off. A wreck is replaced after a day and a half.</p>';
+    '<h3>Turrets</h3><p>Every way into a base is watched by a turret with three barrels. It looks outward and sweeps from side to side, and the red beam shows where. Come at it from the side, or wait until the drum runs dry and it has to stop to change it. Hit it from close by and it will turn right round to find you, though you can outrun the motor. Below level 10 most of what you fire will glance off. A wreck is replaced after a day and a half.</p>';
 }
 
 /* ---------- the machine ---------- */
@@ -619,8 +656,7 @@ function turretWreck(s, L) {
     }
     for (const e of ents) {
       if (!e.tur || !(e.hp > 0) || !vis(e.x, e.y, 90)) continue;
-      const d = hyp(e.x - G.x, e.y - G.y),
-        bad = hostile(e.f) || e.mad > 0;
+      const bad = hostile(e.f) || e.mad > 0;
       Q.push([
         e.x + e.y + 6,
         7,
@@ -642,7 +678,7 @@ function turretWreck(s, L) {
         },
         { x: e.x - 12, y: e.y - 12, w: 24, h: 24, z: 56 }
       ]);
-      if (d < 300) LBL.push([bad ? '\u25BC Turret' : 'Turret', e.x, e.y, bad ? '#e8543a' : '#c9beac', 68]);
+      nameTag(e, bad ? '\u25BC Turret' : 'Turret', bad ? '#e8543a' : '#c9beac', 68);
     }
   });
 }

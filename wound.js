@@ -8,6 +8,9 @@ const YHOLD = 60,
   YFADE = 240,
   YFLOOR = 0.5,
   SECOND = 0.7; // yellow holds a minute, then takes four more to fade to half
+// how often a hit opens a bleed: seldom on a part that is sound, or injured but showing 90% or better
+const BLEED = { odds: 0.5, well: 0.1, from: 90 },
+  bleedOdds = k => (isWhite(k) || pcOf(partPc(k)) >= BLEED.from ? BLEED.well : BLEED.odds);
 function wearLimb(k, d) {
   const L = G.limb[k],
     m = LMAX(k);

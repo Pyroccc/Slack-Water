@@ -1,6 +1,7 @@
 // Slack Water: people with some weight to them. Everything a person is made of is a real surface here: it is laid into
 // a picture with depth, and the light is worked out for every dot, so a cheek turns away from it and a chin throws a
 // shadow on a neck. figures.js says where the bones are; this file gives them flesh, cloth and hair.
+let PILED = 0; // a body on the ground is drawn nearly flat, so there its parts are stacked in order instead
 let FLESH = 0; // above 0 while a person is being drawn: tubes, balls and skins become surfaces
 const SIG = K * Math.SQRT2; // dots per unit, seen square on
 const unDep = 0.25 / ZS;
@@ -411,11 +412,11 @@ function place(M_, o, x, y, z, m = M_.m) {
     N[i + 1] = x[1] * p + y[1] * q + z[1] * w;
     N[i + 2] = x[2] * p + y[2] * q + z[2] * w;
   }
-  return { P, N, A: M_.A, T: M_.T, m };
+  return { P, N, A: M_.A, T: M_.T, C: M_.C, m };
 }
 
 /* ---------- what a surface is made of ---------- */
-const MAT = { plain: 0, cloth: 1, skin: 2, face: 3, hair: 4, boot: 5 };
+const MAT = { plain: 0, cloth: 1, skin: 2, face: 3, hair: 4, boot: 5, pot: 6 };
 // c: color already dulled and lit; gl: how it shines
 function stuff(t, col, L, k = 1, more) {
   const c = dull(col);
@@ -441,14 +442,14 @@ function gbufFor(n) {
   n = Math.ceil(n * 1.25);
   GBUF.n = n;
   GBUF.z = new Float32Array(n);
-  GBUF.id = new Uint16Array(n); // 0 nothing; else which surface, so later ones lie on top
-  GBUF.g = new Uint16Array(n);
+  GBUF.id = new Uint16Array(n); // 0 nothing; else which surface
   GBUF.t = new Uint32Array(n); // and which triangle of it
 }
 let CORN = new Float32Array(9000); // where each corner lands
-function rasterize(M_, id, grp, S, ox, oy, w, h) {
+function rasterize(M_, id, first, lift, S, ox, oy, w, h) {
+  // first: surfaces numbered below it are covered, however near they are
   const { P, N, A, T, m } = M_,
-    { z: Z, id: I_, g: G_, t: TR } = GBUF,
+    { z: Z, id: I_, t: TR } = GBUF,
     cut = m.cut,
     top = m.top,
     test = cut > 0 || top < 1e8;
@@ -461,7 +462,7 @@ function rasterize(M_, id, grp, S, ox, oy, w, h) {
   for (let i = 0; i < P.length; i += 3) {
     C[i] = P[i] * S - ox - 0.5;
     C[i + 1] = P[i + 1] * S - oy - 0.5;
-    C[i + 2] = P[i + 2];
+    C[i + 2] = P[i + 2] + lift;
   }
   for (let t = 0; t < T.length; t += 3) {
     const i0 = T[t] * 3,
@@ -507,7 +508,7 @@ function rasterize(M_, id, grp, S, ox, oy, w, h) {
         z = z0 + u * z1 + v * z2;
       for (let x = xa, i = y * w + xa; x <= xb; x++, i++, u += b1x, v += b2x, z += zx) {
         if (u < -1e-5 || v < -1e-5 || u + v > 1.00002) continue;
-        if (G_[i] === grp && Z[i] >= z) continue;
+        if (I_[i] && I_[i] >= first && Z[i] >= z) continue;
         if (test) {
           const k = 1 - u - v,
             b = A[i0 + 1] * k + A[i1 + 1] * u + A[i2 + 1] * v;
@@ -518,7 +519,6 @@ function rasterize(M_, id, grp, S, ox, oy, w, h) {
           }
         }
         Z[i] = z;
-        G_[i] = grp;
         I_[i] = id;
         TR[i] = t;
       }
@@ -538,6 +538,7 @@ const LTX = -0.5,
 const FLCV = document.createElement('canvas');
 let FLG = null;
 const PXO = [0, 0, 0]; // the painter's answer
+let HOLE = 0; // how sunk the dot being painted is, on a face
 function paintDots(i0, M_, S, ss, w, ox, oy, from) {
   // light every dot laid down since `from`, and hand them to the page
   const { z: Z, id: I_, t: TR } = GBUF,
@@ -607,19 +608,33 @@ function paintDots(i0, M_, S, ss, w, ox, oy, from) {
           }
           // is something between it and the light?
           let sh = inside;
+          const C = M_[id].C;
+          HOLE = C ? C[i0_ / 3] * o + C[i1 / 3] * u + C[i2 / 3] * v : 0;
+          if (C && DETAIL) {
+            // a face is looked at closely: walk toward the light, so a nose or a fringe throws a soft-edged shadow
+            let most = 0;
+            for (let q = 1; q < 9; q++) {
+              const t = q * q * 0.055 + 0.12,
+                a = Math.round(y + t * S * LTY) * w + Math.round(x + t * S * LTX);
+              if (a < 0 || !I_[a]) continue;
+              const k = (Z[a] - Z[i] - t * LTZ - 0.05) / (0.16 + t * 0.45);
+              if (k > most && Z[a] - Z[i] < 9) most = k;
+            }
+            sh += Math.min(1, most) * 0.58;
+          }
           const z = Z[i],
             ya = y - Math.round(s1 * 0.78),
             xa = x - Math.round(s1 * 0.63),
             yb = y - Math.round(s2 * 0.78),
             xb = x - Math.round(s2 * 0.63);
-          if (ya >= 0 && xa >= 0) {
+          if (!(C && DETAIL) && ya >= 0 && xa >= 0) {
             const a = ya * w + xa;
             if (I_[a]) {
               const d = Z[a] - z;
               if (d > 0.75) sh += d > 1.5 ? 0.5 : ((d - 0.75) / 0.75) * 0.5;
             }
           }
-          if (yb >= 0 && xb >= 0) {
+          if (!(C && DETAIL) && yb >= 0 && xb >= 0) {
             const a = yb * w + xb;
             if (I_[a]) {
               const d = Z[a] - z;
@@ -663,6 +678,7 @@ function shadeDot(m, nx, ny, nw, a, b, c, sh, px) {
   const t = m.t,
     edge = 1 - nw;
   if (t === MAT.face || t === MAT.skin) return skinDot(m, nx, ny, nw, a, b, c, sh, px, d);
+  if (t === MAT.pot) return potDot(m, nx, ny, nw, a, b, c, sh, px);
   if (t === MAT.hair) {
     if (m.soft) {
       sh *= 0.4;
@@ -671,10 +687,12 @@ function shadeDot(m, nx, ny, nw, a, b, c, sh, px) {
     // light runs across a head of hair in a band, broken up by the strands
     const s = nz(a * 26, b * 0.8 + c * 2),
       s2 = nz(a * 85 + 40, b * 0.5),
-      st = Math.max(0, Math.min(1, (s * 0.45 + s2 * 0.55 - 0.5) * 1.7 + 0.5)),
+      // single hairs, when it is near enough to see them
+      s3 = DETAIL ? nz(a * 240 + 11, b * 0.9 + c) * 0.6 + nz(a * 120 + 77, b * 1.6) * 0.4 : s2,
+      st = Math.max(0, Math.min(1, (s * 0.3 + s2 * 0.3 + s3 * 0.4 - 0.5) * (DETAIL ? 2.6 : 1.7) + 0.5)),
       k0 = Math.max(0, (d + 0.3) / 1.3) * (1 - sh * 0.7),
-      band = Math.max(0, nx * HFX + ny * HFY + nw * HFZ + (st - 0.5) * 0.17),
-      hi = Math.pow(band, 22) * (1 - sh) * m.shine,
+      band = Math.max(0, nx * HFX + ny * HFY + nw * HFZ + (st - 0.5) * (DETAIL ? 0.26 : 0.17)),
+      hi = Math.pow(band, 22) * (1 - sh) * m.shine * (DETAIL ? 0.25 + st * 0.95 : 1),
       amb = 0.25 + 0.16 * (0.5 - ny * 0.5),
       k =
         (amb + 0.82 * k0) * (0.36 + st * 1.28) * (1 - edge * edge * 0.4) * (0.66 + 0.34 * Math.min(1, c * 3 + m.root));
@@ -699,6 +717,15 @@ function shadeDot(m, nx, ny, nw, a, b, c, sh, px) {
   }
   const kd = d > 0 ? d * (1 - sh) : 0,
     hemi = 0.5 - ny * 0.5;
+  if (DETAIL && t === MAT.plain && m.gl < 0.3) {
+    // wool, webbing and leather are never smooth when they are near
+    const th = Math.atan2(c, a) * 2.5;
+    wear =
+      0.78 +
+      nz(th * 3 + 9, b * 14) * 0.22 +
+      nz(th * 16, b * 90 + 30) * 0.2 +
+      0.07 * Math.sin(b * 120 + th * 3) * Math.sin(th * 14 - b * 20);
+  }
   let k = (0.27 + 0.2 * hemi + 0.7 * kd) * (1 - edge * edge * 0.42) * (1 - sh * 0.22) * wear;
   let sp = 0;
   if (m.gl) {
@@ -717,8 +744,90 @@ function shadeDot(m, nx, ny, nw, a, b, c, sh, px) {
   PXO[0] = m.r * k * (1 - cool) + sp * m.L[0];
   PXO[1] = m.g * k + sp * m.L[1];
   PXO[2] = m.b * k * (1 + cool) + sp * m.L[2];
+  if (DETAIL) {
+    // pale cloth under a near lamp goes pale, not yellow: the brightest part is held back evenly
+    const hi = Math.max(PXO[0], PXO[1], PXO[2]);
+    if (hi > 190) {
+      const q = (190 + 55 * (1 - Math.exp((190 - hi) / 75))) / hi;
+      for (let i = 0; i < 3; i++) PXO[i] *= q;
+    }
+  }
 }
-// draw a run of parts, in the order they sort: surfaces in one go, anything drawn by hand in between
+// something drawn by hand, kept to where it can be seen: on the surface it is a mark on, or in front of what is nearer
+// than z. What soaks in shows only on what it touches
+const INKCV = document.createElement('canvas'),
+  MASKCV = document.createElement('canvas');
+let INKG = null,
+  MASKG = null;
+function inkDots(at, F, id, { on, z, soak }, ss, w) {
+  const { z: Z, id: I_ } = GBUF,
+    { T } = at;
+  let x0 = 0,
+    y0 = 0,
+    W_ = at.w,
+    H_ = at.h;
+  if (on) {
+    // only the box round that surface
+    let a = 1e9,
+      b = 1e9,
+      c = -1e9,
+      d = -1e9;
+    for (let i = 0; i < on.P.length; i += 3) {
+      a = Math.min(a, on.P[i]);
+      b = Math.min(b, on.P[i + 1]);
+      c = Math.max(c, on.P[i]);
+      d = Math.max(d, on.P[i + 1]);
+    }
+    const e = T.b === 0 && T.c === 0 ? T.e : 0,
+      f = T.b === 0 && T.c === 0 ? T.f : 0;
+    x0 = Math.max(0, Math.floor(a * at.s + e) - at.x);
+    y0 = Math.max(0, Math.floor(b * at.s + f) - at.y);
+    W_ = Math.min(W_, Math.ceil(c * at.s + e) - at.x + 1) - x0;
+    H_ = Math.min(H_, Math.ceil(d * at.s + f) - at.y + 1) - y0;
+    if (W_ < 1 || H_ < 1) return;
+  }
+  if (INKCV.width < W_ || INKCV.height < H_)
+    for (const c of [INKCV, MASKCV]) {
+      c.width = Math.max(INKCV.width, W_);
+      c.height = Math.max(INKCV.height, H_);
+    }
+  INKG ??= INKCV.getContext('2d');
+  MASKG ??= MASKCV.getContext('2d', { willReadFrequently: true });
+  const img = MASKG.createImageData(W_, H_),
+    D = img.data;
+  let some = 0;
+  for (let y = 0, o = 3; y < H_; y++)
+    for (let x = 0; x < W_; x++, o += 4) {
+      const i = (y + y0) * ss * w + (x + x0) * ss;
+      if (id ? I_[i] === id : I_[i] ? Z[i] < z && !(soak && Z[i] < z - 7) : !soak) D[o] = some = 255;
+    }
+  if (!some) return;
+  MASKG.putImageData(img, 0, 0);
+  const was = X,
+    flat = T.b === 0 && T.c === 0;
+  INKG.setTransform(1, 0, 0, 1, 0, 0);
+  INKG.clearRect(0, 0, W_, H_);
+  INKG.save();
+  INKG.setTransform(at.s, 0, 0, at.s, (flat ? T.e : 0) - at.x - x0, (flat ? T.f : 0) - at.y - y0);
+  X = INKG;
+  try {
+    F();
+  } finally {
+    X = was;
+    INKG.restore();
+  }
+  INKG.globalCompositeOperation = 'destination-in';
+  INKG.drawImage(MASKCV, 0, 0, W_, H_, 0, 0, W_, H_);
+  INKG.globalCompositeOperation = 'source-over';
+  X.save();
+  if (flat) {
+    X.setTransform(1, 0, 0, 1, 0, 0);
+    X.drawImage(INKCV, 0, 0, W_, H_, at.x + x0, at.y + y0, W_, H_);
+  } else X.drawImage(INKCV, 0, 0, W_, H_, (at.x + x0) / at.s, (at.y + y0) / at.s, W_ / at.s, H_ / at.s);
+  X.restore();
+}
+// draw a run of parts: every dot goes to whatever is nearest, so nothing on the far side shows. Marks drawn by hand
+// come in the order they sort, between surfaces
 function flushFlesh() {
   PT.sort((a, b) => a[0] - b[0]);
   const L_ = PT;
@@ -766,6 +875,8 @@ function flushFlesh() {
     }
     w = X1 - at.x;
     h = Y1 - at.y;
+    at.w = w;
+    at.h = h;
     if (w < 1 || h < 1) any = 0;
     else {
       ss = w * h > 420000 || (!LV && !DETAIL) ? 1 : 2; // on Low the street is drawn plainly
@@ -780,12 +891,10 @@ function flushFlesh() {
       h *= ss;
       gbufFor(w * h);
       GBUF.id.fill(0, 0, w * h);
-      GBUF.g.fill(0, 0, w * h);
     }
   }
   const mats = [null];
-  let from = 1,
-    grp = 0;
+  let from = 1;
   GBUF.x0 = GBUF.y0 = 1e9;
   GBUF.x1 = GBUF.y1 = -1;
   const show = () => {
@@ -797,15 +906,153 @@ function flushFlesh() {
   for (const p of L_) {
     if (typeof p[1] === 'function') {
       show();
-      p[1]();
+      if (p[2] && any && at.w) inkDots(at, p[1], p[2].on ? mats.indexOf(p[2].on) : 0, p[2], ss, w);
+      else p[1]();
       continue;
     }
     if (!any) continue;
-    grp++;
+    const first = PILED ? mats.length : 1;
     for (const M_ of p[1]) {
       mats.push(M_);
-      rasterize(M_, mats.length - 1, grp, s * ss, ox, oy, w, h);
+      rasterize(M_, mats.length - 1, first, p[2] || 0, s * ss, ox, oy, w, h);
     }
   }
   show();
+}
+
+/* ---------- the mill hard hat: a pressed steel pot with two yellow stripes over the crown ---------- */
+// from the rolled lip up to the crown: how far forward, how far to the side, how high
+const POTLINE = [
+  [7.15, 6.7, 0.1],
+  [7.2, 6.75, 0.5],
+  [6.75, 6.35, 1.15],
+  [6.4, 6.05, 1.9],
+  [6.3, 5.95, 3],
+  [5.95, 5.6, 4.8],
+  [5.1, 4.8, 6.7],
+  [3.7, 3.45, 8.2],
+  [1.9, 1.8, 9.05],
+  [0, 0, 9.3]
+];
+const POTSTRIPE = { at: 1.75, half: 0.72 }; // each stripe's middle, either side of the center line, and half its width
+const POTDENTS = [
+  [2.8, -3.9, 5.8, 1.5, 0.75],
+  [-3.4, 3.2, 6.4, 1.8, 0.7],
+  [-3.2, -3.9, 4.8, 1.3, 0.6]
+]; // where, how wide, how deep
+// lift: a little nearer than it is, so no hair shows through it
+function steelPot(P, col, L, lift = 0) {
+  const at = (f, r, u) => {
+      const p = deep(P(f, r, u));
+      p[2] += lift;
+      return p;
+    },
+    nu = [18, 32, 52][DETAIL],
+    kv = [1, 2, 3][DETAIL],
+    rows = [];
+  for (let i = 0; i < POTLINE.length - 1; i++)
+    for (let j = 0; j < kv; j++)
+      rows.push(
+        [0, 1, 2].map(q =>
+          cr4(
+            POTLINE[Math.max(0, i - 1)][q],
+            POTLINE[i][q],
+            POTLINE[i + 1][q],
+            POTLINE[Math.min(POTLINE.length - 1, i + 2)][q],
+            j / kv
+          )
+        )
+      );
+  rows.push(POTLINE.at(-1));
+  const nv = rows.length,
+    V = new Float32Array(nu * nv * 3),
+    A = new Float32Array(nu * nv * 3);
+  let i = 0;
+  for (const [f, r, u] of rows)
+    for (let k = 0; k < nu; k++) {
+      const a = (k / nu) * 6.2832,
+        low = 1 - smooth(0.4, 4, u), // the lip sits higher over the eyes than over the neck
+        x0 = Math.cos(a) * f - 0.3,
+        y0 = Math.sin(a) * r,
+        // knocked in toward the middle where it has been hit
+        in_ = POTDENTS.reduce(
+          (n, [df, dr, du, w, k]) => n + k * Math.exp(-((x0 - df) ** 2 + (y0 - dr) ** 2 + (u - du) ** 2) / (w * w)),
+          0
+        ),
+        x = x0 * (1 - in_ / 6),
+        y = y0 * (1 - in_ / 6),
+        z = u * (1 - in_ / 9) + low * (Math.cos(a) * 1.15 + 0.6),
+        p = at(x, y, z);
+      for (let q = 0; q < 3; q++) {
+        V[i + q] = p[q];
+        A[i + q] = [x, y, u][q];
+      }
+      i += 3;
+    }
+  const paint = dull('#c4941c');
+  const bowl = {
+      P: V,
+      N: normals(V, nu, nv),
+      A,
+      T: netOf(nu, nv),
+      m: stuff(MAT.pot, col, L, 1, { both: 1, paint: paint.map((v, q) => v * L[q]) })
+    },
+    steel = stuff(MAT.plain, '#8d8b84', L),
+    strap = stuff(MAT.plain, '#3b2c20', L);
+  return [
+    bowl,
+    ...[0.5, 1.57, 2.64, 3.64, 4.71, 5.78].map(a =>
+      ballMesh(at(Math.cos(a) * 6.25 - 0.3, Math.sin(a) * 5.9, 2.9 + Math.cos(a) * 0.15), 0.4, steel)
+    ),
+    ...[-1, 1].map(q =>
+      limbMesh(
+        [
+          [0.4, q * 5, 1.6],
+          [1.5, q * 4.5, -2],
+          [3.1, q * 1.9, -5.3]
+        ].map(p => at(...p)),
+        [0.42, 0.42, 0.42],
+        strap
+      )
+    )
+  ];
+}
+// f, r, u: where on the helmet the dot is
+function potDot(m, nx, ny, nw, f, r, u, sh, px) {
+  const x = f * 4 + u * 2.3,
+    y = r * 4 - u * 1.7,
+    blot = nz(x * 0.55 + 20, y * 0.55),
+    fine = nz(x * 2.6 + 9, y * 2.6 + 50);
+  if (DETAIL) {
+    nx += (nz(x * 1.1 + 3, y * 1.1) - 0.5) * 0.16;
+    ny += (nz(x * 1.1 + 70, y * 1.1) - 0.5) * 0.16;
+  }
+  const d = Math.max(0, nx * LTX + ny * LTY + nw * LTZ) * (1 - sh),
+    lip = 1 - smooth(0.5, 0.95, u),
+    groove = Math.exp(-(((u - 1.75) / 0.22) ** 2)), // where the brim is pressed out of the bowl
+    edge = 1 - nw,
+    // the yellow is old: chipped along its edges, thin where hands and beams have rubbed it
+    off = Math.abs(Math.abs(r) - POTSTRIPE.at) - POTSTRIPE.half + (fine - 0.5) * 0.34,
+    soft = Math.max(0.06, px * 0.6),
+    chip = smooth(0.55, 0.61, blot * 0.5 + fine * 0.5 + lip * 0.1),
+    yellow = (1 - smooth(-soft, soft, off)) * (1 - chip * 0.9) * (u > 0.5 ? 1 : 0),
+    rust =
+      smooth(0.54, 0.72, nz(x * 0.8 + 90, y * 0.8 + 11) + (1 - smooth(0.6, 3, u)) * 0.1) * 0.6 * (1 - yellow * 0.7),
+    bare = lip * 0.5 + (DETAIL ? smooth(0.68, 0.74, nz(f * 1.3 + r * 14, f * 2.2 + 33)) * 0.5 : 0),
+    grime = 0.5 + blot * 0.55 + fine * 0.22 - groove * 0.3;
+  const k =
+      (0.26 + 0.2 * (0.5 - ny * 0.5) + 0.78 * d) *
+      (1 - edge * edge * 0.35) *
+      (1 - sh * 0.22) *
+      grime *
+      (1 + bare * 0.6),
+    s = Math.max(0, nx * HFX + ny * HFY + nw * HFZ),
+    sp =
+      (Math.pow(s, 24) * 46 + Math.pow(s, 6) * 13) * (1 - sh) * (1 - rust) * (1 - yellow * 0.6) * (0.55 + fine * 0.9);
+  const base = [m.r, m.g, m.b],
+    brown = [1.1, 0.68, 0.42];
+  for (let q = 0; q < 3; q++) {
+    const c = base[q] * (1 + (brown[q] - 1) * rust);
+    PXO[q] = (c + (m.paint[q] - c) * yellow) * k + sp * m.L[q];
+  }
 }

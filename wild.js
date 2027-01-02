@@ -661,7 +661,7 @@ let payBox = null;
 document.addEventListener(
   'click',
   e => {
-    const b = e.target.closest?.('[data-a="turnin"],[data-a="hand"],[data-a="perk"]');
+    const b = e.target.closest?.('[data-a="turnin"],[data-a="hand"]');
     if (b) payBox = boxOf(b);
   },
   true
@@ -696,20 +696,6 @@ const chime = () => {
     });
   }
 };
-{
-  const p0 = ACT.perk;
-  ACT.perk = k => {
-    const n = perk(k),
-      box = payBox;
-    payBox = null;
-    p0(k);
-    if (perk(k) > n) {
-      goldBurst(box);
-      chime();
-      buzz(25);
-    }
-  };
-}
 {
   const t0 = turnIn;
   turnIn = t => {
@@ -1138,7 +1124,7 @@ function drawVeils() {
 
 /* ---------- put it on without leaving the body ---------- */
 let LEQ = 0;
-const canWear = i => !!(i && (i.gun || i.suit || i.hat || i.pack || i.hide || i.drift));
+const canWear = i => !!(i && (i.gun || i.suit || i.hat || i.pack || i.hide || i.drift || i.k === 'dtool'));
 function wearNow(i) {
   // from the body or from your pack, and what it replaces goes in the pack
   if (!canWear(i)) {
@@ -1157,11 +1143,11 @@ function wearNow(i) {
     G.inv.push(i);
   }
   const slot = i.gun ? (!G.guns[0] ? 0 : !G.guns[1] ? 1 : G.cur) : 0,
-    old = i.gun ? G.guns[slot] : i.suit ? G.suit : i.hat ? G.head : i.pack ? G.back : null;
+    old = i.gun ? G.guns[slot] : i.suit ? G.suit : i.hat ? G.head : i.pack ? G.back : i.k === 'dtool' ? G.dtool : null;
   ACT.equip(i.id, slot);
   for (const o of G.inv) if (o === old) delete o.gx;
   stats();
-  msg = `${i.gun ? 'Holding' : 'Wearing'} ${nameOf(i)}.${old ? ` ${nameOf(old)} went in your pack.` : ''}`;
+  msg = `${i.gun ? 'Holding' : i.k === 'dtool' ? 'Ready:' : 'Wearing'} ${nameOf(i)}.${old ? ` ${nameOf(old)} went in your pack.` : ''}`;
   if (L && !L.length) {
     closePanel();
     note(msg, 3);

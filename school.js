@@ -221,7 +221,8 @@ const ti = (a, n, d, c) =>
 function itemPages() {
   const listed = new Set(ITG.flatMap(q => q[1])),
     P = ITG.map(([t, L, d]) => {
-      const X_ = { Healing: ['pills'], Tools: ['amk'], Trophies: byT('trophy').filter(k => !L.includes(k)) }[t] || [];
+      const X_ =
+        { Healing: ['pills'], Tools: ['amk', 'dtool'], Trophies: byT('trophy').filter(k => !L.includes(k)) }[t] || [];
       X_.forEach(k => listed.add(k));
       return [t, `<p>${d}</p>${tl([...L, ...X_])}`];
     });
@@ -404,7 +405,7 @@ const S_ = [];
 const CHAP = [];
 const chap = (n, init, L) => {
   CHAP.push({ n, init, at: S_.length, len: L.length });
-  for (const s of L) S_.push({ c: CHAP.length - 1, ...s });
+  for (const s of L) S_.push({ c: CHAP.length - 1, ...(s.pages && { at: () => GD }), ...s });
 };
 const near_ = (p, r = 34) => p && !G.in && hyp(p.x - G.x, p.y - G.y) < r,
   stf = r => ents.find(e => e.f === SF && e.role === r && !e.room),
@@ -412,7 +413,34 @@ const near_ = (p, r = 34) => p && !G.in && hyp(p.x - G.x, p.y - G.y) < r,
     const [x, y] = spotOf(SF, k);
     return { x, y };
   },
-  baseFire = () => PYRES.find(p => p.camp === SF);
+  baseFire = () => PYRES.find(p => p.camp === SF),
+  stairs = (r, up) => {
+    // first the foot of the flight, and from there the far end of it
+    const p = up ? r.up : r.down,
+      f = up ? r.fu : r.fd;
+    if (!f || (hyp(p.x - G.x, p.y - G.y) > 46 && !onFlight(f, G.x, G.y))) return p;
+    return { x: f.x + f.w / 2, y: up ? f.y + 4 : f.y + 34, flight: 1 };
+  };
+function stroll(d = 150) {
+  // an open spot a short walk away, in plain sight and not behind the guide
+  const a0 = GD ? Math.atan2(G.y - GD.y, G.x - GD.x) : 0;
+  for (const q of [1, 0.75, 0.5])
+    for (let i = 0; i < 16; i++) {
+      const a = a0 + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.39,
+        p = { x: G.x + Math.cos(a) * d * q, y: G.y + Math.sin(a) * d * q };
+      if (openAt(p.x, p.y, 16) && openLine(G, p)) return p;
+    }
+  return yp(120, 0);
+}
+// something to read, and somewhere to be walking meanwhile: reaching the ring is what turns the page
+const READ = {
+  read: 1,
+  on() {
+    SCH.p = stroll();
+  },
+  at: () => SCH.p,
+  ok: () => near_(SCH.p)
+};
 chap('Getting around', () => toYard(230), [
   {
     t: 'Walk',
@@ -427,7 +455,7 @@ chap('Getting around', () => toYard(230), [
   {
     t: 'Run',
     d: () =>
-      `${K3('Push the stick <b>all the way</b>', 'Slide your thumb <b>further out</b>', 'Hold <b>{run}</b>')} to run. It uses stamina, the thin bar under your body, and noise carries. Run to the ring.`,
+      `${K3('Push the stick <b>all the way</b>', 'Slide your thumb <b>further out</b>', 'Hold <b>{run}</b>')} to run. It uses stamina, the faint bar under your quick slots that shrinks to the middle, and noise carries. Run to the ring.`,
     on() {
       SCH.p = yp(270, 0);
       SCH.run = 0;
@@ -441,28 +469,28 @@ chap('Getting around', () => toYard(230), [
   {
     t: 'Your body',
     d: () =>
-      `<b>H</b>ead, <b>T</b>orso, <b>A</b>rms and <b>L</b>egs each have a number. Above them is <b>P/S</b>, pain and sanity. If your head, torso or P/S runs out, you die. The badges are your helmet and armor.`,
+      `<b>H</b>ead, <b>T</b>orso, <b>A</b>rms and <b>L</b>egs each have a number. The ring behind is <b>P/S</b>, pain and sanity: white is fine, yellow and red are not. If your head, torso or P/S runs out, you die. The badges are your helmet and armor.`,
     hl: '#fig',
-    next: 1
+    ...READ
   },
   {
     t: 'What you need',
     d: () =>
-      `These bars are <b>food</b>, <b>water</b>, <b>rest</b>, <b>silt</b> and <b>weight</b>. Let the first three run dry and you get weak. Silt is poison from the river, and you want that one empty.`,
+      `These bars are <b>silt</b> and <b>weight</b>. Silt is poison from the river, so you want it empty. When <b>food</b>, <b>water</b> or <b>rest</b> drops to 40%, its icon shows above them and turns red as it runs out. Exact numbers are on the Body page.`,
     hl: '#nb',
-    next: 1
+    ...READ
   },
   {
     t: 'Your gun and the time',
     d: () =>
       `Top right: rounds loaded and rounds left, your gun and its condition, and the clock. After dark people are harder to see, and so are you.`,
     hl: '#tr',
-    next: 1
+    ...READ
   },
   {
     t: 'Lamp',
     d: () =>
-      `${K3('Click the <b>left stick</b>', 'Tap the <b>lamp</b>', 'Press <b>{lamp}</b>')} to turn your lamp on or off. It helps you see, and it helps them see you.`,
+      `${K3('Click the <b>left stick</b>', 'Tap the <b>lamp</b>', 'Press <b>{lamp}</b>')} to turn your flashlight on or off. It helps you see, and it helps them see you. The icon empties as the battery does: a full one gives 20 hours of light, and a pack of batteries fills it again.`,
     hl: '#lamp',
     on() {
       SCH.l0 = G.lamp;
@@ -614,8 +642,19 @@ chap(
     {
       t: 'Move between cover',
       d: () =>
-        `From stance you can run straight to other cover. ${K3('Turn the laser until cover shows an <b>A</b>, then press it', 'Tap a <b>side of the ring</b> around the stance button. A bright side has cover', 'Press <b>{dash}</b>, or click a <b>pale arrow</b>')}. Try it, or carry on.`,
-      next: 1
+        `From stance you can run straight to other cover. ${K3('Turn the laser until cover shows an <b>A</b>, then press it', 'Tap a <b>side of the ring</b> around the stance button. A bright side has cover', 'Press <b>{dash}</b>, or click a <b>pale arrow</b>')}. Run to the marked one.`,
+      on() {
+        SCH.run = 0;
+        SCH.p = findSpots()[0];
+        if (SCH.p) return;
+        if (stance) setStance(false);
+        SCH.p = stroll();
+      },
+      each() {
+        if (snapTo) SCH.run = 1;
+      },
+      at: () => SCH.p,
+      ok: () => near_(SCH.p, 40) || (SCH.run && !snapTo)
     },
     {
       t: 'A real fight',
@@ -639,7 +678,7 @@ chap(
     {
       t: 'Search a body',
       d: () =>
-        `Walk to one of them and ${K3('press <b>A</b>', 'tap <b>the button that appears</b>', 'press <b>{use}</b>')}. <b>Take all</b> grabs everything, <b>Take apart</b> makes materials, and <b>Equip</b> puts something on right away.`,
+        `Walk to one of them and ${K3('press <b>A</b>', 'tap <b>the button that appears</b>', 'press <b>{use}</b>')}. <b>Take all</b> grabs everything, <b>Take apart</b> makes materials if you carry a disassembly tool, and <b>Equip</b> puts something on right away.`,
       on() {
         if (!corpses.some(c => c.inv.length)) {
           const p = yp(120, 0);
@@ -671,7 +710,7 @@ chap(
     {
       t: 'Sound and injured',
       d: () =>
-        `Each body part counts down <b>twice</b>. Grey to black is <b>sound</b>, and losing that costs nothing. Then it is <b>injured</b>, yellow to red: bad legs are slow and bad arms shake.`,
+        `Each body part counts down <b>twice</b>. Grey to black is <b>sound</b>, and losing that costs nothing. Then it is <b>injured</b>, yellow to red: bad arms shake, and bad legs are slow, as yours are now.`,
       hl: '#fig',
       on() {
         healAll();
@@ -679,8 +718,11 @@ chap(
           G.limb[q].w = 0;
           G.limb[q].hp = LMAX(q) * 0.6;
         }
+        SCH.p = stroll();
       },
-      next: 1
+      read: 1,
+      at: READ.at,
+      ok: READ.ok
     },
     {
       t: 'Stop the bleeding',
@@ -691,6 +733,8 @@ chap(
         topUp();
         G.quick = ['bandage', 'kit', 'aspirin', 'bread', 'water'];
         G.bleed = 3;
+        G.limb.legs.w = 0;
+        G.limb.legs.hp = Math.min(G.limb.legs.hp, LMAX('legs') * 0.6);
         SCH.mem = {};
       },
       ok: () => used('bandage') && !using
@@ -724,8 +768,8 @@ chap(
       t: 'Pain and sanity',
       d: () =>
         `Hits, bleeding, silt, hunger, no sleep and being alone in the dark all wear your <b>P/S</b> down. Fires, food, sleep, company and a medic bring it back. A fire is fastest.`,
-      hl: '#worst',
-      next: 1
+      hl: '#fig',
+      ...READ
     }
   ]
 );
@@ -998,8 +1042,8 @@ chap(
     {
       t: 'What the sirens mean',
       d: () =>
-        `Every eight to ten minutes the river surges. You get <b>45 seconds</b> of sirens. Be inside four walls when it hits, or it wears every part of you down at once.`,
-      next: 1
+        `Every one to three days the river surges. You get <b>45 seconds</b> of sirens, then a storm that builds for 30 seconds, blows for over a minute and takes 30 more to die away. Be inside four walls for all of it, or it wears every part of you down at once.`,
+      ...READ
     },
     {
       t: 'Get inside',
@@ -1038,8 +1082,22 @@ chap(
         SCH.turn = 0;
         G.turn = 0;
         G.nextTurn = 900;
+        const q = turnRoom(),
+          s = (q.keep || []).find(s => s.pr === 'shelf' && SHELVES[s.sid]);
+        if (s) {
+          if (G.shelf) delete G.shelf[s.sid];
+          SCH.p = { x: s.x + s.w / 2, y: s.y + s.h / 2, sid: s.sid };
+          return;
+        }
+        SCH.p = { x: G.x, y: G.y };
+        for (let i = 1; i < 8; i++)
+          for (let j = 1; j < 8; j++) {
+            const p = { x: q.x + (q.w * i) / 8, y: q.y + (q.h * j) / 8 };
+            if (openAt(p.x, p.y, 14) && hyp(p.x - G.x, p.y - G.y) > hyp(SCH.p.x - G.x, SCH.p.y - G.y)) SCH.p = p;
+          }
       },
-      next: 1
+      at: () => SCH.p,
+      ok: () => (SCH.p.sid === undefined ? near_(SCH.p) : running && !using && G.shelf?.[SCH.p.sid] !== undefined)
     }
   ]
 );
@@ -1084,7 +1142,7 @@ chap(
     {
       t: 'Take things apart',
       d: () =>
-        `Old gear breaks down into <b>scrap</b> and <b>cloth</b>. Choose the wool cap and take it apart. ${K3('<b>X</b> does it in one press', 'One-tap mode is at the top of the pack', 'Point at it and press <b>X</b>')}.`,
+        `Old gear breaks down into <b>scrap</b> and <b>cloth</b>. It takes a <b>disassembly tool</b> in the Tool slot, and one charge each time. Batteries fill it again. Choose the wool cap and take it apart. ${K3('<b>X</b> does it in one press', 'One-tap mode is at the top of the pack', 'Point at it and press <b>X</b>')}.`,
       on() {
         G.inv = G.inv.filter(i => !(i.hat && i.k === 'cap'));
         G.inv.push(newHat('cap', 40));
@@ -1095,7 +1153,6 @@ chap(
       t: 'Spend a level point',
       d: () =>
         `Jobs, kills and finds give you experience. You just got a point. Open <b>Body</b> and improve anything. Each skill goes up to ${PMAX}.`,
-      hl: '[data-a=tab][data-v=body]',
       on() {
         G.pts = Math.max(1, G.pts);
         SCH.pt = G.pts;
@@ -1179,7 +1236,12 @@ chap(
       t: 'Your base',
       d: () =>
         `Every faction has a base with a yard, a smithy and a main building. This one belongs to <b>${FACTIONS[SF].name}</b>, and today so do you.`,
-      next: 1
+      read: 1,
+      on() {
+        toBase('supply');
+      },
+      at: () => baseFire(),
+      ok: () => near_(baseFire(), 62)
     },
     {
       t: 'The job board',
@@ -1242,7 +1304,7 @@ chap(
     {
       t: 'Bring supplies',
       d: () =>
-        `Take <b>Bring 6 lengths of cloth</b> from the board, then hand it to the trader. The arrow is <b class="gn">green</b> for supplies, and striped when both kinds are ready.`,
+        `The <b>supply board</b> lists what the stores are short of. They want 6 lengths of cloth, and you have them: <b>hand them over</b> there. The trader takes supplies too. The arrow over them is <b class="gn">green</b> for supplies, and striped when both kinds are ready.`,
       on() {
         if (!mine('fetch') && !G.boards[SF]?.L.some(o => o.sch && o.t === 'fetch')) {
           schBoard();
@@ -1252,7 +1314,7 @@ chap(
         SCH.d0 = G.done;
         SCH.took = 0;
       },
-      at: () => (mine('fetch') ? stf('trader') : spt('board')),
+      at: () => (mine('fetch') ? stf('trader') : spt('sboard')),
       ok: () => {
         if (mine('fetch')) SCH.took = 1;
         return G.done > SCH.d0 && !mine('fetch') && !G.boards[SF].L.some(o => o.sch && o.t === 'fetch');
@@ -1375,7 +1437,7 @@ chap(
     {
       t: 'Upstairs',
       d: () => `Walk up the <b>stairs</b> in the main building to the second floor.`,
-      at: () => HQ[SF].rooms[0].up,
+      at: () => stairs(HQ[SF].rooms[0], 1),
       ok: () => G.in?.r === HQ[SF].rooms[1].id
     },
     {
@@ -1387,15 +1449,20 @@ chap(
       },
       at: () => {
         const c = HQ[SF].rooms[1].spots.chest;
-        return !G.in ? HQ[SF].rooms[0].up : G.in.r === HQ[SF].rooms[1].id ? { x: c[0], y: c[1] } : ROOMS[G.in.r].down;
+        return !G.in
+          ? stairs(HQ[SF].rooms[0], 1)
+          : G.in.r === HQ[SF].rooms[1].id
+            ? { x: c[0], y: c[1] }
+            : stairs(ROOMS[G.in.r], 0);
       },
       ok: () => chestOf(SF).length > SCH.ch
     },
     {
       t: 'Bunks and the leader',
       d: () =>
-        `The bunks are free, and you can sleep once your rest is at <b>15%</b> or less. The faction's <b>leader</b> is one floor up, and sells you a building of your own once you have $9,000.`,
-      next: 1
+        `The bunks are free, and you can sleep once your rest is at <b>15%</b> or less. The faction's <b>leader</b> is one floor up, and sells you a building of your own once you have $9,000. Go up and see.`,
+      at: () => stairs(G.in ? ROOMS[G.in.r] : HQ[SF].rooms[0], 1),
+      ok: () => G.in?.r === HQ[SF].rooms[2].id
     },
     {
       t: 'Save your game',
@@ -1407,7 +1474,7 @@ chap(
         const p = baseFire();
         if (p) G.fires[p.id] = Math.max(G.fires[p.id] || 0, 1e6);
       },
-      at: () => (G.in ? ROOMS[G.in.r].down : baseFire()),
+      at: () => (G.in ? stairs(ROOMS[G.in.r], 0) : baseFire()),
       ok: () => SCH.saved
     },
     { t: 'Everyone at a base', d: () => `The whole list, with ranks, to look back on.`, pages: servPages }
@@ -1440,7 +1507,7 @@ chap(
       t: 'Friends and enemies',
       d: () =>
         `Enemies shoot on sight, and the Outcasts attack everyone. Shoot friendly people for no reason and their whole faction turns on you.`,
-      next: 1
+      ...READ
     },
     {
       t: 'Open a stash',
@@ -1475,7 +1542,7 @@ chap(
       t: 'Getting ahead',
       d: () =>
         `Stashes hold <b>tools</b>. Tools make better rounds, kits and gear. Better gear lets you take harder jobs. That is the whole loop.`,
-      next: 1
+      ...READ
     }
   ]
 );
@@ -1490,7 +1557,7 @@ document.head.insertAdjacentHTML(
   `<style>
 #schf{position:fixed;inset:0;background:#070607;opacity:0;pointer-events:none;z-index:9}#schf.on{animation:schf .7s ease-out}@keyframes schf{0%,25%{opacity:1}100%{opacity:0}}
 #sch{position:fixed;z-index:11;left:50%;transform:translateX(-50%);top:calc(8px + var(--st));width:min(460px,calc(var(--vw)*100 - 20px));background:#141112d9;border:1px solid #4a3f39;border-left:3px solid #6fe08f;border-radius:5px;padding:5px 7px 5px 8px;font-size:15px;line-height:1.32;box-shadow:0 3px 14px #0008;pointer-events:auto;cursor:pointer}#sch[hidden]{display:none}#sct{display:flex;align-items:center;gap:7px;min-height:30px}#smk{flex:none;display:block;width:21px;height:24px}#smk svg{width:21px;height:24px;display:block}#sch_{flex:1 1 auto;min-width:0;font:700 16px/1.12 Barlow,sans-serif;color:#ffe3a4}#sct small{flex:none;color:#b3a698;font-size:12px}#scm{flex:none;min-height:30px!important;min-width:32px;padding:0 7px!important;font-size:12.5px!important;background:#2b2422;border:1px solid #4a3f39;color:#cfc2ae}#scn{flex:none;min-height:32px!important;padding:3px 13px!important;font-size:14.5px!important;margin:0}#scn[hidden]{display:none}#scd{margin:2px 2px 3px}#sch>i{display:block;height:2px;background:#0008;border-radius:2px;overflow:hidden}#sch>i b{display:block;height:100%;background:#6fe08f;transition:width .3s}
-#sch.min #scd{display:none}#sch.min{width:max-content;max-width:min(380px,calc(var(--vw)*100 - 20px));background:#141112b8}#sch.min #sch_{font-size:14.5px;color:#efe4cf}#sch.done{border-color:#6fe08f}#sch.done #scd{opacity:.4}
+#sch.min #scd{display:none}#sch.min{width:max-content;max-width:min(380px,calc(var(--vw)*100 - 20px));background:#141112b8}#sch.min #sch_{font-size:14.5px;color:#efe4cf}#sch.done{border-color:#6fe08f}#sch.done #scd{opacity:.4}.sgo{font-style:normal;font-weight:700;color:#7ff0a2}.sgo::before{content:'\\25B6';font-size:.72em;margin:0 4px 0 2px;vertical-align:.1em}#sch.min:not(.done) #sch_{color:#9df0b6!important}#schp #spb .go{border-image:none!important;background:linear-gradient(#3f9a5e,#246b3e)!important;color:#f0fff4!important;border-color:#8ff0ab!important}
 .wide.play #sch,.wide .play #sch{left:calc(286px + var(--sl));transform:none;width:calc(var(--vw)*100 - 540px - var(--sl) - var(--sr));min-width:min(290px,calc(var(--vw)*100 - 306px));font-size:13px;line-height:1.26}.wide .play #sch.min{width:max-content;min-width:0;max-width:max(200px,calc(var(--vw)*100 - 540px - var(--sl) - var(--sr)))}.wide .play #sch_{font-size:14.5px}.wide .play #sch small{display:none}
 .upr .play #sch{top:calc(146px + var(--st));font-size:min(14px,calc(var(--vw)*3.55));line-height:1.27}@media(max-height:380px){.wide .play #sch{left:calc(236px + var(--sl));font-size:12px;line-height:1.22;padding:3px 6px}.wide .play #sch_{font-size:13.5px}.wide .play #sct{min-height:28px}}.schon #goal,.schon #loc{visibility:hidden}.schon #lvup{display:none!important}.schon .hud #turfl{display:none}
 .desk .play #sch{left:50%;transform:translateX(-50%);width:min(480px,calc(var(--vw)*100 - 640px));font-size:15.5px;max-width:none}.desk .play #sch.min{width:max-content;max-width:480px}.desk .play #sch_{font-size:17px}.desk .play #sch small{display:block}
@@ -1523,6 +1590,7 @@ const GOALS = {
   'Stop the bleeding': 'Use a bandage',
   Ibuprofen: 'Take ibuprofen',
   Drink: 'Drink water',
+  'Move between cover': 'Run to the marked cover',
   Parry: 'Parry on the green flash',
   'Finish it': 'Kill it',
   'Skin it': 'Skin it',
@@ -1536,6 +1604,7 @@ const GOALS = {
   'Wear it': 'Put the drift on your belt',
   'Wash out silt': 'Use the silt flush',
   'Get inside': 'Get inside before it hits',
+  Buildings: 'Look around inside',
   'Open your pack': 'Open your pack',
   'Wear better gear': 'Equip the Waxed canal rig',
   'Quick slots': 'Put something in a quick slot',
@@ -1546,7 +1615,7 @@ const GOALS = {
   'Read the map': 'Open the map, then close it',
   'Do the job': 'Kill both marked Mudlarks',
   'Get paid': 'Collect your pay from the trader',
-  'Bring supplies': 'Take the cloth job, then hand it in',
+  'Bring supplies': 'Hand over the cloth at the supply board',
   Sell: 'Sell anything to the trader',
   Buy: 'Buy anything',
   'See the medic': 'Get treated',
@@ -1557,39 +1626,51 @@ const GOALS = {
   Portals: 'Talk to the portal master',
   Upstairs: 'Go up to the second floor',
   'Your chest': 'Put something in your chest',
+  'Your base': 'Walk to the bonfire',
+  'Bunks and the leader': 'Go up to the third floor',
   'Save your game': 'Save at the bonfire',
   'Talk to someone': 'Talk to the stranger',
   'Open a stash': 'Open the white stash'
 };
+// what to do right now, in a few words
+const goalOf = s =>
+  SCH.hub
+    ? nextSec() < 0
+      ? 'Talk to the guide to finish'
+      : 'Walk onto the green slab'
+    : s.pages
+      ? 'Read the guide\u2019s book'
+      : s.read && !GOALS[s.t]
+        ? 'When you have read this, walk to the ring'
+        : GOALS[s.t] || s.t;
 const cardMin = m => {
     const e = $('#sch'),
       s = cardOf(),
-      w = !!m && !needsNext();
+      w = !!m && !needsNext() && !(s.read && running);
     if (e.classList.contains('min') !== w) e.classList.toggle('min', w);
-    const n = SCH.dn ? 'Done' : w ? (SCH.hub ? 'Walk onto a slab' : GOALS[s.t] || s.t) : s.t;
+    const n = SCH.dn ? 'Done' : w ? goalOf(s) : s.t;
     if ($('#sch_').textContent !== n) $('#sch_').textContent = n;
     schH();
   },
   needsNext = () => {
     const s = cardOf();
-    return SCH.hub ? schSaved().length >= CHAP.length : !!(s.next || s.pages);
+    return !SCH.hub && !!s.pages && !GD; // only if the guide found nowhere to stand
   };
 function drawCard() {
   const s = cardOf(),
     D = schSaved(),
     n = SCH.hub ? 0 : CHAP[s.c].len;
   $('#sct small').textContent = SCH.hub ? `${D.length} of ${CHAP.length}` : `${SCH.i - CHAP[s.c].at + 1} of ${n}`;
-  $('#scd').innerHTML = s.d();
+  $('#scd').innerHTML = `${s.d()} <em class="sgo">${goalOf(s)}</em>`;
   $('#sch>i b').style.width = (SCH.hub ? D.length / CHAP.length : (SCH.i - CHAP[s.c].at + 1) / n) * 100 + '%';
   $('#scn').hidden = !needsNext();
-  $('#scn').innerHTML =
-    (SCH.hub ? 'Finish' : s.pages ? 'Open' : 'Next') + (padLive ? ' <span class="pdk">A</span>' : '');
+  $('#scn').innerHTML = 'Open' + (padLive ? ' <span class="pdk">A</span>' : '');
   $('#scm').innerHTML = padLive ? 'Hold <span class="pdk v">View</span>' : '•••';
   $('#sch').classList.remove('done');
   SCH.big = performance.now();
   SCH.pin = 0;
   SCH.at0 = [G.x, G.y];
-  cardMin(!running && !s.next);
+  cardMin(!running);
 }
 $('#sch').addEventListener('click', e => {
   if (!SCH || e.target.closest('button') || needsNext()) return;
@@ -1616,8 +1697,9 @@ function setStep(i, fresh) {
   for (const k of ['v:loot', 'v:board', 't:map', 't:pack']) SCH.seen[k] = 0;
   try {
     s.on?.();
+    if (s.pages) placeGuide();
   } catch (e) {
-    console.warn(e);
+    oops(e, 'school');
   }
   stats();
   drawCard();
@@ -1683,6 +1765,7 @@ function startSchool(c, at) {
   h.mag = GUNS.stoop.mag;
   G.guns = [g, h];
   G.cur = 0;
+  G.dtool = { k: 'dtool', id: uid++, n: 1, cond: 100 };
   SCH = { i: 0, mem: {}, seen: {}, pg: -1 };
   give('sound1');
   give('tin');
@@ -1709,7 +1792,8 @@ function endSchool() {
 }
 function nextStep() {
   if (SCH.hub) {
-    goldBurst(boxOf($('#scn')));
+    SCH.dn = 1e15;
+    goldBurst(boxOf($('#sch')));
     chime();
     keepSet(SCHK, []);
     setTimeout(() => {
@@ -1736,21 +1820,23 @@ const slabAt = c => {
     return { x: HUB.x + HUB.w / 2 + Math.cos(a) * 330, y: HUB.y + HUB.h / 2 + Math.sin(a) * 275 };
   },
   inHub = () => !!(SCH && G.in?.r === HUB.id),
-  nextSec = () => CHAP.findIndex((_, i) => !schSaved().includes(i));
+  nextSec = () => CHAP.findIndex((_, i) => !schSaved().includes(i)),
+  bookDue = () => !SCH.hub && !!cardOf().pages,
+  allDone = () => !!SCH.hub && nextSec() < 0;
 const HUBC = {
   t: 'The guide',
   d: () => {
     const D = schSaved().length,
       n = nextSec();
     return D >= CHAP.length
-      ? `"That is all I have. Pick your people, pick your corner, and mind the river." You are ready to play.`
+      ? `"That is all I have. Pick your people, pick your corner, and mind the river." You are ready to play. ${K3('Press <b>A</b>', 'Tap <b>the button</b>', 'Press <b>{use}</b>')} beside the guide to finish.`
       : D
         ? `"${['Good. Still breathing.', 'You learn faster than most.', 'Keep going.', 'The river has not had you yet.'][D % 4]}" Step onto any slab. Next up is <b>${CHAP[n].n}</b>.`
         : `"Nothing in here can kill you or touch your saves." Walk onto a slab and ${K3('press <b>A</b>', 'tap <b>the button</b>', 'press <b>{use}</b>')}. Start with <b>${CHAP[n].n}</b>.`;
   },
   at: () => {
     const n = nextSec();
-    return n < 0 ? null : slabAt(n);
+    return n < 0 ? GD : slabAt(n);
   }
 };
 let GD = null;
@@ -1836,15 +1922,15 @@ function slabArt(g, c, near) {
     p = 0.7 + 0.3 * Math.sin(t * 4 + c);
   X.save();
   X.globalAlpha = dn ? 0.75 : p;
-  spiral(g, 33, dn ? '#3f8f58' : '#ff2d1c', 5.5, t * (near ? 3.4 : 1.4));
+  spiral(g, 33, nx ? '#35c46a' : dn ? '#6d655c' : '#ff2d1c', 5.5, t * (near ? 3.4 : 1.4));
   X.globalAlpha = 1;
-  spiral(g, 33, dn ? '#bff0c8' : '#ffc0a0', 1.6, t * (near ? 3.4 : 1.4));
+  spiral(g, 33, nx ? '#d9ffe4' : dn ? '#b8ada0' : '#ffc0a0', 1.6, t * (near ? 3.4 : 1.4));
   X.restore();
   const b = iso(g.x, g.y, 8),
     rx = 33 * K * 1.42,
     ry = rx / 2,
     H_ = (nx ? 120 : near ? 110 : 62) + Math.sin(t * 3 + c) * 6,
-    C = dn ? '80,200,120' : '255,64,32';
+    C = nx ? '80,220,130' : dn ? '150,140,128' : '255,64,32';
   X.save();
   X.globalCompositeOperation = 'lighter';
   for (const [m, al] of [
@@ -1864,7 +1950,7 @@ function slabArt(g, c, near) {
     X.fill();
   }
   X.restore();
-  LBL.push([`${dn ? '✓ ' : ''}${CHAP[c].n}`, g.x, g.y, dn ? '#a5e6b8' : nx ? '#ffd9c4' : '#efe4cf', 70]);
+  LBL.push([`${dn ? '✓ ' : ''}${CHAP[c].n}`, g.x, g.y, nx ? '#8ff0ab' : dn ? '#a89e92' : '#efe4cf', 70]);
 }
 {
   drawExtras.after((Q, vis) => {
@@ -1880,8 +1966,8 @@ function slabArt(g, c, near) {
     if (!inHub()) return;
     for (let c = 0; c < CHAP.length; c++) {
       const g = slabAt(c),
-        dn = schSaved().includes(c);
-      glows.push([g.x, g.y, 130, dn ? [90, 210, 130] : [255, 74, 46], 0.5, 30]);
+        col = c === nextSec() ? [90, 220, 130] : schSaved().includes(c) ? [150, 140, 128] : [255, 74, 46];
+      glows.push([g.x, g.y, 130, col, 0.5, 30]);
     }
     glows.push([GD.x, GD.y, 150, [255, 190, 130], 0.45, 40]);
   });
@@ -1893,13 +1979,18 @@ function slabArt(g, c, near) {
         if (hyp(g.x - G.x, g.y - G.y) < 58) t(g.x, g.y, { t: 'slab', c, l: `Learn: ${CHAP[c].n}` }, 20);
       }
     if (GD && (inHub() || !G.in) && hyp(GD.x - G.x, GD.y - G.y) < 50)
-      t(GD.x, GD.y, { t: 'guide', l: 'Ask the guide' }, 12);
+      t(
+        GD.x,
+        GD.y,
+        { t: 'guide', l: bookDue() ? 'Read the book' : allDone() ? 'Finish the tutorial' : 'Ask the guide' },
+        bookDue() || allDone() ? 44 : 12
+      );
   });
   const u0 = doUse;
   doUse = () => {
     const o = SCH && interact();
     if (o?.t === 'slab') return goSection(o.c);
-    if (o?.t === 'guide') return schMenu();
+    if (o?.t === 'guide') return SCH.dn ? 0 : bookDue() ? openPages() : allDone() ? nextStep() : schMenu();
     u0();
   };
 }
@@ -1931,7 +2022,7 @@ function drawPages() {
   $('#schb').innerHTML = h;
   $('#schb').scrollTop = 0;
   $('#spb').innerHTML =
-    `<button data-sp="back">${SCH.pg ? 'Back' : 'Close'}</button><button data-sp="next" class="go">${SCH.pg < P.length - 1 ? 'Next page' : 'Done'}</button>`;
+    `${SCH.pg ? '<button data-sp="back">Back</button>' : ''}${SCH.pg < P.length - 1 ? '<button data-sp="done">Done reading</button>' : ''}<button data-sp="next" class="go">${SCH.pg < P.length - 1 ? 'Next page' : 'Done'}</button>`;
   PF = null;
 }
 function openPages() {
@@ -1978,10 +2069,12 @@ $('#schp').addEventListener('click', e => {
   }
   const k = b.dataset.sp;
   if (k === 'back') {
-    if (SCH.pg > 0) {
-      SCH.pg--;
-      drawPages();
-    } else thaw();
+    SCH.pg--;
+    drawPages();
+  }
+  if (k === 'done') {
+    thaw();
+    nextStep();
   }
   if (k === 'next') {
     if (SCH.pg < SCH.P.length - 1) {
@@ -2017,6 +2110,14 @@ $('#schl').addEventListener('click', e => {
 });
 
 /* ---------- watching what you do ---------- */
+{
+  // noted as it opens: a body can be emptied and shut again before the next look
+  const o0 = openPanel;
+  openPanel = (v, t) => {
+    o0(v, t);
+    if (SCH && !$('#panel').hidden) SCH.seen[view ? 'v:' + view.t : 't:' + tab] = 1;
+  };
+}
 let schT = 0;
 function schLoop() {
   const now = performance.now();
@@ -2030,6 +2131,7 @@ function schLoop() {
   B.toggle('inloot', p && ['loot', 'chest'].includes(view?.t));
   B.toggle('inmap', p && fullMap());
   if (pageOpen()) return;
+  glowHud();
   const over = ['#limbs', '#tut', '#gearm', '#tcard', '#saves', '#cred', '#keep', '#turnme'].some(
     q => $(q) && !$(q).hidden
   );
@@ -2058,13 +2160,6 @@ function schLoop() {
     }
     schH();
   }
-  if (s.hl) {
-    const e = $(s.hl);
-    if (e && !e.classList.contains('schl')) {
-      document.querySelectorAll('.schl').forEach(q => q.classList.remove('schl'));
-      e.classList.add('schl');
-    }
-  }
   if (SCH.dn) {
     if (now > SCH.dn) nextStep();
     return;
@@ -2078,7 +2173,10 @@ function schLoop() {
     return;
   }
   try {
-    if (running) s.each?.();
+    if (running) {
+      if (!count('chalk') || !(count('a38s') + count('a38h'))) topUp(); // nobody gets stuck for want of a thing to throw or shoot
+      s.each?.();
+    }
     if (s.ok?.()) {
       SCH.dn = now + 650;
       $('#sch').classList.add('done');
@@ -2184,64 +2282,72 @@ requestAnimationFrame(schLoop);
       oops(e_, 'school');
     }
     if (!p) return;
-    const [x, y] = toScreen(p.x, p.y, 0),
+    const [x, y] = seenAt(p.x, p.y, 0),
       m = 46,
       off = x < m || x > vw - m || y < 90 || y > vh - 70,
       t = calm ? 0 : tick;
-    X.save();
-    X.lineWidth = 3;
-    X.strokeStyle = '#6fe08f';
-    if (!off) {
-      for (const q of [0, 0.5]) {
-        const f = (t * 0.7 + q) % 1,
-          r = (18 + f * 26) * zoom;
-        X.globalAlpha = 1 - f;
-        X.beginPath();
-        X.ellipse(x, y, r, r * 0.6, 0, 0, 7);
-        X.stroke();
-      }
-      const b = y - 92 * zoom - Math.abs(Math.sin(t * 3)) * 7;
-      if (hyp(p.x - G.x, p.y - G.y) > 60) {
-        X.globalAlpha = 1;
+    const away = hyp(p.x - G.x, p.y - G.y) > 60;
+    if (!off)
+      glideTo('sch', x, y, 0, 1, p, ({ x, y }, al) => {
+        X.save();
+        X.lineWidth = 3;
+        X.strokeStyle = '#6fe08f';
+        for (const q of [0, 0.5]) {
+          const f = (t * 0.7 + q) % 1,
+            r = (18 + f * 26) * zoom * zoomSeen;
+          X.globalAlpha = (1 - f) * al;
+          X.beginPath();
+          X.ellipse(x, y, r, r * 0.6, 0, 0, 7);
+          X.stroke();
+        }
+        const b = y - 92 * zoom * zoomSeen - Math.abs(Math.sin(t * 3)) * 7;
+        if (away) {
+          X.globalAlpha = al;
+          X.fillStyle = '#6fe08f';
+          X.strokeStyle = '#0b120c';
+          X.lineWidth = 4;
+          X.beginPath();
+          X.moveTo(x, b + 13);
+          X.lineTo(x - 11, b - 3);
+          X.lineTo(x + 11, b - 3);
+          X.closePath();
+          X.stroke();
+          X.fill();
+        }
+        X.restore();
+      });
+    else {
+      const a = Math.atan2(y - vh / 2, x - vw / 2),
+        r = Math.min((vw / 2 - m) / Math.abs(Math.cos(a) || 0.01), (vh / 2 - 74) / Math.abs(Math.sin(a) || 0.01));
+      glideTo('schoff', vw / 2 + Math.cos(a) * r, vh / 2 + Math.sin(a) * r, a, 0, p, ({ x, y, a }, al) => {
+        X.save();
+        X.globalAlpha = al;
+        X.translate(x, y);
+        X.rotate(a);
         X.fillStyle = '#6fe08f';
         X.strokeStyle = '#0b120c';
-        X.lineWidth = 4;
+        X.lineWidth = 5;
+        const s = 1 + Math.sin(t * 5) * 0.08;
+        X.scale(s, s);
         X.beginPath();
-        X.moveTo(x, b + 13);
-        X.lineTo(x - 11, b - 3);
-        X.lineTo(x + 11, b - 3);
+        X.moveTo(20, 0);
+        X.lineTo(-10, -14);
+        X.lineTo(-4, 0);
+        X.lineTo(-10, 14);
         X.closePath();
         X.stroke();
         X.fill();
-      }
-    } else {
-      const a = Math.atan2(y - vh / 2, x - vw / 2),
-        r = Math.min((vw / 2 - m) / Math.abs(Math.cos(a) || 0.01), (vh / 2 - 74) / Math.abs(Math.sin(a) || 0.01));
-      X.translate(vw / 2 + Math.cos(a) * r, vh / 2 + Math.sin(a) * r);
-      X.rotate(a);
-      X.fillStyle = '#6fe08f';
-      X.strokeStyle = '#0b120c';
-      X.lineWidth = 5;
-      const s = 1 + Math.sin(t * 5) * 0.08;
-      X.scale(s, s);
-      X.beginPath();
-      X.moveTo(20, 0);
-      X.lineTo(-10, -14);
-      X.lineTo(-4, 0);
-      X.lineTo(-10, 14);
-      X.closePath();
-      X.stroke();
-      X.fill();
-      X.rotate(-a);
-      X.fillStyle = '#d9ffe4';
-      X.font = '700 13px Barlow, sans-serif';
-      X.textAlign = 'center';
-      X.lineWidth = 3;
-      const L_m = `${Math.round(hyp(p.x - G.x, p.y - G.y) / 12)} m`;
-      X.strokeText(L_m, 0, 32);
-      X.fillText(L_m, 0, 32);
+        X.rotate(-a);
+        X.fillStyle = '#d9ffe4';
+        X.font = '700 13px Barlow, sans-serif';
+        X.textAlign = 'center';
+        X.lineWidth = 3;
+        const L_m = `${Math.round(hyp(p.x - G.x, p.y - G.y) / 12)} m`;
+        X.strokeText(L_m, 0, 32);
+        X.fillText(L_m, 0, 32);
+        X.restore();
+      });
     }
-    X.restore();
   });
 }
 
@@ -2257,8 +2363,7 @@ requestAnimationFrame(schLoop);
   const p0 = padPlay;
   padPlay = (p, hit, down, up_) => {
     if (SCH && !SCH.dn) {
-      const s = cardOf();
-      if ((SCH.hub ? !$('#scn').hidden : s.next || s.pages) && hit.a) {
+      if (!$('#scn').hidden && hit.a) {
         hit.a = 0;
         $('#scn').click();
         return;
@@ -2282,7 +2387,7 @@ requestAnimationFrame(schLoop);
   const b0 = padBack;
   padBack = root => {
     if (root.id !== 'schp') return b0(root);
-    const b = $('#spb [data-sp=back],#spb [data-sp=go]');
+    const b = $('#spb [data-sp=back],#spb [data-sp=done],#spb [data-sp=go]') || $('#spb [data-sp=next]');
     b?.click();
   };
 }

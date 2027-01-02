@@ -185,7 +185,8 @@ const HALL = f => {
     ];
   },
   HALLX = 68,
-  HALLY = 22; // how far the hall reaches past its block
+  HALLY = 22, // how far the hall reaches past its block
+  HALLDOOR = 'e'; // the one way into the hall, from the yard. The sides that face the street are solid
 const HALLAT = {
   trader: [76, 56],
   medic: [266, 290],

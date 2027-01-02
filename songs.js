@@ -1,4 +1,4 @@
-// Slack Water: music that starts by itself, and two quiet pieces that turn up once or twice a day while you are out there.
+// Slack Water: music that starts by itself, and quiet pieces that follow one another while you are out there.
 {
   // the title music waits for the first touch, key or button the browser will accept, then starts on its own
   const go = () => {
@@ -41,9 +41,11 @@ $('#gearm').addEventListener(
   true
 );
 
-/* ---------- the two songs ---------- */
+/* ---------- the songs ---------- */
 let SG = null,
   SGP = null, // a song set aside: which one, and the beat it had got to
+  sgNext = -1, // one asked for out of turn
+  sgRoom = null, // the echo, worked out once
   sgLast = -999;
 const SGN = ['Kept Lamps', 'The Long Pool', 'Ferry Street', 'What the River Keeps', 'Walking Home'];
 function sgVoice(t, n, d, a, ty = 'sine', cut = 2400, atk = 0.01, det = 0, wet = 0.8) {
@@ -203,8 +205,8 @@ function songOn(n, from = 0) {
     rev = AC.createConvolver(),
     wet = AC.createGain(),
     len = (AC.sampleRate * 4.5) | 0,
-    ir = AC.createBuffer(2, len, AC.sampleRate);
-  for (let c = 0; c < 2; c++) {
+    ir = sgRoom || AC.createBuffer(2, len, AC.sampleRate);
+  for (let c = 0; c < 2 && !sgRoom; c++) {
     const d = ir.getChannelData(c);
     let lp = 0;
     for (let i = 0; i < len; i++) {
@@ -212,7 +214,7 @@ function songOn(n, from = 0) {
       d[i] = lp * (1 - i / len) ** 3;
     }
   }
-  rev.buffer = ir;
+  rev.buffer = sgRoom = ir;
   wet.gain.value = 0.5;
   out.gain.value = 0.85;
   if (from) {
@@ -238,11 +240,13 @@ function songOn(n, from = 0) {
 function songStep() {
   if (!SG) return;
   if (document.hidden) return songPause(1);
-  while (SG && SG.t < AC.currentTime + 1) {
+  if (SG.t < AC.currentTime) SG.t = AC.currentTime + 0.05; // held up for longer than that: go on from here, not all at once
+  while (SG && SG.t < AC.currentTime + AHEAD_S) {
     if (SG.i >= SG.S.len) {
       const s = SG;
       clearInterval(s.id);
       SG = null;
+      sgWait = AHEAD_S; // its last notes are still to come, and the next song follows them
       setTimeout(() => s.out.disconnect(), 16000);
       return;
     }
@@ -251,6 +255,8 @@ function songStep() {
     SG.t += SG.S.b;
   }
 }
+const musicPlace = () =>
+  !LOADING && (document.body.className.includes('play') || document.body.className.includes('paused')); // out there, or in a menu over it
 const songPos = () => SG.i - (SG.t - AC.currentTime) / SG.S.b; // in beats, as heard
 function songPause(q = 2) {
   // stop here, and remember the place
@@ -262,8 +268,7 @@ function songPause(q = 2) {
 function songBack() {
   // pick it up again, once nothing else has the floor
   if (!SGP || SG || !AC || AC.state !== 'running' || SET.music === 0 || document.hidden) return false;
-  if (!G || !running || G.dead || G.turn || RDX.aud || !document.body.className.includes('play')) return false;
-  if (ents.some(e => e.tgt === P0 && e.see && e.hp > 0)) return false;
+  if (!G?.vol || RDX.aud || document.body.className.includes('title')) return false;
   const p = SGP;
   SGP = null;
   songOn(p.n, p.at);
@@ -438,34 +443,42 @@ SONGS.push(
     }
   }
 );
-let sgWait = R(35, 60),
-  sgBag = []; // soon after you set out, and then again every couple of minutes
+let sgWait = 0,
+  sgBag = [],
+  sgWas = -1;
+// one song after another for as long as you are in the world: through menus, fights, doors, loading, the Turn and your own death.
+// Only the title page, a radio, a hidden tab or the music setting takes the floor
 setInterval(() => {
-  const play = G && document.body.className.includes('play');
-  if (!play || G.dead || SCH_() || G.turn) {
-    // a menu only holds the place. The Turn, a death or the title page ends the song
-    if (G && !G.dead && !SCH_() && !G.turn && document.body.className === 'paused') songPause(3);
-    else {
-      songOff(3);
-      SGP = null;
-    }
+  if (!AC || SET.music === 0 || document.hidden) return;
+  if (AC.state !== 'running') AC.resume?.()?.catch(() => {}); // a call or a locked phone stops the sound, and nobody else starts it again
+  if (!G || document.body.className.includes('title')) {
+    songOff(3);
+    SGP = null;
+    sgWait = 0;
     return;
   }
-  if (SET.music === 0 || !running || SG) return;
+  if (!G.vol) return songPause(1); // all sound switched off in the pack
+  if (SG) return;
   if (SGP) return songBack();
   sgWait -= 1;
-  if (sgWait > 0 || AC?.state !== 'running') return;
-  if (ents.some(e => e.tgt === P0 && e.see && e.hp > 0) || fx.some(f => f.t === 'fl')) {
-    sgWait = 8;
-    return;
-  }
+  if (sgWait > 0 || AC.state !== 'running' || LOADING || RDX.aud) return;
   const night = G.t > 1230 || G.t < 330;
-  if (!sgBag.length) sgBag = [0, 1, 2, 3, 4].sort(() => rnd() - 0.5);
-  let k = night && sgBag.includes(3) ? sgBag.indexOf(3) : 0;
-  const n = sgBag.splice(k, 1)[0];
+  let n = sgNext;
+  sgNext = -1;
+  if (n < 0) {
+    if (!sgBag.length) sgBag = [0, 1, 2, 3, 4].sort(() => rnd() - 0.5);
+    let k = night && sgBag.includes(3) ? sgBag.indexOf(3) : 0;
+    if (sgBag[k] === sgWas && sgBag.length > 1) k = k ? 0 : 1;
+    n = sgBag.splice(k, 1)[0];
+  }
+  sgWas = n;
   songOn(n);
-  sgWait = R(75, 170);
 }, 1000);
-startWorld.after(() => {
-  SGP = null;
-});
+for (const e of ['pointerdown', 'pointerup', 'touchend', 'keydown'])
+  addEventListener(
+    e,
+    () => {
+      if (AC && AC.state !== 'running' && SET.music !== 0) AC.resume?.()?.catch(() => {});
+    },
+    true
+  ); // some phones only let a touch start it again

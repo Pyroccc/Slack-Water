@@ -1,4 +1,4 @@
-// Slack Water: who a body belongs to, the gold arrow to the trader who pays you, and the ammo smithing kit.
+// Slack Water: who a body belongs to, the gold arrow to the trader who pays you, and the ammo disassembly kit.
 
 /* ---------- somebody else's kill ---------- */
 const CLAIMT = 75,
@@ -196,53 +196,103 @@ const drawDueArrows = hookable(function drawDueArrows() {
     X.save();
     X.translate(x, y);
     X.rotate(Math.PI / 2);
+    // it fades toward the edge of the screen, where the arrow takes over
+    const al = clamp((Math.min(x, vw - x, y, vh - y) - 30) / 40, 0, 1);
     // one mark for each kind of pay waiting
-    if (dk_ & 1) dueMark(GOLD, 0.95);
+    if (dk_ & 1) dueMark(GOLD, 0.95, al);
     if (dk_ & 2) {
       if (dk_ & 1) X.translate(-9, 0);
-      dueMark(LIMEQ, 0.95);
+      dueMark(LIMEQ, 0.95, al);
     }
     X.restore();
   }
 });
 
 /* ---------- breaking down rounds ---------- */
+// The equipped disassembly tool (seam.js) does the work. A kit in the pack spends its own charge instead of the tool's and gets more out.
+const SMITHN = 50, // charges in a new kit; cond stays a percentage, so an older, part-used kit keeps the same share
+  ROUNDS = { n: 10, miss: 0.5, bare: 0.5, mats: 0.5 }; // rounds at a time; without a kit: chance of nothing, share of powder; with one: share of scrap and wire
+const smithLeft = i => Math.max(1, Math.ceil(((i.cond ?? 100) * SMITHN) / 100 - 1e-6));
 ITEMS.amk = {
-  name: 'Ammo smithing kit',
+  name: 'Ammo disassembly kit',
   kg: 0.6,
   val: 160,
   t: 'gear',
   cond: 1,
-  d: 'A hundred charges. One charge breaks ten rounds down for their powder.'
+  d: 'Reads a round, opens it and wastes nothing. Keep it in your pack: it works by itself when you break rounds down.'
 };
 SIZE.amk = [2, 1];
 MATK.amk = 'metal';
-DOES.amk = 'Lets you break rounds down for powder. A hundred charges, one for every ten rounds.';
+DOES.amk =
+  'Carry it and breaking rounds down with the disassembly tool never comes up empty, gives more, and spends a charge here instead of in the tool. Fifty charges.';
 ART.amk = () =>
-  `<path d="M4 9h72v23H4z" fill="#3d4a4c" stroke="#17100e" stroke-width="1.5"/><path d="M8 13h40v15H8z" fill="#22282a" stroke="#17100e"/><path d="M13 27V17q0-3 2.500-4 2.500 1 2.500 4v10zM22 27V17q0-3 2.500-4 2.500 1 2.500 4v10zM31 27V17q0-3 2.500-4 2.500 1 2.500 4v10z" fill="#c9973f" stroke="#17100e"/><path d="M54 14h17v5H60v9h-6z" fill="#a8a49c" stroke="#17100e"/><circle cx="67" cy="25" r="3.500" fill="#a3322a" stroke="#17100e"/><path d="M5 10h70" stroke="#ffffff33"/>`;
+  `<path d="M3 13l4-5h66l4 5v19l-4 4H7l-4-4z" fill="#2b2f33" stroke="#17100e" stroke-width="1.5"/><path d="M7 11h35v22H7z" fill="#14171a" stroke="#17100e"/><path d="M10 30V18l2.500-6 2.500 6v12zM18 30V18l2.500-6 2.500 6v12zM26 30V18l2.500-6 2.500 6v12zM34 30V18h5v12z" fill="#c9973f" stroke="#17100e"/><path d="M46 11h26v12H46z" fill="#3a1f06" stroke="#17100e"/><path d="M50 20v-3M54 20v-5M58 20v-7M62 20v-5M66 20v-3" stroke="#ffab2e" stroke-width="2"/><path d="M8 34h64" stroke="#ff9a1f" stroke-width="1.500"/><circle cx="66" cy="28" r="2.600" fill="#ffab2e"/>`;
 const smithKit = () => G.inv.filter(i => i.k === 'amk' && i.cond >= 1).sort((a, b) => a.cond - b.cond)[0];
+// What n rounds give: with a kit, all the powder they take to make and half the scrap and wire. At list prices that is never worth what the rounds cost.
+function roundParts(k, n, kit) {
+  const need = RECIPES.find(r => r.out === k)?.need || { powder: 1 },
+    part = (m, share) => Math.floor((((need[m] || 0) * n) / ROUNDS.n) * share);
+  if (kit)
+    return {
+      powder: Math.max(1, part('powder', 1)),
+      scrap: part('scrap', ROUNDS.mats),
+      wire: part('wire', ROUNDS.mats)
+    };
+  return rnd() < ROUNDS.miss ? {} : { powder: Math.max(1, part('powder', ROUNDS.bare)) };
+}
+function roundsBtn(i, v) {
+  const k = smithKit(),
+    t = toolLeft(),
+    n = Math.min(ROUNDS.n, i.n);
+  if (t < 0) return btn('strip', 'Break down: needs a disassembly tool, equipped', v, '', 1);
+  if (k) return btn('strip', `Break ${n} down (kit: ${smithLeft(k)} left)`, v);
+  if (t) return btn('strip', `Break ${n} down (tool: ${t} left, may give nothing)`, v);
+  return btn('strip', 'Break down: the disassembly tool is flat', v, '', 1);
+}
 {
   const s0 = ACT.strip;
   ACT.strip = v => {
     const i = find(v);
-    if (i && ITEMS[i.k]?.t === 'ammo' && !i.gun) {
-      const k = smithKit();
-      if (!k) {
-        msg = 'You need an ammo smithing kit to break rounds down.';
-        return;
-      }
-      k.cond = Math.round(k.cond) - 1;
-      s0(v);
-      if (k.cond < 1) {
-        rm(k);
-        msg = 'That was the last of the kit.';
-      } else msg = `Broken down. ${k.cond} charges left in the kit.`;
+    if (!i || ITEMS[i.k]?.t !== 'ammo' || i.gun) return s0(v);
+    const k = smithKit(),
+      t = toolLeft();
+    if (t < 0 || (!k && !t)) {
+      msg = toolWhy();
       return;
     }
-    return s0(v);
+    const n = Math.min(ROUNDS.n, i.n),
+      got = Object.entries(roundParts(i.k, n, k)).filter(([, q]) => q > 0);
+    let end;
+    if (k) {
+      const left = smithLeft(k) - 1;
+      k.cond = (left * 100) / SMITHN;
+      if (!left) rm(k);
+      end = left ? `${toolWord(left)} left in the kit.` : 'That was the last of the kit.';
+    } else {
+      toolUse();
+      end = `${toolWord(t - 1)} left in the tool.`;
+    }
+    i.n -= n;
+    if (i.n < 1) {
+      rm(i);
+      sel = null;
+    }
+    for (const [m, q] of got) give(m, q);
+    stats();
+    msg = `${got.length ? 'You get ' + got.map(([m, q]) => `${q} ${ITEMS[m].name.toLowerCase()}`).join(', ') : 'Nothing usable came out'}. ${end}`;
+    eventBus.emit('audio:event', {
+      name: 'loot:break_rounds',
+      item_id: i.k,
+      rounds: n,
+      with_kit: !!k,
+      parts: got.length
+    });
   };
   const b0 = brief;
-  brief = i => (i.k === 'amk' ? `${Math.max(1, Math.round(i.cond ?? 100))} of 100 charges left` : b0(i));
+  brief = i => (i.k === 'amk' ? `${smithLeft(i)} of ${SMITHN} charges left` : b0(i));
+  const c0 = cell;
+  cell = (i, src, o) =>
+    i.k === 'amk' ? c0(i, src, o).replace('</button>', `<u>${smithLeft(i)}</u></button>`) : c0(i, src, o);
 }
 RECIPES.splice(
   RECIPES.findIndex(r => r.out === 'whet'),

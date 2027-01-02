@@ -336,7 +336,7 @@ const TONES = [
 ];
 let tube = (P, R, col, L, o = 0) =>
   FLESH
-    ? part(P.reduce((a, p) => a + p[2], 0) / P.length + o, limbMesh(P.map(deep), R, stuff(MAT.plain, col, L)))
+    ? partOver(P.reduce((a, p) => a + p[2], 0) / P.length + o, o, limbMesh(P.map(deep), R, stuff(MAT.plain, col, L)))
     : PT.push([
         P.reduce((a, p) => a + p[2], 0) / P.length + o,
         () => {
@@ -369,7 +369,7 @@ let tube = (P, R, col, L, o = 0) =>
 const seg = (a, b, w, col, L, o = 0) => tube([a, b], [w / 2, w * 0.44], col, L, o);
 let ball = (a, r, col, L, o = 0) =>
   FLESH
-    ? part(a[2] + o, ballMesh(deep(a), r, stuff(MAT.plain, col, L)))
+    ? partOver(a[2] + o, o, ballMesh(deep(a), r, stuff(MAT.plain, col, L)))
     : PT.push([
         a[2] + o,
         () => {
@@ -432,7 +432,7 @@ const shadeFill = (P, col, L, k = 1) => {
 };
 const quad = (P, col, L, k = 1, o = 0) =>
   FLESH
-    ? part(P.reduce((a, p) => a + p[2], 0) / P.length + o, slabMesh(P.map(deep), stuff(MAT.plain, col, L, k)))
+    ? partOver(P.reduce((a, p) => a + p[2], 0) / P.length + o, o, slabMesh(P.map(deep), stuff(MAT.plain, col, L, k)))
     : PT.push([
         P.reduce((a, p) => a + p[2], 0) / P.length + o,
         () => {
@@ -464,28 +464,24 @@ const hullOf = P => {
     };
   return half(S).concat(half(S.reverse()));
 };
-const skin = (Rs, col, L, o = 0, k = 1, F) => {
+const skin = (Rs, col, L, o = 0, k = 1, F, mark) => {
+  // F draws seams on a flat creature. On a person, who has real light, only a painted mark is drawn
   const A = Rs.flat(),
     dep = A.reduce((a, p) => a + p[2], 0) / A.length + o;
   if (FLESH) {
-    part(
-      dep,
-      loft(
-        Rs.map(r => r.map(deep)),
-        stuff(MAT.plain, col, L, k)
-      )
+    const M_ = loft(
+      Rs.map(r => r.map(deep)),
+      stuff(MAT.plain, col, L, k)
     );
-    if (F)
+    partOver(dep, o, M_);
+    if (mark && DETAIL < 2)
       PT.push([
         dep + 1e-4,
         () => {
-          X.save();
-          path(soften(hullOf(A)));
-          X.clip();
           X.globalAlpha *= 0.55;
           F();
-          X.restore();
-        }
+        },
+        { on: M_ }
       ]);
     return;
   }
@@ -657,6 +653,10 @@ const faceKd = K => {
   if (K.mo !== undefined) f[10] = (m[2] + m[3]) * 0.6;
   return f;
 };
+// how the pieces of the gun being drawn stand right now. reload.js moves them
+const RLP0 = { rack: 0, cyl: 0, pull: 0, mag: 1, md: null, arrow: 1 };
+let RLP = RLP0; // how the pieces of the gun being drawn stand right now
+const rlMv = p => (RLP.md ? p.map((v, i) => v + RLP.md[i]) : p);
 function gunShape(Q, k, L, aim, rec, bob) {
   // the gun in the hands: returns hand positions
   const D = GUNS[k],
@@ -678,14 +678,24 @@ function gunShape(Q, k, L, aim, rec, bob) {
       return Q(a[0], a[1], a[2] - h);
     };
   if (pistol) {
-    seg(p(0), p(len), 3, st, L, 2);
-    seg(dn(0.5, -1.3), dn(len * 0.8, -1.3), 1, '#77736d', L, 2.6);
+    const s = RLP.rack * 4.4; // how far back the slide is
+    if (s > 0.1) seg(p(len - 5), p(len + 0.4), 1.9, '#a8a49c', L, 1.8);
+    seg(p(-s), p(len - s), 3, st, L, 2);
+    seg(dn(0.5 - s, -1.3), dn(len * 0.8 - s, -1.3), 1, '#77736d', L, 2.6);
     seg(dn(3, 1), dn(3.4, 3.4), 1, '#2a2728', L, 1.4);
-    seg(p(len - 1.4), p(len + 0.8), 3.3, '#2f2d2c', L, 2.4);
+    seg(p(len - 1.4 - s), p(len + 0.8 - s), 3.3, '#2f2d2c', L, 2.4);
     seg(p(1), dn(-0.5, 5), 2.8, k === 'tender' || k === 'pepper' || k === 'drayman' ? wd : '#2a2728', L, 1);
-    if (k === 'tender' || k === 'pepper') ball(p(4), 2.2, '#5d5856', L, 2.5);
-    if (k === 'trolley') seg(p(5), dn(5, 9), 2.2, '#2c2a2a', L, 1.2);
-    if (k === 'verdict') seg(p(0), p(len), 4, '#6b6f73', L, 2.2);
+    if (k === 'tender' || k === 'pepper') {
+      const a = at(4);
+      ball(Q(a[0], a[1] - RLP.cyl * 4, a[2]), 2.2, '#5d5856', L, 2.5);
+      if (RLP.cyl > 0.1) seg(p(4), Q(a[0], a[1] - RLP.cyl * 4, a[2]), 0.9, '#8b8780', L, 2);
+    }
+    if (k === 'trolley') RLP.mag && seg(rlMv(p(5)), rlMv(dn(5, 9)), 2.2, '#2c2a2a', L, 1.2);
+    else if (RLP.md) {
+      seg(rlMv(dn(0.3, 1.4)), rlMv(dn(-0.6, 6.6)), 2, '#55585c', L, 1.4);
+      seg(rlMv(dn(-1.4, 6.4)), rlMv(dn(0.5, 6.9)), 1.3, '#2b2a29', L, 1.5);
+    }
+    if (k === 'verdict') seg(p(-s), p(len - s), 4, '#6b6f73', L, 2.2);
   } else longGun(k, len, p, dn, L);
   return pistol ? [p(0), p(1)] : [dn(4, 2), dn(mx_(12.5, 17.5), 1)];
 }
@@ -715,10 +725,25 @@ function person(x, y, o) {
     figure_(x, y, o);
   } finally {
     FLESH--;
+    PILED = 0;
     DETAIL = was;
+    NEST = 0;
     PT = [];
   }
 }
+// power armor is bigger than a person, and women are narrower at the shoulder
+const build = (Q, exo, fem) =>
+  exo > 5
+    ? (f, r, u) => Q(f * 1.08, r * 1.1, u * 1.13)
+    : fem
+      ? (f, r, u) => {
+          const a = (u - 38) / 7,
+            b = (u - 27) / 4;
+          return Q(f, r * (1 - 0.15 * Math.exp(-a * a) + 0.05 * Math.exp(-b * b)), u * 0.965);
+        }
+      : Q;
+// putting wood in a fire pit: how far into this piece you are, and how many are still in your arm. kindle.js moves them
+const STICKIN = { p: 0, n: 0 };
 function figure_(x, y, o) {
   // o: ang, step, mv, f (faction), suit, gun, aim, rec, fall, back, L, wound, seed, idle, reload
   const l = tinted(o, {
@@ -743,18 +768,10 @@ function figure_(x, y, o) {
     L = o.L,
     Q0 = o.ride ? raised(rig(x, y, o.ang), o.ride.up) : rig(x, y, o.ang, o.fall || 0, o.back ?? 1),
     K_ = lookFor(o),
-    Q =
-      l.exo > 5
-        ? (f, r, u) => Q0(f * 1.08, r * 1.1, u * 1.13)
-        : K_.fem
-          ? (f, r, u) => {
-              const a = (u - 38) / 7,
-                b = (u - 27) / 4;
-              return Q0(f, r * (1 - 0.15 * Math.exp(-a * a) + 0.05 * Math.exp(-b * b)), u * 0.965);
-            }
-          : Q0,
+    Q = build(Q0, l.exo, K_.fem),
     dead = (o.fall || 0) > 0.5,
     sp = dead ? 1 : 0;
+  PILED = sp;
   const ph = o.step / 12,
     mv = dead ? 0 : clamp(o.mv ?? 0, 0, 1),
     sw = Math.sin(ph) * 9 * mv,
@@ -765,7 +782,7 @@ function figure_(x, y, o) {
     cr = dead ? 0 : o.cr || 0,
     H = 27 + bob - cr * 12,
     ub = o.use && !dead ? clamp(o.ub ?? 1, 0, 1) : 0,
-    handy = o.use === 'work' || o.use === 'skin',
+    handy = ['work', 'skin', 'lay'].includes(o.use),
     hunch = 1.9 + mv * 2.6 - fl * 5 + cr * 2.5 + (handy ? ub * (2 + cr * 4) : 0) + (o.bash ? o.bash.l : 0);
   if (
     o.use &&
@@ -780,7 +797,7 @@ function figure_(x, y, o) {
   // legs
   const under = dead ? 0 : (l.long || l.robe ? -14 : -5) * (1 - clamp(cr * 1.6, 0, 1));
   if (o.ride) l.apron = 0;
-  for (const q of [-1, 1]) {
+  for (const q of l.exo > 5 ? [] : [-1, 1]) {
     if (o.ride) {
       const S_ = raised(rig(x, y, o.ride.ang), o.ride.up),
         hip = S_(-1, q * 4, H),
@@ -876,8 +893,12 @@ function figure_(x, y, o) {
   }
   if (l.exo) {
     l.tc = FACTIONS[o.f]?.col || '#c9a26b';
+    NEST = 2;
     exoBody(l, Q, H, hunch, sw * (1 - cr), cr, L);
+    NEST = 0;
   }
+  // the shape that straps go round
+  l.worn = { fem: K_.fem, hu: hunch, H, vest: l.vest, apron: l.apron };
   // torso
   const body_ = Q(hunch * 0.5, 0, H + 9)[2],
     body = [];
@@ -899,7 +920,12 @@ function figure_(x, y, o) {
         Array(18).fill(o.plain ? 0.34 : 0.55),
         cloth(l.collar || l.coat, L, 0, 1, 1, 0.9),
         { kv: [1, 2, 3][DETAIL], n: [5, 7, 9][DETAIL], dome: 0.1 }
-      ),
+      )
+    );
+    // the belt goes over the top of a coat's skirt
+    partOver(
+      body_ + 0.1,
+      3.5,
       loft(trunkRings(Q, H, hunch, K_.fem, band, 0.22), stuff(MAT.plain, '#3a2c22', L), { kv: 1, cap: 0.02 }),
       limbMesh(
         [v3.add(bu, [-1.5, 0, 0]), v3.add(bu, [1.5, 0, 0])],
@@ -939,19 +965,19 @@ function figure_(x, y, o) {
       4
     );
   if (l.vest) {
-    const v0 = hoop(Q, 6, 7.5, H + 3),
-      v1 = hoop(Q, 6.6, 8, H + 9, hunch * 0.55),
-      v2 = hoop(Q, 5, 5.6, H + 15.5, hunch);
+    // cut in under the arms, so they hang beside it and not through it
+    const v0 = hoop(Q, 6, 6.9, H + 3),
+      v1 = hoop(Q, 6.6, 7, H + 9, hunch * 0.55),
+      v2 = hoop(Q, 5, 5.2, H + 15.5, hunch);
     skin([v0, v1, v2], l.vest, L, 1.5, 1, () => {
       crease(v1[2], v1[10], 0, l.vest, L, 0.5, 1);
       crease(v0[2], v0[10], 0, l.vest, L, 0.5, 1);
     });
-    for (const r of [-4.6, 4.6])
-      tube([Q(5, r, H + 14), Q(hunch, r * 1.05, H + 18.5), Q(-3, r, H + 14)], [1.5, 1.6, 1.5], l.vest, L, 3);
+    plateStraps(l.worn, Q, L, l.vest);
     for (const r of [-4, 0, 4]) tube([Q(7, r, H + 3.5), Q(7.2, r, H + 7)], [1.9, 1.8], '#4d4f3d', L, 6);
   } else if (!l.robe && !o.plain) {
-    seg(Q(7, -5.5, H + 17), Q(7, 4, H + 2), 1.5, '#2d231d', L, 5);
-    seg(Q(6.5, 4.5, H + 1), Q(6.5, 4.5, H - 1), 4.2, '#4c3b2a', L, 5);
+    if (!o.me) shoulderStrap(l.worn, Q, L);
+    seg(Q(5.8, 4.3, H + 1), Q(5.9, 4.3, H - 1), 4.2, '#4c3b2a', L, 5);
   }
   if (l.belt) {
     ball(
@@ -962,15 +988,14 @@ function figure_(x, y, o) {
       4
     );
   }
-  if (o.pk) packBody(o.pk, Q, H, hunch, L);
+  if (o.pk) packBody(o.pk, Q, H, hunch, L, l.worn);
   else if (l.pack) {
     const b0 = hunch * 0.15,
       b1 = hunch * 0.92;
     for (const r of [-2.9, 2.9]) {
       seg(Q(b0 - 5.6, r, H + 1.6), Q(b1 - 6.2, r, H + 14.4), 8.6, l.pack, L, -2.4);
-      seg(Q(b1 + 4.4, r * 1.5, H + 9), Q(b1 + 1.8, r * 1.6, H + 17.4), 1.9, '#2b231b', L, 4.6);
-      seg(Q(b1 + 1.8, r * 1.6, H + 17.4), Q(b1 - 4.6, r * 1.3, H + 15.6), 1.9, '#2b231b', L, 0.4);
     }
+    packStraps(l.worn, Q, L, '#2b231b', 0.95);
     seg(Q(b0 - 9.8, -3, H + 3), Q(b0 - 9.8, 3, H + 3), 5.2, l.pack, L, -4.4);
     if (l.roll) seg(Q(b1 - 7.2, -6, H + 17.2), Q(b1 - 7.2, 6, H + 17.2), 5, l.roll, dim0(L), -2.6);
     if (l.aerial) {
@@ -990,16 +1015,18 @@ function figure_(x, y, o) {
           X.ellipse(a[0], a[1], 3 + o.wound * 1.8, 2.6 + o.wound * 2.4, 0.4 + i, 0, 7);
           X.fill();
           X.fillRect(a[0] - 0.6, a[1], 1.3, 5 + o.wound * 4);
-        }
+        },
+        { z: deep(a)[2] + 2.5, soak: 1 }
       ]);
     }
   }
   if (!l.exo && !o.plain) kitOut(o, l, Q, H, hunch, sw * (1 - sp), L, sp);
   // arms
   const aw = l.exo > 5 ? 8.6 : l.bare ? 3.7 : 4.3,
-    sho = l.exo > 5 ? 11.5 : K_.fem ? 7.5 : 7.9,
+    sho = l.exo > 5 ? 11.5 : (K_.fem ? 7.5 : 7.9) + (l.vest ? 1.1 : 0),
     glove = l.bare ? skn : '#3a2e27';
   let h1, h2;
+  NEST = 1;
   const hand = (q, f, r, u) => {
     const R0 = [4, q * 9.5, H + 1],
       T = [f, r, u].map((v, i) => R0[i] + (v - R0[i]) * ub),
@@ -1027,6 +1054,26 @@ function figure_(x, y, o) {
     const e = Q(25 - w * 34, 3, H - 6 + up * 1.35);
     seg(h2, e, 2.2, '#7a5434', L, 6);
     seg(e, Q(27 - w * 38, 3, H - 11 + up * 1.35), 5, '#b9b4ae', L, 7);
+  } else if (o.use === 'lay') {
+    // the left arm holds the bundle; the right takes a piece from it, leans out over the stones and lets go
+    const p = STICKIN.p,
+      e = v => v * v * (3 - 2 * v),
+      go = p < 0.25 ? 0 : p < 0.62 ? e((p - 0.25) / 0.37) : p < 0.74 ? 1 : 1 - e((p - 0.74) / 0.26),
+      u = H + 8 - cr * 6,
+      g = hand(1, 8 + go * 14, 4 - go * 3, u + 2 - go * 7 + Math.sin(go * 3.14) * 5),
+      b = hand(-1, 8, -5, u),
+      bark = ['#a07a4f', '#8a6643', '#b08a5c'];
+    h1 = Q(...g);
+    h2 = Q(...b);
+    if (ub > 0.5) {
+      const held = p > 0.14 && p < 0.7 ? 1 : 0;
+      for (let i = 0; i < STICKIN.n - (p > 0.14 ? 1 : 0); i++) {
+        const r = (i % 3) - 1,
+          z = b[2] + 2 + ((i / 3) | 0) * 2.2;
+        seg(Q(b[0] + 1 + r * 2, b[1] - 8, z), Q(b[0] + 2 + r * 2, b[1] + 11, z + 1.5), 2.4, bark[i % 3], L, 6 + i);
+      }
+      if (held) seg(Q(g[0] - 3, g[1] + 7, g[2] + 4), Q(g[0] + 4, g[1] - 9, g[2] - 3), 2.4, bark[STICKIN.n % 3], L, 9);
+    }
   } else if (o.use === 'work') {
     const a = Math.sin(tick * 7),
       b = Math.sin(tick * 3.1),
@@ -1097,17 +1144,20 @@ function figure_(x, y, o) {
     PT.push([
       h1[2] + 9,
       () => {
-        X.lineCap = 'round';
-        X.strokeStyle = tint('#e8e0cf', L);
-        X.lineWidth = 0.9;
-        X.beginPath();
-        X.moveTo(h1[0], h1[1] - 0.6);
-        X.lineTo(tip[0], tip[1]);
-        X.stroke();
-        X.fillStyle = hot ? '#ffb45e' : '#d0562c';
-        X.beginPath();
-        X.arc(tip[0], tip[1], hot ? 0.95 : 0.7, 0, 7);
-        X.fill();
+        if (tip[2] > Q(hunch * 0.6, 0, H + 10)[2]) {
+          // from behind there is only the smoke to see
+          X.lineCap = 'round';
+          X.strokeStyle = tint('#e8e0cf', L);
+          X.lineWidth = 0.9;
+          X.beginPath();
+          X.moveTo(h1[0], h1[1] - 0.6);
+          X.lineTo(tip[0], tip[1]);
+          X.stroke();
+          X.fillStyle = hot ? '#ffb45e' : '#d0562c';
+          X.beginPath();
+          X.arc(tip[0], tip[1], hot ? 0.95 : 0.7, 0, 7);
+          X.fill();
+        }
         if (LV) {
           const wisp = (p, k, w, al) => {
             X.fillStyle = `rgba(205,200,190,${al * (1 - k)})`;
@@ -1182,40 +1232,28 @@ function figure_(x, y, o) {
   } else if (o.gun) {
     const B = o.bash,
       gq = (f, r, u) => Q(f + hunch * 0.6, r, u + H - 27 - fl * 4 + cr * 3);
-    [h1, h2] = gunShape(
-      B
-        ? (f, r, u) => {
-            const a = f - 13,
-              b = r - 3,
-              c = u - 41,
-              x = a * Math.cos(B.p) - c * Math.sin(B.p),
-              z = a * Math.sin(B.p) + c * Math.cos(B.p);
-            return gq(
-              13 + B.f + x * Math.cos(B.y) - b * Math.sin(B.y),
-              3 + B.r + x * Math.sin(B.y) + b * Math.cos(B.y),
-              41 + B.u + z
-            );
-          }
-        : gq,
-      o.gun,
-      L,
-      B ? 1 : o.aim,
-      B ? 0 : o.rec || 0,
-      0
-    );
-    if (o.reload) h2 = Q(8 + hunch, -2 + Math.sin(tick * 9) * 3, H + 3 + Math.cos(tick * 9) * 4);
+    if (o.reload && !B) [h1, h2] = reloadHold(o.reload, gq, Q, H, L, o.gun, +o.aim || 0);
+    else
+      [h1, h2] = gunShape(
+        B ? (f, r, u) => gq(...swung(B, f, r, u)) : gq,
+        o.gun,
+        L,
+        B ? 1 : o.aim,
+        B ? 0 : o.rec || 0,
+        0
+      );
   } else {
     const g = Math.sin(tick * 1.1 + (o.seed || 0));
     h1 = o.role === 'trader' ? Q(11, 4, H + 6 + g) : Q(2.6 + sw * 0.6, 9.6, H - 4.4 + Math.abs(sw) * 0.3);
     h2 = o.role ? Q(10, -4, H + 5 - g) : Q(2.6 - sw * 0.6, -9.6, H - 4.4 + Math.abs(sw) * 0.3);
-    if (o.role === 'tech' || o.role === 'smith') seg(h1, Q(15, 5, H + 10 + g), 2, '#9a958f', L, 3);
+    if (o.role === 'tech' || o.role === 'robo' || o.role === 'smith') seg(h1, Q(15, 5, H + 10 + g), 2, '#9a958f', L, 3);
     if (o.role === 'medic') {
       quad([Q(11, -3, H + 8), Q(11, 3, H + 8), Q(14, 3, H + 3), Q(14, -3, H + 3)], '#cfc6b2', L, 1, 4);
     }
   }
   if (o.mel && !dead) {
     const t = clamp(o.mel.t / o.mel.T, 0, 1),
-      a = 1.5 - t * 3;
+      a = slashAt(t);
     if (o.mel.kind !== 'bash') {
       const f = 9 + Math.cos(a) * 15,
         r = Math.sin(a) * 17;
@@ -1233,6 +1271,7 @@ function figure_(x, y, o) {
     }
   }
   if (o.emo && !dead && typeof emoHands === 'function') [h1, h2] = emoHands(o.emo, Q, H, h1, h2, L, skn);
+  NEST = 0;
   const s1 = Q(hunch * 0.9, sho, H + 14.1),
     s2 = Q(hunch * 0.9, -sho, H + 14.1),
     vo = deep(Q(0, 0, 20)),
@@ -1241,7 +1280,13 @@ function figure_(x, y, o) {
     idle = !dead && !o.gun && !o.use && !o.role && !o.warm && !o.arms && !o.mel,
     // elbows point back and down, and a little out
     bend = (s, h, q) =>
-      unview(elbowAt(deep(s), deep(h), v3.sub(deep(Q(idle ? -5 : -3, q * (idle ? 0.9 : 4), idle ? 20 : 13)), vo))),
+      unview(
+        elbowAt(
+          deep(s),
+          deep(h),
+          v3.sub(deep(Q(idle ? -5 : -3, q * (idle ? (l.vest ? 2.4 : 0.9) : l.vest ? 9 : 4), idle ? 20 : 13)), vo)
+        )
+      ),
     e1 = bend(s1, h1, 1),
     e2 = bend(s2, h2, -1);
   if (!(l.exo > 5))
@@ -1282,6 +1327,7 @@ function figure_(x, y, o) {
       );
   }
   if (l.exo) {
+    NEST = 2;
     exoArms(
       l,
       [
@@ -1294,6 +1340,7 @@ function figure_(x, y, o) {
       flushParts();
       return;
     }
+    NEST = 0;
   }
   // head
   const hf = hunch + 2 - fl * 3,
@@ -1318,6 +1365,7 @@ function figure_(x, y, o) {
     part(body_, ...body);
   }
   if (l.collar) seg(Q(hunch + 1, -3.5, H + 20.5), Q(hunch + 1, 3.5, H + 20.5), 6.5, l.collar, L, 1);
+  if (l.gear === 'breach' || l.gear === 'cowl') NEST = 2;
   if (l.gear === 'breach') {
     // rubber over the skull, a hard pale face, amber glass, a filter out to one side and a hose from the other
     const bar = (a, b, w, c, z) => seg(P(...a), P(...b), w, c, L, z);
@@ -1399,11 +1447,13 @@ function figure_(x, y, o) {
         bc: l.fc
       }),
       toward = P(1, 0, 0)[2] - hd[2];
+    if (l.gear === 'pot') H_.parts.push(...steelPot(P, l.gc, L, dead ? 0 : 2.4)); // one with the head, so it sits right on a body on the ground
     // hair down the back goes behind the shoulders when you face us, and over them when you do not
     if (H_.back && toward > 0.3) part(body_ - 0.3, H_.back);
     else if (H_.back) H_.parts.push(H_.back);
     part(hd[2] + 1, ...H_.parts);
   }
+  NEST = 2;
   if (l.face === 'scarf' || l.face === 'cloth') {
     const lo = l.face === 'scarf';
     skin(
@@ -1467,7 +1517,7 @@ function figure_(x, y, o) {
       0.74,
       () => {
         for (const r of [-2.8, -1.2, 0.6, 2.2])
-          crease(P(4.4, r, -0.4), P(4.2, r * 1.1, -8.2), r * 0.5, l.fc, L, 0.42, 0.7);
+          crease(P(4.4, r, -0.4), P(4.2, r * 1.1, -8.2), r * 0.5, l.fc, L, 0.62, 0.7);
       }
     );
   if (['mask', 'full', 'goggles'].includes(l.face)) {
@@ -1784,85 +1834,6 @@ function creature(e, L) {
     }
     for (let i = 0; i < 6; i++)
       ball(q(6.6, -4 + i * 1.6, 42 + (i % 3) * 2.4), 0.85, i % 2 ? '#d8442f' : '#f0e6d2', LL, 8);
-  }
-  if (e.k === 'mule') {
-    // a canal mule, drowned and still working
-    const c = '#4a3a31',
-      bob = Math.abs(sw(0.8)) * 1.2;
-    for (const [f, r, a, bk] of [
-      [13, 5.6, 0, 0],
-      [13, -5.6, 3.1, 0],
-      [-15, 5.6, 3.1, 1],
-      [-15, -5.6, 0, 1]
-    ]) {
-      const k = sw(a) * 9,
-        kn = q(f + k * 0.45 + (bk ? -4 : 1.6), r, 15),
-        ft = q(f + k + (bk ? -1 : 0), r, 4);
-      tube([q(f, r, 30), q(f + k * 0.25 + (bk ? 1 : 0), r, 22), kn, ft], [5.4, 4, 2.6, 2], c, LL);
-      ball(kn, 2.5, '#3b2d26', LL, 0.2);
-      tube([ft, q(f + k + 1.6 + (bk ? -1 : 0), r, 1.6)], [2.3, 3], '#97917f', LL, 0.6);
-    }
-    const sp = [q(-23, 0, 35), q(-15, 0, 37 + bob), q(-3, 0, 34.5 + bob), q(9, 0, 36 + bob), q(17, 0, 39)];
-    tube(sp, [7, 10.6, 10.2, 10.8, 7.6], c, LL);
-    PT.push([
-      sp[2][2] + 12,
-      () => {
-        for (let i = 0; i < 6; i++) {
-          const a = q(5 - i * 3.4, 9.6, 41 + bob),
-            b = q(3 - i * 3.4, 11, 29 + bob);
-          crease(a, b, -2, '#8f7f6c', LL, 0.72, 1.5);
-        }
-      }
-    ]);
-    for (let i = 0; i < 5; i++)
-      tube([q(8 - i * 6, 9.6, 29), q(7 - i * 6, 11 + (i % 2), 19 - (i % 3) * 3)], [1, 0.3], '#4f6350', LL, 13);
-    tube([q(14, 0, 39), q(21, 0, 47 + bob), q(27, 0, 57 + bob)], [8, 6, 4.8], c, LL, 1);
-    tube([q(25, 0, 58 + bob), q(32, 0, 54 + bob), q(40, 0, 46 + bob)], [5, 4.3, 3], '#58473c', LL, 2);
-    tube([q(33, 0, 52 + bob), q(41.6, 0, 44.6 + bob)], [2.9, 2.9], '#c3b89f', LL, 3);
-    PT.push([
-      q(41, 0, 44)[2] + 6,
-      () => {
-        for (const r of [-1.5, 1.5]) {
-          const p = q(43, r, 46 + bob);
-          X.fillStyle = tint('#1c1410', LL);
-          X.beginPath();
-          X.ellipse(p[0], p[1], 0.9, 1.2, 0.3, 0, 7);
-          X.fill();
-        }
-        crease(q(36, 3, 46 + bob), q(43, 1.6, 43 + bob), 0, '#5f5340', LL, 0.9, 1);
-      }
-    ]);
-    for (let i = 0; i < 7; i++) {
-      const t = i / 6;
-      tube(
-        [q(15 + t * 12, 0, 48 + t * 13 + bob), q(11 + t * 11, (i % 2 ? 1 : -1) * 4.4, 42 + t * 12 + bob)],
-        [1.5, 0.4],
-        '#241c19',
-        LL,
-        4
-      );
-    }
-    for (const r of [-1, 1]) {
-      tube([q(25, r * 2.6, 60 + bob), q(22, r * 5.6, 67 + bob), q(21.6, r * 6.6, 73 + bob)], [1.9, 1.7, 0.4], c, LL, 1);
-      ball(q(31, r * 4, 56.6 + bob), 1.9, '#241a15', LL, 5);
-      ball(q(31.5, r * 4.3, 56.8 + bob), 1.2, '#9ff0de', glow, 6);
-    }
-    tube(
-      [q(16, 0, 53 + bob), q(17.4, 8.4, 47 + bob), q(18.6, 10, 36), q(18.4, 5, 27), q(18.4, 0, 25.4)],
-      [2.2, 2.6, 2.9, 2.6, 2.2],
-      '#8b6c42',
-      LL,
-      6
-    );
-    tube(
-      [q(16, 0, 53 + bob), q(17.4, -8.4, 47 + bob), q(18.6, -10, 36), q(18.4, -5, 27), q(18.4, 0, 25.4)],
-      [2.2, 2.6, 2.9, 2.6, 2.2],
-      '#8b6c42',
-      LL,
-      3
-    );
-    tube([q(17, 11, 36), q(0, 13, 30 - br), q(-20, 11.6, 32)], [0.7, 0.7, 0.7], '#7d776d', LL, 14);
-    tube([q(-27, 0, 40), q(-33, sw(0) * 3, 32), q(-35, sw(0) * 6, 18)], [2.2, 2, 0.5], '#241c19', LL);
   }
   beastKit(e, q, LL, sw);
   flushParts();

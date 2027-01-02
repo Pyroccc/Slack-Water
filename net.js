@@ -480,6 +480,7 @@ const peerState = hookable(function peerState(id, p, m) {
   e.hp = Math.max(1, m.h);
   e.pkt = tick;
   e.gun_ = m.g;
+  peerLoad(e, m.l);
   e.fT = m.k;
   if (e.csig !== c.sig) {
     e.csig = c.sig;
@@ -490,6 +491,19 @@ const peerState = hookable(function peerState(id, p, m) {
   if (m.e && !(e.emo?.k === m.e)) e.emo = { k: m.e, t: 0 };
   if (!m.e && e.emo && !EMO[e.emo.k][1]) e.emo = null;
 });
+// a friend's reload: they say how far along it is, and the same plan is drawn here
+function peerLoad(e, l) {
+  if (!Array.isArray(l) || !GUNS[e.gun_]) {
+    e.rl_ = null;
+    return;
+  }
+  const [at, T, q, dry, n, jam] = l.map(v => clamp(+v || 0, 0, 900)),
+    was = e.rl_;
+  if (!was || was.k !== e.gun_ || at / 100 < was.from)
+    e.rl_ = rlPlan(e.gun_, { T: Math.max(0.3, T / 100), q: clamp(q / 100, 0.1, 1), dry, n: clamp(n, 1, 20), jam });
+  e.rl_.e = e.rl_.from = at / 100;
+  e.rl_.seen = tick;
+}
 const coArgs = o => {
   const c = o.cos || {},
     p = NET?.P[o.co];
@@ -504,6 +518,7 @@ const coArgs = o => {
     mv: o.mv || 0,
     cr: o.cr || 0,
     aim: o.aim_ || 0,
+    reload: o.rl_ ? { ...o.rl_, e: Math.min(o.rl_.T, o.rl_.e + tick - o.rl_.seen) } : 0,
     rec: 0,
     wound: 0,
     seed: 3 + o.co,
@@ -772,6 +787,7 @@ function netSend() {
       h: G.dead ? 0 : Math.round(soundPc('torso') * 100),
       g: HOLS || using || mel ? 0 : g?.k || 0,
       i: Math.round(RDY * 10) / 10,
+      l: reload > 0 && RL && !HOLS ? [RL.e, RL.T, RL.q].map(v => Math.round(v * 100)).concat(RL.dry, RL.n, RL.jam) : 0,
       c: Math.round(crouch * 10) / 10,
       r: G.in?.r,
       e: emoLive(EMON) ? EMON.k : 0,
@@ -830,7 +846,7 @@ function worldIn(m) {
     G.t = t;
     G.day = d;
   }
-  if (G.turn === u && Math.abs(G.nextTurn - n) > 0.8 && !(u === 2 && n > 60)) G.nextTurn = n;
+  if (G.turn === u && Math.abs(G.nextTurn - n) > 0.8 && !(u === 2 && n > TURN.len)) G.nextTurn = n;
   if (m.wx) Object.assign((G.wx ??= {}), m.wx);
 }
 {

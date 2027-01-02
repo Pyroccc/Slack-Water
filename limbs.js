@@ -18,6 +18,18 @@ function frameOf(Qf, up = 0) {
 }
 const cloth = (col, L, fold = 0.5, fu = 5, fv = 9, k = 1) => stuff(MAT.cloth, col, L, k, { fold, fu, fv });
 const part = (key, ...M_) => PT.push([key, M_]);
+// how far a part worn over another is lifted toward you, in dots. Enough to lie on top of what it touches, never
+// enough to show through a body from the far side
+// Some things are built of parts inside parts, so there the order they were given counts for more: 1 what is in the
+// hands, 2 masks, hats and powered suits
+let NEST = 0;
+const nudge = o =>
+  NEST > 1
+    ? Math.max(-2, o * 0.75)
+    : NEST
+      ? Math.max(-1.5, Math.min(4, (o - 1.5) * 1.3))
+      : Math.max(-1.2, Math.min(1.4, o * 0.4));
+const partOver = (key, o, ...M_) => PT.push([key, M_, nudge(o)]);
 
 function elbowAt(s, h, pole) {
   // the upper arm and the forearm are as long as each other

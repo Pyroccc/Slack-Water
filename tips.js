@@ -1,5 +1,5 @@
 // Slack Water: the full-screen map with a controller pointer, first-time pop-ups, quick-slot arrows, and the patch number.
-const PATCH = 'Patch 0.7409';
+const PATCH = 'Patch 0.7410';
 
 /* ---------- the full map ---------- */
 let FLIST = 0,
@@ -289,7 +289,7 @@ const TIPS = {
     'Your base',
     () => tipArt('base'),
     () =>
-      `<p>The main building has three floors. Trading and jobs are on the ground. Beds and <b>your chest</b> are on the second floor. Your faction's <b>leader</b> is on the third, and can sell you a building of your own.</p><p>New jobs are only handed out inside a base, from the board or on the map.</p>`
+      `<p>The main building has three floors. Trading and jobs are on the ground. Beds and <b>your chest</b> are on the second floor, and the supply crate in the yard opens that same chest. Your faction's <b>leader</b> is on the third, and can sell you a building of your own.</p><p>New jobs are only handed out inside a base, from the board or on the map.</p>`
   ],
   turn: [
     'The Turn is coming',

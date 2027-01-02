@@ -1051,10 +1051,11 @@ const denStaff = hookable(function denStaff(f) {
   const s0 = gunShape;
   gunShape = (Q, k, L, aim, rec, bob) => {
     if (k !== 'xbow') return s0(Q, k, L, aim, rec, bob);
-    const u = aim ? 41 : 31 + bob,
-      dz = aim ? 0 : -0.5,
-      r0 = aim ? 3 : 2,
-      p = (d, r = 0, h = 0) => Q(5 + d * (aim ? 1 : 0.8), r0 - (aim ? 0 : d * 0.3) + r, u + d * dz + h);
+    const a = smooth(0, 1, +aim || 0),
+      u = 31 + bob + (10 - bob) * a,
+      dz = -0.5 * (1 - a),
+      r0 = 2 + a,
+      p = (d, r = 0, h = 0) => Q(5 + d * (0.8 + 0.2 * a), r0 - d * 0.3 * (1 - a) + r, u + d * dz + h);
     tube([p(-6), p(6), p(20)], [2.4, 2, 1.6], '#6f4a2c', L, 2);
     tube(
       [p(13, -13, 1), p(18, -6, 1), p(20, 0, 1), p(18, 6, 1), p(13, 13, 1)],
@@ -1064,7 +1065,7 @@ const denStaff = hookable(function denStaff(f) {
       2.4
     );
     tube([p(13, -13, 1), p(4 + rec * 9, 0, 2), p(13, 13, 1)], [0.45, 0.45, 0.45], '#d9d0b8', L, 2.8);
-    if (rec < 0.3) tube([p(4, 0, 2.6), p(23, 0, 2.6)], [0.8, 0.5], '#c9a86a', L, 3);
+    if (rec < 0.3 && RLP.arrow) tube([p(4, 0, 2.6), p(23, 0, 2.6)], [0.8, 0.5], '#c9a86a', L, 3);
     return [p(2, 0, -2), p(13, 0, -1.5)];
   };
 }
