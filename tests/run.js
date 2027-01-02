@@ -1659,6 +1659,118 @@ const tests = {
     if (wrong / pairs > 0.005) throw new Error(`${wrong} of ${pairs} in the wrong order`);
   },
 
+  'the supply crate gives on a press, and opens the stash from upstairs on a hold': async page => {
+    const near = () =>
+      page.evaluate(() => {
+        if (!$('#panel').hidden) closePanel();
+        const [x, y] = supSpot(G.f);
+        ents = ents.filter(e => hyp(e.x - x, e.y - y) > 160);
+        corpses.length = 0;
+        G.in = null;
+        [G.x, G.y] = [x + 30, y + 30];
+        delete G.supply[G.f];
+        running = true;
+      });
+    const open = () => page.evaluate(() => [$('#panel').hidden ? '' : view?.t, view?.f, G.f].join());
+    const want = async (how, kind) => {
+      await page.waitForTimeout(150);
+      const got = await open(), f = got.split(',')[2];
+      if (!(kind === 'loot' ? got.startsWith('loot,') : got === `chest,${f},${f}`)) throw new Error(`${how}: ${got}`);
+    };
+    const hold = async (down, up, ms) => {
+      await near();
+      await page.waitForTimeout(150);
+      await down();
+      await page.waitForTimeout(ms);
+      await up();
+    };
+    const E = [() => page.keyboard.down('KeyE'), () => page.keyboard.up('KeyE')];
+    await hold(...E, 60);
+    await want('E', 'loot');
+    await hold(...E, 700);
+    await want('E held', 'chest');
+    // what goes in here is what is upstairs, and comes out again
+    const moved = await page.evaluate(() => {
+      give('scrap', 3);
+      const had = count('scrap');
+      ACT.lock('scrap');
+      const r = HQ[G.f].rooms[1], put = chestOf(G.f).find(i => i.k === 'scrap')?.n;
+      closePanel();
+      G.in = { r: r.id, gate: { x: G.x, y: G.y } };
+      [G.x, G.y] = r.spots.chest;
+      const up = interact();
+      doUse();
+      const same = up?.t === 'chest5' && view?.t === 'chest' && view.f === G.f;
+      ACT.unlock(chestOf(G.f).findIndex(i => i.k === 'scrap'));
+      return { put: put === had, same, back: count('scrap') === had };
+    });
+    if (!moved.put || !moved.same || !moved.back) throw new Error(JSON.stringify(moved));
+    await near();
+    await page.waitForTimeout(200);
+    await page.locator('#ustash').click({ force: true });
+    await want('the button', 'chest');
+    await page.evaluate(() => {
+      const B = (window.PADB = {});
+      navigator.getGamepads = () => [
+        { connected: true, mapping: 'standard', id: 'Xbox', index: 0, timestamp: performance.now(), axes: [0, 0, 0, 0],
+          buttons: Array.from({ length: 17 }, (_, i) => ({ pressed: !!B[i], value: B[i] ? 1 : 0, touched: false })) }
+      ];
+      closePanel();
+      dispatchEvent(new Event('gamepadconnected'));
+    });
+    const A = [1, 0].map(v => () => page.evaluate(v => { PADB[0] = v; }, v));
+    await hold(...A, 300); // the first press only wakes the controller up
+    await near();
+    await page.waitForTimeout(300);
+    await A[0]();
+    await page.waitForFunction(() => useT || !$('#panel').hidden); // however slow the machine
+    await A[1]();
+    await page.waitForFunction(() => !useT);
+    await want('A', 'loot');
+    await hold(...A, 700);
+    await want('A held', 'chest');
+    // away from it there is no button, and a press acts at once
+    const far = await page.evaluate(() => {
+      closePanel();
+      G.x += 300;
+      running = true;
+      updateHud();
+      useDown();
+      return $('#ustash').hidden && !useT;
+    });
+    if (!far) throw new Error('still there from across the yard');
+  },
+
+  'in the lesson about the supply crate, looking in the stash does not get in the way': async page => {
+    const r = await page.evaluate(async () => {
+      const at = S_.findIndex(s => s.t === 'Supply crate'),
+        wait = ms => new Promise(done => setTimeout(done, ms));
+      startSchool(S_[at].c, at);
+      await wait(600);
+      $('#schp').hidden || $('#schp .go')?.click();
+      await wait(300);
+      const [x, y] = supSpot(SF), bad = [];
+      [G.x, G.y] = [x + 30, y + 30];
+      G.in = null;
+      running = true;
+      await wait(300);
+      if (cardOf().t !== 'Supply crate') return ['wrong lesson: ' + cardOf().t];
+      if ($('#ustash').hidden || $('#use').hidden) bad.push('a button is missing');
+      mainStash();
+      await wait(400);
+      if (view?.t !== 'chest') bad.push('no stash');
+      if (SCH.dn || cardOf().t !== 'Supply crate') bad.push('the stash finished the lesson');
+      closePanel();
+      await wait(300);
+      if (!running) bad.push('stuck after the stash');
+      doUse();
+      await wait(300);
+      if (view?.t !== 'loot' || !cardOf().ok()) bad.push('the crate no longer finishes the lesson');
+      return bad;
+    });
+    if (r.length) throw new Error(r.join('; '));
+  },
+
   'claimed supply jobs stay on the line, at the end, and are all marked at once': async page => {
     const r = await page.evaluate(() => {
       running = false;

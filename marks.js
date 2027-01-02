@@ -90,6 +90,7 @@ function hudRects() {
     '#strafe',
     '#notes p',
     '#use',
+    '#ustash',
     '#stico',
     '#rt > *',
     '#quick > *',
