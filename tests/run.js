@@ -19,6 +19,101 @@ const NEEDS_LAB = [
   'a Vacant fights back in the pit'
 ];
 
+// one section of the tutorial, or the way out of it, by a player who only ever goes where the green points and presses what is green.
+// Fights are won for them.
+const followGreen = from => async page => {
+  const stuck = await page.evaluate(async from => {
+    const wait = ms => new Promise(r => setTimeout(r, ms)),
+      shown = e => e && e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden',
+      bad = [];
+    keepSet(SCHK, CHAP.map((_, i) => i).slice(0, from));
+    startSchool();
+    for (let c = from; c < Math.min(from + 1, CHAP.length); c++) {
+      let step = '', since = performance.now(), dark = 0, left = 0;
+      while (performance.now() - since < 14000) {
+        await wait(110);
+        if (!SCH) return [...bad, 'thrown out of the tutorial'];
+        if (SCH.hub && left) break;
+        const s = cardOf(), name = SCH.hub ? 'the hall' : s.t;
+        if (!SCH.hub) left = 1;
+        if (name !== step) {
+          step = name;
+          since = performance.now();
+          dark = 0;
+        }
+        if (SCH.dn || using || snapTo || reload > 0) {
+          since = performance.now(); // under way, however slow the machine
+          continue;
+        }
+        if (!$('#scn').hidden) bad.push(`${step}: asks for a tap on the card`);
+        if (pageOpen()) {
+          if (!shown($('#spb .go'))) bad.push(`${step}: no way on in the book`);
+          ($('#spb [data-sp=done]') || $('#spb .go')).click();
+          continue;
+        }
+        const p = s.at?.(), c_ = schCue(),
+          lit = [...document.querySelectorAll('.schg, .schl')].filter(shown);
+        if (!$('#limbs').hidden || !$('#panel').hidden) {
+          const b = lit.find(e => e.closest('#limbs, #panel'));
+          if (b) {
+            dark = 0;
+            b.click();
+          } else if (++dark > 8) {
+            bad.push(`${step}: nothing green in ${view ? view.t : tab}`);
+            closePanel();
+          }
+          continue;
+        }
+        if (!p && !c_) {
+          if (++dark > 8) {
+            bad.push(`${step}: nothing green in the street`);
+            dark = -1e9;
+          }
+          continue;
+        }
+        dark = 0;
+        if (c_ && c_[0] && c_[3] && TOUCH && !lit.includes($(c_[3])) && c_[3] !== '#comp') {
+          await wait(200);
+          if (schCue() === c_ && !shown($(c_[3]))) bad.push(`${step}: ${c_[3]} is not on the screen`);
+        }
+        if (s.t === 'Run') SCH.run = 1;
+        if (s.t === 'Parry') Object.assign(mobs()[0], { safe: 1, stun: 2 });
+        else if (c_ && !c_[0]) SCH.st = 2;
+        else if (c_ && c_[0] !== 'fire' && c_[0] !== 'melee') {
+          if (c_[0] === 'scrap') {
+            const a = Math.atan2(p.y - G.y, p.x - G.x);
+            G.x = p.x - Math.cos(a) * 70;
+            G.y = p.y - Math.sin(a) * 70;
+            G.ang = a;
+          }
+          DO_[c_[0]]();
+          await wait(250);
+        } else if (s.t === 'Shoot from cover') SCH.sthits = 3;
+        else if (p?.hp !== undefined && p.sch && !p.role && s.t !== 'Talk to someone') hurt(p, 9e4, P0);
+        else if (p) {
+          if (stance) setStance(false);
+          G.x = p.x;
+          G.y = p.y + (p.flight ? 0 : 14);
+        }
+      }
+      if (!SCH.hub || !left) {
+        bad.push(`${CHAP[c].n}: stuck on ${step}`);
+      }
+    }
+    if (allDone()) {
+      G.x = GD.x + 30;
+      G.y = GD.y + 30;
+      await wait(200);
+      if (schCue()?.[0] !== 'use') bad.push('no green at the end');
+      doUse();
+      await wait(1100);
+      if (SCH || $('#title').hidden) bad.push('never finished');
+    }
+    return [...new Set(bad)];
+  }, from);
+  if (stuck.length) throw new Error(stuck.join('\n'));
+};
+
 const tests = {
   'hooks run before, then the step, then after, in order': page =>
     page.evaluate(() => {
@@ -1472,6 +1567,19 @@ const tests = {
     });
     if (!/hold Z\./.test(r[0]) || !/hold N\./.test(r[1])) throw new Error(r.join(' | '));
   },
+
+  'the tutorial shows the way in green: Getting around': followGreen(0),
+  'the tutorial shows the way in green: Shooting': followGreen(1),
+  'the tutorial shows the way in green: Cover': followGreen(2),
+  'the tutorial shows the way in green: Staying alive': followGreen(3),
+  'the tutorial shows the way in green: Creatures': followGreen(4),
+  'the tutorial shows the way in green: Snags and drift': followGreen(5),
+  'the tutorial shows the way in green: The Turn': followGreen(6),
+  'the tutorial shows the way in green: Your pack': followGreen(7),
+  'the tutorial shows the way in green: Jobs': followGreen(8),
+  'the tutorial shows the way in green: Services': followGreen(9),
+  'the tutorial shows the way in green: Out in the city': followGreen(10),
+  'the tutorial shows the way in green: the way out': followGreen(11),
 
   'taking a thing apart still breaks it into pieces': async page => {
     const r = await page.evaluate(() => [shatter.length, String(shatter).includes('wait'), typeof breakNeedle]);
