@@ -52,50 +52,6 @@ const urb = (c, r) => r >= 0 && r < ROWS && c >= 0 && c < COLS && landAt(c, r) &
 }
 const segT = (c, r, v) => (v ? TV : TH)[c + ',' + r] || 0;
 /* ---------- on the ground ---------- */
-const TCOB = () =>
-  rtile(
-    'cobbles',
-    256,
-    256,
-    (g, r, w, h) => {
-      g.fillStyle = '#1f1d1c';
-      g.fillRect(0, 0, w, h);
-      for (let y = 0; y < h; y += 16)
-        for (let x = -8; x < w; x += 16) {
-          const o = ((y / 16) % 2) * 8,
-            q = r();
-          g.fillStyle = ['#56504a', '#615b53', '#4b4641', '#6a6258'][(q * 4) | 0];
-          for (const d of x + o + 15 > w ? [0, -w] : [0]) {
-            g.beginPath();
-            g.roundRect
-              ? g.roundRect(x + o + d + 0.8, y + 0.8, 14.2 + r(), 14.2, 4)
-              : g.rect(x + o + d + 0.8, y + 0.8, 14.2, 14.2);
-            g.fill();
-          }
-        }
-    },
-    { n: 0.6 }
-  );
-const TLOTG = () =>
-  rtile('gravel', 256, 256, (g, r, w, h) => {
-    g.fillStyle = '#4a4640';
-    g.fillRect(0, 0, w, h);
-    for (let i = 0; i < 30; i++)
-      softB(
-        g,
-        r() * w,
-        r() * h,
-        14 + r() * 40,
-        10 + r() * 26,
-        ['#33302c70', '#5e574c60', '#474c3460'][(r() * 3) | 0],
-        w,
-        h
-      );
-    for (let i = 0; i < 3400; i++) {
-      g.fillStyle = ['#6f695f', '#37332f', '#837b6e', '#554f48'][(r() * 4) | 0] + 'c0';
-      g.fillRect(r() * w, r() * h, 1 + r() * 2, 1 + r() * 1.4);
-    }
-  });
 /* ---------- where one surface becomes another ---------- */
 const MELT = 78; // how far the end of a grown-over street takes to turn into the road it meets
 const lotKind = b => (GROUND[b.k] || ((b.f || b.an) === 'coll' && [0, 1]) || [0, 0])[1],
@@ -162,19 +118,22 @@ function farSide(g, b, at, len, v, rnd_) {
     g.fillRect(p[0], p[1], q[0] - p[0], q[1] - p[1]);
   };
   if (isGreen(n)) {
-    g.fillStyle = patOf(g, TMEAD());
-    g.beginPath();
-    for (let i = 0; i < 54; i++) {
-      const p = at(ST - 6 + rnd_() * (len - ST + 4), rnd_() * 7 - 3),
-        r = 5 + rnd_() * 9;
-      g.moveTo(p[0] + r, p[1]);
-      g.ellipse(p[0], p[1], r, r * (0.6 + rnd_() * 0.4), rnd_() * 3, 0, 7);
-    }
-    g.fill();
+    seep(g, patOf(g, TMEAD()), s => {
+      for (let i = 0; i < 60; i++) {
+        const p = at(ST - 6 + rnd_() * (len - ST + 4), rnd_() * 7 - 3);
+        dab(s, p[0], p[1], 8 + rnd_() * 11, rnd_());
+      }
+    });
     return;
   }
   box(ST - 12, len, 0, 15, '#26242699');
-  box(ST - 12, len, 0, 12, '#625d59');
+  g.fillStyle = patOf(g, TSLAB());
+  {
+    const p = at(ST - 12, 0),
+      q = at(len, 12);
+    g.fillRect(p[0], p[1], q[0] - p[0], q[1] - p[1]);
+  }
+  box(ST - 12, len, 0, 12, '#1a181838');
   box(ST - 12, len, 11, 12.4, '#827c75');
   g.strokeStyle = '#3a3634';
   g.lineWidth = 0.8;
@@ -223,14 +182,12 @@ function townOver(o, b) {
       g.fillRect(p[0], p[1], q[0] - p[0], q[1] - p[1]);
     }
     if (!keepWalk) {
-      g.beginPath();
-      for (let i = 0; i < 46; i++) {
-        const p = at(ST + R_() * (len - ST), ST + R_() * 15),
-          s = 6 + R_() * 12;
-        g.moveTo(p[0] + s, p[1]);
-        g.ellipse(p[0], p[1], s, s * 0.7, R_() * 3, 0, 7);
-      }
-      g.fill();
+      seep(g, soil, s => {
+        for (let i = 0; i < 56; i++) {
+          const p = at(ST + R_() * (len - ST), ST + R_() * 15);
+          dab(s, p[0], p[1], 9 + R_() * 15, R_());
+        }
+      });
     } // grass to grass: no line between them
     if (t === 2) {
       const P = lanePts(c, r, v, 0.55);
@@ -294,18 +251,10 @@ function townOver(o, b) {
       g.lineWidth = 4;
       g.stroke();
     }
-    for (let i = 0; i < (kind === 2 ? 30 : 80); i++) {
-      const p = at(ST + R_() * (len - ST), R_() * ST),
-        l = 4 + R_() * 6;
-      g.strokeStyle = ['#6f7448', '#857d52', '#454d30'][(R_() * 3) | 0];
-      g.globalAlpha = 0.5;
-      g.lineWidth = 1;
-      g.beginPath();
-      g.moveTo(...p);
-      g.lineTo(p[0] - l * 0.7 + R_() * 2, p[1] - l * 0.7 + R_() * 2);
-      g.stroke();
+    for (let i = 0; i < (kind === 2 ? 12 : 30); i++) {
+      const p = at(ST + R_() * (len - ST), R_() * ST);
+      tuft(g, p[0], p[1], R_(), 0.45 + R_() * 0.5);
     }
-    g.globalAlpha = 1;
     frayEnds(g, at, len, R_);
     g = main;
     g.save();

@@ -247,7 +247,6 @@ function masked(o, up = 20) {
 }
 // the next streets are painted a piece at a time before you reach them
 let PNT = 0; // sprites painted this frame: past a few, the rest wear what they had on for one more frame
-let RAWC = 0;
 const WARM = [];
 let warmN = 0;
 const AHEAD = [];
@@ -310,17 +309,7 @@ function warmUp() {
     }
     if (!best) return;
     best.wm = 1;
-    WARM.push(
-      () => {
-        RAWC = 1;
-        try {
-          chunk(best);
-        } finally {
-          RAWC = 0;
-        }
-      },
-      () => chunk(best)
-    );
+    WARM.push(() => chunk(best));
     for (const o of best.segs)
       if (o.z && o.k !== 'gas') {
         if (o.ey) WARM.push(() => facade(o.k, o.v, o.w, o.z, 0, o.base, o.col, o));

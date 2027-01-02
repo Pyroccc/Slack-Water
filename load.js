@@ -97,17 +97,7 @@ function paintNear(x, y, far) {
     .slice(0, 34)) {
     if (b.wm) continue;
     b.wm = 1;
-    J.push(
-      () => {
-        RAWC = 1;
-        try {
-          chunk(b);
-        } finally {
-          RAWC = 0;
-        }
-      },
-      () => chunk(b)
-    );
+    J.push(() => chunk(b));
     for (const o of b.segs)
       if (o.z && o.k !== 'gas') {
         if (o.ey) J.push(() => facade(o.k, o.v, o.w, o.z, 0, o.base, o.col, o));
@@ -126,7 +116,7 @@ let lastMe = null;
   };
 }
 function loadJobs() {
-  const J = [...Object.keys(SAK).map(k => () => sa(k)), () => gdSheets(G.own)], // what the anomalies are painted with, and the ground on the map
+  const J = [...Object.keys(SAK).map(k => () => sa(k)), ...EARTHS, () => gdSheets(G.own)], // what the anomalies are painted with, and the ground on the map
     o = here(),
     on = () => AC?.state === 'running';
   J.push(() => {
