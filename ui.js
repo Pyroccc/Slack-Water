@@ -1645,6 +1645,7 @@ function frame(t) {
   }
   last = t;
   if (running && !LOADING) watchSpeed(real * 1000);
+  if (!running || LOADING) FPSC.fresh = 1;
   if (!G || document.body.className === 'title' || LOADING) return;
   if (running) {
     update(dt);
@@ -1658,6 +1659,7 @@ function frame(t) {
   }
   drawn = !running;
   paceDone(performance.now() - w0_, gap_, t);
+  if (running) fpsSeen(gap_, t);
 }
 let drawn = false;
 let waitId = 0;

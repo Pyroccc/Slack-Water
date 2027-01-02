@@ -1867,11 +1867,20 @@ const tests = {
       running = true;
       LOADING = 0;
       SET.gfx = 0;
-      for (const [hz, want] of COARSE ? [[60, 59], [120, 59]] : [[60, 59], [100, 95], [144, 135], [165, 155]]) {
+      // screen, the limit in Settings (0: as the game starts out), the fewest and the most frames a second
+      const keepFps = SET.fps;
+      delete SET.fps;
+      if (fpsMax() !== (COARSE ? 60 : 120)) wrong.push(`starts at ${fpsMax()}`);
+      for (const [hz, cap, want, most] of COARSE
+        ? [[60, 0, 59, 61], [120, 0, 59, 61], [120, 120, 118, 121], [90, 0, 88, 91]]
+        : [[60, 0, 59, 61], [100, 0, 95, 101], [120, 0, 118, 121], [144, 0, 117, 121.5], [165, 0, 117, 121.5], [240, 0, 118, 121],
+          [144, 200, 135, 145], [165, 200, 155, 166], [240, 200, 195, 202], [144, 60, 58.5, 61], [144, 30, 28, 31]]) {
         const beat = 1000 / hz, seen = [];
+        setFps(cap || 120);
+        if (!cap) delete SET.fps;
         let t = last + 5000, busy = 0;
         last = t;
-        Object.assign(PACE, { cb: [], n: 1, late: [], work: [], hold: 0, slow: 0, up: 0, owe: 0, lastCb: 0 });
+        Object.assign(PACE, { cb: [], n: 1, due: 0, late: [], work: [], hold: 0, slow: 0, up: 0, owe: 0, lastCb: 0 });
         for (let i = 0; i < 15000 / beat; i++) {
           t += beat;
           if (t < busy || !paceTick(t)) continue;
@@ -1885,10 +1894,42 @@ const tests = {
         const tail = seen.slice(-200), mean = tail.reduce((a, q) => a + q[0], 0) / 200;
         const uneven = tail.filter(q => Math.abs(q[0] - mean) > mean * 0.35).length, drift = tail.reduce((a, q) => a + q[1] - q[0], 0) / (mean * 200);
         if (1000 / mean < want) wrong.push(`${hz} a second drew ${Math.round(1000 / mean)}`);
-        if (uneven > 6) wrong.push(`${hz} a second was uneven ${uneven} times in 200`);
+        if (1000 / mean > most) wrong.push(`${hz} a second with a limit of ${cap || 'its own'} drew ${Math.round(1000 / mean)}`);
+        // a limit that does not divide the screen evenly skips a beat now and then, and only then may it be uneven
+        if (uneven > 6 && Number.isInteger(PACE.n)) wrong.push(`${hz} a second was uneven ${uneven} times in 200`);
         if (Math.abs(drift) > 0.03) wrong.push(`${hz} a second ran ${drift} off real time`);
       }
+      setFps(120);
+      SET.fps = keepFps;
       frame = keep;
+      return wrong;
+    });
+    if (bad.length) throw new Error(bad.join('; '));
+  },
+
+  async 'the frame rate limit and the FPS counter are in Settings and stay as they were set'(page) {
+    const bad = await page.evaluate(async () => {
+      const wrong = [], wait = ms => new Promise(r => setTimeout(r, ms));
+      const press = v => $(`#gbox [data-gr="${v}"]`)?.click();
+      gtab = 'show';
+      openGear();
+      await wait(100);
+      for (const v of [200, 30, 60, 120]) {
+        if (!$(`#gbox [data-gr="fps:${v}"]`)) wrong.push('no button for ' + v);
+        press('fps:' + v);
+        if (fpsMax() !== v || !$(`#gbox [data-gr="fps:${v}"]`).classList.contains('on')) wrong.push(v + ' did not take');
+        const kept = JSON.parse(localStorage.getItem('slackwater-set'));
+        if (!!kept.half !== (v === 30) || (v !== 30 && kept.fps !== v)) wrong.push(v + ' was not kept');
+      }
+      press('fpsc:1');
+      fpsSeen(900, 1e9); // back from the menu: not a slow frame
+      // 99 quick frames and one slow one: the rate hides it, the second number does not
+      for (let i = 0; i < 300; i++) fpsSeen(i % 100 ? 1000 / 120 : 50, (FPSC.t_ = (FPSC.t_ || 1e9) + 10));
+      const { fps, low } = fpsNow();
+      if (fps < 110 || fps > 120 || low !== 20) wrong.push(`counted ${fps} and ${low}`);
+      if (!/FPS/.test($('#fpsc')?.textContent)) wrong.push('the counter is not there');
+      press('fpsc:0');
+      if ($('#fpsc')) wrong.push('the counter did not go away');
       return wrong;
     });
     if (bad.length) throw new Error(bad.join('; '));
