@@ -140,7 +140,9 @@ let heroL = 0;
 })(0);
 
 /* ---------- menu music: an original slow piece in D minor, played by the page itself ---------- */
-let MU = null;
+let MU = null,
+  MUP = null; // a title piece set aside by another tab or the credits, and the beat it had got to
+const AHEAD_S = 3; // notes are laid down this far ahead, so that a busy moment leaves no hole in the music
 const NOTE = n => 440 * 2 ** ((n - 69) / 12);
 const CHD = [
   [38, 57, 62, 65],
@@ -207,7 +209,9 @@ function musicOn() {
   wg.connect(out);
   wsrc.start();
   MU = { out, rev, wsrc, wg, t: AC.currentTime + 0.3, b: 0, id: setInterval(musicStep, 240) };
-  seatTitle(nextTitle());
+  seatTitle(MUP?.S || nextTitle());
+  MU.b = MUP?.b || 0;
+  MUP = null;
   musicStep();
 }
 function voice(t, f, d, a, ty, cut, atk = 0.02, det = 0) {
@@ -231,7 +235,8 @@ function voice(t, f, d, a, ty, cut, atk = 0.02, det = 0) {
 }
 function musicStep() {
   // a little is scheduled ahead of time, and when one piece has rung out another takes its place
-  while (MU && MU.t < AC.currentTime + 0.8) {
+  if (MU && MU.t < AC.currentTime) MU.t = AC.currentTime + 0.05; // held up for longer than that: go on from here, not all at once
+  while (MU && MU.t < AC.currentTime + AHEAD_S) {
     if (MU.b >= MU.S.len) {
       MU.t += 3.5;
       seatTitle(nextTitle());
@@ -273,8 +278,10 @@ function titleSlow(t, beat, B) {
 }
 function musicOff() {
   if (!MU) return;
-  const m = MU;
+  const m = MU,
+    b = m.b - Math.ceil((m.t - AC.currentTime) / m.S.beat);
   MU = null;
+  MUP = document.body.className.includes('title') && b > 0 ? { S: m.S, b } : null;
   clearInterval(m.id);
   m.out.gain.cancelScheduledValues(AC.currentTime);
   m.out.gain.setTargetAtTime(0, AC.currentTime, 0.5);
@@ -312,7 +319,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) musicOff();
 });
 setInterval(() => {
-  if (MU && !document.body.className.includes('title')) musicOff();
+  if (MU && !document.body.className.includes('title') && (SG || RDX.aud)) musicOff(); // it sees you in, until something else plays
 }, 200);
 
 /* ---------- tutorial ---------- */
