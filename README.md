@@ -196,7 +196,7 @@ Anything caught on purpose goes through `oops(error, where)`, which counts it fo
 
 ## Art tools
 
-`tools/art` holds the scripts that made the baked pictures: a small C ray marcher (`sc.c`) for vehicles, statues, fires, bags, the guide, the crate and the chest, a Python script for the button plates (`plates`), and canvas scripts for items, badges and the cover. They are kept for reference. Their paths point at the original workspace, and the game does not need them.
+`tools/art` holds the scripts that made the baked pictures: a small C ray marcher (`sc.c`) for vehicles, statues, fires, bags, the guide, the crate and the chest, a Python script for the button plates (`plates`), and canvas scripts for items, badges and the cover. `loading` builds and lights the title picture, the studio card's room and the thirty loading scenes in Blender (`render.py`), then packs them into `scenes.js` and `index.html` (`pack.py`); it replaces `places.c` and the older cover scripts. They are kept for reference. Their paths point at the original workspace, and the game does not need them.
 
 ## Known limits
 
