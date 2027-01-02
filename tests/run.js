@@ -1833,6 +1833,85 @@ const tests = {
       if (bad.length) throw new Error(bad.join('; '));
     }),
 
+  'the map glides when it zooms, by wheel, button or fingers, and is never empty at the edges': async page => {
+    const bad = await page.evaluate(async () => {
+      const wrong = [], rest = ms => new Promise(done => setTimeout(done, ms)), frame_ = () => new Promise(requestAnimationFrame);
+      openPanel(null, 'map');
+      const c = $('#mapc'), w = c.clientWidth, h = c.clientHeight, heard = [];
+      c.setPointerCapture = () => {};
+      eventBus.on('audio:event', d => /^ui:map_zoom/.test(d.name) && heard.push({ ...d, at: performance.now() }));
+      const mid_ = k => {
+        MV = viewOn((OX + W) / 2, H / 2, w, h, k);
+        drawMap();
+      };
+      const empty = () => {
+        // nothing on the paper may be the bare color of the table
+        const g = c.getContext('2d'), d = c.width / w;
+        let n = 0;
+        for (let i = 0; i < 12; i++)
+          for (let j = 0; j < 7; j++) {
+            const x = 3 + ((w - 7) * i) / 11, y = 3 + ((h - 7) * j) / 6, p = mapAt(c, x, y);
+            if (p.x < 40 || p.y < 40 || p.x > W - 40 || p.y > H - 40) continue;
+            const q = g.getImageData(x * d, y * d, 2, 2).data;
+            if (q[0] === 22 && q[1] === 19 && q[2] === 20 && q[12] === 22 && q[13] === 19 && q[14] === 20) n++;
+          }
+        return n;
+      };
+      const watch = async (name, from, go, way) => {
+        mid_(from);
+        await rest(500);
+        heard.length = 0;
+        let k = MV.k, steps = 0;
+        const t = performance.now();
+        const gone = go();
+        while (performance.now() - t < 1100) {
+          await frame_();
+          const s = Math.log(MV.k / k);
+          if (s * way < -1e-9) wrong.push(`${name}: went the other way`);
+          if (Math.abs(s) > 0.125) wrong.push(`${name}: jumped by ${s.toFixed(3)}`);
+          if (s) steps++;
+          k = MV.k;
+          const n = empty();
+          if (n) wrong.push(`${name}: ${n} empty spots at ${k.toFixed(3)}`);
+        }
+        await gone;
+        if (steps < 4) wrong.push(`${name}: only ${steps} steps`);
+        if (!heard.length || heard.some(d => d.name !== (way > 0 ? 'ui:map_zoom_in' : 'ui:map_zoom_out'))) wrong.push(`${name}: heard ${heard.map(d => d.name)}`);
+        if (heard.some((d, i) => i && d.at - heard[i - 1].at < 50)) wrong.push(`${name}: sounds piled up`);
+        for (let i = 0; i < 80 && !(landIs(MLAND.now, MLAND.P) && MLAND.whole); i++) await rest(50);
+        if (!landIs(MLAND.now, MLAND.P) || !MLAND.whole) wrong.push(`${name}: never came up sharp`);
+      };
+      const wheel = (n, by) => () => {
+        const b = c.getBoundingClientRect();
+        for (let i = 0; i < n; i++) c.dispatchEvent(new WheelEvent('wheel', { deltaY: by, clientX: b.left + b.width / 2, clientY: b.top + b.height / 2, bubbles: true, cancelable: true }));
+      };
+      const finger = (type, id, x) => c.dispatchEvent(new PointerEvent(type, { pointerId: id, pointerType: 'touch', clientX: x, clientY: 200, bubbles: true, cancelable: true }));
+      // straight after opening, before the whole map has been painted
+      await watch('first pull back', 0.4, wheel(5, 120), -1);
+      await watch('wheel in', 0.12, wheel(4, -120), 1);
+      await watch('button', 0.3, () => $('.zb [data-z=out]').click(), -1);
+      await watch('pinch', 0.4, async () => {
+        finger('pointerdown', 1, 200);
+        finger('pointerdown', 2, 500);
+        for (let i = 1; i <= 25; i++) {
+          finger('pointermove', 2, 500 - i * 7);
+          await frame_();
+        }
+        finger('pointerup', 1, 200);
+        finger('pointerup', 2, 325);
+      }, -1);
+      mid_(KMAX);
+      await rest(500);
+      heard.length = 0;
+      wheel(5, -120)();
+      await rest(400);
+      if (heard.length) wrong.push(`a sound with nowhere left to go: ${heard.map(d => d.name + d.level)}`);
+      closePanel();
+      return wrong;
+    });
+    if (bad.length) throw new Error(`${bad.length}: ${bad.slice(0, 5).join('; ')}`);
+  },
+
   'on the map, every tree is whole and no two kinds of land meet in a line': page =>
     page.evaluate(() => {
       const S = gdSheets(G.own), bad = [];

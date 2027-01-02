@@ -51,7 +51,7 @@ function flyFrom(A) {
     }
     const m = $('#mapc');
     m._v = V;
-    paintIt(m);
+    mapMove(m);
     curAt();
   };
   cancelAnimationFrame(FLY.id);

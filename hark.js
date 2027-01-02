@@ -533,8 +533,42 @@ function strikeStone(t, v) {
   layerN(t, 1500 + rnd() * 1300, 0.022, v, 'bandpass', 3);
   layerT(t, 260 + rnd() * 160, 0.04, v * 0.5, 'triangle', 150);
 }
+// One notch of a small, well oiled dial, felt more than heard. Zooming out is a shade duller than zooming in.
+// It is so quiet that the gains have to start from nothing: layerN and layerT let one loud sample through first, and that is a tick of its own
+const MAPTICK = { snap: 0.055, body: 0.012 };
+function mapTick(t, v, way) {
+  const a = v * (0.85 + rnd() * 0.3),
+    tip = AC.createBufferSource(),
+    band = AC.createBiquadFilter(),
+    knob = AC.createOscillator(),
+    fade = (top, len) => {
+      const g = AC.createGain();
+      g.gain.value = 0;
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(top * a, t + 0.002);
+      g.gain.setTargetAtTime(0, t + 0.002, len);
+      g.connect(busTo('fx'));
+      return g;
+    };
+  tip.buffer = noise;
+  band.type = 'bandpass';
+  band.Q.value = 1.4;
+  band.frequency.value = (way > 0 ? 1900 : 1600) + rnd() * 160;
+  tip.connect(band).connect(fade(MAPTICK.snap, 0.0035));
+  knob.frequency.value = way > 0 ? 210 : 185;
+  knob.connect(fade(MAPTICK.body, 0.006));
+  tip.start(t, rnd());
+  tip.stop(t + 0.05);
+  knob.start(t);
+  knob.stop(t + 0.05);
+}
+Object.assign(audioMap, {
+  'ui:map_zoom_in': { reach: 1, title: 1, play: (t, v) => mapTick(t, v, 1) },
+  'ui:map_zoom_out': { reach: 1, title: 1, play: (t, v) => mapTick(t, v, -1) }
+});
 eventBus.on('audio:event', d => {
   const s = audioMap[d?.name];
-  if (!s || AC?.state !== 'running' || !G?.vol) return;
+  // title: heard before there is a game, too
+  if (!s || AC?.state !== 'running' || !(G ? G.vol : s.title)) return;
   s.play(AC.currentTime + 0.004, clamp(1.1 - (d.distance || 0) / s.reach, 0.04, 1) * (d.hit_player ? 1.5 : 1), d);
 });

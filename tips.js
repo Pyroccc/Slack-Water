@@ -145,11 +145,12 @@ function mapPad(hit, down, x, y, m, rx, ry, rm, dt) {
     MV.k = clamp(k * Math.exp(z * 1.9 * dt), kMin(w, h), KMAX);
     MV.x = wx - MX / MV.k;
     MV.y = wy - MY / MV.k;
+    zoomSay(k, MV.k, kMin(w, h));
     pan = 1;
   }
   if (pan) {
     c._v = MV;
-    paintIt(c);
+    mapMove(c);
   }
   if (pan || dx || dy) curAt();
   if (view?.t === 'gate') return gatePad(hit, c);

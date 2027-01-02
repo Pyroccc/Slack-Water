@@ -135,6 +135,7 @@ Anything caught on purpose goes through `oops(error, where)`, which counts it fo
 | `decor.js`, `rooms.js` | Faction looks, furniture, base layouts and stairs |
 | `grip.js` | Loot strip, selling cursor, dodge tip |
 | `survey.js` | The ground on the map: tree crowns, fields, contours, roofs, water |
+| `mapland.js` | The map in motion: pictures of the land kept and stretched while you zoom or slide, sharpened when it rests, and what zooming says |
 | `room.js` | The pack page on big and ultrawide monitors |
 | `masters.js`, `robes.js` | The eight portal masters and their pictures |
 | `tipart.js` | Pictures on the tutorial cards |
