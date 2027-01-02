@@ -2448,6 +2448,77 @@ const tests = {
       // one on every counter, old stock too, and only one
       for (const f of FK) ok(stockOf(f).filter(i => i.k === 'dtool').length === 1 && stockOf(f).filter(i => i.k === 'dtool').length === 1, f + ' has none');
       ok(poolOf('dtool').p === 13, 'not in the points menu');
+    }),
+
+  'rounds need the tool; a kit in the pack gives more and spends its own charge instead': page =>
+    page.evaluate(() => {
+      const ok = (v, why) => { if (!v) throw new Error(why); },
+        K = 'a9s',
+        set = (n, kit, tool) => {
+          G.inv = [];
+          G.dtool = null;
+          if (tool !== undefined) {
+            give('dtool');
+            G.dtool = G.inv.pop();
+            G.dtool.cond = tool * 2;
+          }
+          give(K, n);
+          if (kit) {
+            give('amk');
+            G.inv.find(i => i.k === 'amk').cond = kit;
+          }
+        },
+        uses = () => {
+          let n = 0;
+          while (smithKit() && n < 200) { ACT.strip(K); n++; }
+          return n;
+        };
+      set(20, 100);
+      ACT.strip(K);
+      ok(count(K) === 20 && smithLeft(smithKit()) === 50 && !count('powder'), 'worked with no tool');
+      set(20, 0, 0);
+      ACT.strip(K);
+      ok(count(K) === 20 && !count('powder'), 'worked on a flat tool and no kit');
+      // with a kit: fifty charges, always something, and the tool is left alone, even a flat one
+      for (const tool of [50, 0]) {
+        set(2000, 100, tool);
+        ok(brief(smithKit()) === '50 of 50 charges left', brief(smithKit()));
+        ACT.strip(K);
+        ok(brief(smithKit()) === '49 of 50 charges left' && count('powder') === 3 && count('scrap') === 1, msg);
+        ok(uses() === 49 && count(K) === 1500 && count('powder') === 150 && toolLeft() === tool, 'a kit gave ' + count('powder'));
+      }
+      // an older kit keeps its share
+      for (const [cond, want] of [[60, 30], [37, 19], [1, 1]]) {
+        set(2000, cond, 50);
+        const n = uses();
+        ok(n === want, `a kit saved at ${cond} gave ${n}, not ${want}`);
+      }
+      // without one: the tool pays, and about half come to nothing
+      let none = 0;
+      for (let j = 0; j < 400; j++) {
+        set(10, 0, 50);
+        ACT.strip(K);
+        ok(toolLeft() === 49 && !count(K) && !count('scrap') && [0, 1].includes(count('powder')), msg);
+        none += !count('powder');
+      }
+      ok(none > 140 && none < 260, none + ' of 400 came to nothing');
+      // never worth more than the rounds were
+      for (const r of RECIPES.filter(r => ITEMS[r.out]?.t === 'ammo')) {
+        const got = roundParts(r.out, 10, true), worth = Object.entries(got).reduce((a, [m, q]) => a + q * ITEMS[m].val, 0);
+        ok(worth * 0.8 < ITEMS[r.out].val * 10, r.out + ' pays ' + worth);
+        ok(got.scrap < r.need.scrap && got.powder <= r.need.powder, r.out + ' can be made and broken for ever');
+      }
+      // what the pack says
+      set(20, 100, 50);
+      openPanel(null, 'pack');
+      ACT.sel(smithKit().id);
+      render();
+      ok(/50 of 50 charges left/.test($('#panel .sheet').textContent), 'the kit does not show its charges');
+      ok(!$('#panel .kitj') && /Ammo disassembly kit/.test($('#panel').textContent), 'the kit still has buttons of its own');
+      ACT.sel(K);
+      render();
+      ok(/kit: 50 left/.test($('#panel').textContent), 'the button does not say what it uses');
+      closePanel();
     })
 };
 
