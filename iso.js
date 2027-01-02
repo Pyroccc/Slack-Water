@@ -3140,7 +3140,9 @@ function draw() {
 function drawQueue(Q, nd) {
   upright();
   const SMK = smackPose();
-  for (const [, t, o] of Q) {
+  for (const q of Q) {
+    const [, t, o] = q;
+    if (faders.size && drawVeiled(q, nd)) continue;
     if (t === 0) o.z ? drawBox(o, nd) : drawLow(o);
     else if (t === 5) drawFixture(o);
     else if (t === 6) standSnag(o);
@@ -3391,7 +3393,7 @@ function drawScene({ cx, cy, z, hw, hh }, rm) {
       if (Math.abs(p[0] - cx) > hw + 120 || p[1] - cy < -hh - 90 || p[1] - cy > hh + (o.s.z > 150 ? 300 : 190))
         continue;
       const H_ = o.ib;
-      if (H_ && ((H_.fa ?? 1) > 0.9 || H_ === CUT)) continue;
+      if (H_ && (H_ === CUT || !throughRoof(H_))) continue;
       if (o.hs && o.hs === CUT) continue;
       if (o.hs) {
         if ((o.hs.fa ?? 1) < 0.03) continue;

@@ -1723,7 +1723,12 @@ const drawExtras = hookable(function drawExtras(Q, vis) {
   for (const c of closeBy().c)
     if (!G.broken[c.id] && vis(c.x, c.y))
       !shutAt(c.x, c.y) &&
-        Q.push([c.x + c.y, 7, () => drawBreak(c), { x: c.x - 12, y: c.y - 10, w: 24, h: 20, z: 34, loose: c }]);
+        Q.push([
+          c.x + c.y,
+          7,
+          () => drawBreak(c),
+          { x: c.x - 12, y: c.y - 10, w: 24, h: 20, z: 34, loose: c, ib: inBld(blockAt(c.x, c.y), c.x, c.y) }
+        ]);
   for (const p of PYRES)
     if (Math.abs(p.x - camx) < 1300 && vis(p.x, p.y))
       Q.push([p.x + p.y, 7, () => drawPyre(p), { x: p.x - 16, y: p.y - 16, w: 32, h: 32, z: 50 }]);
