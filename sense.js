@@ -101,7 +101,7 @@ ART.hauler = () =>
   ln('M104 12V-2', '#a59a88', 3) +
   pa('M100 40h14v24h-14z', '#7fb0a4');
 
-function packBody(k, Q, H, hu, L) {
+function packBody(k, Q, H, hu, L, worn) {
   // each pack has its own shape on your back
   if (k === 'satchel') {
     seg(Q(6, -5, H + 17), Q(6, 6, H + 3), 2, '#5d4128', L, 5);
@@ -110,7 +110,7 @@ function packBody(k, Q, H, hu, L) {
     quad([Q(6, 9.5, H + 4), Q(-6, 9.5, H + 4), Q(-4, 10.5, H - 2), Q(4, 10.5, H - 2)], '#93815e', L, 1, 5.5);
     return;
   }
-  for (const r of [-4, 4]) seg(Q(6.5, r, H + 17), Q(5, r * 1.3, H + 4), 2.2, '#33291f', L, 5);
+  packStraps(worn, Q, L, '#33291f');
   if (k === 'ruck') {
     seg(Q(-7.6 + hu * 0.15, 0, H + 2), Q(-7.4 + hu * 0.92, 0, H + 14), 13, '#5b6146', L, -3);
     seg(Q(-12.4 + hu * 0.15, -3, H + 3), Q(-12.4 + hu * 0.15, 3, H + 3), 6.5, '#4b513a', L, -5);

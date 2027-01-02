@@ -179,9 +179,9 @@ ART.satchel = () =>
   `<path d="M58 10C74 26 74 56 60 74" fill="none" stroke="#2b2a28" stroke-width="6"/><path d="M58 10C74 26 74 56 60 74" fill="none" stroke="#6d6a60" stroke-width="3"/><path d="M14 24q26-9 48 0l3 40q0 10-10 10H22q-10 0-10-10z" fill="#565c45" stroke="#17100e" stroke-width="2"/><path d="M13 12h50q4 0 4 5v5q0 4-4 4H13q-4 0-4-4v-5q0-5 4-5z" fill="#6f7559" stroke="#17100e" stroke-width="2"/><path d="M13 17h50M13 21h50" stroke="#474d38" stroke-width="1.6"/><path d="M24 11v28M52 11v28" stroke="#26231d" stroke-width="4.5"/><path d="M21 34h6v7h-6zM49 34h6v7h-6z" fill="#a9a59a" stroke="#17100e"/><path d="M20 48h36v20H20z" fill="#474d38" stroke="#17100e" stroke-width="1.6"/><path d="M20 54h36" stroke="#26231d" stroke-width="2"/><path d="M41 57h11v8H41z" fill="#8a4a2c" stroke="#d9cdb2" stroke-width="1" stroke-dasharray="2 1.5"/><path d="M17 44l5 2M58 60l3-4" stroke="#7d8468" stroke-width="1.5"/>`;
 {
   const p0 = packBody;
-  packBody = (k, Q, H, hu, L) => {
-    if (k !== 'satchel') return p0(k, Q, H, hu, L);
-    seg(Q(6.6, -6, H + 17), Q(6.6, 5, H + 3), 2.4, '#3a3a36', L, 5);
+  packBody = (k, Q, H, hu, L, worn) => {
+    if (k !== 'satchel') return p0(k, Q, H, hu, L, worn);
+    packStraps(worn, Q, L, '#3a3a36');
     seg(Q(-10, 0, H + 3), Q(-9 + hu * 0.5, 0, H + 12), 10.5, '#474c39', L, -3);
     seg(Q(-10.5, -5.4, H + 13.5), Q(-10.5, 5.4, H + 13.5), 5, '#50543f', L, -2.5);
     seg(Q(-15, -2.5, H + 4), Q(-15, 2.5, H + 4), 5, '#474d38', L, -5);
