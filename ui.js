@@ -359,7 +359,7 @@ const ACT = {
     const i = find(v);
     if (i.t === 'quest') return;
     rm(i);
-    let c = corpses.find(c => c.bag && hyp(c.x - G.x, c.y - G.y) < 40);
+    let c = corpses.find(c => c.bag && !c.ecto && hyp(c.x - G.x, c.y - G.y) < 40);
     if (!c)
       corpses.push((c = { x: G.x, y: G.y, ang: 0, man: 1, f: G.f, inv: [], l: 400, name: 'Dropped bag', bag: 1 }));
     c.inv.push(i);

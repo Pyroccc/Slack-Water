@@ -193,8 +193,7 @@ function unseenFire(e, dt, pd) {
         sm: 1
       });
       fx.push({ t: 'p', x: e.x, y: e.y, z: 34, vx: R(-20, 20), vy: R(-20, 20), c: '#8f7ae0', s: 3, l: 0.22 });
-      if (AC?.state === 'running' && G.vol)
-        sweep(AC.currentTime, 2100, 760, 0.09, 0.12 * clamp(1 - pd / 600, 0.1, 1), 3);
+      saidAt('creature:vacant_shot', e, { stage: 'unseen', creature_id: e.id });
       if (!e.sn) e.sp_ = R(1.1, 1.8) * (1 - threat() * 0.25);
     }
   } else if ((e.sp_ = (e.sp_ ?? R(0.5, 1)) - dt) <= 0) {
