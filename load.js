@@ -13,7 +13,12 @@ const LTIPS = [
   'Animals ignore cover. When they are close, stand your ground and shoot.',
   'Whoever kills it owns the body. Everyone else has to ask.'
 ];
-const LPOS = ['42% 50%', '50% 60%', '34% 40%', '52% 60%', '78% 60%'],
+// how far across each picture its subject stands: an upright phone shows only a quarter of the width
+const LPOS = [
+    74, 48, 50, 52, 72, 50, 50, 55, 62, 50,
+    50, 38, 42, 50, 50, 50, 55, 68, 40, 47,
+    42, 52, 49, 45, 50, 55, 24, 30, 50, 50
+  ].map(c => (c - 12.6) / 0.748 + '% 50%'),
   LNAME = [
     'The Green Island bridge',
     'River Street, high water',

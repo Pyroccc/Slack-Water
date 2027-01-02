@@ -232,7 +232,7 @@ def ground(name='mud', c=(.085, .066, .048), c2=(.045, .036, .028), wl=0., stone
         if asphalt:
             cr = t.vor(t.vm('ADD', P, t.scale(t.n('TexNoise', Vector=P, Scale=2.5).outputs[1], .5)), .55, 'DISTANCE_TO_EDGE'); ck = t.ss(cr, .0, .022, 1., 0.); col = t.mix(ck, col, (.006, .006, .006)); h = t.add(h, t.mul(ck, -1.2))
         damp = t.ss(t.add(z, t.mul(b, .10)), wl + .16, wl + .05); col = t.mix(t.mul(damp, .6), col, (.012, .010, .008))
-        return {'Base Color': col, 'Roughness': t.m('SUBTRACT', rough, t.mul(damp, .62)), 'Normal': t.bump(h, .7, .03 if not asphalt else .012)}
+        return {'Base Color': col, 'Roughness': t.m('SUBTRACT', rough, t.mul(damp, .62)), 'Normal': t.bump(h, .6, .018 if not asphalt else .012)}
     return mat(name, f)
 def bark(name='bark', c=(.085, .070, .056)):
     def f(t):
@@ -413,7 +413,7 @@ def lantern(g, loc, e=14., sc=1., halo=.05, hang=False):  # a hurricane lantern:
 
 # ---------------------------------------------------------------- what people built
 def lattice(g, m, loc, w0, w1, H, n=8, r=.06, x=True):
-    M0 = g.M.copy(); g.at(loc); P = lambda c, z: (((w0 + (w1 - w0) * z / H) * (1, 1, -1, -1)[c]), ((w0 + (w1 - w0) * z / H) * (1, -1, -1, 1)[c]), z)
+    M0 = g.M.copy(); g.M = M0 @ Matrix.Translation(loc); P = lambda c, z: (((w0 + (w1 - w0) * z / H) * (1, 1, -1, -1)[c]), ((w0 + (w1 - w0) * z / H) * (1, -1, -1, 1)[c]), z)
     for c in range(4): g.rod(m, P(c, 0), P(c, H), r, r, 4)
     zs = [H * (1 - (1 - i / n) ** 1.0) for i in range(n + 1)]
     for a, b in zip(zs, zs[1:]):
@@ -467,6 +467,7 @@ def rowhouse(g, loc, rz, W=6.6, fl=3, seed=0, litp=.1, base=1.0, deep=11, gh=0.,
             elif q < boarded: [g.box('board', (x + R.normal(0, .02), .08, z - hh + .14 + k * .28), (hw + .05, .018, .125), ry=R.normal(0, .03)) for k in range(int(hh * 2 / .28))]
             else:
                 mt = ('lit' if R.rand() < .6 else 'lit2') if R.rand() < litp else ('ghost' if gh and h3r(seed, f, c) < gh else 'glass'); window(g, x, z, hw, hh, mt, bars=(2 if R.rand() < .4 else 1, 2))
+                if mt == 'ghost': g.quad('ghostp', (x - hw, -.17, z - hh), (x + hw, -.17, z - hh), (x + hw, -.17, z + hh), (x - hw, -.17, z + hh)); [g.quad('ghostp', (x + s_ * hw, -.17, z - hh), (x + s_ * hw, .1, z - hh), (x + s_ * hw, .1, z + hh), (x + s_ * hw, -.17, z + hh)) for s_ in (-1, 1)]
                 if mt == 'glass' and R.rand() < .5: k = R.uniform(.2, .9); g.quad('board', (x - hw, .17, z + hh - k), (x + hw, .17, z + hh - k), (x + hw, .17, z + hh), (x - hw, .17, z + hh))
             if not detail: continue
             g.box('trim', (x, -.03, z + hh + .11), (hw + .13, .07, .11)); g.box('trim', (x, -.06, z + hh + .23), (hw + .17, .10, .025))
@@ -665,6 +666,9 @@ def ghost(name='ghost', c=(1., .52, .18), s=9.):  # Troy's oldest oddity: the wi
         q, P, z = _wallp(t); u, w, _ = t.xyz(q); fold = t.noise(t.vec(t.mul(u, 8.), t.mul(w, .5), 0.), 1., 3., .5); big = t.noise(P, .9, 3., .5); a = t.noise(P, 1.4, 7., .65)
         e = t.mul(t.add(.35, t.ss(fold, .3, .7, 0., .7)), t.add(.35, t.ss(big, .3, .7))); return {'Base Color': (.02, .024, .026), 'Roughness': t.add(.06, t.mul(t.ss(a, .4, .75), .2)), 'Specular IOR Level': .8, 'Normal': t.bump(t.noise(P, .9, 2., .5), .25, .03), 'Emission Color': c, 'Emission Strength': t.mul(t.mul(e, s), _fromwater(t))}
     return mat(name, f)
+def ghostp(c=(1., .50, .16), s=5.):  # the same light standing just proud of the wall, there only for the water
+    def f(t): P = t.pos(); k = t.add(.35, t.ss(t.noise(P, 1.6, 3., .5), .3, .7)); return t.n('MixShader', _0=_fromwater(t), _1=t.n('BsdfTransparent').outputs[0], _2=t.n('Emission', Color=c, Strength=t.mul(k, s)).outputs[0]).outputs[0]
+    return mat('ghostp', f, False)
 def liftbridge(g, y, x0=-9, x1=27, zd=9, ht=33, span=9.5, far=70, up=0.):  # the Green Island lift bridge: two towers and the span between, set across the view
     metal('steel', (.045, .052, .055), .55, .55, .5); stone('pier', (.17, .165, .15), .6, .7)
     def truss(a, b, z, h=5.2, n=8, d=5.):
