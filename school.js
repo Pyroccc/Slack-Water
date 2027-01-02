@@ -1042,7 +1042,7 @@ chap(
     {
       t: 'What the sirens mean',
       d: () =>
-        `Every eight to ten minutes the river surges. You get <b>45 seconds</b> of sirens. Be inside four walls when it hits, or it wears every part of you down at once.`,
+        `Every one to three days the river surges. You get <b>45 seconds</b> of sirens, then a storm that builds for 30 seconds, blows for over a minute and takes 30 more to die away. Be inside four walls for all of it, or it wears every part of you down at once.`,
       ...READ
     },
     {

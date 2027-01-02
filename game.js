@@ -1404,7 +1404,7 @@ const newGame = hookable(function newGame(f, at) {
     done: 0,
     story: 0,
     plates: 0,
-    nextTurn: 520,
+    nextTurn: turnGap(),
     turn: 0,
     kills: 0,
     stock: {},
@@ -2899,29 +2899,58 @@ function snagTick(dt) {
   }
   air = inside ? air - dt : Math.min(4, air + dt * 2);
 }
+/* ---------- the Turn: sirens, then it builds, blows and dies away ---------- */
+const DAYSEC = 960, // one day on the clock, in seconds of play
+  TURN = {
+    len: 140, // seconds from the first wind to the last
+    up: 30, // of those, how long it builds
+    down: 30, // and how long it dies away
+    soft: 0.5, // how hard it hits while it does either
+    days: [1, 3], // from the start of one to the start of the next
+    nerve: [0.03, 0.73], // P/S a second under a roof and in the open: 3 and 80 over the whole of it
+    beasts: 0.0055 // chance a second that it takes an animal caught outside: a little under half of them each time
+  };
+const turnGap = () => R(TURN.days[0], TURN.days[1]) * DAYSEC - TURN.len;
+const turnPhase = () =>
+  G.turn !== 2 ? '' : G.nextTurn > TURN.len - TURN.up ? 'build' : G.nextTurn > TURN.down ? 'peak' : 'ease';
+function turnForce() {
+  // how much of the storm there is to see and hear: 0 to 1, up over the build and down again at the end
+  if (G.turn !== 2) return 0;
+  return clamp(Math.min((TURN.len - G.nextTurn) / TURN.up, G.nextTurn / TURN.down), 0, 1);
+}
+const turnHit = () => ({ build: TURN.soft, peak: 1, ease: TURN.soft })[turnPhase()] || 0;
+const turnSay = (name, o) => eventBus.emit('audio:event', { name: 'world:' + name, ...o });
 function turnTick(dt) {
+  const was = turnPhase();
   G.nextTurn -= dt;
   if (G.turn === 0 && G.nextTurn < turnWarn()) {
     G.turn = 1;
     note(`Sirens. The Turn is ${Math.round(G.nextTurn)} seconds away: get inside four walls.`, 6);
     sfx('siren');
+    turnSay('turn_warning', { seconds_left: Math.round(G.nextTurn) });
   }
   if (G.turn === 1 && G.nextTurn <= 0) {
     G.turn = 2;
-    G.nextTurn = 20;
+    G.nextTurn = TURN.len;
     sfx('siren');
+    turnSay('turn_start', { build_s: TURN.up });
   }
   if (G.turn === 2) {
-    shake = Math.max(shake, 2.5);
+    const now = turnPhase(),
+      hit = turnHit();
+    if (was === 'build' && now === 'peak') turnSay('turn_peak');
+    if (was === 'peak' && now === 'ease') turnSay('turn_ease', { ease_s: TURN.down });
+    shake = Math.max(shake, 2.5 * turnForce());
     if (!sheltered(G.x, G.y)) {
-      turnHurt(dt);
+      turnHurt(dt * hit);
       if (G.dead) return;
-      G.silt = Math.min(100, G.silt + dt * 4);
+      G.silt = Math.min(100, G.silt + dt * 4 * hit);
     }
-    for (const e of ents) if (!e.man && !e.boss && !sheltered(e.x, e.y) && rnd() < dt * 0.03) hurt(e, 999);
+    for (const e of ents) if (!e.man && !e.boss && !sheltered(e.x, e.y) && rnd() < dt * TURN.beasts * hit) hurt(e, 999);
     if (G.nextTurn <= 0) {
       G.turn = 0;
-      G.nextTurn = R(480, 620);
+      G.nextTurn = turnGap();
+      turnSay('turn_end');
       placeSnags();
       trail = [];
       const n = {};

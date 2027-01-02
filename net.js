@@ -846,7 +846,7 @@ function worldIn(m) {
     G.t = t;
     G.day = d;
   }
-  if (G.turn === u && Math.abs(G.nextTurn - n) > 0.8 && !(u === 2 && n > 60)) G.nextTurn = n;
+  if (G.turn === u && Math.abs(G.nextTurn - n) > 0.8 && !(u === 2 && n > TURN.len)) G.nextTurn = n;
   if (m.wx) Object.assign((G.wx ??= {}), m.wx);
 }
 {

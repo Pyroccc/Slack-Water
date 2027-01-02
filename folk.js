@@ -366,7 +366,7 @@ function rainCover(men) {
 // The Turn takes anyone under open sky, except that people who ran for a door and could not reach it get down on
 // the ground with their arms over their heads. It leaves them hurt, not dead.
 function turnMan(e) {
-  const d = (e.max * 0.068) / (1 - (e.arm || 0) / 100),
+  const d = (e.max * 0.068 * turnHit()) / (1 - (e.arm || 0) / 100),
     low = e.max * 0.22;
   if (!hostile(e.f) || e.guard || inCamp(e.f, e.x, e.y)) {
     e.low = 1;

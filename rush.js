@@ -309,7 +309,8 @@ function hornsOn() {
       const st = T + 1.2 + n * 3.1,
         up = 7.5 * k,
         dn = 9 * k;
-      for (let i = 0; i < 9; i++) {
+      for (let i = 0; i < 14; i++) {
+        // enough to outlast the longest warning and the storm after it
         const t0 = st + i * (up + dn + 1.5);
         o.frequency.setTargetAtTime(hz * mul, t0, up * 0.34);
         o.frequency.setTargetAtTime(58 * mul, t0 + up, dn * 0.42);
@@ -351,7 +352,11 @@ let hornT = 0;
         v = clamp(1.15 - d / 9000, 0.16, 1) ** 1.6,
         p = iso(q.m.x, q.m.y),
         c = iso(h.x, h.y);
-      q.g.gain.setTargetAtTime(G.vol ? 0.085 * v * ins * (G.turn === 2 ? 0.75 : 1) : 0, T, 1.1);
+      q.g.gain.setTargetAtTime(
+        G.vol ? 0.085 * v * ins * (G.turn === 2 ? 0.75 * (turnPhase() === 'ease' ? turnForce() : 1) : 1) : 0,
+        T,
+        1.1
+      );
       q.lp.frequency.setTargetAtTime((300 + 1500 * v) * (ins < 1 ? 0.4 : 1), T, 0.8);
       q.pan.pan?.setTargetAtTime(clamp((p[0] - c[0]) / 2400, -0.8, 0.8), T, 0.5);
     }
@@ -401,20 +406,22 @@ const TWD = Array.from({ length: 64 }, (_, i) => ({
 }));
 function turnSky() {
   const two = G.turn === 2,
+    force = turnForce(),
+    red_ = two ? (turnPhase() === 'build' ? 1 - force : 0) : 1,
     t = calm ? 0 : tick;
-  if (!two) {
+  if (red_ > 0) {
     const g = X.createRadialGradient(vw / 2, vh / 2, vh * 0.3, vw / 2, vh / 2, vw * 0.7);
     g.addColorStop(0, 'rgba(60,20,18,0)');
-    g.addColorStop(1, `rgba(96,22,18,${0.24 + 0.08 * Math.sin(t * 1.6)})`);
+    g.addColorStop(1, `rgba(96,22,18,${(0.24 + 0.08 * Math.sin(t * 1.6)) * red_})`);
     X.fillStyle = g;
     X.fillRect(0, 0, vw, vh);
-    return;
   }
+  if (!two) return;
   const gust = 0.5 + 0.5 * Math.sin(t * 0.9) * Math.sin(t * 0.37 + 1),
     pu = 0.5 + 0.5 * Math.sin(t * 2.1);
   X.save();
   X.globalCompositeOperation = 'multiply';
-  X.fillStyle = `rgba(${(142 + pu * 20) | 0},${(176 + pu * 14) | 0},${(172 + pu * 10) | 0},.8)`;
+  X.fillStyle = `rgba(${(142 + pu * 20) | 0},${(176 + pu * 14) | 0},${(172 + pu * 10) | 0},${0.8 * force})`;
   X.fillRect(0, 0, vw, vh);
   X.globalCompositeOperation = 'source-over';
   X.imageSmoothingEnabled = true;
@@ -427,11 +434,11 @@ function turnSky() {
       sp = (430 + i * 310) * (0.8 + gust * 0.5),
       off = (t * sp + i * 211) % w,
       y = vh * ((i * 0.29) % 0.8) - h * 0.3 + Math.sin(t * 0.7 + i * 2) * 26;
-    X.globalAlpha = (0.42 + 0.2 * gust) * (1 - i * 0.13);
+    X.globalAlpha = (0.42 + 0.2 * gust) * (1 - i * 0.13) * force;
     for (let x = -off; x < vw; x += w) X.drawImage(T_, x, y, w, h);
   }
   // what it carries: leaves, paper, grit, tumbling on curling air
-  const m = [16, 34, 60][LV];
+  const m = Math.round([16, 34, 60][LV] * force);
   for (let i = 0; i < m; i++) {
     const q = TWD[i],
       u = (t * q.v * 0.62 + q.s) % 1.25,
@@ -456,7 +463,7 @@ function turnSky() {
   const fl = saN(t * 1.9, 7);
   if (SET.flash !== 0 && fl > 0.82 && !calm) {
     X.globalCompositeOperation = 'lighter';
-    X.globalAlpha = (fl - 0.82) * 2.2;
+    X.globalAlpha = (fl - 0.82) * 2.2 * force;
     X.fillStyle = '#5a9a94';
     X.fillRect(0, 0, vw, vh);
     X.globalCompositeOperation = 'source-over';
@@ -464,8 +471,14 @@ function turnSky() {
   const g = X.createRadialGradient(vw / 2, vh / 2, vh * 0.25, vw / 2, vh / 2, vw * 0.66);
   g.addColorStop(0, 'rgba(6,18,18,0)');
   g.addColorStop(1, 'rgba(4,14,14,.5)');
-  X.globalAlpha = 1;
+  X.globalAlpha = force;
   X.fillStyle = g;
   X.fillRect(0, 0, vw, vh);
+  if (skyFlash > 0) {
+    // a strike close by: everything goes white for a moment
+    X.globalAlpha = skyFlash;
+    X.fillStyle = '#e8fbff';
+    X.fillRect(0, 0, vw, vh);
+  }
   X.restore();
 }

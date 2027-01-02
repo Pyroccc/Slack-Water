@@ -33,7 +33,7 @@ function psWhy() {
   add('Standing in a snag', inSnag() ? 1.8 : 0);
   add('Silt', G.silt > 50 ? ((G.silt - 50) / 50) * 0.12 : 0);
   add('The void', voidPull());
-  add('The Turn', G.turn === 2 ? (sheltered(G.x, G.y) || G.in ? 0.15 : 4) : 0);
+  add('The Turn', G.turn === 2 ? TURN.nerve[sheltered(G.x, G.y) || G.in ? 0 : 1] * turnHit() : 0);
   if (isNight() && !G.lamp && !nearPyre() && !company()) add('Alone in the dark', 0.15);
   for (const [k, a, b] of [
     ['food', 'Hungry', 'Starving'],
