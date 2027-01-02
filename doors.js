@@ -279,19 +279,7 @@ const DTILE = {},
         g.fillStyle = K[0];
         g.fillRect(W_ / 2 - 4, 20, 8, 100);
         g.fillRect(24, 66, W_ - 48, 7);
-        g.strokeStyle = '#cfe0df66';
-        g.lineWidth = 1;
-        g.beginPath();
-        g.moveTo(98, 78);
-        for (const [x, y] of [
-          [112, 92],
-          [108, 104],
-          [122, 116]
-        ])
-          g.lineTo(x, y);
-        g.moveTo(112, 92);
-        g.lineTo(136, 84);
-        g.stroke();
+        hitGlass(g, W_ / 2 + 4, 73, W_ / 2 - 30, 45, 31, 0, 2);
         bx(22, 138, W_ - 44, 62, 0);
       } else {
         for (const [x, y, w, h] of [

@@ -1168,11 +1168,10 @@ function wallWindow(k, x, kind, col, frame = '#3f2c20') {
     for (let y = 9; y < 32; y += P(7, 9))
       k.tilt(x + 12, y + 2, N(-0.12, 0.12), () => B(-17, -2, 34, 4.4, P('#6a5a3e', '#5a4832', '#7a6646')));
   if (kind === 'cracked') {
-    const a = x + N(4, 9),
-      b = N(13, 18);
-    for (let i = 0; i < 6; i++)
-      L('#eef3f3bb', 0.6, a, b, a + Math.cos(i * 1.05) * N(3, 7), b + Math.sin(i * 1.05) * N(2, 6));
-    k.Y('#10161a', x + 14, 23, x + 22, 23, x + 21, 30, x + 17, 27);
+    // a sash at a time: glass does not crack across the bars
+    const a = N(1, 900);
+    hitGlass(g, x, 10, 11, 10, a, 0, 0.8);
+    hitGlass(g, x + 13, 22, 11, 11, a + 5, 1, 0.8);
   }
   if (kind === 'taped') L('#c4b794', 2, x, 10, x + 24, 33), L('#c4b794', 2, x + 24, 10, x, 33);
   if (kind === 'paper') {
