@@ -1,5 +1,5 @@
 // Slack Water: how badly it is going, seen from inside. Blood runs down the glass while you bleed, closes in from the edges as you fail, and your own pulse gets loud.
-const GV_ = { s: 0, b: 0, hit: 0, t: 0, beat: 0, bt: 0, n: 0, drips: [], wet: null, lay: null, made: 0 };
+const GV_ = { s: 0, w: 0, b: 0, hit: 0, t: 0, beat: 0, bt: 0, n: 0, drips: [], wet: null, lay: null, made: 0 };
 const lifeOf = () =>
   Math.min(
     ...['head', 'torso'].map(k => {
@@ -7,6 +7,21 @@ const lifeOf = () =>
       return clamp(L.w > 0 ? 0.5 + (0.5 * L.w) / LMAX(k) : (0.5 * L.hp) / LMAX(k), 0, 1);
     })
   ); // 1 whole, .5 the grey is gone, 0 dead
+// What starts the heartbeat, and the dark edges that go with it: a head or torso that is injured and low, or food, water or rest about to run out.
+// A sound part never does, however little is left of it, and nor do arms and legs.
+const PULSE = { part: 0.4, full: 0.1, need: 15, least: 0.35, needMost: 0.55 }; // shares of an injured part; percent of a need; how hard it beats, 0 to 1
+const woundPulse = () =>
+    Math.max(
+      ...['head', 'torso'].map(k => {
+        const f = G.limb[k].hp / LMAX(k);
+        if (isWhite(k) || f >= PULSE.part) return 0;
+        return PULSE.least + (1 - PULSE.least) * clamp((PULSE.part - f) / (PULSE.part - PULSE.full), 0, 1);
+      })
+    ),
+  needPulse = () => {
+    const n = Math.min(G.food, G.water, G.rest);
+    return n > PULSE.need ? 0 : PULSE.least + (PULSE.needMost - PULSE.least) * clamp(1 - n / PULSE.need, 0, 1);
+  };
 function goreLayers() {
   // three frames of blood, each thicker than the last, painted once in small slices while nothing else is going on
   if (GV_.made) return;
@@ -111,37 +126,26 @@ const newDrip = (x, y, big = 1) => {
     len: R(0.18, 0.75)
   });
 };
-function heartSound(s) {
-  if (AC?.state !== 'running' || !G.vol) return;
-  const t = AC.currentTime,
-    v = 0.35 + s * 0.75;
-  for (const [d, f, a] of [
-    [0, 62, 1],
-    [0.17 - s * 0.035, 50, 0.74]
-  ]) {
-    layerT(t + d, f, 0.15, a * v, 'sine', f * 0.62);
-    layerT(t + d, f * 1.98, 0.06, a * v * 0.3, 'sine', f * 1.2);
-    layerN(t + d, 140, 0.07, a * v * 0.5, 'lowpass');
-  }
-  if (s > 0.6) padBuzz(22);
-}
 {
   stepWorld.after(dt => {
     if (!G || (SCH_() && !G.limb)) return;
-    const l = lifeOf(),
-      want = clamp((0.62 - l) / 0.5, 0, 1),
-      V = GV_;
-    V.s += (want - V.s) * Math.min(1, dt * (want > V.s ? 5 : 1.2));
+    const wound = woundPulse(),
+      want = Math.max(wound, needPulse()),
+      V = GV_,
+      ease = (v, to) => v + (to - v) * Math.min(1, dt * (to > v ? 5 : 1.2));
+    V.s = ease(V.s, want);
+    V.w = ease(V.w, wound); // blood on the glass is for wounds, not for thirst
     V.b = clamp((G.bleed || 0) / 4, 0, 1);
     V.hit = Math.max(0, V.hit - dt * 0.7);
     V.bt = Math.max(0, V.bt - dt * 3.4);
-    if ((V.s > 0.02 || V.b > 0 || V.hit > 0) && !V.made) goreLayers();
-    if (V.s > 0.16 && !G.dead) {
+    if ((V.w > 0.02 || V.b > 0 || V.hit > 0) && !V.made) goreLayers();
+    if (want > 0 && V.s > 0.16 && !G.dead) {
       V.beat -= dt;
       if (V.beat <= 0) {
         V.beat = 60 / (58 + V.s * 74);
         V.bt = 1;
-        heartSound(V.s);
+        eventBus.emit('audio:event', { name: 'player:heartbeat', severity: V.s });
+        if (V.s > 0.6) padBuzz(22);
       }
     } else V.beat = 0;
     if (V.b > 0 && (V.n -= dt * (1.2 + V.b * 5.5)) < 0) {
@@ -184,7 +188,7 @@ function heartSound(s) {
     }
   };
   startWorld.after(() => {
-    Object.assign(GV_, { s: 0, b: 0, hit: 0, bt: 0, drips: [] });
+    Object.assign(GV_, { s: 0, w: 0, beat: 0, b: 0, hit: 0, bt: 0, drips: [] });
     GV_.wet = null;
   });
 }
@@ -193,7 +197,8 @@ function goreDraw() {
   if (!G || G.dead || (!(SET.blood ?? 1) && V.s < 0.02)) return;
   const s = V.s,
     beat = calm ? 0.4 : V.bt ** 1.6,
-    a = Math.max(s, V.hit * 0.7, V.b * 0.42);
+    a = Math.max(s, V.hit * 0.7, V.b * 0.42),
+    blood = Math.max(V.w, V.hit * 0.7, V.b * 0.42);
   if (a > 0.01) {
     // the edges close in
     const r = Math.hypot(vw, vh) / 2,
@@ -209,13 +214,13 @@ function goreDraw() {
       X.fillRect(0, 0, vw, vh);
     }
   }
-  if ((SET.blood ?? 1) && V.lay && a > 0.03) {
+  if ((SET.blood ?? 1) && V.lay && blood > 0.03) {
     X.imageSmoothingEnabled = true;
     const z = 1 + (calm ? 0 : beat * 0.012 * s),
       w = vw * z,
       h = vh * z;
     for (let i = 0; i < 3; i++) {
-      const o = clamp(a * 3.3 - i * 0.95, 0, 1) * (0.78 + 0.22 * beat * s);
+      const o = clamp(blood * 3.3 - i * 0.95, 0, 1) * (0.78 + 0.22 * beat * s);
       if (o < 0.02) continue;
       X.globalAlpha = o;
       X.drawImage(V.lay[i], (vw - w) / 2, (vh - h) / 2, w, h);

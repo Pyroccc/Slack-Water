@@ -1473,6 +1473,48 @@ const tests = {
     if (!/hold Z\./.test(r[0]) || !/hold N\./.test(r[1])) throw new Error(r.join(' | '));
   },
 
+  'the heartbeat is for a low injured head or torso, or a need about to run out': page =>
+    page.evaluate(() => {
+      running = false;
+      let beats = 0;
+      const hear = d => { if (d.name === 'player:heartbeat') beats++; },
+        bad = [];
+      eventBus.on('audio:event', hear);
+      ents = [];
+      const tryIt = (why, want, set, blood = want) => {
+        for (const k in LIMB) Object.assign(G.limb[k], { w: LMAX(k), hp: LMAX(k), y: 60 });
+        Object.assign(G, { food: 80, water: 80, rest: 80, bleed: 0, ps: 100, silt: 0, turn: 0, nextTurn: 900 });
+        Object.assign(GV_, { s: 0, w: 0, beat: 0, hit: 0 });
+        const part = (k, sound, f) => Object.assign(G.limb[k], sound ? { w: LMAX(k) * f } : { w: 0, hp: LMAX(k) * f });
+        beats = 0;
+        set(part);
+        for (let i = 0; i < 40; i++) stepWorld(0.05);
+        if (beats > 0 !== want) bad.push(`${why}: ${beats} beats`);
+        if (GV_.s > 0.02 !== want) bad.push(`${why}: edges at ${GV_.s.toFixed(2)}`);
+        if (GV_.w > 0.02 !== blood) bad.push(`${why}: blood at ${GV_.w.toFixed(2)}`);
+      };
+      tryIt('all well', false, () => {});
+      for (const k of ['head', 'torso']) {
+        tryIt(`sound ${k} at 3%`, false, p => p(k, 1, 0.03));
+        tryIt(`injured ${k} at 100%`, false, p => p(k, 0, 1));
+        tryIt(`injured ${k} at 45%`, false, p => p(k, 0, 0.45));
+        tryIt(`injured ${k} at 35%`, true, p => p(k, 0, 0.35));
+      }
+      tryIt('arms and legs ruined', false, p => { p('arms', 0, 0.05); p('legs', 0, 0.05); });
+      for (const k of ['food', 'water', 'rest']) {
+        tryIt(`${k} at 20`, false, () => (G[k] = 20));
+        tryIt(`${k} at 10`, true, () => (G[k] = 10), false);
+      }
+      // made sound again, it stops at once
+      tryIt('mending', true, p => p('torso', 0, 0.2));
+      G.limb.torso.w = LMAX('torso') * 0.1;
+      beats = 0;
+      for (let i = 0; i < 40; i++) stepWorld(0.05);
+      if (beats) bad.push('still beating once sound again');
+      eventBus.off('audio:event', hear);
+      if (bad.length) throw new Error(bad.join('; '));
+    }),
+
   'taking a thing apart still breaks it into pieces': async page => {
     const r = await page.evaluate(() => [shatter.length, String(shatter).includes('wait'), typeof breakNeedle]);
     if (r[0] < 2 || !r[1] || r[2] !== 'function') throw new Error(JSON.stringify(r));

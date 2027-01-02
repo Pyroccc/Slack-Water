@@ -1,5 +1,20 @@
 // Slack Water: what things sound like when play only says that they happened. Nothing here changes the game; a name with no sound is silent.
 const audioMap = {
+  'player:heartbeat': {
+    reach: 1,
+    play: (t, v, d) => {
+      const s = clamp(d.severity || 0, 0, 1),
+        a = (0.35 + s * 0.75) * v;
+      for (const [at, f, n] of [
+        [0, 62, 1],
+        [0.17 - s * 0.035, 50, 0.74]
+      ]) {
+        layerT(t + at, f, 0.15, a * n, 'sine', f * 0.62);
+        layerT(t + at, f * 1.98, 0.06, a * n * 0.3, 'sine', f * 1.2);
+        layerN(t + at, 140, 0.07, a * n * 0.5, 'lowpass');
+      }
+    }
+  },
   'creature:venom_windup': {
     reach: 620,
     play: (t, v) => {
@@ -25,5 +40,5 @@ const audioMap = {
 eventBus.on('audio:event', d => {
   const s = audioMap[d?.name];
   if (!s || AC?.state !== 'running' || !G?.vol) return;
-  s.play(AC.currentTime + 0.004, clamp(1.1 - (d.distance || 0) / s.reach, 0.04, 1) * (d.hit_player ? 1.5 : 1));
+  s.play(AC.currentTime + 0.004, clamp(1.1 - (d.distance || 0) / s.reach, 0.04, 1) * (d.hit_player ? 1.5 : 1), d);
 });
