@@ -328,18 +328,28 @@ function veilShade(x, y, drop) {
 }
 const VHEADS = {};
 const veilHeads = n =>
-  // where each head sits, back to front: [angle, how far out, how high, size, which picture, whether it rolls]
+  // each head, back to front: [which picture, whether it rolls and when, then x, y, height and size standing, then broken up].
+  // Standing, three even rings of like-sized heads make a low round dome
   (VHEADS[n] ??= Array.from({ length: n }, (_, i) => {
-    const u = i / (n - 1);
+    const low = Math.round(n * 0.48),
+      mid = Math.round(n * 0.36),
+      [k, m, out, up] =
+        i < low
+          ? [i, low, 0.55, 0]
+          : i < low + mid
+            ? [i - low, mid, 0.42, 0.5]
+            : [i - low - mid, n - low - mid, 0.17, 1],
+      a = 0.785 + ((k + up) / m) * 6.2832,
+      u = i / (n - 1),
+      b = i * 2.4,
+      q = (0.2 + 0.46 * (((i * 7) % n) / n)) * (1 - u * u * 0.4);
     return [
-      i * 2.4,
-      (0.2 + 0.46 * (((i * 7) % n) / n)) * (1 - u * u * 0.4),
-      u,
-      (1.45 - u * 0.5) * (0.82 + (i % 4) * 0.12),
       i % 6,
-      i % 2 && u < 0.8
+      i % 2 && up < 1 ? i * 0.255 : 0,
+      [Math.cos(a) * out, Math.sin(a) * out, up, 1.12 + (i % 3) * 0.04],
+      [Math.cos(b) * q, Math.sin(b) * q, u, (1.45 - u * 0.5) * (0.82 + (i % 4) * 0.12)]
     ];
-  }).sort((a, b) => Math.sin(a[0] + 0.785) * a[1] - Math.sin(b[0] + 0.785) * b[1]));
+  }).sort((a, b) => a[2][0] + a[2][1] + a[2][2] * 0.2 - b[2][0] - b[2][1] - b[2][2] * 0.2));
 function veilArt(v) {
   if (!REELS.veil) return;
   const b = iso(v.x, v.y),
@@ -351,7 +361,7 @@ function veilArt(v) {
   const t = calm ? 0 : tick,
     ph = v.ph || 0,
     s = v.st ? smooth(0, 1.6, v.T - v.l) : 0, // how far it has come apart
-    tall = 122 - 84 * s,
+    tall = 46 - 8 * s,
     wide = 1 + 0.32 * s,
     near = smooth(v.r - 12, v.r + 46, hyp(v.x - G.x, v.y - G.y)),
     al = v.k * (0.42 + 0.58 * near), // thinner round you, so you can still see
@@ -380,20 +390,19 @@ function veilArt(v) {
       0.2
     );
   }
-  for (const [a0, out, u, size, i, roll] of veilHeads([11, 16, 21][LV])) {
-    const c = roll ? (t * 0.055 + a0 * 0.1063 + ph) % 1 : 0.5, // neighbours take turns, so the bank as a whole stays put
-      a = a0 + Math.sin(t * 0.11 + a0) * 0.06,
-      q = v.r * out * wide,
+  for (const [i, roll, one, two] of veilHeads([11, 16, 21][LV])) {
+    const [dx, dy, u, size] = one.map((q, j) => q + (two[j] - q) * s),
+      c = roll ? (t * 0.055 + roll + ph) % 1 : 0.5, // neighbours take turns, so the bank as a whole stays put
       w = v.r * size * (roll ? 0.86 + 0.28 * c : 1) * (1 - 0.14 * s);
     head(
       i,
-      v.x + Math.cos(a) * q,
-      v.y + Math.sin(a) * q,
-      20 + u * tall + (c - 0.5) * 24,
+      v.x + dx * v.r * wide,
+      v.y + dy * v.r * wide,
+      20 + u * tall + (c - 0.5) * (12 + 12 * s),
       w,
       w * (0.92 - 0.2 * s),
       (roll ? Math.sin(c * 3.1416) : 1) * (0.6 - 0.14 * u - 0.17 * s) * al,
-      1 - u * 1.3 + Math.cos(a + 0.785) * out * 1.6
+      1 - u * 1.3 + (dx - dy) * 1.13
     ); // paler toward the top left, where the light is
   }
   // grit turning over in it, seen only where the light catches
