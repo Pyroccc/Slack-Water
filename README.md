@@ -109,6 +109,7 @@ Anything caught on purpose goes through `oops(error, where)`, which counts it fo
 | `begin.js` | The Start button's choices: with tutorials, without, and without asking again |
 | `leaf.js` | Doors as things: they swing when leaned on and come apart when shot |
 | `carve.js` | Carved timber, barriers, the mooring, bridge decks and frames of moving things, as data |
+| `boxes.js`, `boxart.js` | Crates, crate rows, supply piles, dumpsters, and the rubble along the edge of the map; the pictures are carved by `tools/art/sculpt/boxes.c` |
 | `timber.js` | Logs and barriers, bridges over the creeks, what an anomaly does to things standing in it, drifting silt, the Stray Charge |
 | `posts.js` | Who works at a base: taking cover, being replaced, and bases that change hands |
 | `moor.js` | The moorings: the crystal machine in every yard, its light, arcs and hum |

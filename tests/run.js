@@ -3791,6 +3791,77 @@ const tests = {
         }
         if (yellow < 150 || gray < 600) throw new Error(`turned ${q}: ${yellow} yellow, ${gray} gray`);
       }
+    }),
+  'crates, rows, piles and dumpsters are painted from their pictures, to the size of what you bump into': page =>
+    page.evaluate(() => {
+      for (const k in BOXART) if (!CAST[k].im) throw new Error('no picture for ' + k);
+      // the solid part of a picture, in world pixels from its middle, against the corners of the box on the ground
+      const cv_ = document.createElement('canvas'),
+        g = cv_.getContext('2d', { willReadFrequently: true }),
+        spread = n => {
+          const [ox, oy, w, h] = CAST[n],
+            im = CAST[n].im,
+            z = im.width / w;
+          cv_.width = im.width;
+          cv_.height = im.height;
+          g.drawImage(im, 0, 0);
+          const d = g.getImageData(0, 0, im.width, im.height).data;
+          let l = 1e9, r = -1e9, b = -1e9;
+          for (let y = 0; y < im.height; y++)
+            for (let x = 0; x < im.width; x++)
+              if (d[(y * im.width + x) * 4 + 3] > 245) {
+                l = Math.min(l, x / z - ox);
+                r = Math.max(r, x / z - ox);
+                b = Math.max(b, y / z - oy);
+              }
+          return [l, r, b];
+        },
+        fits = (n, w, h) => {
+          const [l, r, b] = spread(n),
+            want = [-((w + h) * K) / 2, ((w + h) * K) / 2, ((w + h) * K) / 4];
+          [l, r, b].forEach((v, i) => {
+            if (Math.abs(v - want[i]) > 4) throw new Error(`${n}: ${v.toFixed(1)} where ${want[i].toFixed(1)} is bumped into`);
+          });
+        };
+      for (let i = 0; i < 2; i++) {
+        fits('pile' + i, 46, 30);
+        for (const [n, l] of [['row', 46], ['rowl', 58]]) {
+          fits(n + 'x' + i, l, 15);
+          fits(n + 'y' + i, 15, l);
+        }
+      }
+      for (const [n, l] of [['bin', 44], ['binl', 58]]) {
+        fits(n + 'x', l, 15);
+        fits(n + 'y', 15, l);
+      }
+      for (let i = 0; i < 3; i++) fits('pine' + i, 24, 24);
+      // every one in the street finds its picture, and a broken row is gone
+      const asked = new Set(), c0 = cast;
+      cast = (n, ...a) => (asked.add(n), c0(n, ...a));
+      const L0 = LITO;
+      LITO = [1, 1, 1];
+      try {
+        for (const s of solids)
+          if (s.x > OX && s.x < W && (['crate', 'bin'].includes(s.cv) || s.pr === 'pile') && !isRural(...cellOf(s.x, s.y))) {
+            asked.clear();
+            drawLow0({ k: s.cv ? 'cv' : 'pr', s, x: s.x, y: s.y, w: s.w, h: s.h });
+            if (![...asked].some(n => BOXART[n])) throw new Error('painted the old way: ' + (s.cv || s.pr) + ' ' + s.w + 'x' + s.h);
+          }
+        const s = ROWB.find(s => s.cv === 'crate');
+        s.gone = 1;
+        asked.clear();
+        drawCover({ s, x: s.x, y: s.y, w: s.w, h: s.h }, [1, 1, 1]);
+        s.gone = 0;
+        if (asked.size) throw new Error('a broken row is still drawn');
+        for (const v of [0, 1, 2]) {
+          asked.clear();
+          drawBreak(CRATES.find(c => c.v === v));
+          if (![...asked].some(n => BOXART[n])) throw new Error('crate ' + v + ' painted the old way');
+        }
+      } finally {
+        LITO = L0;
+        cast = c0;
+      }
     })
 };
 
