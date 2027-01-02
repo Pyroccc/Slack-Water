@@ -604,7 +604,7 @@ const finish = hookable(function finish(sx, sy) {
   }
   if (reload > 0 && running) {
     const g = gun(),
-      full = jammed ? 1.1 : reloadT(g),
+      full = RL?.T || reloadT(g),
       o = iso(G.x, G.y, 28 + stairLift(G.x, G.y)),
       px = vw / 2 + (o[0] - sx) * zoom,
       py = vh / 2 + (o[1] - sy) * zoom;

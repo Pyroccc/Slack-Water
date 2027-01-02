@@ -164,6 +164,7 @@ Anything caught on purpose goes through `oops(error, where)`, which counts it fo
 | `body.js`, `rush.js`, `elite.js`, `rider.js`, `raids.js` | People and creatures making room for each other; red-flash charges; Elite Guards; hog riders; base raids |
 | `rural.js`, `town.js`, `edge.js`, `roofs.js`, `spray.js`, `doors.js` | Country lanes; the city's crooked streets; land past the map; roofs; graffiti; doors |
 | `snagart.js`, `water.js`, `rain.js`, `sky.js`, `steel.js`, `cool.js` | Anomaly art, water, rain and its song, birds and sky, metal, extra detail |
+| `reload.js` | Every reload: one plan for where the gun tips, what each hand does, when rounds go in and when each sound is due |
 | `clack.js`, `attach.js`, `wreck.js`, `moments.js` | Reload sounds; silencers and scopes; breakable scenery; holstering, job-done and level-up moments |
 | `idle.js`, `undo.js`, `worn.js`, `handy.js`, `guide.js` | What people do at base; taking apart and leader quests; loot screen equipment; menu habits; tutorial highlights |
 | `codex.js`, `mirror.js`, `bits.js`, `load.js`, `news.js` | Lore finds, the look editor, flying parts, loading, patch notes |
