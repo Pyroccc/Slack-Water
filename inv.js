@@ -449,9 +449,9 @@ const slotOk = (id, i) =>
               ? i.drift || i.hide
               : id === 'dtool'
                 ? i.k === 'dtool'
-              : id[0] === 'q'
-                ? !i.id && ['med', 'food', 'gear'].includes(ITEMS[i.k]?.t)
-                : id === 'ground';
+                : id[0] === 'q'
+                  ? !i.id && ['med', 'food', 'gear'].includes(ITEMS[i.k]?.t)
+                  : id === 'ground';
 function move(x, y) {
   drag.x = x;
   drag.y = y;

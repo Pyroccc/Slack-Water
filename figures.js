@@ -1221,7 +1221,15 @@ function figure_(x, y, o) {
     const B = o.bash,
       gq = (f, r, u) => Q(f + hunch * 0.6, r, u + H - 27 - fl * 4 + cr * 3);
     if (o.reload && !B) [h1, h2] = reloadHold(o.reload, gq, Q, H, L, o.gun, +o.aim || 0);
-    else [h1, h2] = gunShape(B ? (f, r, u) => gq(...swung(B, f, r, u)) : gq, o.gun, L, B ? 1 : o.aim, B ? 0 : o.rec || 0, 0);
+    else
+      [h1, h2] = gunShape(
+        B ? (f, r, u) => gq(...swung(B, f, r, u)) : gq,
+        o.gun,
+        L,
+        B ? 1 : o.aim,
+        B ? 0 : o.rec || 0,
+        0
+      );
   } else {
     const g = Math.sin(tick * 1.1 + (o.seed || 0));
     h1 = o.role === 'trader' ? Q(11, 4, H + 6 + g) : Q(2.6 + sw * 0.6, 9.6, H - 4.4 + Math.abs(sw) * 0.3);

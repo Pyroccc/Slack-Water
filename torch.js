@@ -14,10 +14,11 @@ Object.assign(ITEMS, {
     kg: 0.2,
     val: 60,
     t: 'gear',
-    d: 'D cells, taped in a pair. One pack fills a flashlight for 20 hours of light. Too small to run a suit.'
+    d: 'D cells, taped in a pair. One pack fills a flashlight for 20 hours of light, or a disassembly tool. Too small to run a suit.'
   }
 });
-DOES.batt = 'Recharges your flashlight. One pack is a full charge. It does not fit exosuits or power armor.';
+DOES.batt =
+  'Recharges your flashlight. One pack is a full charge. Fills a disassembly tool too. It does not fit exosuits or power armor.';
 SIZE.batt = [1, 1];
 MATK.batt = 'metal';
 ART.batt = () =>
