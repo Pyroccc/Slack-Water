@@ -272,6 +272,7 @@ Object.assign(ACT, {
   },
   set(k, v) {
     SET[k] = k === 'bright' || k === 'gfx' ? +v : SET[k] ? 0 : 1;
+    if (k === 'flash' || k === 'shake') SET.own = 1;
     saveSettings();
     document.body.classList.toggle('lefty', !!SET.lefty);
     document.documentElement.classList.toggle('lefty', !!SET.lefty);

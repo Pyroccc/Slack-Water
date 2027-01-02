@@ -1432,6 +1432,49 @@ const tests = {
       ok(!skyFlash, 'it flashed with lightning off');
     }),
 
+  'the Turn stays out of the room you are in, and moves on a device that asks for less motion': async page => {
+    for (const less of [false, true]) {
+      if (less) {
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+        await page.reload();
+        await page.waitForTimeout(1200);
+        await page.evaluate(() => { endSplash(); SET.tips = 0; SET.ask = 0; $('#start').click(); $('#tipok')?.click(); });
+        await page.waitForTimeout(1800);
+      }
+      const r = await page.evaluate(() => {
+        running = false;
+        const hall = HQ[G.f].rooms.find(r => !r.fl), W_ = cv.width, H_ = cv.height;
+        [G.x, G.y] = [hall.x + hall.w / 2, hall.y + hall.h * 0.6];
+        [camx, camy] = [G.x, G.y];
+        G.turn = 2;
+        G.nextTurn = 70;
+        skyFlash = 0;
+        draw();
+        // the storm alone, over plain grey
+        const sky = at => {
+          const was = tick;
+          tick = at;
+          X.setTransform(1, 0, 0, 1, 0, 0);
+          X.globalAlpha = 1;
+          X.globalCompositeOperation = 'source-over';
+          X.fillStyle = '#808080';
+          X.fillRect(0, 0, W_, H_);
+          X.setTransform(dpr, 0, 0, dpr, 0, 0);
+          turnSky();
+          tick = was;
+          return X.getImageData(0, 0, W_, H_).data;
+        };
+        const a = sky(100), b = sky(101), p = iso(G.x, G.y), me = ((M0[2] + p[1] * M0[0]) | 0) * W_ + ((M0[1] + p[0] * M0[0]) | 0);
+        let moved = 0;
+        for (let i = 0; i < a.length; i += 404) if (Math.abs(a[i] - b[i]) > 3) moved++;
+        return { calm, moved: moved / (a.length / 404), room: [...a.slice(me * 4, me * 4 + 3)] };
+      });
+      if (r.calm !== less) throw new Error('the setting did not take');
+      if (r.room.some(v => v !== 128)) throw new Error('the storm is in the hall: ' + r.room);
+      if (r.moved < 0.1) throw new Error(`it stands still${less ? ' with less motion' : ''}: ${r.moved}`);
+    }
+  },
+
   'rain, night and the Turn': async page => {
     await page.evaluate(() => { G.wx.rain = 1; G.wx.rt = 1; G.t = 1400; });
     await page.waitForTimeout(1500);
