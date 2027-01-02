@@ -121,62 +121,6 @@ const sign_ = (a, b, z0, z1, t, col, L, bg = '#1c1715') => {
 };
 const PROPS = {
   nil() {},
-  front(x, y, w, h, s, L) {
-    const st = '#a49c8c',
-      f = y + h;
-    if (s.v === 'marquee') {
-      for (const a of [10, w - 16]) prism(x + a, y + h - 8, 6, 6, 0, 44, '#3a3432', L);
-      prism(x, y, w, h, 44, 62, '#7e2a1c', L);
-      sign_([x, f + 0.5], [x + w, f + 0.5], 46, 60, s.tx, '#ffe3a4', L, '#5c1c14');
-      prism(x + w / 2 - 9, f - 12, 18, 10, 62, 120, '#7e2a1c', L);
-      for (let i = 0; i < 11; i++) {
-        const p = iso(x + 8 + (i * (w - 16)) / 10, f + 1, 44);
-        X.fillStyle = '#ffd98a';
-        X.beginPath();
-        X.arc(p[0], p[1], 2, 0, 7);
-        X.fill();
-      }
-      return;
-    }
-    prism(x - 6, y, w + 12, h + 6, 0, 5, '#8f897d', L);
-    const n = s.v === 'loggia' ? 6 : 6,
-      H_ = s.v === 'loggia' ? 58 : 74;
-    for (let i = 0; i < n; i++) {
-      const a = x + 6 + (i * (w - 20)) / (n - 1);
-      prism(a, f - 12, 9, 9, 5, H_, '#c0b9aa', L);
-    }
-    if (s.v === 'loggia')
-      for (let i = 0; i < n - 1; i++) {
-        const a = x + 15 + (i * (w - 20)) / (n - 1),
-          b = a + (w - 20) / (n - 1) - 9,
-          p = iso(a, f - 2, H_ - 14),
-          q = iso(b, f - 2, H_ - 14),
-          m = iso((a + b) / 2, f - 2, H_ + 4);
-        X.fillStyle = tint('#17120f', L);
-        X.beginPath();
-        X.moveTo(...iso(a, f - 2, 5));
-        X.lineTo(...p);
-        X.quadraticCurveTo(m[0], m[1], ...q);
-        X.lineTo(...iso(b, f - 2, 5));
-        X.fill();
-      }
-    prism(x - 3, y, w + 6, h, H_, H_ + 15, st, L);
-    sign_([x, f + 0.5], [x + w, f + 0.5], H_ + 1, H_ + 14, s.tx, '#2b231c', L, '#b0a898');
-    if (s.v === 'columns') {
-      const a = iso(x - 3, f, H_ + 15),
-        b = iso(x + w + 3, f, H_ + 15),
-        c = iso(x + w / 2, f, H_ + 38);
-      X.fillStyle = tint('#b5ad9d', L);
-      X.beginPath();
-      X.moveTo(...a);
-      X.lineTo(...b);
-      X.lineTo(...c);
-      X.fill();
-      X.strokeStyle = tint('#6d675c', L);
-      X.lineWidth = 1.4;
-      X.stroke();
-    }
-  },
   sam(x, y, w, h, s, L) {
     prism(x, y, w, h, 0, 16, '#8a8478', L);
     prism(x + 5, y + 5, w - 10, h - 10, 16, 30, '#a29b8d', L);

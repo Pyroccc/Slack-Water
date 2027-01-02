@@ -21,7 +21,7 @@ const SITES = [
     'lot',
     o => {
       o.M(8, 8, 304, 116, 'rpi', 0.3);
-      o.P(92, 125, 136, 26, 'front', 96, { v: 'marquee', tx: 'SAMARITAN' });
+      o.P(92, 125, 136, 26, 'front', 96, { v: 'ward', tx: 'SAMARITAN' });
       o.P(30, 190, 62, 28, 'ambul', 30);
       o.P(220, 226, 62, 28, 'ambul', 30);
       o.car(120, 270);
@@ -171,7 +171,7 @@ const SITES = [
     'campus',
     o => {
       o.M(8, 8, 304, 100, undefined, 0.9);
-      o.P(96, 109, 128, 24, 'front', 96, { v: 'marquee', tx: 'TROY HIGH' });
+      o.P(96, 109, 128, 24, 'front', 96, { v: 'school', tx: 'TROY HIGH' });
       o.P(20, 236, 150, 44, 'bleach', 40);
       o.P(238, 180, 16, 16, 'flagp', 100);
       o.car(230, 270);
@@ -224,7 +224,7 @@ const SITES = [
     'campus',
     o => {
       o.M(8, 8, 304, 96, 'rpi', 0.9);
-      o.P(100, 105, 120, 24, 'front', 96, { v: 'marquee', tx: 'TAMARAC' });
+      o.P(100, 105, 120, 24, 'front', 96, { v: 'school', tx: 'TAMARAC' });
       o.P(150, 230, 150, 44, 'bleach', 40);
       o.P(50, 190, 16, 16, 'flagp', 100);
       o.car(40, 270);
@@ -425,116 +425,6 @@ const drum = (cx, cy, r, z0, z1, c, L, top) => {
   return { a, b, rx, ry };
 };
 const SITEP = {
-  wtower(x, y, w, h, s, L) {
-    const cx = x + w / 2,
-      cy = y + h / 2,
-      B = '#4d97c9',
-      top = 150;
-    const leg = (a, b) => {
-      prism(x + a - 5, y + b - 5, 10, 10, 0, 5, '#8a8478', L);
-      const f = iso(x + a, y + b, 5),
-        t = iso(cx + (a - w / 2) * 0.62, cy + (b - h / 2) * 0.62, top + 6);
-      stk(L, '#5fa3cf', 4.6, [f, t]);
-    };
-    leg(4, 4);
-    leg(w - 4, 4);
-    leg(4, h - 4);
-    for (const z of [52, 100]) {
-      const k = 1 - (0.38 * z) / top,
-        P = [
-          [-1, -1],
-          [1, -1],
-          [1, 1],
-          [-1, 1],
-          [-1, -1]
-        ].map(([a, b]) => iso(cx + a * (w / 2 - 4) * k, cy + b * (h / 2 - 4) * k, z));
-      stk(L, '#4a86b0', 2.2, P);
-    }
-    drum(cx, cy, 9, 0, top + 4, '#5b9ec8', L);
-    leg(w - 4, h - 4);
-    const c = iso(cx, cy, 190),
-      R1 = 66,
-      R2 = 45,
-      g = X.createRadialGradient(c[0] - 24, c[1] - 20, 6, c[0], c[1], 78);
-    g.addColorStop(0, tint('#a9dcf6', L, 1.15));
-    g.addColorStop(0.4, tint(B, L, 1.1));
-    g.addColorStop(1, tint('#1d4a6e', L, 0.75));
-    X.fillStyle = g;
-    X.strokeStyle = tint('#143248', L);
-    X.lineWidth = 1.6;
-    X.beginPath();
-    X.moveTo(c[0] - R1, c[1]);
-    X.bezierCurveTo(c[0] - R1, c[1] - R2 * 1.25, c[0] + R1, c[1] - R2 * 1.25, c[0] + R1, c[1]);
-    X.bezierCurveTo(c[0] + R1 * 0.96, c[1] + R2 * 0.8, c[0] + 22, c[1] + R2, c[0] + 11, c[1] + R2 + 9);
-    X.lineTo(c[0] - 11, c[1] + R2 + 9);
-    X.bezierCurveTo(c[0] - 22, c[1] + R2, c[0] - R1 * 0.96, c[1] + R2 * 0.8, c[0] - R1, c[1]);
-    X.fill();
-    X.stroke();
-    X.strokeStyle = tint('#2f6d97', L);
-    X.lineWidth = 3;
-    X.beginPath();
-    X.ellipse(c[0], c[1] + 2, R1, 15, 0, 0, 3.1416);
-    X.stroke();
-    X.strokeStyle = tint('#dff2fb', L, 0.9);
-    X.lineWidth = 1.2;
-    X.beginPath();
-    X.ellipse(c[0], c[1] - 3, R1, 15, 0, 0.1, 3.04);
-    X.stroke();
-    X.fillStyle = tint('#8a4a26', L);
-    X.globalAlpha = 0.5;
-    for (const [a, b, q] of [
-      [-42, 12, 16],
-      [-18, 20, 20],
-      [9, 19, 13],
-      [33, 15, 19],
-      [50, 8, 10]
-    ])
-      X.fillRect(c[0] + a, c[1] + b, 2.2, q);
-    X.globalAlpha = 1;
-    stk(L, '#6d7f8a', 1.6, [iso(cx, cy, 236), [c[0], c[1] - R2 - 12]]);
-    X.fillStyle = '#ff5a3a';
-    X.beginPath();
-    X.arc(c[0], c[1] - R2 - 14, 2.6, 0, 7);
-    X.fill();
-  },
-  stack(x, y, w, h, s, L) {
-    const cx = x + w / 2,
-      cy = y + h / 2;
-    prism(x, y, w, h, 0, 14, '#6d5c50', L);
-    const a = iso(cx, cy, 14),
-      b = iso(cx, cy, 206),
-      g = X.createLinearGradient(a[0] - 20, 0, a[0] + 20, 0);
-    g.addColorStop(0, tint('#7a4636', L, 0.9));
-    g.addColorStop(0.35, tint('#95584a', L, 1.15));
-    g.addColorStop(1, tint('#4d2a22', L, 0.7));
-    X.fillStyle = g;
-    X.beginPath();
-    X.moveTo(a[0] - 19, a[1]);
-    X.lineTo(b[0] - 11, b[1]);
-    X.lineTo(b[0] + 11, b[1]);
-    X.lineTo(a[0] + 19, a[1]);
-    X.ellipse(a[0], a[1], 19, 9, 0, 0, 3.1416);
-    X.fill();
-    X.strokeStyle = tint('#2c1712', L);
-    X.lineWidth = 1;
-    for (let i = 1; i < 16; i++) {
-      const k = i / 16,
-        r = 19 - 8 * k,
-        q = a[1] + (b[1] - a[1]) * k;
-      X.beginPath();
-      X.ellipse(a[0], q, r, r * 0.46, 0, 0.1, 3.04);
-      X.stroke();
-    }
-    X.lineWidth = 4;
-    X.strokeStyle = tint('#5c3429', L);
-    X.beginPath();
-    X.ellipse(b[0], b[1], 11, 5, 0, 0, 7);
-    X.stroke();
-    X.fillStyle = '#0c0908';
-    X.beginPath();
-    X.ellipse(b[0], b[1], 8, 3.4, 0, 0, 7);
-    X.fill();
-  },
   gazebo(x, y, w, h, s, L) {
     prism(x, y, w, h, 0, 7, '#8a7a62', L);
     const V = [
@@ -568,15 +458,8 @@ const SITEP = {
       [3, 2, 1.15],
       [2, 1, 0.8]
     ]) {
-      X.fillStyle = tint('#4f6d5c', L, k);
-      X.beginPath();
-      X.moveTo(...E[i]);
-      X.lineTo(...E[j]);
-      X.lineTo(...t);
-      X.fill();
-      X.strokeStyle = tint('#24332b', L);
-      X.lineWidth = 1;
-      X.stroke();
+      pitched(E[i], E[j], t, '#565a4e', L, k, 12); // mason.js
+      flashing(L, '#2c302b', 1, E[i], t, E[j]);
     }
     stk(L, '#c9b48a', 2, [t, [t[0], t[1] - 10]]);
   },
@@ -610,12 +493,7 @@ const SITEP = {
       [a, b, 1.1],
       [b, d, 0.7]
     ]) {
-      X.fillStyle = tint('#6d4436', L, k);
-      X.beginPath();
-      X.moveTo(...p);
-      X.lineTo(...q);
-      X.lineTo(...t);
-      X.fill();
+      pitched(p, q, t, '#5d4a40', L, k, 8);
     }
   },
   bleach(x, y, w, h, s, L) {
@@ -751,12 +629,7 @@ const SITEP = {
       [0, 1, 1.1],
       [1, 2, 0.7]
     ]) {
-      X.fillStyle = tint('#7a3a2c', L, k);
-      X.beginPath();
-      X.moveTo(...e[a]);
-      X.lineTo(...e[b]);
-      X.lineTo(...t);
-      X.fill();
+      pitched(e[a], e[b], t, '#6a4338', L, k, 8);
     }
   },
   trolly(x, y, w, h, s, L) {
@@ -889,29 +762,6 @@ const SITEP = {
     X.beginPath();
     X.arc(c[0], c[1], 6, 0, 7);
     X.fill();
-  },
-  silo(x, y, w, h, s, L) {
-    const cx = x + w / 2,
-      cy = y + h / 2,
-      d = drum(cx, cy, w / 2 - 2, 0, 122, '#8f979a', L);
-    X.strokeStyle = tint('#4d5356', L);
-    X.lineWidth = 0.8;
-    for (let z = 14; z < 120; z += 15) {
-      const p = iso(cx, cy, z);
-      X.beginPath();
-      X.ellipse(p[0], p[1], d.rx, d.ry, 0, 0.05, 3.09);
-      X.stroke();
-    }
-    X.fillStyle = tint('#a9b2b5', L, 1.1);
-    X.beginPath();
-    X.moveTo(d.b[0] - d.rx, d.b[1]);
-    X.quadraticCurveTo(d.b[0], d.b[1] - 46, d.b[0] + d.rx, d.b[1]);
-    X.ellipse(d.b[0], d.b[1], d.rx, d.ry, 0, 0, 3.1416);
-    X.fill();
-    X.fillStyle = tint('#7a4a2c', L);
-    X.globalAlpha = 0.45;
-    for (const a of [-14, 4, 17]) X.fillRect(d.b[0] + a, d.b[1] + d.ry - 2, 3, 40 + a);
-    X.globalAlpha = 1;
   },
   ambul(x, y, w, h, s, L) {
     prism(x + 4, y + 2, w - 8, h - 4, 2, 7, '#171515', L);

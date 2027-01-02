@@ -322,7 +322,8 @@ function warmUp() {
       () => chunk(best)
     );
     for (const o of best.segs)
-      if (o.z && o.k !== 'gas') {
+      if (o.k === 'gas') WARM.push(() => gasWall(o));
+      else if (o.z) {
         if (o.ey) WARM.push(() => facade(o.k, o.v, o.w, o.z, 0, o.base, o.col, o));
         if (o.ex) WARM.push(() => facade(o.k, o.v, o.h, o.z, 1, o.base, o.col, o));
         WARM.push(() => roof(o));
@@ -335,7 +336,7 @@ function warmUp() {
 
 /* ---------- walls and roofs ---------- */
 const TALL = { bld: 104, mill: 128, wall: 50 },
-  STYZ = { rpi: 122, stone: 158, spire: 176 };
+  STYZ = { rpi: 122, stone: 158, spire: 176, theatre: 128 };
 for (const b of blocks) {
   b.segs = [];
   b.sol = [];
@@ -449,6 +450,10 @@ for (const s of solids) {
         ex: i === nx - 1,
         ey: j === ny - 1,
         sty: s.sty,
+        i,
+        j,
+        ni: nx,
+        nj: ny,
         lf,
         base:
           up || lf || (s.b && !s.b.f)
@@ -467,29 +472,6 @@ const mute = (h, k = 1, s = 0.68) => {
     l = c[0] * 0.32 + c[1] * 0.54 + c[2] * 0.14;
   return `rgb(${c.map((v, i) => Math.min(255, (l + (v - l) * s) * k * [1, 0.97, 0.94][i]) | 0)})`;
 };
-function brick(g, w, h, r, c, dark) {
-  // every brick laid by hand, mortar sunk behind it
-  g.fillStyle = mute(c, 0.5, 0.4);
-  g.fillRect(0, 0, w, h);
-  const P = [0.72, 0.84, 0.92, 1, 1.06, 1.18].map(k => mute(c, k * 0.97));
-  P.push(mute('#4a3f3a', 0.9), mute('#8a7a68', 0.9));
-  let sx = r() * 40,
-    sy = r() * 40;
-  for (let y = 0; y < h; y += 5)
-    for (let x = ((y / 5) % 2) * -5; x < w; x += 10) {
-      const q = r(),
-        m = Math.sin((x + sx) * 0.045) + Math.sin((y + sy) * 0.07 + x * 0.02);
-      g.fillStyle =
-        q < 0.035 ? P[6] : q > 0.975 ? P[7] : P[Math.max(0, Math.min(5, Math.floor(q * 4 + 1.1 + m * 0.7)))];
-      g.fillRect(x + 0.5, y + 0.6, 9.1, 4);
-      if (q > 0.9) {
-        g.fillStyle = '#0b080833';
-        g.fillRect(x + 2 + q * 3, y + 1, 4, 3.4);
-      }
-      g.fillStyle = '#fff1dc12';
-      g.fillRect(x + 0.5, y + 0.6, 9.1, 0.8);
-    }
-}
 function grime(g, w, h, r) {
   for (let i = 0; i < w / 9; i++) {
     const x = r() * w,
@@ -560,7 +542,7 @@ function facade0(k, v, w, h, face, base, col, o) {
   w = Math.round(w);
   if (k === 'hs') return houseFace(o, w, h, face);
   if (k === 'wall' && (base === 'pl' || base === 'win')) return innerWall(w, h, face, base, o); // walls.js
-  if (o?.sty) return grandFace(o.sty, v, w, h, face);
+  if (o?.sty) return grandFace(o.sty, v, w, h, face, o); // mason.js
   return facades([k, v, w, h, face, base, col].join(), () => {
     const r = seeded(v * 991 + w * 7 + face * 53 + 11),
       glow = [],
@@ -821,85 +803,7 @@ function houseFace(o, w, h, face) {
         recess(g, x, y, ww, hh);
       };
       if (st === 'glass') {
-        // the hall on the hill: a cedar hull behind a wall of glass
-        const q = g.createLinearGradient(0, 0, 0, h);
-        q.addColorStop(0, '#2c3d44');
-        q.addColorStop(1, '#141c20');
-        g.fillStyle = q;
-        g.fillRect(0, 0, w, h);
-        const cx = w * (face ? 0.42 : 0.55),
-          hull = () => {
-            g.beginPath();
-            g.moveTo(cx - w * 0.37, h * 0.16);
-            g.bezierCurveTo(cx - w * 0.43, h * 0.62, cx - w * 0.2, h * 0.86, cx, h * 0.87);
-            g.bezierCurveTo(cx + w * 0.2, h * 0.86, cx + w * 0.43, h * 0.62, cx + w * 0.37, h * 0.16);
-            g.closePath();
-          };
-        g.save();
-        hull();
-        g.clip();
-        const p = g.createLinearGradient(cx - w * 0.4, 0, cx + w * 0.4, 0);
-        p.addColorStop(0, '#5e3118');
-        p.addColorStop(0.35, '#b06a34');
-        p.addColorStop(0.6, '#94552a');
-        p.addColorStop(1, '#4a2714');
-        g.fillStyle = p;
-        g.fillRect(0, 0, w, h);
-        for (let y = h * 0.14; y < h * 0.9; y += 4.5) {
-          g.strokeStyle = r() < 0.5 ? '#3a1d0e88' : '#d08a4a44';
-          g.lineWidth = 1.2;
-          g.beginPath();
-          g.moveTo(0, y);
-          g.quadraticCurveTo(cx, y + 15, w, y);
-          g.stroke();
-        }
-        g.restore();
-        glow.push([cx - w * 0.3, h * 0.2, w * 0.6, h * 0.5]);
-        for (let y = h * 0.3; y < h - 50; y += 44) {
-          g.fillStyle = '#0d1214aa';
-          g.fillRect(0, y, w, 5);
-        }
-        g.fillStyle = '#b9d2d822';
-        for (let i = 0; i < 6; i++) {
-          const x = r() * w;
-          g.beginPath();
-          g.moveTo(x, h);
-          g.lineTo(x + 50, 0);
-          g.lineTo(x + 50 + 14 * r(), 0);
-          g.lineTo(x + 14, h);
-          g.fill();
-        }
-        g.strokeStyle = '#8b979a';
-        g.lineWidth = 1.3;
-        for (let x = 0; x <= w; x += 19.4) {
-          g.beginPath();
-          g.moveTo(x, 8);
-          g.lineTo(x, h);
-          g.stroke();
-        }
-        g.lineWidth = 0.8;
-        for (let y = 8; y < h; y += 23) {
-          g.beginPath();
-          g.moveTo(0, y);
-          g.lineTo(w, y);
-          g.stroke();
-        }
-        for (let i = 0; i < 14; i++) {
-          g.fillStyle = '#0a0d0fcc';
-          g.beginPath();
-          const x = Math.floor((r() * w) / 19.4) * 19.4,
-            y = 8 + Math.floor((r() * h) / 23) * 23;
-          g.moveTo(x + 2, y + 2);
-          g.lineTo(x + 17, y + 6);
-          g.lineTo(x + 11, y + 12);
-          g.lineTo(x + 15, y + 21);
-          g.lineTo(x + 4, y + 15);
-          g.fill();
-        }
-        g.fillStyle = '#d3d6d2';
-        g.fillRect(0, 0, w, 8);
-        g.fillStyle = '#8b8f8d';
-        g.fillRect(0, 6, w, 2);
+        hallFront(g, r, w, h, face, glow); // mason.js
         if (door) doorway(g, w, h, '#8f7a5c');
         return;
       }
@@ -912,12 +816,7 @@ function houseFace(o, w, h, face) {
               ? '#5e4a42'
               : ['#7a4a3a', '#6b5a48', '#84604a', '#5c4a4a', '#6f4238'][s.v];
       brick(g, w, h, r, col);
-      if (st === 'brick' && s.v === 1) {
-        for (let y = 0; y < h; y += 6) {
-          g.fillStyle = y % 12 ? '#8a8574' : '#7f7a6a';
-          g.fillRect(0, y, w, 5.2);
-        }
-      } // painted clapboard
+      if (st === 'brick' && s.v === 1) clapboard(g, w, h, r);
       const g0 = h - 52;
       for (let f = 0; g0 - f * 46 > 24; f++) {
         const y = g0 - 34 - f * 46;
@@ -962,15 +861,7 @@ function houseFace(o, w, h, face) {
           g.stroke();
           glow.push([9, h - 37, w - 18, 26]);
         }
-        for (let x = 0; x < w; x += 9) {
-          g.fillStyle = (x / 9) % 2 ? c : '#b7ab92';
-          g.beginPath();
-          g.moveTo(x, h - 52);
-          g.lineTo(x + 9, h - 52);
-          g.lineTo(x + 9, h - 42);
-          g.quadraticCurveTo(x + 4.5, h - 37, x, h - 42);
-          g.fill();
-        }
+        awning(g, w, h - 52, c, r);
       } else if (!door) {
         const n = Math.max(1, Math.floor(w / 38)),
           cw = w / n;
@@ -1013,103 +904,6 @@ function houseFace(o, w, h, face) {
     return { c, glow };
   });
 }
-function grandFace(sty, v, w, h, face) {
-  return facades(['gr', sty, v, w, h, face].join(), () => {
-    const r = seeded(w * 13 + face * 7 + 5),
-      glow = [];
-    return {
-      glow,
-      c: paint(w, h, FQ, g => {
-        if (sty === 'rpi') {
-          brick(g, w, h, r, '#84503c');
-          g.fillStyle = '#a99e8a';
-          g.fillRect(0, h - 22, w, 22);
-          g.fillStyle = '#0002';
-          for (let x = 0; x < w; x += 18) g.fillRect(x, h - 22, 1, 22);
-          for (let y = 20; y < h - 40; y += 40)
-            for (let x = 7; x < w - 16; x += 26) {
-              g.fillStyle = '#b3a893';
-              g.fillRect(x - 3, y - 5, 20, 5);
-              g.fillRect(x - 3, y + 26, 20, 4);
-              g.fillStyle = '#141a1d';
-              g.fillRect(x, y, 14, 26);
-              g.fillStyle = '#33464c';
-              for (let a = 0; a < 2; a++)
-                for (let b = 0; b < 3; b++) if (r() < 0.8) g.fillRect(x + 1 + a * 6.5, y + 1 + b * 8.4, 5.6, 7.4);
-              if (r() < 0.1) glow.push([x + 1, y + 1, 12, 24]);
-            }
-          g.fillStyle = '#5f8073';
-          g.fillRect(0, 0, w, 9);
-          g.fillStyle = '#86a898';
-          g.fillRect(0, 0, w, 2.5);
-        } else {
-          g.fillStyle = '#7f7a70';
-          g.fillRect(0, 0, w, h);
-          for (let y = 0; y < h; y += 13)
-            for (let x = ((y / 13) % 2) * -14; x < w; x += 28) {
-              g.fillStyle = ['#0000001c', '#ffffff12', '#00000008', '#6a553a1c'][Math.floor(r() * 4)];
-              g.fillRect(x + 0.6, y + 0.6, 27, 12);
-            }
-          g.strokeStyle = '#0000003a';
-          g.lineWidth = 0.8;
-          for (let y = 0; y < h; y += 13) {
-            g.beginPath();
-            g.moveTo(0, y);
-            g.lineTo(w, y);
-            g.stroke();
-          }
-          if (sty === 'spire') {
-            const x = w / 2;
-            g.fillStyle = '#161317';
-            for (const y of [26, 74]) {
-              g.beginPath();
-              g.moveTo(x - 7, y + 30);
-              g.lineTo(x - 7, y + 8);
-              g.quadraticCurveTo(x, y - 6, x + 7, y + 8);
-              g.lineTo(x + 7, y + 30);
-              g.fill();
-            }
-            g.fillStyle = '#4a2f22';
-            g.beginPath();
-            g.moveTo(x - 11, h);
-            g.lineTo(x - 11, h - 30);
-            g.quadraticCurveTo(x, h - 46, x + 11, h - 30);
-            g.lineTo(x + 11, h);
-            g.fill();
-          } else
-            for (let x = 10; x < w - 20; x += 36) {
-              g.fillStyle = '#9a9488';
-              g.fillRect(x - 5, 26, 32, h - 40);
-              g.fillStyle = '#17151a';
-              g.beginPath();
-              g.moveTo(x, h - 20);
-              g.lineTo(x, 48);
-              g.quadraticCurveTo(x + 11, 28, x + 22, 48);
-              g.lineTo(x + 22, h - 20);
-              g.fill();
-              g.fillStyle = '#35474e';
-              for (let a = 0; a < 2; a++)
-                for (let y = 50; y < h - 28; y += 13) if (r() < 0.72) g.fillRect(x + 2 + a * 9.5, y, 8, 11);
-              g.fillStyle = '#8a8478';
-              g.fillRect(x - 2, h * 0.52, 26, 7);
-              if (r() < 0.25) glow.push([x + 2, 50, 18, h * 0.4]);
-            }
-          g.fillStyle = '#968f82';
-          g.fillRect(0, 0, w, 16);
-          g.fillStyle = '#b7b0a2';
-          g.fillRect(0, 0, w, 4);
-          g.fillStyle = '#0004';
-          for (let x = 2; x < w; x += 8) g.fillRect(x, 11, 4, 4);
-        }
-        grime(g, w, h, r);
-        if (face) {
-          g.fillStyle = '#07060862';
-          g.fillRect(0, 0, w, h);
-        }
-      })
-    };
-  });
-}
 function roof(o) {
   const w = Math.round(o.w),
     h = Math.round(o.h);
@@ -1126,38 +920,10 @@ function roof(o) {
           }
           return;
         }
-        const gl = o.hs?.st === 'glass';
-        g.fillStyle =
-          o.sty === 'rpi' ? '#4f6d60' : o.sty ? '#4a4c50' : gl ? '#8b9092' : ['#3b3638', '#463b36', '#36393c'][o.v % 3];
+        if (o.sty === 'rpi') return copperRoof(g, r, w, h, o); // mason.js
+        if (o.hs?.st === 'glass') return hallRoof(g, r, w, h);
+        g.fillStyle = o.sty ? '#4a4c50' : ['#3b3638', '#463b36', '#36393c'][o.v % 3];
         g.fillRect(0, 0, w, h);
-        if (gl) {
-          g.fillStyle = '#8a4f28';
-          g.beginPath();
-          g.ellipse(w * 0.5, h * 0.5, w * 0.3, h * 0.34, 0, 0, 7);
-          g.fill();
-          g.strokeStyle = '#5a3016';
-          g.lineWidth = 1.5;
-          for (let i = -5; i < 6; i++) {
-            g.beginPath();
-            g.ellipse(w * 0.5, h * 0.5, w * 0.3, Math.abs(i) * h * 0.06 + 1, 0, 0, 7);
-            g.stroke();
-          }
-          g.strokeStyle = '#c3d3d6';
-          g.lineWidth = 7;
-          g.beginPath();
-          g.ellipse(w * 0.5, h * 0.5, w * 0.33, h * 0.37, 0, 0, 7);
-          g.stroke();
-        }
-        if (o.sty === 'rpi') {
-          g.strokeStyle = '#7da08f88';
-          g.lineWidth = 1.5;
-          for (let x = 6; x < w; x += 12) {
-            g.beginPath();
-            g.moveTo(x, 0);
-            g.lineTo(x, h);
-            g.stroke();
-          }
-        }
         for (let i = 0; i < 5; i++) {
           g.fillStyle = '#1a2226aa';
           g.beginPath();
@@ -1187,7 +953,6 @@ function roof(o) {
             if (o.ey) g.fillRect(0, h - 5, w, 5);
           } else g.strokeRect(3, 3, w - 6, h - 6);
         }
-        if (gl) return;
         g.fillStyle = '#0006';
         g.fillRect(w * 0.28 + 5, h * 0.3 + 5, 18, 14);
         g.fillStyle = '#5b5857';
@@ -1249,11 +1014,15 @@ function rowKey(x, y, dx, dy, len, out) {
 }
 function drawBox(o, need_) {
   if (o.k === 'gas') {
-    if ((o.s.fa ?? 1) < 0.97) return drawGas(o);
+    const f = o.s.fa ?? 1;
+    if (f < 0.03) return;
     o.s.n ??= ++stN;
-    return still('g' + o.s.n, o.x + o.w / 2, o.y + o.h / 2, o.w * 1.12 + 12, o.w * 0.56 + 190, o.w * 0.56 + 14, () =>
+    X.globalAlpha = f;
+    still('g' + o.s.n, o.x + o.w / 2, o.y + o.h / 2, o.w * 1.12 + 12, o.w * 0.56 + 190, o.w * 0.56 + 14, () =>
       drawGas(o)
     );
+    X.globalAlpha = 1;
+    return;
   }
   if ((o.s.fa ?? 1) < 0.97 || o.sty === 'spire') return paintBox(o, need_);
   const V = [AMBN[0], AMBN[1], AMBN[2], (need_ > 0.3 ? need_ : 0) * 120],
@@ -1358,103 +1127,11 @@ function paintBox(o, need_) {
   upright();
   if (LV && !ghost && roofBits(o)) drawBits(o, z);
   if (o.sty === 'spire' && !ghost) {
-    const L = AMBN.map(v => v / 255),
-      p = iso(x + w / 2, y + h / 2, z + 74),
-      A = iso(x, y + h, z),
-      B = iso(x + w, y + h, z),
-      C = iso(x + w, y, z);
-    for (const [a, b, k] of [
-      [A, B, 1],
-      [B, C, 0.62]
-    ]) {
-      X.fillStyle = tint('#4f6d60', L, k);
-      X.beginPath();
-      X.moveTo(...a);
-      X.lineTo(...b);
-      X.lineTo(...p);
-      X.fill();
-    }
-    X.strokeStyle = tint('#a8a294', L);
-    X.lineWidth = 2;
-    X.beginPath();
-    X.moveTo(p[0], p[1] + 2);
-    X.lineTo(p[0], p[1] - 16);
-    X.moveTo(p[0] - 5, p[1] - 10);
-    X.lineTo(p[0] + 5, p[1] - 10);
-    X.stroke();
+    spireTop(
+      o,
+      AMBN.map(v => v / 255)
+    );
   }
-}
-function drawGas(o) {
-  // the round brick gasholder house
-  const cx = o.x + o.w / 2,
-    cy = o.y + o.h / 2,
-    r = (o.w / 2) * K * 1.32,
-    h = r * 0.5,
-    p = iso(cx, cy),
-    t = p[1] - o.z * ZS,
-    f = o.s.fa ?? 1,
-    A = lit(o.x + o.w * 0.2, o.y + o.h + 24),
-    B = lit(o.x + o.w + 24, o.y + o.h * 0.3),
-    g = X.createLinearGradient(p[0] - r, 0, p[0] + r, 0);
-  g.addColorStop(0, tint('#7c4537', A, 0.75));
-  g.addColorStop(0.35, tint('#8a4f3f', A, 1.15));
-  g.addColorStop(1, tint('#5a3029', B, 0.6));
-  X.globalAlpha = f;
-  X.fillStyle = g;
-  X.beginPath();
-  X.moveTo(p[0] - r, t);
-  X.lineTo(p[0] - r, p[1]);
-  X.ellipse(p[0], p[1], r, h, 0, 3.1416, 0, true);
-  X.lineTo(p[0] + r, t);
-  X.closePath();
-  X.fill();
-  X.strokeStyle = tint('#2b1814', A);
-  X.lineWidth = 0.7;
-  for (let y = 5; y < o.z; y += 6) {
-    X.beginPath();
-    X.ellipse(p[0], p[1] - y, r, h, 0, 0.05, 3.09);
-    X.stroke();
-  }
-  for (let i = 0; i < 9; i++) {
-    const a = 0.22 + i * 0.337,
-      x = p[0] + Math.cos(a) * r * 0.985,
-      y = p[1] + Math.sin(a) * h - 20,
-      w = 7 * Math.sin(a) + 1.5;
-    X.fillStyle = tint('#17151a', A);
-    X.beginPath();
-    X.moveTo(x - w, y);
-    X.lineTo(x - w, y - 30);
-    X.quadraticCurveTo(x, y - 40, x + w, y - 30);
-    X.lineTo(x + w, y);
-    X.fill();
-  }
-  const D = AMBN.map(v => v / 255),
-    q = X.createLinearGradient(p[0] - r, t - 50, p[0] + r, t);
-  q.addColorStop(0, tint('#6b6d70', D, 1.2));
-  q.addColorStop(1, tint('#2f3134', D, 0.8));
-  X.fillStyle = q;
-  X.beginPath();
-  X.ellipse(p[0], t, r + 4, h + 2, 0, 0, 3.1416);
-  X.bezierCurveTo(p[0] - r * 0.8, t - r * 0.62, p[0] + r * 0.8, t - r * 0.62, p[0] + r + 4, t);
-  X.fill();
-  X.strokeStyle = tint('#1f2022', D);
-  X.lineWidth = 1;
-  for (let i = 1; i < 8; i++) {
-    const a = (i / 8) * 3.1416;
-    X.beginPath();
-    X.moveTo(p[0] + Math.cos(a) * r, t + Math.sin(a) * h);
-    X.quadraticCurveTo(p[0] + Math.cos(a) * r * 0.7, t - r * 0.3, p[0], t - r * 0.47);
-    X.stroke();
-  }
-  X.fillStyle = tint('#4a4240', D);
-  X.fillRect(p[0] - 11, t - r * 0.47 - 16, 22, 18);
-  X.fillStyle = tint('#6b6d70', D);
-  X.beginPath();
-  X.moveTo(p[0] - 15, t - r * 0.47 - 15);
-  X.lineTo(p[0], t - r * 0.47 - 32);
-  X.lineTo(p[0] + 15, t - r * 0.47 - 15);
-  X.fill();
-  X.globalAlpha = 1;
 }
 function prism(x, y, w, h, z0, z1, col, L) {
   const p = (a, b, c) => iso(a, b, c),

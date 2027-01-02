@@ -560,7 +560,7 @@ function dressWall(F, k, v, w, h, face, base, o) {
     tall = h > 60;
   g.save();
   g.lineCap = g.lineJoin = 'round';
-  if (tall && r() < 0.55) {
+  if (tall && !o?.sty && r() < 0.55) {
     const n = 1 + ((r() * 2) | 0);
     for (let i = 0; i < n; i++) {
       const y = 14 + r() * 14,

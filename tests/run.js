@@ -41,6 +41,39 @@ const tests = {
       localStorage.removeItem('test');
     }),
 
+  'every landmark is painted, and a long front runs on from piece to piece': page =>
+    page.evaluate(() => {
+      const oX = X,
+        c = document.createElement('canvas'),
+        seen = new Set(),
+        pieces = new Set();
+      c.width = c.height = 700;
+      X = c.getContext('2d');
+      try {
+        for (const b of blocks)
+          for (const o of b.segs) {
+            const id = o.k === 'gas' ? 'gas' : ['front', 'stack', 'silo', 'wtower'].includes(o.s?.pr) ? o.s.pr + (o.s.v || '') : 0;
+            if (o.sty === 'theatre' && o.ey) pieces.add(facade(o.k, o.v, o.w, o.z, 0, o.base, o.col, o).c);
+            if (!id || seen.has(id)) continue;
+            seen.add(id);
+            const p = iso(o.x, o.y);
+            X.setTransform(1, 0, 0, 1, 350 - p[0], 450 - p[1]);
+            X.clearRect(p[0] - 350, p[1] - 450, 700, 700);
+            LITO = [1, 1, 1];
+            o.k === 'gas' ? drawGas(o) : PROPS[o.s.pr](o.x, o.y, o.w, o.h, o.s, LITO);
+            const d = X.getImageData(0, 0, 700, 700).data;
+            let n = 0;
+            for (let i = 3; i < d.length; i += 64) if (d[i]) n++;
+            if (n < 150) throw new Error(id + ' is not painted');
+          }
+      } finally {
+        X = oX;
+        LITO = null;
+      }
+      if (seen.size !== 9) throw new Error('found ' + [...seen]);
+      if (pieces.size !== 3) throw new Error('the theatre repeats itself');
+    }),
+
   'every page of the pack opens': async page => {
     for (const name of await page.evaluate(() => Object.keys(PAGE))) {
       await page.evaluate(n => { openGear(n); }, name);

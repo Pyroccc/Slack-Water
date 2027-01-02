@@ -109,7 +109,8 @@ function paintNear(x, y, far) {
       () => chunk(b)
     );
     for (const o of b.segs)
-      if (o.z && o.k !== 'gas') {
+      if (o.k === 'gas') J.push(() => gasWall(o));
+      else if (o.z) {
         if (o.ey) J.push(() => facade(o.k, o.v, o.w, o.z, 0, o.base, o.col, o));
         if (o.ex) J.push(() => facade(o.k, o.v, o.h, o.z, 1, o.base, o.col, o));
         J.push(() => roof(o));
@@ -126,7 +127,12 @@ let lastMe = null;
   };
 }
 function loadJobs() {
-  const J = [...Object.keys(SAK).map(k => () => sa(k)), () => gdSheets(G.own)], // what the anomalies are painted with, and the ground on the map
+  const J = [
+      ...Object.keys(SAK).map(k => () => sa(k)),
+      () => gdSheets(G.own),
+      () => tileOf('brick'),
+      () => tileOf('stone')
+    ], // what the anomalies are painted with, and the ground on the map
     o = here(),
     on = () => AC?.state === 'running';
   J.push(() => {
