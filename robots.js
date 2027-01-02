@@ -69,7 +69,7 @@ const BOTS = {
     late: 4, // and it does the same after this many seconds stuck
     body: 9 // how wide a gap it needs
   };
-const ROBOAT = { x: 82, y: 128, bench: { x: 42, y: 108, w: 20, h: 40 } }, // in every main hall, against the west wall
+const ROBOAT = { x: 235, y: 116, bench: { x: 212, y: 132, w: 46, h: 20 } }, // behind a bench on the first floor of every three-floor headquarters
   ROBOL = {
     pick: '"Everything in it was thrown away by somebody. Same as me."',
     lock: '"It never gets bored. That is the whole trick to standing guard."',
@@ -377,7 +377,7 @@ function botHurt(e, d, by, ap) {
 /* ---------- the vendor ---------- */
 for (const f of FK) {
   // the bench is solid: it goes where everything else you can walk into is kept
-  const m = baseOf(f),
+  const m = HQ[f],
     q = ROBOAT.bench,
     s = { x: m.x + q.x, y: m.y + q.y, w: q.w, h: q.h, t: 'low' };
   for (let i = Math.floor(s.x / GC); i <= Math.floor((s.x + s.w) / GC); i++)
@@ -389,7 +389,7 @@ for (const f of FK) {
 // before posts.js counts who works where, so that a dead one is replaced and a base that changes hands gets a new one
 spawnStaff.before(() => {
   for (const f of FK) {
-    const m = baseOf(f);
+    const m = HQ[f];
     ents.push(
       mkMan(f, m.x + ROBOAT.x, m.y + ROBOAT.y, {
         role: 'robo',
@@ -397,7 +397,7 @@ spawnStaff.before(() => {
         max: 400,
         arm: 30,
         fix: 1,
-        ang: 0.5,
+        ang: 1.57,
         suit: 'linesman',
         hat: 'hardhat'
       })
@@ -482,7 +482,7 @@ VIEW.bot = () => {
     .map(([k, l]) => btn('botgo', l, k, '', 0, !b.off && (b.order || 'near') === k ? 'on' : ''))
     .join(
       ''
-    )}${btn('botpack', b.off ? 'Unpack it' : 'Pack it away')}</div><p><small>It holds its fire while you are in the shooting stance, until a fight starts. Repairs are done by the tech vendor in the main hall of a base.</small></p>`;
+    )}${btn('botpack', b.off ? 'Unpack it' : 'Pack it away')}</div><p><small>It holds its fire while you are in the shooting stance, until a fight starts. Repairs are done by the tech vendor on the first floor of the headquarters, the three-floor building at a base.</small></p>`;
 };
 // naming one: typed on a keyboard or a phone, or picked out letter by letter with a controller
 VIEW.botname = () => {
@@ -608,7 +608,7 @@ Object.assign(ACT, {
   const t0 = TP.play;
   TP.play = () =>
     t0() +
-    `<h3>Robots</h3><p>The tech vendor in the main hall of every base sells walking robots, and you can keep ${BOT.max}. They follow you, upstairs and through portals too, and fire bursts of ${BOT.shots} at anyone who means you harm. Their rounds pass your friends by. Snags and weather do not hurt them, but bullets, claws and blades do. A broken one is not lost: take it to any tech vendor and pay for the repair. The tech vendor can also put a name on any robot you own.</p>`;
+    `<h3>Robots</h3><p>The tech vendor is on the first floor of the headquarters, the three-floor building at every base, and sells walking robots, and you can keep ${BOT.max}. They follow you, upstairs and through portals too, and fire bursts of ${BOT.shots} at anyone who means you harm. Their rounds pass your friends by. Snags and weather do not hurt them, but bullets, claws and blades do. A broken one is not lost: take it to any tech vendor and pay for the repair. The tech vendor can also put a name on any robot you own.</p>`;
 }
 
 /* ---------- the machine ---------- */
@@ -977,17 +977,17 @@ function botDraw(e, L) {
 drawExtras.after((Q, vis) => {
   if (G.in) return;
   for (const f of FK) {
-    const m = baseOf(f),
+    const m = HQ[f],
       q = ROBOAT.bench,
       x = m.x + q.x,
       y = m.y + q.y;
-    if (!vis(x, y)) continue;
+    if (!vis(x, y) || (m !== CUT && (m.fa ?? 1) > 0.9)) continue; // the roof is on
     Q.push([
-      x + y + 30,
+      x + y + 33,
       7,
       () =>
-        still('robob' + f, x + 10, y + 20, 44, 62, 30, () => {
-          const L = lit(x + 30, y + 20);
+        still('robob' + f, x + 23, y + 10, 50, 62, 30, () => {
+          const L = lit(x + 23, y + 30);
           for (const [i, j] of [
             [1, 1],
             [q.w - 4, 1],
@@ -996,16 +996,16 @@ drawExtras.after((Q, vis) => {
           ])
             prism(x + i, y + j, 3, 3, 0, 17, '#3c3129', L);
           prism(x, y, q.w, q.h, 17, 20, '#6b5744', L);
-          prism(x + 3, y + 29, 8, 7, 20, 25, '#7a3b30', L); // a box of parts
-          prism(x + 12, y + 31, 3, 3, 20, 27, '#8b8f8a', L);
+          prism(x + 3, y + 4, 7, 8, 20, 25, '#7a3b30', L); // a box of parts
+          prism(x + 5, y + 14, 3, 3, 20, 27, '#8b8f8a', L);
           X.save();
           const up = iso(0, 0, 20),
             no = iso(0, 0, 0);
           X.translate(up[0] - no[0], up[1] - no[1]);
-          botArt({ bot: 'mk1', x: x + 10, y: y + 14, ang: 0.6, aim: 0.3, step: 0, go: 0, kick: 0, fold: 1 }, L);
+          botArt({ bot: 'mk1', x: x + 31, y: y + 10, ang: 0.9, aim: 0.5, step: 0, go: 0, kick: 0, fold: 1 }, L);
           X.restore();
         }),
-      { x, y, w: q.w, h: q.h, z: 44 }
+      { x, y, w: q.w, h: q.h, z: 44, ib: m }
     ]);
   }
 });

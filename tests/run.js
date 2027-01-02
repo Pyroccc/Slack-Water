@@ -1571,10 +1571,27 @@ const tests = {
   'every base has a tech vendor you can walk up to, and the shop opens': async page => {
     await page.evaluate(() => {
       for (const f of FK) {
-        const e = tradeAt(f, 'robo'), m = baseOf(f);
+        const e = tradeAt(f, 'robo'), m = HQ[f];
         if (!e) throw new Error('nobody at ' + f);
-        if (!sheltered(e.x, e.y) || !openAt(e.x, e.y, 11) || !openAt(e.x + 30, e.y + 10, 11)) throw new Error('boxed in at ' + f);
-        if (openAt(m.x + 52, m.y + 128, 5)) throw new Error('no bench at ' + f);
+        if (inBld(blockAt(e.x, e.y), e.x, e.y) !== m || e.room) throw new Error('not on the first floor at ' + f);
+        if (openAt(m.x + 235, m.y + 142, 5)) throw new Error('no bench at ' + f);
+        // on foot, in small steps, from the street door to the front of the bench, the stairs and the map table
+        const seen = new Set(), S = 8, todo = [[m.x + 164, m.y - 24]], at = (x, y) => Math.round((x - m.x) / S) + ',' + Math.round((y - m.y) / S);
+        for (let p; (p = todo.pop()); )
+          for (const [a, b] of [[S, 0], [-S, 0], [0, S], [0, -S]]) {
+            const x = p[0] + a, y = p[1] + b, k = at(x, y);
+            if (seen.has(k) || x < m.x - 20 || x > m.x + m.w + 20 || y < m.y - 40 || y > m.y + m.h || !openAt(x, y, 11)) continue;
+            seen.add(k);
+            todo.push([x, y]);
+          }
+        const near = (x, y, r) => [...seen].some(k => { const [a, b] = k.split(',').map(v => v * S); return hyp(a - x, b - y) < r; });
+        const up = m.rooms[0].up;
+        for (const [n, x, y, r] of [['the bench', 235, 166, 10], ['the vendor', 235, 116, 12], ['the stairs', up.x - m.x, up.y - m.y, 30], ['the map table', 164, 236, 14], ['the east corner', 290, 200, 16]])
+          if (!near(x, y, r)) throw new Error('cannot walk to ' + n + ' at ' + f);
+        [G.x, G.y] = [m.x + 235, m.y + 166];
+        G.rep[f] = 60;
+        const o = interact();
+        if (o?.t !== 'talk' || o.e !== e) throw new Error('cannot talk over the bench at ' + f);
       }
       G.bots = [{ k: 'mk2', hp: 0, order: 'near' }];
       openPanel({ t: 'robo', f: G.f });
