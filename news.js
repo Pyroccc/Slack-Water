@@ -1,6 +1,46 @@
 // Slack Water: what changed, newest first. The newest is the patch you are playing; the forty before it stay readable.
 const NEWS = [
   [
+    '0.7410',
+    'Working parts',
+    [
+      'Less on the screen. The ring behind your body is pain and sanity: white, yellow, red, then blinking dark red. Hunger, thirst and sleep show as icons from 40% down. The words Hungry, Thirsty and Tired come up above the quick slots. Stamina is a faint bar under the quick slots, and Settings can put it above them. The Body page has every stat as a bar with its number.',
+      'You load guns with your hands now. Magazines come out and go in, cylinders swing, bolts are worked. The Stoop, Sexton and Puddler take one shell at a time; fire to stop and shoot with what is in there.',
+      'Every gun sounds like itself, and you hear pumps, levers and bolts worked between shots.',
+      'There is a tech vendor in the main hall of every base, selling robots: a steel ball on four spiked legs with a gun on top. The QS Mark I is $1,000, the Mark II $2,000 and the Mark III $3,000. You can keep two and name them. A broken one is not lost; the vendor mends it.',
+      'Experimental: the Tuning fork is now the Drift breaker, and breaks drift into dark orange crystals. Crystals charge the Psychic Relay, about $2,400 at any trader, which has its own place on your belt. Its first magic is Pulse, a slow orange ball of current. Press T, tap the small button by your knife, or hold left on the D-pad.',
+      'Guns, armor and gun parts need a disassembly tool to come apart, about $450 at any trader. It has its own slot, holds 50 charges, and fills from a pack of batteries. It asks first before anything worth $1,000 or more, or marked Keep.',
+      'The ammo smithing kit is the ammo disassembly kit now, and works from inside your pack. Breaking rounds takes the disassembly tool. Without the kit you get nothing half the time; with it you always get all the powder and some of the metal.',
+      'The flashlight runs on batteries: 20 hours of light on a full charge, and only while it is on. Traders sell them, and they turn up in cars, crates and on shelves.',
+      'Most fire pits in the city are empty. Put in five wood, then light it with a match. Stop halfway and what you put in stays there.',
+      'The Towmule is gone. What came up in its place is the Scute: plated, blind, with two tusks, swimming under the paving toward whatever is loud. Silencers, slow walks and standing still do not call it. Step out of the red ring, throw scrap to send it elsewhere, and follow the blood when it goes off to mend.',
+      'A Vacant bursts into ectoplasm when it dies and leaves a puddle with a purple sac in it. Take the sac and you get a Vesper crystal, worth 40 magic to a Psychic Relay. Vacants moan and whisper as they come through now.',
+      'The Turn comes every one to three days and lasts two minutes and twenty seconds. It builds for the first thirty seconds and dies away over the last thirty, at half its strength. Sleeping brings the next one nearer. Indoors it stays outside, and you can see your walls. Elite Guards come through it without a scratch, and so do you in power armor. Close lightning turns the screen white for a moment, which Lightning in Settings turns off.',
+      'A hit on a sound body part, or an injured one at 90% or better, starts bleeding one time in ten, where it was one in two. At 89% and below it is as likely as ever.',
+      'Turrets turn right round to find whoever is hitting them from close by.',
+      'Traders, smiths, medics and the rest stay where they stand. You cannot shoulder them off their spot, and if one is all that stands between you and the way out, lean on them and you squeeze past.',
+      'The main hall of every base has one way in, from the yard beside the bonfire.',
+      'The supply crate in the yard opens your main stash too. Hold the use key, or tap Main stash on a phone.',
+      'You run to exactly the cover you pick. Markers stay put while you aim around them, and none shows on a spot you cannot reach.',
+      'Every crosshair has been drawn again, and its shape tells you what you are holding. Arrowheads mean somebody is under your aim. A cross in the middle means a jam.',
+      'Names over people stay hidden until you are close, or until one of you shoots at the other.',
+      'Pick a base on the map and its own icon lights up. The arrow back to a base is a pair of chevrons in its color, and every guide arrow glides and fades instead of jumping.',
+      'The first time you pick a job on the map it takes one round, and the hole stays on its pin. After that it only glows.',
+      'The tutorial always shows you what to do next, in green, and there is no more tapping Next. The supplies lesson sends you to the right board. The three choices behind Start are a matching set.',
+      'Spending a level point punches a notch into a steel tag, with the sound of steel on steel in place of the bell and chime.',
+      'Choosing a face, hair or anything else about your look no longer covers up the preview.',
+      'Faces look more like people, with skin that has pores and lines, eyes that do not stare, and hair in strands. Characters you already made keep every choice.',
+      'Gear stays where it belongs when you turn: arms, straps and plates no longer show through each other or through your back. The ammo bandolier is a leather sling with brass rounds in loops, and the scarf is cloth with a fringed end.',
+      'The mill hard hat is a proper steel helmet, dented, with two worn yellow stripes over the top.',
+      'The ground has been drawn again: cracked asphalt, cobbles, brick, blades of grass, fallen leaves. Grass, dirt and silt wear into each other instead of stopping at a line.',
+      'Melee swings blur in thin streaks along the way the weapon went, in place of the thick white arc.',
+      'Spindle venom is smaller and wetter: thin barbed spines of pea soup that wobble, drip and splash.',
+      'Music no longer stops. It plays on through menus, fights, doors, loading, the Turn and your own death, and when one song ends the next follows. Menus lower it a little.',
+      'Settings, Display has a frame rate limit of 30, 60, 120 or 200, and can show an FPS counter. Computers start at 120.',
+      'The ground no longer shakes under you as you walk, and shelves and lamps no longer poke through a roof as it fades.'
+    ]
+  ],
+  [
     '0.7409',
     "Nobody's walls are the same",
     [
