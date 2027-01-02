@@ -237,7 +237,7 @@ const voidPuff = (x, y) => {
         if (see) {
           e.mode = 'charge';
           e.ph = e.ph0 = 1.55 * T_;
-          saidAt('creature:vacant_shot', e, { stage: 'windup', creature_id: e.id, duration_s: e.ph0 });
+          saidAt('creature:vacant_warp', e, { state: 'in', creature_id: e.id, duration_s: e.ph0 });
         } else e.ph = R(0.6, 1.4);
       }
     } else if (e.mode === 'charge') {
@@ -255,16 +255,14 @@ const voidPuff = (x, y) => {
           l: 1.6,
           o: e
         });
-        if (AC?.state === 'running' && G.vol) {
-          const v = clamp(1 - pd / 600, 0.1, 1);
-          sweep(AC.currentTime, 1500, 240, 0.35, 0.3 * v, 2);
-        }
+        saidAt('creature:vacant_shot', e, { stage: 'throw', creature_id: e.id });
         e.mode = 'fade';
         e.ph = 0.85;
       }
     } else {
       if (e.ph <= 0) {
         e.mode = 'hide';
+        saidAt('creature:vacant_warp', e, { state: 'out', creature_id: e.id });
         e.ph = R(1.3, 2.3) * T_;
         if (rnd() < 0.5) e.side *= -1;
       } else e.vis += ((e.ph < 0.3 ? 0.4 : 1) - e.vis) * Math.min(1, dt * 6);

@@ -133,17 +133,21 @@ ACT.vesper = () => {
 /* ---------- how it looks ---------- */
 const ectoAge = c => tick - (c.at0 ?? -99),
   ectoOut = c => 1 - (1 - clamp((ectoAge(c) - 0.08) / 0.9, 0, 1)) ** 3; // it runs out quickly, then creeps
-// A wet lump, worked out once from a field of heights: h(x, y) gives the height there, or 0 for nothing. Light comes from
+// Row by row, so that it can be made in slices between frames. A wet lump, worked out once from a field of heights: h(x, y) gives the height there, or 0 for nothing. Light comes from
 // the upper left, as it does on everything else, and skin(x, y, h, edge) says what color it is before the light falls on it
-function ectoCast(w, h_, hf, skin, gloss) {
+function* ectoCast(w, h_, hf, skin, gloss) {
   const c = document.createElement('canvas'),
     g = c.getContext('2d'),
     D = g.createImageData(w, h_),
     H = new Float32Array(w * h_);
   c.width = w;
   c.height = h_;
-  for (let y = 0; y < h_; y++) for (let x = 0; x < w; x++) H[y * w + x] = hf(x, y);
-  for (let y = 1; y < h_ - 1; y++)
+  for (let y = 0; y < h_; y++) {
+    for (let x = 0; x < w; x++) H[y * w + x] = hf(x, y);
+    yield;
+  }
+  for (let y = 1; y < h_ - 1; y++) {
+    yield;
     for (let x = 1; x < w - 1; x++) {
       const i = y * w + x,
         h = H[i];
@@ -162,6 +166,7 @@ function ectoCast(w, h_, hf, skin, gloss) {
       D.data[j + 2] = Math.min(255, b * k + sp * 250 + rim * 70);
       D.data[j + 3] = Math.min(255, 255 * a + sp * 255);
     }
+  }
   g.putImageData(D, 0, 0);
   // the same shape in black, laid over it to darken it
   const s = document.createElement('canvas'),
@@ -272,7 +277,39 @@ function ectoOrgan(full) {
     0.75
   );
 }
-function ectoDraw([im, dark], L, x, y, w, h, low) {
+// all five pictures are made once, a little at a time, long before the first Vacant dies
+let ectoMade = 0;
+function ectoMake() {
+  if (ectoMade) return;
+  ectoMade = 1;
+  const jobs = [
+    ['sac', () => ectoOrgan(true)],
+    ['p0', () => ectoPool(0)],
+    ['p1', () => ectoPool(1)],
+    ['p2', () => ectoPool(2)],
+    ['skin', () => ectoOrgan(false)]
+  ];
+  let now = null;
+  const slice = () => {
+    const t = performance.now();
+    while (performance.now() - t < 2) {
+      if (!now) {
+        if (!jobs.length) return;
+        now = jobs[0][1]();
+      }
+      const q = now.next();
+      if (!q.done) continue;
+      ECTOIM[jobs.shift()[0]] = q.value;
+      now = null;
+    }
+    setTimeout(slice, 16);
+  };
+  setTimeout(slice, 400);
+}
+startWorld.after(ectoMake);
+function ectoDraw(pic, L, x, y, w, h, low) {
+  if (!pic) return;
+  const [im, dark] = pic;
   const a = X.globalAlpha;
   X.drawImage(im, x, y, w, h);
   X.globalAlpha = a * clamp(1 - Math.max(low, (L[0] + L[1] + L[2]) / 3), 0, 0.8);
@@ -288,7 +325,7 @@ function ectoPuddle(c) {
   X.translate(c.x, c.y);
   X.rotate(((n * 1.57) | 0) * 0.25);
   X.globalAlpha = al;
-  ectoDraw((ECTOIM['p' + n] ??= ectoPool(n)), lit(c.x, c.y), -s / 2, -s / 2, s, s, 0.4);
+  ectoDraw(ECTOIM['p' + n], lit(c.x, c.y), -s / 2, -s / 2, s, s, 0.4);
   // bubbles that come up and go
   X.strokeStyle = '#ddd2f5';
   X.lineWidth = 0.6;
@@ -324,7 +361,7 @@ function ectoSac(c, L) {
   }
   X.scale(1 + 0.22 * land + 0.05 * b, 1 - 0.26 * land + 0.06 * b);
   const n = c.burst ? 'skin' : 'sac';
-  ectoDraw((ECTOIM[n] ??= ectoOrgan(!c.burst)), L, -24, -40, 48, 44.8, 0.5);
+  ectoDraw(ECTOIM[n], L, -24, -40, 48, 44.8, 0.5);
   X.restore();
   if (!c.burst) shineAt(p[0] + 1, p[1] - 6 - z, 13 + 6 * b, '#8a4cf0', (0.16 + 0.3 * b) * Math.min(1, c.l / 8));
 }
