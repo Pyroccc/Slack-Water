@@ -353,7 +353,7 @@ function mkBlock(c, r) {
     b.eh = HALLY;
     {
       const n0 = solids.length;
-      shell(x + 6, y + 6, w - 12 + b.ew, h - 12 + b.eh, 'nsew', FACTIONS[b.f].col, 92);
+      shell(x + 6, y + 6, w - 12 + b.ew, h - 12 + b.eh, HALLDOOR, FACTIONS[b.f].col, 92);
       for (const q of solids.slice(n0)) if ((q.x < x + 7 && q.w < 14) || (q.y < y + 7 && q.h < 14)) q.hin = b.f;
     }
     for (const [pr, px, py, pw, ph, z] of HALL(b.f))

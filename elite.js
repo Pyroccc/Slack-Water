@@ -290,10 +290,12 @@ function wayIn(f) {
         [m.x - 205, m.y - 30]
       ]
     : (() => {
-        const h = HALLAT.guards[RI(1, 3)];
+        const h = HALLAT.guards[RI(1, 3)],
+          d = doorsOf(hallOf(f))[0]; // through the yard, then in at the hall's door
         return [
           [m.x + 30, m.y - 4],
-          [m.x - 182, m.y - 6],
+          [d.o.x, d.o.y],
+          [d.i.x, d.i.y],
           [b.x + h[0] + R(-20, 20), b.y + h[1] + R(-14, 14)]
         ];
       })();
