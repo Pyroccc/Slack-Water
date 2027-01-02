@@ -9,11 +9,11 @@ src = pathlib.Path(sys.argv[1])
 root = pathlib.Path(__file__).resolve().parents[3]
 
 
-def webp(name, most, size=None):  # the best quality, up to q 80, that stays under a weight in KB
+def webp(name, most, size=None):  # the best quality, up to q 90, that stays under a weight in KB
     im = Image.open(src / f'{name}.png').convert('RGB')
     if size:
         im = im.resize(size, Image.LANCZOS)
-    for q in range(80, 30, -4):
+    for q in range(90, 30, -4):
         b = io.BytesIO()
         im.save(b, 'WEBP', quality=q, method=6)
         if b.tell() <= most * 1024:
