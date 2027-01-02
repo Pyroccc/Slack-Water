@@ -1473,6 +1473,41 @@ const tests = {
     if (!/hold Z\./.test(r[0]) || !/hold N\./.test(r[1])) throw new Error(r.join(' | '));
   },
 
+  'buttons show the key that works them, on a computer only, and can be switched off': page =>
+    page.evaluate(() => {
+      const ok = (v, why) => { if (!v) throw new Error(why); },
+        caps = () => Object.fromEntries([...document.querySelectorAll('.hud [data-cap]')].map(b => [b.id, b.dataset.cap])),
+        keys = JSON.stringify(KB),
+        seen = q => $(q) && getComputedStyle($(q)).display !== 'none';
+      updateHud();
+      if (TOUCH) return ok(!Object.keys(caps()).length, 'a phone shows keys');
+      const want = { reload: 'R', swap: 'F', stance: 'C', strafe: 'X', melee: 'V', lamp: 'L', emb: 'G', makeb: 'K', mapb: 'M', menu: 'Tab', turnb: 'Esc' },
+        got = caps();
+      for (const k in want) ok(got[k] === want[k], `${k} says ${got[k]}`);
+      KB.map = ['', 'PageDown'];
+      KB.make = ['', ''];
+      KB.melee = ['Mouse2', ''];
+      updateHud();
+      const now = caps();
+      ok(now.mapb === 'PgDn' && !now.makeb && now.melee === 'RMB', 'a changed key is not shown: ' + JSON.stringify(now));
+      KB = JSON.parse(keys);
+      ok(seen('#amm .kx') && seen('#quick .dp.n'), 'ammo and quick slots lost theirs');
+      SET.keycaps = 0;
+      updateHud();
+      ok(!Object.keys(caps()).length && !seen('#amm .kx') && !seen('#quick .dp.n'), 'still there when off');
+      SET.keycaps = 1;
+      updateHud();
+      padLive = true;
+      updateHud();
+      const pad = Object.keys(caps()).length;
+      padLive = false;
+      ok(!pad, 'keys shown to a controller');
+      gtab = 'ctrl';
+      openGear();
+      drawGear();
+      ok($('[data-gr="set:keycaps:0"]'), 'no switch in settings');
+    }),
+
   'taking a thing apart still breaks it into pieces': async page => {
     const r = await page.evaluate(() => [shatter.length, String(shatter).includes('wait'), typeof breakNeedle]);
     if (r[0] < 2 || !r[1] || r[2] !== 'function') throw new Error(JSON.stringify(r));
