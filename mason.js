@@ -176,27 +176,22 @@ function sash(
   } else {
     const a = w / n,
       b = h / m,
+      out = [],
       sky = 0.5 + r() * 0.5;
     for (let j = 0; j < m; j++)
       for (let i = 0; i < n; i++) {
         const q = r(),
           u = x + i * a,
           v = y + j * b;
-        if (q < 0.13) continue; // no pane left
+        if (q < 0.17) {
+          out.push([u + 0.4, v + 0.4, a - 0.8, b - 0.8]);
+          continue;
+        }
         g.globalAlpha = sky * (0.55 + r() * 0.45);
         box_(g, u, v, a, b, q < 0.45 ? '#20292c' : q < 0.8 ? '#2a3538' : '#39423f');
         g.globalAlpha = 1;
-        if (q > 0.9) {
-          g.fillStyle = '#09090bd8';
-          g.beginPath();
-          g.moveTo(u + a * 0.2, v);
-          g.lineTo(u + a * 0.75, v + b * 0.2);
-          g.lineTo(u + a * 0.55, v + b * 0.55);
-          g.lineTo(u + a * 0.9, v + b);
-          g.lineTo(u + a * 0.15, v + b * 0.7);
-          g.fill();
-        }
       }
+    if (out.length) glassGone(g, out, x * 3 + y); // iso.js: what is left of a pane in its frame
     fall_(g, x, y, w, h * 0.5, '#8fa0a022', '#8fa0a000');
     for (let i = 0; i <= n; i++) box_(g, x + i * a - 0.5, y, 1, h, bar);
     for (let j = 1; j <= m; j++) box_(g, x, y + j * b - 0.45, w, 0.9, bar);
@@ -488,19 +483,9 @@ function hallFront(g, r, w, h, face, glow) {
     for (let y = 8; y < h; y += b) {
       const u = r();
       box_(g, x, y, a, b, u < 0.35 ? '#05080a40' : u < 0.7 ? '#7d959a14' : u < 0.93 ? '#8fa6aa22' : '#9db0b03a');
-      if (u < 0.075) {
-        g.fillStyle = '#060709ea';
-        g.beginPath();
-        g.moveTo(x + 1, y + 1);
-        g.lineTo(x + a * (0.5 + r() * 0.5), y + 1);
-        g.lineTo(x + a * 0.62, y + b * (0.2 + r() * 0.2));
-        g.lineTo(x + a * 0.95, y + b * (0.5 + r() * 0.3));
-        g.lineTo(x + a * 0.5, y + b * 0.6);
-        g.lineTo(x + a * 0.36, y + b * (0.7 + r() * 0.3));
-        g.lineTo(x + a * 0.2, y + b * 0.52);
-        g.lineTo(x + 1, y + b * 0.66);
-        g.fill();
-      } else if (u > 0.955) box_(g, x, y, a, b, '#4f463ad0'); // plywood
+      if (u < 0.085)
+        hitGlass(g, x + 0.9, y + 0.6, a - 1.8, b - 1.2, x * 5 + y * 3, u < 0.045); // iso.js
+      else if (u > 0.955) box_(g, x, y, a, b, '#4f463ad0'); // plywood
     }
   fall_(g, 0, 8, w, h * 0.45, '#93a8ac24', '#93a8ac00');
   for (let x = 0; x <= w; x += a) {
@@ -1028,8 +1013,8 @@ function spireTop(o, L) {
   flashing(L, '#5f7469', 1.8, A, P);
   flashing(L, '#5f7469', 1.8, B, P);
   flashing(L, '#3a3f3c', 2.2, A, B, C);
-  flashing(L, '#2a2727', 2.4, [P[0], P[1] + 2], [P[0], P[1] - 17]);
-  flashing(L, '#2a2727', 2.2, [P[0] - 5, P[1] - 11], [P[0] + 5, P[1] - 11]);
+  flashing(L, '#8d8a80', 2.2, [P[0], P[1] + 2], [P[0], P[1] - 17]);
+  flashing(L, '#8d8a80', 2, [P[0] - 5, P[1] - 11], [P[0] + 5, P[1] - 11]);
 }
 
 /* ---------- what stands in front of them ---------- */
@@ -1257,8 +1242,13 @@ function portico(x, y, w, h, s, L) {
       box_(g, 0, 0, a, 2.6, mute('#968e7f'));
       box_(g, 0, 2.6, a, 1.1, '#050404a0');
       for (let u = 1; u < a; u += 4) box_(g, u, 2.8, 1.8, 1.8, '#968e7f');
-      if (a > 50) letters(g, s.tx, a / 2, 9.8, a - 16, 9.5, '#1d1917', 1);
       for (let i = 0; i < a / 6; i++) fall_(g, r() * a, 3, 0.7 + r() * 2.4, 4 + r() * 10, '#0b090970', '#0b090900');
+      if (a > 50) {
+        // the name is cut into a smooth panel
+        const k = Math.min(a - 20, s.tx.length * 8.4 + 12);
+        box_(g, (a - k) / 2, 4.8, k, 9.4, '#8d8576d0');
+        letters(g, s.tx, a / 2, 9.9, a - 24, 10.5, '#0d0a09', 1);
+      }
       box_(g, 0, b - 0.8, a, 0.8, '#05040490');
     },
     ashlar('#6a655b', 6)
