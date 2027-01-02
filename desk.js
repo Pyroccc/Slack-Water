@@ -503,10 +503,13 @@ const GP_ = {
         [2, 'High']
       ].map(([v, l]) => ['set:gfx:' + v, l, (SET.gfx || 0) === v])
     )}<small class="kh" style="grid-column:1/-1;margin-top:-4px">${SET.gfx ? 'Low is the smoothest and easiest on the battery: simple shadows, no fog, plainer figures.' : `${COARSE ? 'Phone' : 'Computer'} detected. Auto is on ${['low', 'medium', 'high'][LV]} right now.${COARSE ? ' High adds body-shaped shadows.' : ''}`}</small>${segs(
-      'Frame rate',
+      'Frame rate limit',
+      [30, 60, 120, 200].map(v => ['fps:' + v, v, fpsMax() === v])
+    )}<small class="kh" style="grid-column:1/-1;margin-top:-4px">The most frames a second. 30 saves battery. No limit can pass what your screen shows, and the game settles on an even rate if it cannot keep up.</small>${segs(
+      'FPS counter',
       [
-        ['set:half:0', '60', !SET.half],
-        ['set:half:1', '30, saves battery', !!SET.half]
+        ['fpsc:0', 'Off', !SET.showfps],
+        ['fpsc:1', 'On', !!SET.showfps]
       ]
     )}${onoff('Film grain', 'grain')}${onoff('Screen shake', 'shake')}${onoff('Lightning', 'flash')}${segs('Blood', [
       ['set:blood:0', 'Reduced', !SET.blood],
@@ -617,6 +620,14 @@ function resetTutorial() {
         const [a, i] = k.dataset.kb.split(':');
         CAP = { a, i: +i };
         knote = '';
+        drawGear();
+      } else if (v?.startsWith('fps:')) {
+        eat();
+        setFps(+v.slice(4));
+        drawGear();
+      } else if (v?.startsWith('fpsc:')) {
+        eat();
+        showFps(+v.slice(5));
         drawGear();
       } else if (v?.startsWith('set:')) {
         eat();
