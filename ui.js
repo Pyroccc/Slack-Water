@@ -1346,6 +1346,14 @@ function hud() {
   if (S.kg > S.carry) st.push('Overloaded');
   else if (S.crowd) st.push('Out of pack space');
   put('#hst', st.join(', '));
+  {
+    // needs that have begun to hurt, in words over the quick slots
+    const t = [G.food < 25 && 'Hungry', G.water < 25 && 'Thirsty', G.rest < 20 && 'Tired'].filter(Boolean).join(', ');
+    if (hud.nt !== t) {
+      hud.nt = t;
+      $('#needt').innerHTML = t && `<span>${t}</span>`;
+    }
+  }
   const h = Math.floor(G.t / 60),
     mi = Math.floor(G.t % 60);
   put('#clock', `Day ${G.day}, ${h % 12 || 12}:${String(mi).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`);
