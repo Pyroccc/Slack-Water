@@ -3556,6 +3556,21 @@ const tests = {
       ok(e.hp <= 0 && corpses.some(c => c.k === 'mule'), 'it could not be killed');
     }),
 
+  'pictures lost by the drawing chip are painted again, the ground and what a Vacant leaves too': async page => {
+    await page.waitForFunction(() => Object.keys(ECTOIM).length === 5);
+    const was = await page.evaluate(() => {
+      TROAD();
+      ragOf(0);
+      tuftOf(0);
+      const was = EARTH.road;
+      repaintAll();
+      if (EARTH.road || TORN.length || TUFTS.length || Object.keys(ECTOIM).length) return 'kept an old picture';
+      return TROAD() === was ? 'the same sheet came back' : '';
+    });
+    if (was) throw new Error(was);
+    await page.waitForFunction(() => Object.keys(ECTOIM).length === 5);
+  },
+
   'a Vacant bursts into ectoplasm, and one press takes its crystal': async page => {
     // its pictures are made in slices, so that nothing stutters when the first one dies
     await page.evaluate(() => { frame = () => {}; });
