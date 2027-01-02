@@ -695,6 +695,52 @@ const tests = {
       running = false;
     }),
 
+  'a cover mark holds still while you look around it, and you end up exactly on it': page =>
+    page.evaluate(() => {
+      const ok = (v, why) => { if (!v) throw new Error(why); };
+      running = false;
+      hurtMe = () => {};
+      lastPt = TOUCH ? 'touch' : 'mouse';
+      const S_ = LOWS.filter(s => s.t !== 'tree' && s.pr !== 'nil'),
+        aim = (x, y) => {
+          if (TOUCH) cross = toWorld(x, y);
+          else [inp.mouse, inp.ax, inp.ay] = [1, x, y];
+        },
+        step = () => { ents = []; G.snags = []; update(1 / 30); draw(); };
+      let went = 0;
+      for (let i = 0; i < 300 && went < 8; i++) {
+        const s = S_[(i * 97) % S_.length], x = s.x - 70, y = s.y + s.h / 2;
+        if (!openAt(x, y, 14)) continue;
+        [G.x, G.y, camx, camy] = [x, y, x, y];
+        running = true;
+        if (stance) setStance(false);
+        setStance(true);
+        aim(vw * 0.7, vh * 0.3);
+        for (let k = 0; k < 40; k++) step();
+        const c = COVS[0], on = () => COVS.some(q => q.x === c.x && q.y === c.y);
+        if (!c) continue;
+        for (let k = 0; k < 12 && on(); k++) { aim(...toScreen(c.x, c.y, 0)); inp.fire = 0; hovShut = covKey(c); step(); }
+        const [px, py] = toScreen(c.x, c.y, 0);
+        for (let k = 0; k < 30; k++) {
+          hovShut = covKey(c); // looking, not choosing
+          aim(px + Math.cos(k * 0.4) * 50, py + Math.sin(k * 0.4) * 50);
+          step();
+          ok(on(), 'the mark went away');
+          const q = toScreen(c.x, c.y, 0);
+          ok(hyp(q[0] - px, q[1] - py) < 2, 'the mark slid ' + hyp(q[0] - px, q[1] - py));
+        }
+        const top = covTop(c);
+        ok(Math.abs(top[0] - px) < 2 && top[1] < py, 'the arrows are not over the ring');
+        goCover(c);
+        ok(snapTo, 'marked, but there is no way there');
+        for (let k = 0; k < 150 && snapTo; k++) step();
+        ok(hyp(G.x - c.x, G.y - c.y) < 0.01, 'missed the mark by ' + hyp(G.x - c.x, G.y - c.y));
+        went++;
+      }
+      running = false;
+      ok(went > 5, 'hardly any marks: ' + went);
+    }),
+
   'every lore entry opens as a screen, a page or a pad, with all of its words': page =>
     page.evaluate(async () => {
       const ok = (v, why) => { if (!v) throw new Error(why); };

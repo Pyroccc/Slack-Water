@@ -140,13 +140,20 @@ const stanceTick = hookable(function stanceTick(dt) {
   if (snapTo) {
     snapTo.l -= dt;
     const d = hyp(snapTo.x - G.x, snapTo.y - G.y);
-    if (d < 4 || snapTo.l <= 0) {
-      const n = d < 9 && snapTo.next?.length ? snapTo.next : null;
-      if (n) {
-        const q = n.shift();
-        q.next = n;
-        snapTo = q;
-      } else snapTo = null;
+    const n = snapTo.next?.length ? snapTo.next : null,
+      to = snapTo.to; // where the run ends, when it was a run to a chosen spot
+    if (n && d < (snapTo.l <= 0 ? 9 : 4)) {
+      const q = n.shift();
+      q.next = n;
+      q.to = to;
+      snapTo = q;
+    } else if (!n && d < (to ? 0.5 : 4)) {
+      if (to) [G.x, G.y] = [to.x, to.y]; // exactly on the mark
+      snapTo = null;
+    } else if (snapTo.l <= 0) {
+      // something held you up: look for the way again, twice at most
+      snapTo = null;
+      if (to?.n > 0 && openAt(to.x, to.y, 11)) slideTo(to.x, to.y, to.n - 1);
     } else {
       const v = Math.min(d, (snapTo.v || 190) * dt);
       G.step = (G.step || 0) + v;

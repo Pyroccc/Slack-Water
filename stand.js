@@ -74,7 +74,7 @@ function wayTo(tx, ty, most = 420) {
         if (Math.abs(u) > H_ || Math.abs(v) > H_) continue;
         const k = id(u, v),
           n = c + (i && j ? 14.2 : 10);
-        if (n >= cost[k] || !openAt(A.x + u * T, A.y + v * T, 11.2)) continue;
+        if (n >= cost[k] || n + h(u, v) > most + 15 || !openAt(A.x + u * T, A.y + v * T, 11.2)) continue;
         cost[k] = n;
         from[k] = id(a, b);
         O.push([n + h(u, v), u, v]);
@@ -105,7 +105,7 @@ const wayLen = W_ => {
   }
   return d;
 };
-function slideTo(x, y) {
+function slideTo(x, y, n = 2) {
   const W_ = wayTo(x, y);
   if (!W_) return false;
   const L = W_.map((p, i) => {
@@ -114,6 +114,7 @@ function slideTo(x, y) {
   });
   snapTo = L.shift();
   snapTo.next = L;
+  snapTo.to = { x, y, n };
   return true;
 }
 goCover = c => {
@@ -175,7 +176,8 @@ function dirSpots(d) {
       if (c < 0.66 || !openAt(x, y, 11.5) || (shutAt(x, y) !== shutAt(G.x, G.y) && !G.in)) continue;
       if (nearSnags().some(n => live(n) && hyp(n.x - x, n.y - y) < SNAGS[n.k].r + 14)) continue;
       const safe = !T || coverOf(x, y, T.x, T.y, true) > 0;
-      L.push({ x, y, q, cx, cy, e: q + (1 - c) * 190 + (safe ? 0 : 75) });
+      const mark = COVS.some(m => hyp(m.x - x, m.y - y) < 1); // a marked spot wins over the other sides
+      L.push({ x, y, q, cx, cy, e: q + (1 - c) * 190 + (safe ? 0 : 75) - (mark ? 60 : 0) });
     }
   }
   return L.sort((a, b) => a.e - b.e);

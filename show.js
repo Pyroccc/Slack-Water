@@ -271,15 +271,38 @@ let dash = 0,
   fireWas = 0; // twelve metres, measured along the way you would walk
 {
   const s0 = slideTo;
-  slideTo = (x, y) => {
+  slideTo = (x, y, n) => {
     const W_ = wayTo(x, y, 260);
     if (!W_ || wayLen(W_) > REACH * 1.25) return false;
-    return s0(x, y);
+    return s0(x, y, n);
   };
   const d0 = dirSpots;
   dirSpots = d => d0(d).filter(c => c.q <= REACH);
-  const f0 = findSpots;
-  findSpots = () => f0().filter(c => c.q <= REACH);
+  const f0 = findSpots,
+    ways = new Map(); // finding a way round is slow: one a frame, and each answer stands until you have moved
+  let fx = 0,
+    fy = 0;
+  findSpots = () => {
+    if (hyp(G.x - fx, G.y - fy) > 8) {
+      ways.clear();
+      [fx, fy] = [G.x, G.y];
+    }
+    let looked = 0;
+    return f0().filter(c => {
+      if (c.q > REACH) return false;
+      const k = covKey(c);
+      if (!ways.has(k)) {
+        if (openLine(G, c)) return true;
+        if (looked++) {
+          covT = 0; // the rest wait for the next frame
+          return false;
+        }
+        const W_ = wayTo(c.x, c.y, 200); // no mark on a spot you cannot run to
+        ways.set(k, !!W_ && wayLen(W_) <= REACH * 1.25);
+      }
+      return ways.get(k);
+    });
+  };
 }
 {
   const u0 = update;
@@ -314,8 +337,8 @@ let dash = 0,
 let stepT_ = 0;
 {
   const s0 = slideTo;
-  slideTo = (x, y) => {
-    const r = s0(x, y);
+  slideTo = (x, y, n) => {
+    const r = s0(x, y, n);
     if (r) dashA = G.ang;
     return r;
   };

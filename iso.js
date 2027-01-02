@@ -3100,8 +3100,9 @@ function draw() {
               : Math.max(0.55, 1 - 170 / Math.max(1, hyp(cross.x - G.x, cross.y - G.y)))
             : 0.86
         : 0,
-      tx = sn ? G.x + (cross.x - G.x) * k : G.x + Math.cos(G.ang) * 34,
-      ty = sn ? G.y + (cross.y - G.y) * k : G.y + Math.sin(G.ang) * 34,
+      held = covHold(),
+      tx = held ? G.x + held.x : sn ? G.x + (cross.x - G.x) * k : G.x + Math.cos(G.ang) * 34,
+      ty = held ? G.y + held.y : sn ? G.y + (cross.y - G.y) * k : G.y + Math.sin(G.ang) * 34,
       e = sn ? 7 : 8.36;
     camTo(tx, ty, e);
   }
