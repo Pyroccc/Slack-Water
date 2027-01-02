@@ -1,4 +1,4 @@
-// Slack Water: the guns at the gates. Three barrels on a post sunk into the ground beside every way into a base, looking
+// Slack Water: the guns at the gates. Three barrels on a post sunk into the street round a base, where they can see the most, looking
 // outward, sweeping slowly from side to side behind a red beam. They fire until the drum is dry, then have to change it.
 
 const TURR = 430, // how far they see
@@ -8,31 +8,75 @@ const TURR = 430, // how far they see
   TRATE = 0.078,
   TLOAD = 2.9, // seconds to change the drum
   TBACK = 1.5 * 1440; // minutes until a wreck is replaced
-const TPOST = {}; // for every base: where they stand, and which way is out
+// Where they stand: in the streets round the base, measured from its middle, and which way they face in eighths of half a turn
+// (0 east, 4 south, -4 north). Picked by trying every clear spot for the set that sees the most ground together, past walls and
+// trees, with every street that leads into a base inside somebody's arc. The tests fail if something new is put up in front of one.
+const TSPOT = {
+    pick: [
+      [-450, 298, -7],
+      [348, -464, -5],
+      [450, 394, -1],
+      [228, 400, 5]
+    ],
+    lock: [
+      [-384, -56, -8],
+      [378, -398, -5],
+      [384, -50, 0],
+      [390, 382, 5]
+    ],
+    cord: [
+      [-384, -56, -8],
+      [-48, -464, -2],
+      [-60, 394, 4]
+    ],
+    surv: [
+      [-450, 142, -7],
+      [-354, -464, -3],
+      [384, 388, -1],
+      [-390, 388, 3]
+    ],
+    whel: [
+      [-234, -470, -3],
+      [384, -50, 0],
+      [-60, 394, 4],
+      [-450, -398, 7]
+    ],
+    coll: [
+      [-390, -62, -8],
+      [-354, -470, -3],
+      [384, -380, 1],
+      [354, 466, 5]
+    ],
+    meri: [
+      [336, -470, -5],
+      [384, -50, 0],
+      [-450, -398, 7]
+    ],
+    calm: [
+      [-384, -56, -8],
+      [-228, -464, -3],
+      [462, 400, -1],
+      [-378, 400, 3]
+    ]
+  },
+  TPOST = {}; // for every base: where they stand, and which way is out
 for (const f of FK) {
-  const m = campOf(f),
-    L = (TPOST[f] = []);
-  // the four street mouths of a camp: middle, the way out, and which side to try first
-  for (const [mx, my, nx, ny, side] of [
-    [40, -412, 0, -1, 1],
-    [402, 10, 1, 0, 1],
-    [5, 412, 0, 1, -1],
-    [-440, -5, -1, 0, 1]
-  ]) {
-    let best = null;
-    for (const s of [side, -side])
-      for (let t = 62; t <= 170; t += 8)
-        for (let o = 0; o <= 56; o += 8) {
-          const x = Math.round(m.x + mx + nx * o + (nx ? 0 : t * s)),
-            y = Math.round(m.y + my + ny * o + (nx ? t * s : 0));
-          if (!freeAt(x, y, 19) || sheltered(x, y) || !dryAt(x, y, 10)) continue;
-          // walls to the south and east hide whatever stands close behind them, so there it stands further out
-          const k = Math.abs(t - 74) + Math.abs(o - (nx + ny < 0 ? 44 : 12)) * 1.2 + (s === side ? 0 : 30);
-          if (!best || k < best.k) best = { x, y, k };
-        }
-    if (!best) continue;
-    L.push({ x: best.x, y: best.y, a: Math.atan2(ny, nx) });
-    const b = { x: best.x - 9, y: best.y - 9, w: 18, h: 18, t: 'low' };
+  const m = campOf(f);
+  TPOST[f] = TSPOT[f].map(([u, v, k]) => {
+    let s = { x: m.x + u, y: m.y + v };
+    // if the city has changed and something stands there now, as near to it as there is room
+    for (let r = 8; r <= 64 && !freeAt(s.x, s.y, 14); r += 8)
+      for (let i = 0; i < 16 && !freeAt(s.x, s.y, 14); i++) {
+        const q = {
+          x: Math.round(m.x + u + Math.cos(i * 0.3927) * r),
+          y: Math.round(m.y + v + Math.sin(i * 0.3927) * r)
+        };
+        if (freeAt(q.x, q.y, 14)) s = q;
+      }
+    return { ...s, a: (k * Math.PI) / 8 };
+  });
+  for (const s of TPOST[f]) {
+    const b = { x: s.x - 9, y: s.y - 9, w: 18, h: 18, t: 'low' };
     for (let i = Math.floor(b.x / GC); i <= Math.floor((b.x + b.w) / GC); i++)
       for (let j = Math.floor(b.y / GC); j <= Math.floor((b.y + b.h) / GC); j++) {
         const k = gk(i, j);

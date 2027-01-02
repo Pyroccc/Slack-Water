@@ -751,6 +751,42 @@ const tests = {
       }
     }),
 
+  'base turrets stand outside with a clear sweep, out of the way of doors and walkers': page =>
+    page.evaluate(() => {
+      const bad = [];
+      for (const f of FK) {
+        const m = campOf(f),
+          seen = new Set();
+        for (const s of TPOST[f]) {
+          const u = s.x - m.x,
+            v = s.y - m.y,
+            at = `${f} turret at ${u}, ${v}`;
+          if (Math.abs(u) < 380 && Math.abs(v) < 390) bad.push(at + ' is inside the base');
+          if (Math.cos(s.a) * u + Math.sin(s.a) * v <= 0) bad.push(at + ' faces the base');
+          if (solids.some(q => q.x < s.x + 9 && q.x + q.w > s.x - 9 && q.y < s.y + 9 && q.y + q.h > s.y - 9))
+            bad.push(at + ' stands in something');
+          for (const q of [Math.abs(Math.abs(u) - 420), Math.abs(Math.abs(v) - 430)])
+            if (q < 22) bad.push(at + ' stands in the middle of the street');
+          if (BLD.some(b => doorsOf(b).some(d => hyp(d.o.x - s.x, d.o.y - s.y) < 40)) || (typeof doorwayAt === 'function' && doorwayAt(s.x - 9, s.y - 9, 18, 18)))
+            bad.push(at + ' is in a doorway');
+          // the ground it covers, out of all there is within its reach
+          let open = 0;
+          for (let a = -TARC; a <= TARC; a += 0.05)
+            for (let d = 20; d < TURR; d += 10) {
+              const x = s.x + Math.cos(s.a + a) * d,
+                y = s.y + Math.sin(s.a + a) * d;
+              if (stopsAt(x, y, 38)) break;
+              open++;
+              if (Math.abs(x - m.x) > 372 || Math.abs(y - m.y) > 382) seen.add(Math.floor(x / 20) + ',' + Math.floor(y / 20));
+            }
+          if (open < 59 * 41 * 0.25) bad.push(`${at} sees only ${Math.round((open / 59 / 41) * 100)}% of its arc`);
+        }
+        const least = { pick: 2050, lock: 1400, cord: 820, surv: 1820, whel: 1560, coll: 2230, meri: 1360, calm: 2210 }[f];
+        if (seen.size < least) bad.push(`${f} turrets cover ${seen.size} squares, not ${least}`);
+      }
+      if (bad.length) throw new Error(bad.join('; '));
+    }),
+
   'turrets sweep outward, ignore the Turn, and are replaced after a day and a half': page =>
     page.evaluate(() => {
       const ok = (v, why) => { if (!v) throw new Error(why); };
