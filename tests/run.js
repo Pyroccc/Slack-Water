@@ -20,6 +20,69 @@ const NEEDS_LAB = [
 ];
 
 const tests = {
+  'nothing stands in a doorway, and every building can be walked into from the street': page =>
+    page.evaluate(() => {
+      const bad = [],
+        say = (b, d, what) => bad.push(`${b.k} ${b.id} ${d}: ${what}`),
+        hit = (o, r) => o.x > 0 && o.x < W && doorwayAt(o.x - r, o.y - r, r * 2, r * 2);
+      frame = () => {};
+      for (const s of solids)
+        if (s.x > 0 && s.x < W && !heavy(s) && !outdoors.some(b => overlaps(s, b, -4)))
+          for (const p of s.parts || [s]) {
+            const A = doorwayAt(p.x, p.y, p.w, p.h);
+            if (A) say(A.b, A.d, s.pr || s.cv || s.t);
+          }
+      for (const [n, L, r] of [['stash', chests.filter(c => !c.room && c.plate === undefined), 10], ['crate', CRATES, 12], ['dead tree', FELL, 12], ['fire', PYRES, 17]])
+        for (const o of L) {
+          const A = !outdoors.some(b => o.x > b.x && o.x < b.x + b.w && o.y > b.y && o.y < b.y + b.h) && hit(o, r);
+          if (A) say(A.b, A.d, n);
+        }
+      for (const b of outdoors) for (const d of b.doors) if (doorRoom(b, d) < 36) say(b, d, 'a wall ' + doorRoom(b, d) + ' px away');
+      // an open leaf stays out of the walls
+      for (const o of DOORL) {
+        const q = doorGeo({ ...o, a: 1 }).at(1);
+        if (blockedAt(...q)) say(o.b, o.c, 'the leaf swings into a wall');
+      }
+      // walk the whole street map from its corners, a body wide
+      const S = 4, R = 9, nx = Math.ceil(W / S), ny = Math.ceil(H / S), seen = new Uint8Array(nx * ny), st = [];
+      for (const s of new Set([...grid.values()].flat())) {
+        if (s.dr || s.x > W) continue;
+        for (let i = Math.max(0, Math.ceil((s.x - R) / S)); i <= Math.min(nx - 1, (s.x + s.w + R) / S); i++)
+          for (let j = Math.max(0, Math.ceil((s.y - R) / S)); j <= Math.min(ny - 1, (s.y + s.h + R) / S); j++)
+            if (hyp(i * S - clamp(i * S, s.x, s.x + s.w), j * S - clamp(j * S, s.y, s.y + s.h)) < R - 0.2) seen[i + j * nx] = 2;
+      }
+      for (let r = 1; r < ROWS; r++)
+        for (let c = 1; c < COLS; c++) {
+          const n = node(c, r), a = Math.round(n.x / S) + Math.round(n.y / S) * nx;
+          if (!seen[a]) seen[a] = 1, st.push(a);
+        }
+      while (st.length) {
+        const q = st.pop();
+        for (const z of [q - 1, q + 1, q - nx, q + nx]) if (seen[z] === 0) seen[z] = 1, st.push(z);
+      }
+      for (const b of outdoors) {
+        if (b.k === 'none') continue; // the house for sale is boarded up until you buy it
+        for (const d of doorsOf(b)) {
+          const [i, j] = [Math.round(d.o.x / S), Math.round(d.o.y / S)];
+          if (![0, -1, 1].some(u => [0, -1, 1].some(v => seen[i + u + (j + v) * nx] === 1))) say(b, '', 'no way to the door');
+        }
+      }
+      if (bad.length) throw new Error(bad.length + ': ' + bad.slice(0, 12).join('; '));
+    }),
+
+  'nothing but a crate is ever on the Approach stairs': page =>
+    page.evaluate(() => {
+      const bad = new Set();
+      for (let seed = 1; seed <= 12; seed++) {
+        scatter(seed * 7919);
+        scatterScrap(seed * 7919);
+        for (const [n, L] of Object.entries({ STICKS, RAGS, SCRAPS, FELL, PYRES, chests }))
+          for (const o of L) if (onStairs(o, 0)) bad.add(n);
+      }
+      for (const s of new Set([...grid.values()].flat())) if (s.pr !== 'nil' && onStairs({ x: s.x + s.w / 2, y: s.y + s.h / 2 }, 0)) bad.add(s.t);
+      if (bad.size) throw new Error([...bad].join(', '));
+    }),
+
   'hooks run before, then the step, then after, in order': page =>
     page.evaluate(() => {
       const seen = [];

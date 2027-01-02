@@ -24,6 +24,7 @@ const DOORL = [],
           st: (h * 97) % 1,
           open0: base ? 1 : mine ? 0 : (h * 13) % 1 < 0.4 ? 1 : 0
         };
+      if (doorRoom(b, c) < 62) o.sw = 2.97; // a wall across from it: the leaf folds back flat beside the frame
       o.a = o.open0;
       o.v = 0;
       o.hx = s ? o.cx - w / 2 : o.cx;
@@ -435,7 +436,7 @@ function doorDim(n, k) {
 const doorGeo = o => {
   const s = o.c === 's' || o.c === 'n',
     out = o.c === 's' || o.c === 'e' ? 1 : -1,
-    an = clamp(o.a, 0, 1.12) * 1.86,
+    an = Math.min(clamp(o.a, 0, 1.12) * (o.sw || 1.86), 3.04),
     w = o.w - 9,
     f = o.c === 's' ? 7.4 : o.c === 'e' ? 7.4 : 0,
     ca = Math.cos(an),
