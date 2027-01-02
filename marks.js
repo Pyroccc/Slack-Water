@@ -954,13 +954,16 @@ function coverUnder(S0 = null) {
     if (!openAt(x, y, 11.5) || nearSnags().some(n => live(n) && hyp(n.x - x, n.y - y) < SNAGS[n.k].r + 14)) continue;
     const here_ = hyp(x - G.x, y - G.y);
     if (here_ < 16) continue;
-    const safe = !T || hyp(T.x - x, T.y - y) < 60 || coverOf(x, y, T.x, T.y, true) > 0;
+    const safe = !T || hyp(T.x - x, T.y - y) < 60 || coverOf(x, y, T.x, T.y, true) > 0,
+      mark = COVS.some(m => hyp(m.x - x, m.y - y) < 1); // a marked spot wins over the other sides
     L.push({
       x,
       y,
       cx,
       cy,
-      e: line ? here_ + (safe ? 0 : 90) : hyp(cross.x - x, cross.y - y) + here_ * 0.15 + (safe ? 0 : 70)
+      e:
+        (line ? here_ + (safe ? 0 : 90) : hyp(cross.x - x, cross.y - y) + here_ * 0.15 + (safe ? 0 : 70)) -
+        (mark ? 60 : 0)
     });
   }
   L.sort((a, b) => a.e - b.e);
@@ -1005,12 +1008,8 @@ function aimGo() {
       on_ = CSEL && padLive && stance && running;
     CRG.t = nw;
     if (on_) {
-      if (CRG.a < 0.05) {
-        CRG.x = CSEL.x;
-        CRG.y = CSEL.y;
-      }
-      CRG.x += (CSEL.x - CRG.x) * ez;
-      CRG.y += (CSEL.y - CRG.y) * ez;
+      CRG.x = CSEL.x; // the ring is always on the spot itself
+      CRG.y = CSEL.y;
       CRG.ok = CSEL.ok;
     }
     CRG.a += ((on_ ? 1 : 0) - CRG.a) * ez;

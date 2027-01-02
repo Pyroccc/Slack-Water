@@ -468,62 +468,99 @@ function drawStun(e) {
 }
 
 /* ---------- arrows over the next piece of cover ---------- */
+// Each low thing has four places to stand, one to a side, and they never move. A mark is one of those places.
 let COVS = [],
   covT = 0,
-  covSel = -1;
-const COVR = 290;
+  covSel = -1,
+  covA = null, // the way the danger lies. The marks keep to it while you look around
+  covTurn = 0;
+const COVR = 290,
+  COVOUT = 15, // how far from the thing you stand
+  COVTURN = 0.9, // radians the danger has to swing before the marks are chosen again
+  COVHOLD = 0.5, // and for how many seconds
+  COVNEAR = 110; // never while the pointer is this close to a mark, in screen pixels
+const SIDES = [
+  [0, -1],
+  [0, 1],
+  [-1, 0],
+  [1, 0]
+];
+const covClose = r => {
+  if (!cross || !COVS.length) return false;
+  const p = toScreen(cross.x, cross.y);
+  return COVS.some(c => covGap(c, ...p) < r);
+};
+let covView = null; // where the view stood when the crosshair came up to a mark, measured from you
+function covHold() {
+  // the view swings with the aim, which slid the marks about under the pointer: it waits while you are at one
+  const on = stance && !snapTo && !padLive && covClose(covView ? COVNEAR : COVNEAR - 20);
+  covView = on ? covView || { x: camx - G.x, y: camy - G.y } : null;
+  return covView;
+}
+function covFacing(dt) {
+  const T = threatAt(G.x, G.y) || cross || target;
+  if (!T) return;
+  const a = Math.atan2(T.y - G.y, T.x - G.x);
+  if (covA === null) covA = a;
+  covTurn = covClose(COVNEAR) || Math.abs(wrapA(a - covA)) < COVTURN ? 0 : covTurn + dt;
+  if (covTurn < COVHOLD) return;
+  covTurn = 0;
+  covA = a;
+}
 function findSpots() {
-  const T = cross || target;
-  if (!T) return [];
-  let tx = T.x,
-    ty = T.y;
-  const d0 = hyp(tx - G.x, ty - G.y) || 1;
-  if (d0 < 330) {
-    tx = G.x + ((tx - G.x) / d0) * 330;
-    ty = G.y + ((ty - G.y) / d0) * 330;
-  }
-  const O = [];
+  if (covA === null) return [];
+  const ux = Math.cos(covA),
+    uy = Math.sin(covA),
+    tx = G.x + ux * 330,
+    ty = G.y + uy * 330,
+    O = [],
+    was = new Map(COVS.map(c => [c.s, c])),
+    fits = (x, y, old) => {
+      const q = hyp(x - G.x, y - G.y);
+      if (q > COVR || q < 34 || !openAt(x, y, 11.5) || postAt(x, y, 11.5)) return false;
+      if (nearSnags().some(n => live(n) && hyp(n.x - x, n.y - y) < SNAGS[n.k].r + 14)) return false;
+      if (!coverOf(x, y, tx, ty, true)) return false;
+      for (let k = 14; k < q - 6; k += 9)
+        if (blockedAt(G.x + ((x - G.x) / q) * k, G.y + ((y - G.y) / q) * k)) return false;
+      const [sx, sy] = toScreen(x, y, 0);
+      if (old) return sx > 0 && sy > 0 && sx < vw && sy < vh;
+      return !(sx < 20 || sy < 20 || sx > vw - 20 || sy > vh - 20 || (sy < 135 && (sx < 260 || sx > vw - 270)));
+    };
   for (const s of LOWS) {
-    if (s.t === 'tree') continue;
+    if (s.t === 'tree' || s.pr === 'nil') continue;
     const cx = s.x + s.w / 2,
       cy = s.y + s.h / 2;
     if (Math.abs(cx - G.x) > COVR + 40 || Math.abs(cy - G.y) > COVR + 40) continue;
-    const dx = cx - tx,
-      dy = cy - ty,
-      d = hyp(dx, dy) || 1,
-      ux = dx / d,
-      uy = dy / d,
-      t = Math.min(s.w / 2 / (Math.abs(ux) || 1e-6), s.h / 2 / (Math.abs(uy) || 1e-6)) + 15,
-      x = cx + ux * t,
-      y = cy + uy * t,
-      q = hyp(x - G.x, y - G.y);
-    if (
-      q > COVR ||
-      q < 34 ||
-      blockedAt(x, y) ||
-      O.some(o => hyp(o.x - x, o.y - y) < 48) ||
-      nearSnags().some(n => live(n) && hyp(n.x - x, n.y - y) < SNAGS[n.k].r + 14) ||
-      !coverOf(x, y, tx, ty, true)
-    )
-      continue;
-    let ok = 1;
-    for (let k = 14; k < q - 6 && ok; k += 9)
-      if (blockedAt(G.x + ((x - G.x) / q) * k, G.y + ((y - G.y) / q) * k)) ok = 0;
-    const [sx, sy] = toScreen(x, y, 34);
-    if (sx < 20 || sy < 20 || sx > vw - 20 || sy > vh - 20 || (sy < 135 && (sx < 260 || sx > vw - 270))) continue;
-    if (ok) O.push({ x, y, q, s, w: q - (CMK.has((s.x | 0) + ',' + (s.y | 0)) ? 70 : 0) });
+    const old = was.get(s);
+    let best = old && fits(old.x, old.y, 1) ? old : null,
+      bs = 0.2; // a side that faces the danger is no use
+    if (!best)
+      for (const [a, b] of SIDES) {
+        const x = cx + a * (s.w / 2 + COVOUT),
+          y = cy + b * (s.h / 2 + COVOUT),
+          e = a * ux + b * uy;
+        if (e >= bs || !fits(x, y)) continue;
+        bs = e;
+        best = { x, y };
+      }
+    if (!best) continue;
+    const q = hyp(best.x - G.x, best.y - G.y);
+    O.push({ x: best.x, y: best.y, q, s, w: q - (best === old ? 70 : 0) });
   }
-  return O.sort((a, b) => a.w - b.w)
-    .slice(0, 5)
-    .sort((a, b) => a.q - b.q);
+  const L = [];
+  for (const c of O.sort((a, b) => a.w - b.w)) if (!L.some(o => hyp(o.x - c.x, o.y - c.y) < 48)) L.push(c);
+  return L.slice(0, 5).sort((a, b) => a.q - b.q);
 }
 function coverTick(dt) {
   if (!stance || snapTo) {
     if (COVS.length) COVS = [];
     covSel = -1;
     covT = 0;
+    covA = null;
+    covTurn = 0;
     return;
   }
+  covFacing(dt);
   covT -= dt;
   if (covT <= 0) {
     covT = 0.3;
@@ -553,16 +590,19 @@ function goCover(c) {
   buzz(18);
 }
 const covTop = c => {
-    const s = c.s;
-    return toScreen(s.x + s.w / 2, s.y + s.h / 2, 46);
+    // the arrows stand straight over the ring on the ground
+    const [x, y] = toScreen(c.x, c.y, 0);
+    return [x, y - 24];
+  },
+  covGap = (c, sx, sy) => {
+    const [x, y] = toScreen(c.x, c.y, 0);
+    return hyp(x - sx, clamp(sy, y - 24, y) - sy);
   },
   covAt = (sx, sy) => {
     let b = null,
       bd = 32;
     for (const c of COVS) {
-      const p = covTop(c),
-        q = toScreen(c.x, c.y, 0),
-        d = Math.min(hyp(p[0] - sx, p[1] - sy), hyp(q[0] - sx, q[1] - sy) + 8);
+      const d = covGap(c, sx, sy);
       if (d < bd) {
         bd = d;
         b = c;
@@ -583,13 +623,13 @@ addEventListener(
   true
 );
 
-// each mark sits over the thing itself, so it holds still while you aim. It fades in, fades out, and brightens under the pointer
+// each mark sits on the exact spot you will stand on and never slides. It fades in, fades out, and brightens under the pointer
 const CMK = new Map();
 let cmkT = 0;
-const covKey = c => (c.s.x | 0) + ',' + (c.s.y | 0),
+const covKey = c => Math.round(c.x) + ',' + Math.round(c.y),
   covHot = () => {
     if (TOUCH && !padLive && lastPt !== 'mouse') return crossCov();
-    if (padLive) return CSEL?.ok ? COVS.find(c => hyp(c.x - CSEL.x, c.y - CSEL.y) < 46) : null;
+    if (padLive) return CSEL?.ok ? COVS.find(c => hyp(c.x - CSEL.x, c.y - CSEL.y) < 1) : null;
     return covAt(inp.ax, inp.ay) || COVS[covSel] || null;
   };
 function drawMarks() {
@@ -606,7 +646,7 @@ function drawMarks() {
       if (m) {
         m.c = c;
         m.t = now;
-      } else CMK.set(k, { c, t: now, x: c.x, y: c.y, a: 0, h: 0, p: (c.s.x * 7 + c.s.y * 3) % 6.28 });
+      } else CMK.set(k, { c, t: now, a: 0, h: 0 });
     }
   for (const [k, m] of CMK) {
     const live_ = on && now - m.t < 0.12,
@@ -616,8 +656,6 @@ function drawMarks() {
       CMK.delete(k);
       continue;
     }
-    m.x += (c.x - m.x) * ez(6);
-    m.y += (c.y - m.y) * ez(6);
     m.h += ((hot && covKey(hot) === k ? 1 : 0) - m.h) * ez(13);
     markDraw(m);
   }
@@ -625,12 +663,11 @@ function drawMarks() {
 const mixH = (a, b, k) => `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * k)).join(',')})`;
 function markDraw(m) {
   const [sx, sy] = covTop(m.c),
-    [gx, gy] = toScreen(m.x, m.y, 0),
+    [gx, gy] = toScreen(m.c.x, m.c.y, 0),
     h = m.h,
     e = m.a * m.a * (3 - 2 * m.a),
-    bob = calm ? 0 : Math.sin(tick * 1.9 + m.p) * 2.2,
-    y = sy + bob - (1 - e) * 10,
-    s = (1.22 + h * 0.26) * (0.8 + 0.2 * e),
+    see = 0.5 + 0.15 * h, // you can always see through the arrows
+    s = 1.15 + h * 0.15,
     hi = mixH([238, 226, 200], [150, 246, 172], h),
     lo = mixH([168, 146, 108], [58, 168, 92], h);
   X.save();
@@ -649,8 +686,7 @@ function markDraw(m) {
     X.fillStyle = hi;
     X.fill();
   } // where you will end up
-  X.globalAlpha = e;
-  X.translate(sx, y);
+  X.translate(sx, sy);
   X.scale(s, s);
   const v = (o, w, d, t) => {
     X.beginPath();
@@ -673,7 +709,7 @@ function markDraw(m) {
     [-15, 8.5, 5.5, 3.6, 0.55 + 0.45 * h],
     [-6.5, 12, 8, 5, 1]
   ]) {
-    X.globalAlpha = e * al;
+    X.globalAlpha = e * al * see;
     v(o, w, d, t);
     X.strokeStyle = '#120c0a';
     X.lineWidth = 4;
