@@ -1476,6 +1476,38 @@ const tests = {
   'taking a thing apart still breaks it into pieces': async page => {
     const r = await page.evaluate(() => [shatter.length, String(shatter).includes('wait'), typeof breakNeedle]);
     if (r[0] < 2 || !r[1] || r[2] !== 'function') throw new Error(JSON.stringify(r));
+  },
+
+  'a hit seldom opens a bleed on a part that is sound or at 90%, and as often as ever below that': async page => {
+    const r = await page.evaluate(() => {
+      const N = 1500,
+        kept = JSON.stringify(G.limb),
+        out = [];
+      running = false; // the street holds still while the hits are counted
+      for (const k in LIMB) {
+        const m = LIMB[k][1],
+          share = (w, hp) => {
+            let n = 0;
+            for (let i = 0; i < N; i++) {
+              for (const q in LIMB) Object.assign(G.limb[q], { w: 0, hp: LIMB[q][1] });
+              Object.assign(G.limb[k], { w: m * w, hp: m * hp });
+              G.bleed = G.dead = 0;
+              // through armor, and hard enough to count but not to kill
+              hurtMe(9, k, 1, 'a test');
+              if (G.bleed > 0) n++;
+            }
+            return n / N;
+          };
+        out.push([k, 'seldom', share(1, 1)], [k, 'seldom', share(0.3, 1)], [k, 'seldom', share(0, 1)], [k, 'seldom', share(0, 0.9)]);
+        out.push([k, 'often', share(0, 0.89)], [k, 'often', share(0, 0.5)]);
+      }
+      G.limb = JSON.parse(kept);
+      G.bleed = 0;
+      running = true;
+      return out;
+    });
+    for (const [k, want, got] of r)
+      if (want === 'seldom' ? got < 0.06 || got > 0.14 : got < 0.44 || got > 0.56) throw new Error(`${k} ${want} ${got}`);
   }
 };
 
