@@ -251,8 +251,9 @@ function padPlay(p, hit, down, up_) {
   if (hit.lb && !stance) setStrafe();
   if (hit.a) {
     audioOn();
-    if (!(stance && aimGo())) doUse();
+    if (!(stance && aimGo())) useDown();
   }
+  if (up_.a) useUp();
   if (hit.rb) {
     xT = performance.now();
     xDid = 0;
@@ -898,6 +899,7 @@ TP.pad = () =>
         'Hold the left stick to face that way with a laser that stops where your shot would. Let go and the crosshair takes over there; the right stick moves it. The nearest cover the laser crosses shows an A: press it to run there. Push the right stick to pick other cover.'
       ],
       ['A', 'Loot, talk, save'],
+      ['A, held', 'Your main stash, when you are by the supply crate'],
       ['B', 'Stop what you are doing, or throw scrap'],
       ['RB', 'Reload. Hold it to swap ammo type.'],
       ['Y', 'Swap guns'],

@@ -70,7 +70,9 @@ function pressed(c) {
   for (const a of actsOf(c)) {
     if (!running) return;
     keys[a] = 1;
-    DO_[a]?.();
+    if (a === 'use')
+      useDown(); // by the supply crate it waits to see if the key is held
+    else DO_[a]?.();
   }
 }
 function released(c) {
@@ -80,10 +82,12 @@ function released(c) {
     keys[a] = 0;
     if (a === 'fire') inp.fire = 0;
     if (a === 'aim' && aimH) aimH = 2;
+    if (a === 'use') useUp();
   }
 }
 function letGo() {
   DOWN_.clear();
+  useT = 0;
   for (const k in keys) keys[k] = 0;
   if (inp.mouse) inp.fire = 0;
   if (aimH) aimH = 2;
@@ -98,6 +102,67 @@ function letGo() {
       if (G.stam < 3) winded = true;
       if (G.stam > 30) winded = false;
     }
+  });
+}
+
+/* ---------- the main stash, from the supply crate ---------- */
+// A press uses what is in reach, as anywhere. Held, by the supply crate, it opens the chest on the base's second floor
+const USEHOLD = 380;
+let useT = 0; // when the key or button went down, while it could still turn into a hold
+function crateNear() {
+  // the base whose supply crate is in reach, if they let you upstairs
+  if (!running || G.in) return null;
+  return (
+    FK.find(f => {
+      const [x, y] = supSpot(f);
+      return hyp(x - G.x, y - G.y) < 74 && !hostileAt(f);
+    }) || null
+  );
+}
+function mainStash() {
+  useT = 0;
+  const f = crateNear();
+  if (f) openPanel({ t: 'chest', f });
+}
+function useDown() {
+  if (crateNear() && !using) useT = performance.now();
+  else doUse();
+}
+function useUp() {
+  if (!useT) return;
+  useT = 0;
+  if (running) doUse();
+}
+{
+  const u = $('#use'),
+    b = document.createElement('button');
+  b.id = 'ustash';
+  b.textContent = 'Main stash';
+  b.hidden = true;
+  b.addEventListener('click', () => {
+    audioOn();
+    mainStash();
+  });
+  u.after(b);
+  document.head.insertAdjacentHTML(
+    'beforeend',
+    '<style>#ustash{position:absolute;background:none!important;border:0 solid #0000!important;border-radius:0!important;border-image:var(--p-bn) 32 fill/16px/0 repeat!important;color:#1b1510!important;text-shadow:0 1px 0 #fff6;filter:drop-shadow(0 2px 2px #0009);font-weight:700;white-space:nowrap;min-height:48px;padding:7px 15px;zoom:var(--hz,1)}#ustash:active{filter:brightness(.78)}.kbm #ustash::before,.padon #ustash::before{content:"Hold " var(--uk);display:inline-grid;place-items:center;height:22px;padding:0 6px;margin-right:7px;border-radius:4px;background:#17100e;color:#efe4cf;font:700 14px/1 Barlow,sans-serif;box-sizing:border-box}.padon #ustash::before{content:"Hold A";border-radius:11px;background:#3f8f4a;color:#fff}</style>'
+  );
+  let was = '';
+  updateHud.after(() => {
+    if (useT && !running) useT = 0;
+    if (useT && performance.now() - useT > USEHOLD) return mainStash();
+    const on = !!crateNear();
+    if (b.hidden === on) b.hidden = !on;
+    if (!on) return (was = '');
+    // it sits on top of the button for the crate itself, wherever that is on this screen
+    const s = [LW, LH, u.hidden, u.textContent, document.documentElement.className, document.body.className].join();
+    if (s === was || u.hidden) return;
+    was = s;
+    const c = getComputedStyle(u);
+    b.style.bottom = parseFloat(c.bottom) + u.offsetHeight + 8 + 'px';
+    b.style.left = SET.lefty && !padLive ? c.left : 'auto';
+    b.style.right = SET.lefty && !padLive ? 'auto' : c.right;
   });
 }
 addEventListener(
@@ -720,7 +785,7 @@ if (!TOUCH) {
   tt = 'keys';
 }
 TP.keys = () =>
-  `<p>Every key can be changed in <b>Settings, Controls</b>.</p>${KACT.map(([g, L]) => `<h3>${g}</h3>${pmap(L.map(([a, l]) => [KB[a].filter(Boolean).map(codeName).join(' or ') || 'No key', l]))}`).join('')}<h3>In menus</h3>${pmap(
+  `<p>Every key can be changed in <b>Settings, Controls</b>.</p>${KACT.map(([g, L]) => `<h3>${g}</h3>${pmap(L.map(([a, l]) => [KB[a].filter(Boolean).map(codeName).join(' or ') || 'No key', l]))}`).join('')}<p>Hold <b>${kn('use')}</b> by the supply crate to open your main stash, the chest on the second floor.</p><h3>In menus</h3>${pmap(
     [
       ['Left mouse', 'Choose, or drag to move, wear and combine'],
       ['Right mouse', 'Equip it, use it, or take it'],

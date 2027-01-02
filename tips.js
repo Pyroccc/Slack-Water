@@ -289,7 +289,7 @@ const TIPS = {
     'Your base',
     () => tipArt('base'),
     () =>
-      `<p>The main building has three floors. Trading and jobs are on the ground. Beds and <b>your chest</b> are on the second floor. Your faction's <b>leader</b> is on the third, and can sell you a building of your own.</p><p>New jobs are only handed out inside a base, from the board or on the map.</p>`
+      `<p>The main building has three floors. Trading and jobs are on the ground. Beds and <b>your chest</b> are on the second floor, and the supply crate in the yard opens that same chest. Your faction's <b>leader</b> is on the third, and can sell you a building of your own.</p><p>New jobs are only handed out inside a base, from the board or on the map.</p>`
   ],
   turn: [
     'The Turn is coming',
