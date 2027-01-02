@@ -18,7 +18,8 @@ const SET = {
   })()
 };
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
-if (calm) {
+if (calm && !SET.own) {
+  // the device asks for less motion; a choice made by hand in Settings outranks it
   SET.flash = 0;
   SET.shake = 0;
 }
@@ -273,7 +274,7 @@ function ambient() {
       w.rain
     );
   if (G.turn === 1 || turnPhase() === 'build') c = mix(c, [120, 52, 46], 0.22 + 0.1 * Math.sin(tick * 2));
-  if (G.turn === 2) c = mix(c, [30, 92 + 18 * Math.sin(tick * 3), 96], turnForce());
+  if (G.turn === 2) c = mix(c, [30, 92 + 18 * Math.sin(tick * 3), 96], turnForce() * (1 - 0.6 * underRoof));
   if (bolt > 0) c = mix(c, [210, 220, 235], bolt);
   return c.map(v => Math.min(255, v * SET.bright));
 }

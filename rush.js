@@ -404,11 +404,34 @@ const TWD = Array.from({ length: 64 }, (_, i) => ({
   k: i % 5,
   z: 0.55 + ((i * 53) % 100) / 110
 }));
+function roofHole() {
+  // the storm is over the roof, not in the room: leave out the building you are in, floor to wall tops
+  const r = G.in ? roomNow() : shelters.find(s => G.x > s.x && G.x < s.x + s.w && G.y > s.y && G.y < s.y + s.h);
+  if (!r) return;
+  const e = 10,
+    h = 58,
+    [x, y, a, b] = [r.x - e, r.y - e, r.x + r.w + e, r.y + r.h + e];
+  X.beginPath();
+  X.rect(0, 0, vw, vh);
+  [
+    [x, b, 0],
+    [x, b, h],
+    [x, y, h],
+    [a, y, h],
+    [a, y, 0],
+    [a, b, 0]
+  ].forEach((q, i) => {
+    const p = iso(...q);
+    X[i ? 'lineTo' : 'moveTo']((M0[1] + p[0] * M0[0]) / dpr, (M0[2] + p[1] * M0[0]) / dpr);
+  });
+  X.closePath();
+  X.clip('evenodd');
+}
 function turnSky() {
   const two = G.turn === 2,
     force = turnForce(),
     red_ = two ? (turnPhase() === 'build' ? 1 - force : 0) : 1,
-    t = calm ? 0 : tick;
+    t = calm ? tick * 0.3 : tick; // with less motion asked for it drifts; standing still, it looked broken
   if (red_ > 0) {
     const g = X.createRadialGradient(vw / 2, vh / 2, vh * 0.3, vw / 2, vh / 2, vw * 0.7);
     g.addColorStop(0, 'rgba(60,20,18,0)');
@@ -420,6 +443,7 @@ function turnSky() {
   const gust = 0.5 + 0.5 * Math.sin(t * 0.9) * Math.sin(t * 0.37 + 1),
     pu = 0.5 + 0.5 * Math.sin(t * 2.1);
   X.save();
+  roofHole();
   X.globalCompositeOperation = 'multiply';
   X.fillStyle = `rgba(${(142 + pu * 20) | 0},${(176 + pu * 14) | 0},${(172 + pu * 10) | 0},${0.8 * force})`;
   X.fillRect(0, 0, vw, vh);
@@ -438,7 +462,7 @@ function turnSky() {
     for (let x = -off; x < vw; x += w) X.drawImage(T_, x, y, w, h);
   }
   // what it carries: leaves, paper, grit, tumbling on curling air
-  const m = Math.round([16, 34, 60][LV] * force);
+  const m = calm ? 0 : Math.round([16, 34, 60][LV] * force);
   for (let i = 0; i < m; i++) {
     const q = TWD[i],
       u = (t * q.v * 0.62 + q.s) % 1.25,
@@ -474,11 +498,12 @@ function turnSky() {
   X.globalAlpha = force;
   X.fillStyle = g;
   X.fillRect(0, 0, vw, vh);
+  X.restore();
   if (skyFlash > 0) {
     // a strike close by: everything goes white for a moment
     X.globalAlpha = skyFlash;
     X.fillStyle = '#e8fbff';
     X.fillRect(0, 0, vw, vh);
+    X.globalAlpha = 1;
   }
-  X.restore();
 }

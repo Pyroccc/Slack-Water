@@ -5,7 +5,8 @@ let STRK = [],
   crkT = 1,
   CRKB = [],
   skyFlash = 0,
-  whiteAt = 0;
+  whiteAt = 0,
+  underRoof = 0; // 1 with a roof over you, easing as you cross the door: indoors the storm takes less of the light
 // a strike this close lights the whole screen; further off it only lights the street. Never two white-outs close together
 const WHITE = { near: 0.75, gap: 4, out: 0.78, ins: 0.42, fade: 1.9 };
 const insNow = () => !!G.in || sheltered(G.x, G.y);
@@ -213,6 +214,7 @@ function skyPick() {
 }
 stepWorld.after(dt => {
   for (const s of STRK) s.t += dt;
+  underRoof += clamp((insNow() ? 1 : 0) - underRoof, -dt * 3, dt * 3);
   skyFlash = Math.max(0, skyFlash - dt * WHITE.fade);
   if (whiteAt > tick + WHITE.gap) whiteAt = 0; // the clock started again with a new game
   if (STRK.length && STRK[0].t > 0.62) STRK = STRK.filter(s => s.t < 0.62);
