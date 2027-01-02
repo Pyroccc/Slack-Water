@@ -105,8 +105,8 @@ Anything caught on purpose goes through `oops(error, where)`, which counts it fo
 | `lab.js` | A room for looking at everything and trying fights |
 | `begin.js` | The Start button's choices: with tutorials, without, and without asking again |
 | `leaf.js` | Doors as things: they swing when leaned on and come apart when shot |
-| `carve.js` | Carved timber, barriers, the mooring, bridge decks and frames of moving things, as data |
-| `timber.js` | Logs and barriers, bridges over the creeks, what an anomaly does to things standing in it, drifting silt, the Stray Charge |
+| `carve.js` | Carved timber, barriers, the mooring, bridge decks, puffs of silt and frames of moving things, as data |
+| `timber.js` | Logs and barriers, bridges over the creeks, what an anomaly does to things standing in it, the Silt Veil, the Stray Charge |
 | `posts.js` | Who works at a base: taking cover, being replaced, and bases that change hands |
 | `moor.js` | The moorings: the crystal machine in every yard, its light, arcs and hum |
 | `layers.js` | What stands in front of what: people and loot are checked against the footprint of everything beside them |
