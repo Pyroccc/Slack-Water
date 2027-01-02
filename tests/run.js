@@ -1476,6 +1476,36 @@ const tests = {
   'taking a thing apart still breaks it into pieces': async page => {
     const r = await page.evaluate(() => [shatter.length, String(shatter).includes('wait'), typeof breakNeedle]);
     if (r[0] < 2 || !r[1] || r[2] !== 'function') throw new Error(JSON.stringify(r));
+  },
+
+  'the face you are choosing is never under the list you choose it from': async page => {
+    const was = page.viewportSize(), bad = [];
+    await page.evaluate(() => document.fullscreenElement && document.exitFullscreen()); // a full screen can't be resized
+    // phone both ways, a phone with the interface made small, a tablet both ways, a laptop
+    for (const [width, height, ui] of [[412, 839, 1], [839, 412, 1], [839, 412, 0.7], [820, 1180, 1], [1180, 820, 1], [1280, 720, 1]]) {
+      await page.setViewportSize({ width, height });
+      bad.push(...await page.evaluate(async ([ui, size]) => {
+        const wrong = [], ui0 = SCR.ui, wait = t => new Promise(r => setTimeout(r, t));
+        SCR.ui = ui;
+        dispatchEvent(new Event('resize'));
+        await wait(60);
+        openMirr({ ...LOOK0, fem: 0 }, () => {});
+        for (const key of Object.keys(PKS)) {
+          $(`#mirr [data-key="${key}"]`).click();
+          await wait(40);
+          const a = $('#pkm .pkv canvas, #mirr .mpv canvas').getBoundingClientRect(), b = $('.pkb').getBoundingClientRect();
+          if (a.right > b.left + 1 && b.right > a.left + 1 && a.bottom > b.top + 1 && b.bottom > a.top + 1) wrong.push(`${key} at ${size}: covered`);
+          if (a.width < 100 || a.left < -1 || a.top < -1 || a.right > innerWidth + 1 || a.bottom > innerHeight + 1) wrong.push(`${key} at ${size}: off the screen`);
+          if (b.left < -1 || b.top < -1 || b.right > innerWidth + 1 || b.bottom > innerHeight + 1) wrong.push(`${key} at ${size}: the list runs off`);
+          pkClose();
+        }
+        $('#mirx').click();
+        SCR.ui = ui0;
+        return wrong;
+      }, [ui, `${width}x${height}, interface ${ui}`]));
+    }
+    await page.setViewportSize(was);
+    if (bad.length) throw new Error(bad.join('; '));
   }
 };
 
