@@ -790,6 +790,44 @@ const tests = {
       ok(there(), 'it never came back');
     }),
 
+  'a turret shoots whoever attacks it at its foot, from any side, and still misses what it has not noticed': page =>
+    page.evaluate(() => {
+      const ok = (v, why) => { if (!v) throw new Error(why); };
+      let shot = 0;
+      hurtMe = () => shot++;
+      running = false;
+      const fight = (side, secs, each) => {
+        const e = mkTurret('surv', 0);
+        bullets = [];
+        ents = [e];
+        shot = 0;
+        const add = each(e, side);
+        for (let i = 0; i < secs * 60; i++) {
+          add(i / 60);
+          ents = ents.filter(o => o === e || o.test);
+          update(1 / 60);
+        }
+        return e;
+      };
+      const put = (e, a, d) => { [G.x, G.y] = [e.x + Math.cos(e.out + a) * d, e.y + Math.sin(e.out + a) * d]; };
+      G.rep.surv = 60;
+      for (const side of [0, 1.6, 3.1]) {
+        fight(side, 12, (e, a) => {
+          for (const o of [-0.25, 0.25]) {
+            const b = mkBeast('lark', e.x + Math.cos(e.out + a + o) * 50, e.y + Math.sin(e.out + a + o) * 50);
+            ents.push(Object.assign(b, { test: 1, tgt: e, mem: 5, see: 1, lx: e.x, ly: e.y }));
+          }
+          return () => put(e, 2.4, 420);
+        });
+        ok(!ents.some(o => o.test && o.hp > 0), 'Mudlarks got away with it from ' + side);
+      }
+      G.rep.surv = -100;
+      fight(3.1, 4, (e, a) => () => put(e, a, 45));
+      ok(!shot, 'it saw somebody behind it who had done nothing');
+      fight(3.1, 4, (e, a) => t => { put(e, a, 45); if (!t) hurt(e, 1, P0); });
+      ok(shot > 5, 'you can stand behind it and shoot it');
+    }),
+
   'cars face every way, and none is on top of another or across a doorway': page =>
     page.evaluate(() => {
       const ok = (v, why) => { if (!v) throw new Error(why); },
