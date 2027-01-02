@@ -367,7 +367,7 @@ function wayInside(e, to) {
   if (clear_(e, to)) return [to];
   if (Math.abs(e.x - to.x) < 440 && Math.abs(e.y - to.y) < 440) {
     const P = pathFrom(e, to, 11);
-    if (P) return P;
+    if (P && (P.near < 30 || hallAt(e) === hallAt(to))) return P; // no use getting close on the wrong side of the hall's wall
   }
   const b = BLD.find(b => e.x > b.x && e.x < b.x + b.w && e.y > b.y && e.y < b.y + b.h),
     d = b && doorsOf(b).sort((p, q) => hyp(p.i.x - to.x, p.i.y - to.y) - hyp(q.i.x - to.x, q.i.y - to.y))[0];

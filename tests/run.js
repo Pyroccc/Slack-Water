@@ -228,6 +228,46 @@ const tests = {
     if (twice.length) throw new Error(twice.join(', '));
   },
 
+  'a base hall has one way in, from the yard, and its people can use it': page =>
+    page.evaluate(() => {
+      for (const f of FK) {
+        const b = baseOf(f),
+          h = hallOf(f),
+          open = [...'nswe'].filter(d => {
+            const q = doorsOf({ ...h, doors: d })[0];
+            return clear_(q.o, q.i);
+          });
+        if (open.join('') !== HALLDOOR) throw new Error(f + ' is open on ' + (open.join('') || 'no side'));
+        // on foot from the yard, everybody who works in there can be reached
+        const m = campOf(f),
+          S = 8,
+          seen = new Set(),
+          todo = [],
+          go = (i, j) => {
+            const k = i + ',' + j;
+            if (Math.abs(i) > 60 || Math.abs(j) > 60 || seen.has(k) || !freeAt(m.x + i * S, m.y + j * S, 11)) return;
+            seen.add(k);
+            todo.push([i, j]);
+          };
+        for (let i = -4; i < 5; i++) for (let j = -4; j < 5; j++) go(i, j);
+        while (todo.length) {
+          const [i, j] = todo.pop();
+          go(i + 1, j);
+          go(i - 1, j);
+          go(i, j + 1);
+          go(i, j - 1);
+        }
+        const at = [...seen].map(k => k.split(',')).map(([i, j]) => [m.x + i * S, m.y + j * S]),
+          inHall = ents.filter(e => e.role && e.at === f && hallAt(e) === h);
+        if (inHall.length < 3) throw new Error(f + ' has nobody in its hall');
+        for (const e of inHall)
+          if (!at.some(q => hyp(q[0] - e.x, q[1] - e.y) < 40)) throw new Error(`no way to the ${e.role} of ${f}`);
+        // and a walk home from the street out front goes round by the door, not at the wall
+        const way = byStreet({ x: b.x + 194, y: b.y - 54 }, { x: b.x + 172, y: b.y + 142 });
+        if (way.length < 3) throw new Error(f + ': straight through the wall');
+      }
+    }),
+
   'rain is muffled in every base hall, and only under its roof': page =>
     page.evaluate(() => {
       running = false;
