@@ -41,6 +41,7 @@ const followGreen = from => async page => {
           since = performance.now();
           dark = 0;
         }
+        if (SCH.dn && !$('#limbs').hidden) closeLimb(''); // the step was done as the picker came up: shut it, as anybody would
         if (SCH.dn || using || snapTo || reload > 0) {
           since = performance.now(); // under way, however slow the machine
           continue;

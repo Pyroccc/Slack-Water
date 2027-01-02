@@ -2110,6 +2110,14 @@ $('#schl').addEventListener('click', e => {
 });
 
 /* ---------- watching what you do ---------- */
+{
+  // noted as it opens: a body can be emptied and shut again before the next look
+  const o0 = openPanel;
+  openPanel = (v, t) => {
+    o0(v, t);
+    if (SCH && !$('#panel').hidden) SCH.seen[view ? 'v:' + view.t : 't:' + tab] = 1;
+  };
+}
 let schT = 0;
 function schLoop() {
   const now = performance.now();
