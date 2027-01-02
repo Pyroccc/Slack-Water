@@ -2184,64 +2184,72 @@ requestAnimationFrame(schLoop);
       oops(e_, 'school');
     }
     if (!p) return;
-    const [x, y] = toScreen(p.x, p.y, 0),
+    const [x, y] = seenAt(p.x, p.y, 0),
       m = 46,
       off = x < m || x > vw - m || y < 90 || y > vh - 70,
       t = calm ? 0 : tick;
-    X.save();
-    X.lineWidth = 3;
-    X.strokeStyle = '#6fe08f';
-    if (!off) {
-      for (const q of [0, 0.5]) {
-        const f = (t * 0.7 + q) % 1,
-          r = (18 + f * 26) * zoom;
-        X.globalAlpha = 1 - f;
-        X.beginPath();
-        X.ellipse(x, y, r, r * 0.6, 0, 0, 7);
-        X.stroke();
-      }
-      const b = y - 92 * zoom - Math.abs(Math.sin(t * 3)) * 7;
-      if (hyp(p.x - G.x, p.y - G.y) > 60) {
-        X.globalAlpha = 1;
+    const away = hyp(p.x - G.x, p.y - G.y) > 60;
+    if (!off)
+      glideTo('sch', x, y, 0, 1, p, ({ x, y }, al) => {
+        X.save();
+        X.lineWidth = 3;
+        X.strokeStyle = '#6fe08f';
+        for (const q of [0, 0.5]) {
+          const f = (t * 0.7 + q) % 1,
+            r = (18 + f * 26) * zoom * zoomSeen;
+          X.globalAlpha = (1 - f) * al;
+          X.beginPath();
+          X.ellipse(x, y, r, r * 0.6, 0, 0, 7);
+          X.stroke();
+        }
+        const b = y - 92 * zoom * zoomSeen - Math.abs(Math.sin(t * 3)) * 7;
+        if (away) {
+          X.globalAlpha = al;
+          X.fillStyle = '#6fe08f';
+          X.strokeStyle = '#0b120c';
+          X.lineWidth = 4;
+          X.beginPath();
+          X.moveTo(x, b + 13);
+          X.lineTo(x - 11, b - 3);
+          X.lineTo(x + 11, b - 3);
+          X.closePath();
+          X.stroke();
+          X.fill();
+        }
+        X.restore();
+      });
+    else {
+      const a = Math.atan2(y - vh / 2, x - vw / 2),
+        r = Math.min((vw / 2 - m) / Math.abs(Math.cos(a) || 0.01), (vh / 2 - 74) / Math.abs(Math.sin(a) || 0.01));
+      glideTo('schoff', vw / 2 + Math.cos(a) * r, vh / 2 + Math.sin(a) * r, a, 0, p, ({ x, y, a }, al) => {
+        X.save();
+        X.globalAlpha = al;
+        X.translate(x, y);
+        X.rotate(a);
         X.fillStyle = '#6fe08f';
         X.strokeStyle = '#0b120c';
-        X.lineWidth = 4;
+        X.lineWidth = 5;
+        const s = 1 + Math.sin(t * 5) * 0.08;
+        X.scale(s, s);
         X.beginPath();
-        X.moveTo(x, b + 13);
-        X.lineTo(x - 11, b - 3);
-        X.lineTo(x + 11, b - 3);
+        X.moveTo(20, 0);
+        X.lineTo(-10, -14);
+        X.lineTo(-4, 0);
+        X.lineTo(-10, 14);
         X.closePath();
         X.stroke();
         X.fill();
-      }
-    } else {
-      const a = Math.atan2(y - vh / 2, x - vw / 2),
-        r = Math.min((vw / 2 - m) / Math.abs(Math.cos(a) || 0.01), (vh / 2 - 74) / Math.abs(Math.sin(a) || 0.01));
-      X.translate(vw / 2 + Math.cos(a) * r, vh / 2 + Math.sin(a) * r);
-      X.rotate(a);
-      X.fillStyle = '#6fe08f';
-      X.strokeStyle = '#0b120c';
-      X.lineWidth = 5;
-      const s = 1 + Math.sin(t * 5) * 0.08;
-      X.scale(s, s);
-      X.beginPath();
-      X.moveTo(20, 0);
-      X.lineTo(-10, -14);
-      X.lineTo(-4, 0);
-      X.lineTo(-10, 14);
-      X.closePath();
-      X.stroke();
-      X.fill();
-      X.rotate(-a);
-      X.fillStyle = '#d9ffe4';
-      X.font = '700 13px Barlow, sans-serif';
-      X.textAlign = 'center';
-      X.lineWidth = 3;
-      const L_m = `${Math.round(hyp(p.x - G.x, p.y - G.y) / 12)} m`;
-      X.strokeText(L_m, 0, 32);
-      X.fillText(L_m, 0, 32);
+        X.rotate(-a);
+        X.fillStyle = '#d9ffe4';
+        X.font = '700 13px Barlow, sans-serif';
+        X.textAlign = 'center';
+        X.lineWidth = 3;
+        const L_m = `${Math.round(hyp(p.x - G.x, p.y - G.y) / 12)} m`;
+        X.strokeText(L_m, 0, 32);
+        X.fillText(L_m, 0, 32);
+        X.restore();
+      });
     }
-    X.restore();
   });
 }
 

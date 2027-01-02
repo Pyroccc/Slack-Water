@@ -196,11 +196,13 @@ const drawDueArrows = hookable(function drawDueArrows() {
     X.save();
     X.translate(x, y);
     X.rotate(Math.PI / 2);
+    // it fades toward the edge of the screen, where the arrow takes over
+    const al = clamp((Math.min(x, vw - x, y, vh - y) - 30) / 40, 0, 1);
     // one mark for each kind of pay waiting
-    if (dk_ & 1) dueMark(GOLD, 0.95);
+    if (dk_ & 1) dueMark(GOLD, 0.95, al);
     if (dk_ & 2) {
       if (dk_ & 1) X.translate(-9, 0);
-      dueMark(LIMEQ, 0.95);
+      dueMark(LIMEQ, 0.95, al);
     }
     X.restore();
   }

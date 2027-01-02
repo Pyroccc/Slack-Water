@@ -1566,6 +1566,130 @@ const tests = {
     if (bad.length) throw new Error(bad.join('; '));
   },
 
+  async 'the arrows at the edge fade in and out, and never jump'(page) {
+    const bad = await page.evaluate(() => {
+      const wrong = [], key = () => 'home' + homeCol(G.home.b), c = campOf(G.f);
+      frame = () => {};
+      running = true;
+      G.in = 0;
+      G.marks.length = 0;
+      G.pin = null;
+      G.tasks.length = 0;
+      homeTo(G.f);
+      G.x = c.x - 1500;
+      G.y = c.y;
+      const k = key();
+      for (const q in GLS) delete GLS[q]; // whatever play was already showing
+      // each arrow is followed on its own: one that has to cross the screen may hand over to a new one, but both must fade
+      let was = new Map(), far = 0, step = 0, seen = [];
+      const go = n => {
+        for (let i = 0; i < n; i++) {
+          tick += 1 / 60;
+          [camx, camy] = [G.x, G.y];
+          drawMarkers();
+          const now = new Map(Object.values(GLS).map(o => [o, { x: o.x, y: o.y, v: arrEase(o.v) }]));
+          for (const [o, q] of now) {
+            const p = was.get(o);
+            if (p) far = Math.max(far, hyp(q.x - p.x, q.y - p.y));
+            step = Math.max(step, Math.abs(q.v - (p?.v || 0)));
+          }
+          for (const [o, p] of was) if (!now.has(o)) step = Math.max(step, p.v);
+          was = now;
+          seen.push(now.get(GLS[k])?.v || 0);
+        }
+      };
+      go(40);
+      if (seen[0] > 0.05 || seen.at(-1) < 0.99) wrong.push(`did not fade in: ${seen[0]}, ${seen.at(-1)}`);
+      for (let i = 0; i < 200; i++) { G.y += 6; go(1); }
+      if (far > 20) wrong.push(`moved ${far} pixels in one frame`);
+      G.home = null;
+      go(5);
+      if (!GLS[k]) wrong.push('went out at once');
+      go(40);
+      if (GLS[k]) wrong.push('never went out');
+      if (step > 0.12) wrong.push(`strength jumped by ${step}`);
+      // another base: one fades out while the other fades in
+      const other = FK.find(f => f !== G.f);
+      homeTo(G.f);
+      go(40);
+      homeTo(other);
+      go(6);
+      if (!GLS[k] || !GLS[key()] || GLS[k].v >= 1 || GLS[key()].v >= 1) wrong.push('two bases did not cross over');
+      return wrong;
+    });
+    if (bad.length) throw new Error(bad.join('; '));
+  },
+
+  'the guide arrows grow and shrink with the map, a little on every frame': async page => {
+    const look = () => page.evaluate(() => {
+      const c = $('#mapc'), me = ldScreen(c._v, ...toM(G.x, G.y));
+      return { k: c._v.k, me, L: LDA.filter(o => !o.gone).map(o => ({ id: o.id, to: o.to, z: o.z, l: o.l, far: hyp(o.pt[0][0] - me[0], o.pt[0][1] - me[1]) })), n: document.querySelectorAll('#leads g > g').length };
+    });
+    await page.evaluate(() => { SET.leadn = 0; G.done = 0; openPanel(null, 'map'); });
+    await page.waitForTimeout(2200);
+    const first = await look();
+    if (first.L.length !== 3) throw new Error(`${first.L.length} arrows`);
+    await page.evaluate(() => {
+      window.ldSeen = [];
+      const was = new Map(), els = LDA.map(o => o.el);
+      const go = () => {
+        const c = $('#mapc');
+        for (const o of LDA) {
+          const p = was.get(o);
+          if (p) ldSeen.push({ dz: Math.abs(o.z - p.z), dk: Math.abs(Math.log(c._v.k / p.k)), dl: Math.abs(Math.log(o.l / p.l)), same: els.includes(o.el), slot: o.slot, pos: o.pos && p.pos ? hyp(o.pos[0] - p.pos[0], o.pos[1] - p.pos[1]) : 0 });
+          was.set(o, { z: o.z, l: o.l, k: c._v.k, pos: o.pos });
+        }
+        window.ldSeenId = requestAnimationFrame(go);
+      };
+      go();
+      const c = $('#mapc'), b = c.getBoundingClientRect();
+      window.turn = d => c.dispatchEvent(new WheelEvent('wheel', { deltaY: d, clientX: b.left + b.width / 2, clientY: b.top + b.height / 2, bubbles: true, cancelable: true }));
+    });
+    for (const d of [100, 100, 100, 100, -100, -100, -100, -100]) {
+      await page.evaluate(d => turn(d), d);
+      await page.waitForTimeout(d > 0 ? 60 : 300);
+    }
+    await page.waitForTimeout(900);
+    const r = await page.evaluate(() => { cancelAnimationFrame(ldSeenId); return ldSeen; }), last = await look();
+    const top = f => Math.max(...r.map(f));
+    if (!(top(q => q.dk) > 0.01)) throw new Error('the map did not zoom');
+    if (top(q => q.dk) > 0.13) throw new Error(`the map zoomed ${top(q => q.dk)} in one frame`);
+    if (top(q => q.dz) > 0.1) throw new Error(`an arrow changed size by ${top(q => q.dz)} in one frame`);
+    if (r.some(q => q.slot < 2 && !q.same)) throw new Error('an arrow was made again');
+    const gold = o => o.L.filter(q => q.to).slice(0, 2).map(q => q.id).join();
+    if (gold(first) !== gold(last)) throw new Error(`pointed at ${gold(first)}, then ${gold(last)}`);
+  },
+
+  'arrows over the street keep their size while it is zoomed': async page => {
+    const r = await page.evaluate(() => {
+      frame = () => {};
+      running = true;
+      G.in = 0;
+      const out = [], m0 = CanvasRenderingContext2D.prototype.fillText;
+      homeTo(G.f);
+      G.x = campOf(G.f).x - 1500;
+      G.pin = null;
+      for (const s of [1, 1.2, 1.4]) {
+        zoomSeen = s;
+        for (let i = 0; i < 90; i++) { tick += 1 / 60; [camx, camy] = [G.x, G.y]; drawMarkers(); }
+        const unit = X.getTransform().a;
+        X.fillText = function (t, ...q) {
+          if (/ m$/.test(t) && t.startsWith('Your base')) {
+            const M = this.getTransform();
+            out.push([M.a / unit * s, vw / 2 + (M.e / unit - vw / 2) * s, vh / 2 + (M.f / unit - vh / 2) * s]);
+          }
+          return m0.call(this, t, ...q);
+        };
+        drawMarkers();
+        delete X.fillText;
+      }
+      zoomSeen = 1;
+      return out;
+    });
+    if (r.length !== 3) throw new Error(`drawn ${r.length} times`);
+    for (const q of r) if (Math.abs(q[0] - 1) > 0.01 || Math.abs(q[1] - r[0][1]) > 2 || Math.abs(q[2] - r[0][2]) > 2) throw new Error(JSON.stringify(r));
+  },
+
   async 'a pack of Spindles sends one or two back to spit needles, and the needles go past the others'(page) {
     const bad = await page.evaluate(() => {
       const wrong = [], F = 1 / 60;
