@@ -464,7 +464,8 @@ const hullOf = P => {
     };
   return half(S).concat(half(S.reverse()));
 };
-const skin = (Rs, col, L, o = 0, k = 1, F) => {
+const skin = (Rs, col, L, o = 0, k = 1, F, mark) => {
+  // F draws seams on a flat creature. On a person, who has real light, only a painted mark is drawn
   const A = Rs.flat(),
     dep = A.reduce((a, p) => a + p[2], 0) / A.length + o;
   if (FLESH) {
@@ -473,7 +474,7 @@ const skin = (Rs, col, L, o = 0, k = 1, F) => {
       stuff(MAT.plain, col, L, k)
     );
     partOver(dep, o, M_);
-    if (F && DETAIL < 2 && LV + DETAIL > 1)
+    if (mark && DETAIL < 2)
       PT.push([
         dep + 1e-4,
         () => {

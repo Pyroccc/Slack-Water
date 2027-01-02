@@ -48,6 +48,73 @@ function strapMesh(Q, S, hw, th, m, wave = 0) {
     });
   return loft(R, m, { ku: 1, kv: [1, 2, 3][DETAIL], cap: 0.02 });
 }
+// a loose end of a scarf: flat cloth that widens to a striped hem and a fringe of threads.
+// it is never round, because a round one in a warm color reads as a bare arm
+function scarfTail(Q, T, c, L, o, turn) {
+  const n = T.length,
+    S = T.map((p, i) => {
+      const t = v3.norm(v3.sub(T[Math.min(n - 1, i + 1)], T[Math.max(0, i - 1)])),
+        a = turn * (1 + i * 0.1),
+        side = [0, Math.cos(a), Math.sin(a)],
+        w = v3.norm(v3.add(side, t, -v3.dot(side, t)));
+      return { p, w, n: v3.cross(w, t) };
+    }),
+    at = (s, x, y) => deep(Q(...v3.add(v3.add(s.p, s.w, x), s.n, y))),
+    wide = i => 1.9 + (1.5 * i) / (n - 1),
+    flat = (R, th, m) =>
+      loft(
+        R.map(([s, hw]) =>
+          [
+            [1, 0],
+            [0.6, 1],
+            [0, 0.55],
+            [-0.6, 1],
+            [-1, 0],
+            [-0.6, -1],
+            [0, -0.55],
+            [0.6, -1]
+          ].map(([x, y]) => at(s, x * hw, y * th))
+        ),
+        m,
+        { ku: 1, kv: [1, 2, 3][DETAIL], cap: 0.02 }
+      ),
+    mix = (i, k) => ({ p: v3.add(S[i].p, v3.sub(S[i + 1].p, S[i].p), k), w: S[i].w, n: S[i].n }),
+    weave = cloth(c, L, 0.12, 2, 5),
+    dark = cloth(c, L, 0.1, 2, 5, 0.42),
+    M_ = [
+      flat(
+        S.map((s, i) => [s, wide(i)]),
+        0.42,
+        weave
+      )
+    ];
+  for (const k of [0.1, 0.6])
+    M_.push(
+      flat(
+        [k, k + 0.14, k + 0.28].map(j => [mix(n - 2, j), wide(n - 2 + j) + 0.06]),
+        0.6,
+        dark
+      )
+    );
+  const e = S[n - 1],
+    out = v3.norm(v3.sub(e.p, S[n - 2].p)),
+    N = [5, 7, 9][DETAIL];
+  for (let i = 0; i < N; i++) {
+    const x = ((i + 0.5) / N) * 2 - 1,
+      a = v3.add(e.p, e.w, x * wide(n - 1) * 0.92),
+      b = v3.add(v3.add(a, out, 1.5), e.w, x * 0.25);
+    b[2] -= 0.5;
+    M_.push(
+      limbMesh(
+        [a, b].map(p => deep(Q(...p))),
+        [0.24, 0.14],
+        i % 2 ? dark : weave,
+        { n: 4, kv: 1, dome: 0.1 }
+      )
+    );
+  }
+  partOver(c, o, ...M_);
+}
 const LEATHER = '#4a3020',
   BRASS = '#c9983f',
   COPPER = '#a8603a';

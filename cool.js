@@ -152,8 +152,7 @@ function kitOut(o, l, Q, H, hu, sw, L, dead) {
         [-2.6, 9, 1, 0],
         [-0.6, 7, 0.78, 1.3]
       ]) {
-        const T_ = [],
-          W_ = [];
+        const T_ = [];
         for (let i = 0; i < n; i++) {
           const k = i / (n - 1),
             lift = Math.min(1, run_ * 1.05 + wd * 0.04),
@@ -162,36 +161,37 @@ function kitOut(o, l, Q, H, hu, sw, L, dead) {
             // no room behind: the ends hang down in front, one each side of the collar
             const sd = pz ? 1 : -1,
               s = torsoAt(l.worn, sd * (0.5 - k * 0.12), 17 - k * 13 * ln, 1.7);
-            T_.push(Q(s.p[0] + run_ * k * k * 2, s.p[1] + wv * 0.3, s.p[2]));
+            T_.push([s.p[0] + run_ * k * k * 2, s.p[1] + wv * 0.3, s.p[2]]);
           } else
-            T_.push(
-              Q(
-                hu - 3.4 - (o.pk ? 11.5 * Math.min(1, k * 2.7) : 0) - k * (2.6 + lift * 17) * ln,
-                r0 - k * 1.6 + wv,
-                H +
-                  18.6 +
-                  (o.pk ? Math.sin(Math.min(1, k * 2.4) * 3.1416) * 1.6 : 0) -
-                  k * k * (4 + (1 - lift) * 17) * ln -
-                  k * (1 - lift) * 3 +
-                  Math.sin(tick * 3.4 - i * 1.1 + pz) * k * run_ * 1.6
-              )
+            T_.push([
+              hu - 3.4 - (o.pk ? 11.5 * Math.min(1, k * 2.7) : 0) - k * (2.6 + lift * 17) * ln,
+              r0 - k * 1.6 + wv,
+              H +
+                18.6 +
+                (o.pk ? Math.sin(Math.min(1, k * 2.4) * 3.1416) * 1.6 : 0) -
+                k * k * (4 + (1 - lift) * 17) * ln -
+                k * (1 - lift) * 3 +
+                Math.sin(tick * 3.4 - i * 1.1 + pz) * k * run_ * 1.6
+            ]);
+          if (!tall && i) {
+            // lies on your back, over whatever you have on
+            const t = T_[i];
+            t[0] = Math.min(
+              t[0],
+              T_[i - 1]?.[0] ?? 0,
+              torsoAt(l.worn, Math.PI, Math.max(0, Math.min(17, t[2] - H)), 1.3).p[0]
             );
-          W_.push(2.05 - k * 0.35);
+          }
         }
-        tube(T_, W_, c, L, l.gear === 'cowl' ? -4 : 3.4 - pz * 0.1); // tucked under a cowl
-        // the fringe
-        const e = T_.at(-1),
-          v = e.map((x, i) => (x - T_.at(-2)[i]) * 0.55);
-        for (const d of [-1.3, 0, 1.3])
-          tube(
-            [e, [e[0] + d * 1.1 + v[0], e[1] + v[1] + 1.6, e[2] + v[2]]].map((p, i) =>
-              i ? p : [p[0] + d, p[1], p[2]]
-            ),
-            [0.42, 0.3],
-            c,
-            L,
-            3.4
-          );
+        // tucked under a cowl
+        scarfTail(
+          Q,
+          T_,
+          c,
+          L,
+          l.gear === 'cowl' ? -4 : 3.4 - pz * 0.1,
+          tall ? 0 : (o.pk ? 1 : Math.min(1, run_)) * (0.75 - pz * 0.3)
+        );
       }
     }
     tube([Q(hu + 1.6, -4, H + 18), Q(hu + 3.4, 0, H + 17.4), Q(hu + 1.6, 4, H + 18)], [1.7, 1.9, 1.7], c, L, 3);
