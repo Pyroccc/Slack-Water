@@ -538,6 +538,141 @@ const recess = (g, x, y, w, h) => {
   g.fillStyle = '#e8d8bc26';
   g.fillRect(x, y + h - 0.6, w, 1);
 };
+// Glass that has been hit, on buildings. It breaks the way car glass does (brokenPane in cars.js): white and crazed around the
+// blow, thin cracks running out to the frame, rings between them. gone: it has dropped out and shards are left in the frame.
+// Drawn once into a wall's stored picture, so it costs nothing while you play. u: line width, for pictures kept larger than life
+const GLASSTEETH = ['#52686ccc', '#b4c6c699'];
+function glassTeeth(g, x, y, w, h, r, n) {
+  // adds splinters to the path in hand, standing on the edges of a pane and leaning every way
+  for (let i = 0; i < n; i++) {
+    const side = (i + (r() < 0.3 ? 1 : 0)) % 4,
+      a = side % 2 ? h : w,
+      deep = Math.min(w, h) * (0.12 + r() * r() * 0.5),
+      b = Math.min(a, deep * (0.5 + r() * 1.1) + a * 0.1),
+      t = r() * (a - b),
+      tip = t + b * (r() * 1.3 - 0.15),
+      at = (p, d) =>
+        side === 0
+          ? [x + p, y + d]
+          : side === 1
+            ? [x + w - d, y + p]
+            : side === 2
+              ? [x + p, y + h - d]
+              : [x + d, y + p];
+    g.moveTo(...at(t, 0));
+    g.lineTo(...at(Math.max(0, Math.min(a, tip)), deep));
+    g.lineTo(...at(t + b, 0));
+    g.closePath();
+  }
+}
+function glassTeethDone(g, lw) {
+  g.fillStyle = GLASSTEETH[0];
+  g.fill();
+  g.strokeStyle = GLASSTEETH[1];
+  g.lineWidth = lw;
+  g.stroke();
+}
+function glassGone(g, L, seed) {
+  // a wall's small empty panes, [x, y, w, h] each, all in one stroke. They keep their own dice, so the rest of the wall stays as it was
+  const r = seeded(Math.round(seed) * 131 + 7);
+  for (let i = 0; i < 3; i++) r();
+  g.beginPath();
+  for (const q of L) glassTeeth(g, ...q, r, q[2] * q[3] > 60 ? 6 : 3);
+  glassTeethDone(g, 0.2);
+}
+function hitGlass(g, x, y, w, h, seed, gone, u = 1) {
+  const r = seeded((Math.abs(Math.round(seed)) % 90001) * 97 + 11),
+    line = (P, c, a, lw) => {
+      g.globalAlpha = a;
+      g.strokeStyle = c;
+      g.lineWidth = lw * u;
+      g.beginPath();
+      for (const L of P) L.forEach((p, i) => (i ? g.lineTo(...p) : g.moveTo(...p)));
+      g.stroke();
+    };
+  for (let i = 0; i < 3; i++) r();
+  g.save();
+  g.beginPath();
+  g.rect(x, y, w, h);
+  g.clip();
+  g.lineJoin = 'miter';
+  g.lineCap = 'butt';
+  if (gone) {
+    g.fillStyle = '#07080a';
+    g.fillRect(x, y, w, h);
+    g.beginPath();
+    glassTeeth(g, x, y, w, h, r, Math.round(Math.min(26, 9 + (w + h) / (7 * u))));
+    glassTeethDone(g, 0.35 * u);
+    g.restore();
+    return;
+  }
+  const R = Math.min(h * 0.85, Math.max(w, h) * 0.62),
+    cx = x + w * (0.3 + r() * 0.4),
+    cy = y + h * (0.34 + r() * 0.3),
+    n = (R > 15 * u ? 13 : 9) + ((r() * 4) | 0),
+    A = Array.from({ length: n }, (_, i) => ((i + 0.15 + r() * 0.7) / n) * 6.2832),
+    next = i => A[(i + 1) % n] + (i === n - 1 ? 6.2832 : 0),
+    pt = (a, d) => [cx + Math.cos(a) * d * R, cy + Math.sin(a) * d * R],
+    rings = R > 15 * u ? [0.13, 0.26, 0.42, 0.62, 0.9] : [0.2, 0.45, 0.8];
+  // crazed white near the blow, a cell at a time
+  rings.forEach((d1, k) => {
+    for (let i = 0; i < n; i++) {
+      g.globalAlpha = [0.62, 0.44, 0.27, 0.14, 0.06][k] * (0.45 + r() * 0.9);
+      g.fillStyle = r() < 0.3 ? '#dfe8e6' : '#7f9496';
+      const d0 = k ? rings[k - 1] : 0.05;
+      g.beginPath();
+      g.moveTo(...pt(A[i], d0));
+      g.lineTo(...pt(next(i), d0));
+      g.lineTo(...pt(next(i), d1));
+      g.lineTo(...pt(A[i], d1));
+      g.fill();
+    }
+  });
+  // cracks out to the frame, each with a kink or two and sometimes a fork
+  const far = Math.hypot(w, h) / R,
+    C = [],
+    F = [];
+  for (let a of A) {
+    const P = [pt(a, 0.05)];
+    for (let d = 0.2; d < far + 0.3; d += 0.24 + r() * 0.2) {
+      a += (r() - 0.5) * 0.13;
+      P.push(pt(a, d));
+      if (r() < 0.2 && d > 0.3) {
+        const f = a + (r() < 0.5 ? -1 : 1) * (0.3 + r() * 0.3);
+        F.push([pt(a, d), pt(f, d + 0.2), pt(f + 0.1, d + 0.45)]);
+      }
+      if (r() < 0.14 && d > 0.6) break;
+    }
+    C.push(P);
+  }
+  line(F, '#a9bdbd', 0.5, 0.28);
+  line(
+    C.map(P => P.map(p => [p[0] + 0.3 * u, p[1] + 0.3 * u])),
+    '#05070a',
+    0.55,
+    0.6
+  );
+  line(C, '#c9d8d6', 0.75, 0.36);
+  // rings, broken here and there
+  rings.forEach((d, k) => {
+    const P = [];
+    for (let i = 0; i < n; i++)
+      if (r() > 0.12 + k * 0.15)
+        P.push([
+          pt(A[i], d * (0.95 + r() * 0.1)),
+          pt((A[i] + next(i)) / 2, d * 0.93),
+          pt(next(i), d * (0.95 + r() * 0.1))
+        ]);
+    line(P, '#b4c6c6', 0.8 - k * 0.13, 0.3);
+  });
+  // the hole itself
+  g.globalAlpha = 1;
+  g.fillStyle = '#040405';
+  g.beginPath();
+  for (let i = 0; i < n; i += 2) g.lineTo(...pt(A[i], 0.05 + r() * 0.06));
+  g.fill();
+  g.restore();
+}
 function facade0(k, v, w, h, face, base, col, o) {
   w = Math.round(w);
   if (k === 'hs') return houseFace(o, w, h, face);
@@ -602,7 +737,8 @@ function facade0(k, v, w, h, face, base, col, o) {
       } else if (k === 'bld') {
         // rowhouse
         brick(g, w, h, r, BRK);
-        const n = Math.max(1, Math.round(w / 27)),
+        const gone = [],
+          n = Math.max(1, Math.round(w / 27)),
           fl = Math.round((h - 22) / 34),
           cw = w / n;
         for (let f = 0; f < fl; f++)
@@ -641,6 +777,7 @@ function facade0(k, v, w, h, face, base, col, o) {
               g.fillStyle = '#2d3b40';
               g.fillRect(x + 1, y + 1, 11, 9);
               if (q < 0.75) g.fillRect(x + 1, y + 11, 11, 9);
+              else gone.push([x + 1, y + 11, 11, 9]);
               g.fillStyle = '#8fa3a62e';
               g.beginPath();
               g.moveTo(x + 2, y + 9);
@@ -654,6 +791,7 @@ function facade0(k, v, w, h, face, base, col, o) {
             }
             recess(g, x, y, 13, 21);
           }
+        glassGone(g, gone, w + v);
         if (!face && v % 5 > 2 && w > 50) {
           const y = h - 40,
             c = ['#5e2f28', '#2f4a48', '#4d4527'][v % 3];
@@ -707,6 +845,7 @@ function facade0(k, v, w, h, face, base, col, o) {
         }
       } else {
         // mill
+        const gone = [];
         brick(g, w, h, r, ['#6b4034', '#5d3631', '#704a3b'][v % 3]);
         for (let y = 16; y < h - 30; y += 38)
           for (let x = 6; x < w - 18; x += 25) {
@@ -724,11 +863,12 @@ function facade0(k, v, w, h, face, base, col, o) {
                 if (r() < 0.66) {
                   g.fillStyle = ['#33454a', '#3f5355', '#28363b', '#566a68'][Math.floor(r() * 4)];
                   g.fillRect(x + 1.5 + a * 5.5, y + 3 + b * 6, 4.3, 5);
-                }
+                } else gone.push([x + 1.5 + a * 5.5, y + 3 + b * 6, 4.3, 5]);
             g.fillStyle = '#04030477';
             g.fillRect(x, y + 4, 2, 23);
             if (r() < 0.05) glow.push([x + 1, y + 3, 16, 23]);
           }
+        glassGone(g, gone, w + v);
         g.fillStyle = '#4b3b35';
         g.fillRect(0, 0, w, 7);
         g.fillStyle = '#85776b';
@@ -844,21 +984,7 @@ function houseFace(o, w, h, face) {
           g.lineTo(46, h - 38);
           g.lineTo(26, h - 10);
           g.fill();
-          g.strokeStyle = '#c9d6d8aa';
-          g.lineWidth = 0.8;
-          g.beginPath();
-          g.moveTo(w * 0.6, h - 22);
-          for (const [a, b] of [
-            [-14, -16],
-            [12, -13],
-            [16, 9],
-            [-6, 12],
-            [-17, 4]
-          ]) {
-            g.moveTo(w * 0.6, h - 22);
-            g.lineTo(w * 0.6 + a, h - 22 + b);
-          }
-          g.stroke();
+          hitGlass(g, 8, h - 38, w - 16, 28, w * 3 + s.v * 41 + face * 7, (s.v + face) % 3 === 2);
           glow.push([9, h - 37, w - 18, 26]);
         }
         awning(g, w, h - 52, c, r);
