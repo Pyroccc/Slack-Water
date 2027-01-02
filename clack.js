@@ -146,49 +146,25 @@ function clk(k, at, v = 1, r = 1) {
     CLKON = CLKON.filter(q => q !== s);
   };
 }
-reloadFoley = k => {
-  const D = GUNS[k],
-    g = gun(),
-    T = Math.max(0.7, reload || 1.2),
-    big = D.kg > 5,
-    r = big ? 0.82 : D.kg < 1.6 ? 1.12 : 1,
-    dry = !g || g.mag <= 0;
-  if (k === 'tender') {
-    clk('lift', 0.02, 0.8);
-    clk('drag', T * 0.16, 0.4, 1.2);
-    for (let i = 0; i < 6; i++) clk('round', T * (0.3 + i * 0.085), 0.5, 0.95 + (i % 3) * 0.05);
-    clk('shut', T * 0.9, 1);
-  } else if (D.pel) {
-    const n = Math.min(6, Math.max(1, magOf(g) - g.mag));
-    for (let i = 0; i < n; i++) clk('shell', T * (0.06 + (0.7 * i) / n), 0.9);
-    clk('back', T * 0.82, 1, 0.86);
-    clk('home', T * 0.82 + 0.15, 1, 0.86);
-  } else if (D.cal === '30' || k === 'ridge') {
-    clk('lift', 0.02, 0.8);
-    clk('back', 0.12, 0.9);
-    clk('belt', T * 0.38, 0.5, 1.1);
-    clk('seat', T * 0.5, 0.8, 1.1);
-    clk('home', T * 0.84, 1);
-    clk('lift', T * 0.84 + 0.1, 0.6, 0.9);
-  } else if (big) {
-    clk('cover', 0.03, 1, 0.9);
-    clk('drag', T * 0.16, 0.9, 0.75);
-    clk('seat', T * 0.42, 1, 0.72);
-    clk('belt', T * 0.56, 0.8, 0.9);
-    clk('cover', T * 0.74, 1, 1.05);
-    clk('back', T * 0.86, 1, 0.8);
-    clk('home', T * 0.86 + 0.16, 1, 0.8);
-  } else {
-    clk('rel', 0.02, 0.85, r);
-    clk('drag', 0.06, 0.8, r);
-    clk('seat', T * 0.55, 1, r);
-    if (big || D.kg > 2.4) clk('slap', T * 0.55 + 0.11, 0.5, r);
-    if (dry) {
-      clk('back', T * 0.82, 0.85, r);
-      clk('home', T * 0.82 + 0.13, 1, r);
-    }
-  }
+// which piece of a reload makes which sound. reload.js says when
+const RLCLK = {
+  mag_release: 'rel',
+  mag_out: 'drag',
+  mag_in: 'seat',
+  slap: 'slap',
+  rack_back: 'back',
+  rack_home: 'home',
+  round_in: 'round',
+  open: 'lift',
+  close: 'shut',
+  cover: 'cover',
+  belt: 'belt'
 };
+eventBus.on('audio:event', d => {
+  if (d?.name !== 'weapon:reload_step' || !RLCLK[d.step]) return;
+  const shell = d.step === 'round_in' && GUNS[d.weapon_id]?.pel;
+  clk(shell ? 'shell' : RLCLK[d.step], 0, d.force ?? 1, d.pace ?? 1);
+});
 {
   let was = 0;
   stepWorld.after(dt => {
@@ -203,15 +179,4 @@ reloadFoley = k => {
     }
     was = reload;
   });
-  const e0 = startReload;
-  startReload = () => {
-    const j = jammed && !(reload > 0);
-    e0();
-    if (j) {
-      clk('back', 0.1, 1);
-      clk('home', 0.34, 1);
-      clk('back', 0.62, 0.9);
-      clk('home', 0.8, 1);
-    }
-  };
 }

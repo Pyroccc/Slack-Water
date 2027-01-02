@@ -31,13 +31,13 @@ Every key can be changed in Settings, Controls. The right mouse button is melee 
 
 GOOD TO KNOW
 SAVING: nothing saves by itself. Stand beside a lit bonfire and choose Save your game. You can save every 5 minutes at a base or every 10 at any other fire, in ten slots.
-Every faction keeps a fire burning in its yard. Matches light the others.
+Every faction keeps a fire burning in its yard. Most others are empty fire pits: put in 5 wood (pick up sticks), then light it with matches.
 Tap the round i on the title screen, or in the bonfire window, to back up your saves or move them to another device.
 Before you switch to a newer copy of the game, make a backup, then bring it in on the new one.
 Saves stay in the browser you play in. Keep the file in the same place, or your saves may not be found.
 Walk up to people who are not hostile to talk, barter or hire them. Jobs raise your rank, and better ranks mean better prices and better company.
 H, T, A and L are your head, torso, arms and legs. Each is sound first (black to light grey), then injured (black, red, yellow). Bandage an injury to 70 or more, then one ibuprofen makes every such part sound again.
-P/S is pain and sanity, the white line across your body. Fires, sleep and food bring it back. At 0% you die.
+P/S is pain and sanity, the ring behind your body: white, yellow, red, then blinking dark red. Food, water and rest show as icons beside it from 40% down. Stamina is the faint bar under the quick slots. The Body page has every number. Fires, sleep and food bring it back. At 0% you die.
 Green flash on a creature: tap the flash itself on a phone, X twice on a controller, or Space (or V twice) on a keyboard. Wait for the green.
 Your chest and the beds are on the second floor of your base. The leader is on the third, and sells you a building of your own for $9,000.
 Throw scrap at a snag to see it, and to set off Live Wires, Updrafts and Pilot Lights from a distance.
@@ -75,7 +75,7 @@ A Silt Veil is a tall wandering gas cloud. Thrown scrap breaks it up, but it lea
 Tier III and better gear that you find is always in bad shape. Mend it with a kit of its tier.
 If someone else made a kill, the body is theirs. They walk over and search it, and you can have what they leave.
 Guns come in tiers I to IV, colored like stashes. A gun repair kit mends its own tier or lower.
-Breaking rounds down for powder needs an ammo smithing kit.
+Breaking rounds down needs a disassembly tool, equipped. Half the time you get nothing. An ammo disassembly kit in your pack gets more out every time, and uses its own charges instead of the tool's.
 The game sizes itself to your screen. The gear button has interface size, resolution and full screen if you want to change it.
 Tool sets build on each other: green needs white, blue needs white and green, and purple needs all of them.
 If your gun jams, reload to clear it (RB on a controller). Use an empty quick slot to choose something for it.

@@ -2,6 +2,7 @@
 // A low-resolution light map is built each frame. Every light is a colored gradient clipped to the area it can really
 // reach (rays cast to wall corners), added together, then multiplied over the painted world.
 const SET = {
+  stamup: 0, // the stamina bar: 0 under the quick slots, 1 over them
   gfx: 0,
   bright: 1,
   grain: 1,
@@ -18,7 +19,8 @@ const SET = {
   })()
 };
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
-if (calm) {
+if (calm && !SET.own) {
+  // the device asks for less motion; a choice made by hand in Settings outranks it
   SET.flash = 0;
   SET.shake = 0;
 }
@@ -240,7 +242,7 @@ function power(l) {
   // flicker
   if (l.k === 'fire') return 0.86 + Math.sin(tick * 11 + l.s) * 0.06 + Math.sin(tick * 23 + l.s * 3) * 0.05;
   if (l.k === 'oil') return 0.95 + Math.sin(tick * 6 + l.s) * 0.04;
-  if (G.turn === 2) return calm ? 0.4 : Math.sin(tick * 31 + l.s) > 0.2 ? 0.7 : 0.12;
+  if (G.turn === 2) return 1 - turnForce() * (calm ? 0.6 : Math.sin(tick * 31 + l.s) > 0.2 ? 0.3 : 0.88);
   if (l.bad && !calm) return Math.sin(tick * 2.1 + l.s) + Math.sin(tick * 17 + l.s) * 0.5 > 0.1 ? 1 : 0.1;
   return 1;
 }
@@ -272,8 +274,8 @@ function ambient() {
       c.map(v => v * 0.8),
       w.rain
     );
-  if (G.turn === 1) c = mix(c, [120, 52, 46], 0.22 + 0.1 * Math.sin(tick * 2));
-  if (G.turn === 2) c = [30, 92 + 18 * Math.sin(tick * 3), 96];
+  if (G.turn === 1 || turnPhase() === 'build') c = mix(c, [120, 52, 46], 0.22 + 0.1 * Math.sin(tick * 2));
+  if (G.turn === 2) c = mix(c, [30, 92 + 18 * Math.sin(tick * 3), 96], turnForce() * (1 - 0.6 * underRoof));
   if (bolt > 0) c = mix(c, [210, 220, 235], bolt);
   return c.map(v => Math.min(255, v * SET.bright));
 }
@@ -300,7 +302,7 @@ function weather(dt) {
 const puffC = document.createElement('canvas');
 {
   puffC.width = puffC.height = 128;
-  const g = puffC.getContext('2d'),
+  const g = puffC.getContext('2d', { willReadFrequently: true }),
     q = g.createRadialGradient(64, 64, 4, 64, 64, 64);
   q.addColorStop(0, 'rgba(176,184,188,.5)');
   q.addColorStop(0.5, 'rgba(160,168,174,.2)');
@@ -478,7 +480,7 @@ function lightPass(sx, sy, vis) {
       r = 470,
       P = castPoly(G.x, G.y, r, G.ang - 0.46, G.ang + 0.46, e),
       c = [255, 238, 206],
-      k = 0.25 + need_ * 0.3;
+      k = (0.25 + need_ * 0.3) * torchBeam();
     for (const q of [0.46, 0.32, 0.19]) shine(P, G.x, G.y, r, c, k, q);
   }
   if (!lowQ && dim < 0.3) {
@@ -571,7 +573,7 @@ const SNAGC = {
 const GR = document.createElement('canvas');
 {
   GR.width = GR.height = 160;
-  const g = GR.getContext('2d'),
+  const g = GR.getContext('2d', { willReadFrequently: true }),
     d = g.createImageData(160, 160);
   for (let i = 0; i < d.data.length; i += 4) {
     const v = rnd() * 255;
@@ -604,38 +606,16 @@ const finish = hookable(function finish(sx, sy) {
   }
   if (reload > 0 && running) {
     const g = gun(),
-      full = jammed ? 1.1 : reloadT(g),
+      full = RL?.T || reloadT(g),
       o = iso(G.x, G.y, 28 + stairLift(G.x, G.y)),
       px = vw / 2 + (o[0] - sx) * zoom,
       py = vh / 2 + (o[1] - sy) * zoom;
-    X.lineWidth = 4;
-    X.strokeStyle = '#0009';
-    X.beginPath();
-    X.arc(px, py, 36, 0, 7);
-    X.stroke();
-    X.strokeStyle = '#efe0c0';
-    X.beginPath();
-    X.arc(px, py, 36, -1.57, -1.57 + 6.283 * clamp(1 - reload / full, 0, 1));
-    X.stroke();
+    drawReload(px, py, clamp(1 - reload / full, 0, 1));
   }
   if (inp.mouse && running && !stance) {
     const g = gun(),
-      s = g ? 7 + (GUNS[g.k].spread + moving / 5000) * 130 : 7,
-      x = inp.ax,
-      y = inp.ay;
-    X.strokeStyle = jammed ? '#e2563a' : '#efe6d6';
-    X.lineWidth = 1.6;
-    X.beginPath();
-    for (const [a, b] of [
-      [1, 0],
-      [-1, 0],
-      [0, 1],
-      [0, -1]
-    ]) {
-      X.moveTo(x + a * s, y + b * s);
-      X.lineTo(x + a * (s + 8), y + b * (s + 8));
-    }
-    X.stroke();
+      s = g ? 7 + (GUNS[g.k].spread + moving / 5000) * 130 : 7;
+    drawReticle(inp.ax, inp.ay, s, jammed ? 'red' : 'bone');
   }
 });
 function labels(sx, sy) {
@@ -643,14 +623,16 @@ function labels(sx, sy) {
   X.font = '600 13px Barlow, sans-serif';
   X.lineWidth = 3;
   X.strokeStyle = '#0b090ac0';
-  for (const [t, x, y, c, up] of LBL) {
+  for (const [t, x, y, c, up, al = 1] of LBL) {
     const p = iso(x, y, up || 0),
       px = vw / 2 + (p[0] - sx) * zoom,
       py = vh / 2 + (p[1] - sy) * zoom;
+    X.globalAlpha = al;
     X.strokeText(t, px, py);
     X.fillStyle = c || '#efe6d6';
     X.fillText(t, px, py);
   }
+  X.globalAlpha = 1;
   LBL.length = 0;
 }
 // Three levels of drawing: 0 low, 1 medium, 2 high. On Auto it starts from what suited this device last time, steps down when frames run long or stutter, and climbs back if there is room.
@@ -788,5 +770,5 @@ function ambience(w) {
     T = AC.currentTime;
   AMB.wind.gain.setTargetAtTime(j ? 0.13 + 0.06 * Math.sin(tick * 0.3) : 0, T, 0.4);
   AMB.rain.gain.setTargetAtTime(j ? w.rain * (G.in ? 0.012 : 0.035) : 0, T, 0.5);
-  AMB.air.gain.setTargetAtTime(j && G.turn === 2 ? 0.2 : 0, T, 0.6);
+  AMB.air.gain.setTargetAtTime(j ? 0.2 * turnForce() : 0, T, 0.6);
 }

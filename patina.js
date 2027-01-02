@@ -33,7 +33,7 @@ const GRAINS = (() => {
       }
       const c = document.createElement('canvas');
       c.width = c.height = S;
-      const g = c.getContext('2d'),
+      const g = c.getContext('2d', { willReadFrequently: true }),
         d = g.createImageData(S, S);
       for (let y = 0; y < S; y++)
         for (let x = 0; x < S; x++) {
@@ -386,7 +386,7 @@ const TONGUE = ['#ff4a12', '#ff8a2a', '#ffd48a'].map((c, k) => {
   const o = document.createElement('canvas');
   o.width = 48;
   o.height = 96;
-  const g = o.getContext('2d'),
+  const g = o.getContext('2d', { willReadFrequently: true }),
     [r, gg, b] = [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
   for (let i = 0; i < 26; i++) {
     const t = i / 25,

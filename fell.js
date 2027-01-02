@@ -29,7 +29,7 @@ const DWHY = {
   'the Turn': 'gone',
   'pain and fear': 'mind',
   'a Grenade': 'blast',
-  'a Towmule': 'blast',
+  'a Scute': 'blast',
   'a Boar': 'blast',
   thirst: 'faint',
   hunger: 'faint',

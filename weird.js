@@ -213,11 +213,11 @@ function popSnag(s, by) {
     t0();
   };
 }
-const scrapLands = (x, y) => {
+const scrapLands = hookable(function scrapLands(x, y) {
   for (const s of nearSnags())
     if (hyp(s.x - x, s.y - y) < (TINY[s.k] ? SNAGS[s.k].r + 16 : s.k === 'lamp' ? 44 : SNAGS[s.k].r))
       popSnag(s, 'scrap');
-};
+});
 
 /* ---------- walking into one ---------- */
 const siltUp = n => {

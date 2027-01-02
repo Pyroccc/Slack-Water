@@ -302,24 +302,24 @@ function siltGround(g, b, r2, blot) {
   // grey silt laid over everything, dried and cracked
   g.save();
   g.setTransform(CS, 0, 0, CS, 0, 0);
-  g.fillStyle = 'rgba(134,134,108,.26)';
-  g.fillRect(0, 0, CW + 2, CH + 2);
-  for (let i = 0; i < 12; i++)
-    blot(r2(0, CW), r2(0, CH), r2(40, 120), r2(26, 80), i % 3 ? '#96957a' : '#2d2d22', i % 3 ? '48' : '55');
-  g.strokeStyle = '#2b2b2166';
-  g.lineWidth = 1;
-  for (let i = 0; i < 26; i++) {
-    let x = r2(0, CW),
-      y = r2(0, CH),
-      a = r2(0, 6.3);
-    g.beginPath();
-    g.moveTo(x, y);
-    for (let j = 0; j < 5; j++) {
-      a += r2(-0.9, 0.9);
-      g.lineTo((x += Math.cos(a) * r2(7, 20)), (y += Math.sin(a) * r2(6, 15)));
-    }
-    g.stroke();
-  }
+  g.save();
+  g.translate(ST - b.x, ST - b.y);
+  const pat = patOf(g, TSILT());
+  g.globalAlpha = 0.34;
+  g.fillStyle = pat;
+  g.fillRect(b.x - ST, b.y - ST, CW + 2, CH + 2);
+  g.globalAlpha = 1;
+  seep(
+    g,
+    pat,
+    s => {
+      for (let i = 0; i < 46; i++) dab(s, b.x - ST + r2(0, CW), b.y - ST + r2(0, CH), r2(24, 78), r2(0, 1));
+    },
+    0.55
+  ); // thick in places, thin in others
+  g.restore();
+  for (let i = 0; i < 9; i++)
+    blot(r2(0, CW), r2(0, CH), r2(40, 120), r2(26, 80), i % 3 ? '#96957a' : '#2d2d22', i % 3 ? '28' : '44');
   g.restore();
 }
 

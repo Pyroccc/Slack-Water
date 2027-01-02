@@ -8,7 +8,7 @@ Object.assign(ITEMS, {
     val: 45,
     t: 'gear',
     cond: 1,
-    d: 'Lights bonfires. Eight matches to a box.'
+    d: 'Lights a bonfire once there is wood in it. Eight matches to a box.'
   },
   docs: { name: 'Sealed documents', kg: 0.2, val: 0, t: 'quest', d: 'Somebody is paying to have these back.' },
   relic: {
@@ -90,10 +90,10 @@ const HIDES = {
     fx: { armor: 10, r_lamp: 25, speed: -1 }
   },
   h_mule: {
-    name: 'Towmule hide',
+    name: 'Scute hide',
     kg: 2.2,
     val: 2300,
-    d: 'A hundred years of harness did this.',
+    d: 'Grey, cold and studded with bone.',
     fx: { armor: 13, speed: -3 }
   }
 };
@@ -218,18 +218,18 @@ ACT.perk = k => {
       if (L.w > 0) L.w += u;
     }
   }
-  foley('bell', 0.4);
+  skillHit = { k, at: performance.now() };
+  eventBus.emit('audio:event', { name: 'progress:skill_up', skill_id: k, level: perk(k) });
+  buzz(35);
+  padBuzz(60);
   msg = PERKS[k][0] + ' improved.';
 };
 const body0 = PAGE.body;
 PAGE.body = () =>
-  `<div class="ph"><h3>Level ${G.lvl}</h3><span class="lvx">${G.xp} of ${xpNeed(G.lvl)} XP</span></div><i class="bar xp"><b style="width:${(G.xp / xpNeed(G.lvl)) * 100}%"></b></i>${G.pts ? `<p class="ok"><b>${G.pts} point${G.pts > 1 ? 's' : ''} to spend.</b></p>` : ''}${Object.keys(
+  `<div class="ph" id="lvpts"><h3>Level ${G.lvl}</h3><span class="lvx">${G.xp} of ${xpNeed(G.lvl)} XP</span></div><i class="bar xp"><b style="width:${(G.xp / xpNeed(G.lvl)) * 100}%"></b></i>${G.pts ? `<p class="ok"><b>${G.pts} point${G.pts > 1 ? 's' : ''} to spend.</b></p>` : ''}${Object.keys(
     PERKS
   )
-    .map(
-      k =>
-        `<div class="rec"><b>${PERKS[k][0]} ${perk(k)}/${PMAX}</b><small>${PERKS[k][1]}</small>${btn('perk', 'Improve', k, '', !G.pts || perk(k) >= PMAX, G.pts ? 'go' : '')}</div>`
-    )
+    .map(k => skillPlate(k))
     .join(
       ''
     )}<p><small>Hurt legs slow you. Hurt arms and head spoil your aim. A hurt torso makes every hit worse.</small></p>${body0()}`;
@@ -408,9 +408,8 @@ function meleeHit() {
           ? 24 + GUNS[g.k].kg * 5
           : 13) * boost;
   let any = 0;
-  if (!m.v) fx.push({ t: 'sl', x: G.x, y: G.y, a: m.a, l: 0.16, r: m.reach, knife: m.kind === 'knife' });
   for (const e of ents) {
-    if (e.fix || e.hp <= 0 || (e.man && !hostile(e.f) && !(e.mad > 0))) continue;
+    if (e.fix || e.sub || e.hp <= 0 || (e.man && !hostile(e.f) && !(e.mad > 0))) continue;
     const D0 = hyp(e.x - G.x, e.y - G.y),
       d = D0 - e.r,
       away = D0 > 1 ? Math.atan2(e.y - G.y, e.x - G.x) : m.a,
@@ -637,6 +636,8 @@ function sleepFor(h) {
     G.t -= 1440;
     G.day++;
   }
+  // the river does not wait for you to wake, but it lets you get your boots on
+  if (!G.turn) G.nextTurn = Math.max(Math.min(G.nextTurn, turnWarn() + 30), G.nextTurn - (h / 24) * DAYSEC);
   G.rest = Math.min(100, G.rest + h * 13);
   G.food = Math.max(5, G.food - h * 2.3);
   G.water = Math.max(5, G.water - h * 2.8);
@@ -690,7 +691,7 @@ const LONER = {
   wader: 'the Lame Heron',
   toll: 'the Ferry Bell',
   fitter: 'Number Nine',
-  mule: "Dutch Harry's mule",
+  mule: 'the Old Lady of Lock One',
   gullet: 'the Sluice Mother',
   spindle: 'Widow Bobbin',
   stoker: 'Night Shift'
@@ -1409,7 +1410,7 @@ const offerActions = hookable(function offerActions(tryIt) {
           { t: 'save', p, l: saveWait(p) > 0 ? 'Save again in ' + mmss(saveWait(p)) : 'Save your game' },
           8
         );
-    } else tryIt(p.x, p.y, { t: 'pyre', p, l: count('matches') ? 'Light bonfire' : 'Bonfire: needs matches' });
+    } else tryIt(p.x, p.y, { t: 'pyre', p, l: pitLabel(p) });
   for (const f of FK) {
     const b = baseOf(f);
     if (Math.abs(b.x + 160 - G.x) > 260 || Math.abs(b.y + 165 - G.y) > 260 || hostileAt(f)) continue;
@@ -1434,7 +1435,7 @@ doUse = () => {
   if (o.t === 'board') return openPanel({ t: 'board', f: o.f, sup: o.sup, sec: o.sup ? 1 : 0 });
   if (o.t === 'supply') return openSupply(o.f);
   if (o.t === 'bed') return openPanel({ t: 'bed', f: o.f });
-  if (o.t === 'pyre') return lightPyre(o.p);
+  if (o.t === 'pyre') return pitNeeds(o.p) ? layFire(o.p) : lightPyre(o.p);
   if (o.t === 'quest')
     return timed({
       T: 2.4,
@@ -1723,7 +1724,12 @@ const drawExtras = hookable(function drawExtras(Q, vis) {
   for (const c of closeBy().c)
     if (!G.broken[c.id] && vis(c.x, c.y))
       !shutAt(c.x, c.y) &&
-        Q.push([c.x + c.y, 7, () => drawBreak(c), { x: c.x - 12, y: c.y - 10, w: 24, h: 20, z: 34, loose: c }]);
+        Q.push([
+          c.x + c.y,
+          7,
+          () => drawBreak(c),
+          { x: c.x - 12, y: c.y - 10, w: 24, h: 20, z: 34, loose: c, ib: inBld(blockAt(c.x, c.y), c.x, c.y) }
+        ]);
   for (const p of PYRES)
     if (Math.abs(p.x - camx) < 1300 && vis(p.x, p.y))
       Q.push([p.x + p.y, 7, () => drawPyre(p), { x: p.x - 16, y: p.y - 16, w: 32, h: 32, z: 50 }]);
@@ -1793,39 +1799,58 @@ const drawAir = hookable(function drawAir() {
     X.restore();
   }
   X.globalAlpha = 1;
-  for (const f of fx)
-    if (f.t === 'sl') {
-      const q = 1 - f.l / 0.16;
-      X.lineCap = 'round';
-      for (const [w, a, c] of [
-        [f.knife ? 9 : 13, 0.22, '#dfe9ee'],
-        [f.knife ? 3 : 5, 0.8, '#ffffff']
-      ]) {
-        X.globalAlpha = a * (1 - q * 0.7);
-        X.strokeStyle = c;
-        X.lineWidth = w * (1 - q * 0.4);
-        X.beginPath();
-        for (let i = 0; i <= 10; i++) {
-          const g = f.a + 1.15 - (i / 10) * 2.3 * Math.min(1, q * 1.7 + 0.25),
-            p = iso(f.x + Math.cos(g) * f.r * 0.82, f.y + Math.sin(g) * f.r * 0.82, 34 - i * 1.2);
-          i ? X.lineTo(...p) : X.moveTo(...p);
-        }
-        X.stroke();
-      }
-      X.globalAlpha = 1;
-    }
 });
 /* ---------- head-up extras ---------- */
-const updateHud = hookable(function updateHud() {
-  for (const [id, v] of [
-    ['food', G.food],
-    ['water', G.water],
-    ['rest', G.rest]
-  ]) {
-    const e = $('#b-' + id);
-    wid(e.firstChild, clamp(v, 0, 100));
-    cls('#b-' + id, 'bar ' + (v < 25 ? 'bad' : v < 50 ? 'mid' : ''));
+// Food, water and rest stay off the screen until one is at NEEDAT or less. Then its icon shows, white at first and red by
+// nothing. They stand in a row in the order they came, and when one goes the rest slide up into its place.
+const NEEDAT = 40,
+  NEEDI = {
+    food: [
+      'Food',
+      'M3 1v5a2 2 0 001.300 1.900V15h1.700V7.900A2 2 0 007.300 6V1H6.200v4.500h-.6V1h-1v4.500H4V1zM10 1c2 1 3 3 3 6h-1.300v8H10z'
+    ],
+    water: ['Water', 'M8 1c3 4 4.500 6.500 4.500 9a4.500 4.500 0 01-9 0C3.500 7.500 5 5 8 1z'],
+    rest: ['Rest', 'M10.500 1.500A6.500 6.500 0 1014.500 11 6 6 0 0110.500 1.500z']
+  },
+  needCol = v => {
+    const t = clamp(1 - v / NEEDAT, 0, 1);
+    return `rgb(${[255, 38, 26].map(n => Math.round(255 + (n - 255) * t))})`;
+  };
+let needRow = [];
+function showNeeds() {
+  const box = $('#needs');
+  if (!box.firstChild)
+    box.innerHTML = Object.keys(NEEDI)
+      .map(k => `<i data-n="${k}" role="img"><svg viewBox="0 0 16 16"><path d="${NEEDI[k][1]}"/></svg></i>`)
+      .join('');
+  const due = k => G[k] <= NEEDAT;
+  needRow = needRow.filter(due);
+  for (const k in NEEDI) if (due(k) && !needRow.includes(k)) needRow.push(k);
+  for (const e of box.children) {
+    const k = e.dataset.n,
+      n = needRow.indexOf(k),
+      on = n >= 0,
+      s = on ? `${n} ${Math.round(G[k])}` : '';
+    if (e._s === s) continue;
+    e._s = s;
+    if (on) {
+      if (!e.classList.contains('on')) {
+        // a new one fades in where it belongs, it does not slide there
+        e.style.transition = 'opacity .35s';
+        e.style.setProperty('--n', n);
+        void e.offsetWidth;
+        e.style.transition = '';
+      }
+      e.style.setProperty('--n', n);
+      e.style.color = needCol(G[k]);
+      e.setAttribute('aria-label', `${NEEDI[k][0]} ${Math.round(G[k])}%`);
+    }
+    e.classList.toggle('on', on);
+    e.setAttribute('aria-hidden', String(!on));
   }
+}
+const updateHud = hookable(function updateHud() {
+  showNeeds();
   wid($('#b-xp').firstChild, (G.xp / xpNeed(G.lvl)) * 100);
   put('#lv', 'Lv ' + G.lvl + (G.pts ? ' +' : ''));
   cls('#lv', G.pts ? 'up' : '');

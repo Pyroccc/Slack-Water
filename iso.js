@@ -1,19 +1,22 @@
 // Slack Water: the isometric scene. Ground first, then light, then everything that stands up, sorted back to front
 // and shaded from the light map at its own feet.
-const lru =
-  (max, m = new Map()) =>
-  (k, make) => {
+const LRUS = []; // every one of them, so that all can be emptied at once
+const lru = (max, m = new Map()) => {
+  LRUS.push(m);
+  return (k, make) => {
     let v = m.get(k);
     if (v) return v;
     if (m.size >= max) m.delete(m.keys().next().value);
     m.set(k, (v = make()));
     return v;
   };
-const paint = (w, h, s, f) => {
+};
+// keep: painted once for good, so it stays in plain memory, where the drawing chip cannot lose it
+const paint = (w, h, s, f, keep) => {
   const c = document.createElement('canvas');
   c.width = Math.ceil(w * s);
   c.height = Math.ceil(h * s);
-  const g = c.getContext('2d');
+  const g = c.getContext('2d', { willReadFrequently: !!keep });
   g.scale(s, s);
   f(g);
   return c;
@@ -247,7 +250,6 @@ function masked(o, up = 20) {
 }
 // the next streets are painted a piece at a time before you reach them
 let PNT = 0; // sprites painted this frame: past a few, the rest wear what they had on for one more frame
-let RAWC = 0;
 const WARM = [];
 let warmN = 0;
 const AHEAD = [];
@@ -310,17 +312,7 @@ function warmUp() {
     }
     if (!best) return;
     best.wm = 1;
-    WARM.push(
-      () => {
-        RAWC = 1;
-        try {
-          chunk(best);
-        } finally {
-          RAWC = 0;
-        }
-      },
-      () => chunk(best)
-    );
+    WARM.push(() => chunk(best));
     for (const o of best.segs)
       if (o.z && o.k !== 'gas') {
         if (o.ey) WARM.push(() => facade(o.k, o.v, o.w, o.z, 0, o.base, o.col, o));
@@ -1528,8 +1520,12 @@ function prism(x, y, w, h, z0, z1, col, L) {
 }
 const TREES = [1, 2, 3, 4].map(n =>
   patina(
-    paint(120, 150, 1.6, g =>
-      growTree(g, seeded(n * 4001), 60, 146, 42, 10, ['#1f1a18', '#3b332e', '#574c43', '#75685a'], 5)
+    paint(
+      120,
+      150,
+      1.6,
+      g => growTree(g, seeded(n * 4001), 60, 146, 42, 10, ['#1f1a18', '#3b332e', '#574c43', '#75685a'], 5),
+      1
     ),
     { e: 0.7, n: 0.8, d: 1, s: 0.6 }
   )
@@ -2040,7 +2036,7 @@ function bleedFx(e, dmg, dead) {
     n = Math.round((dead ? 22 : 7 + dmg * 0.22) * (m ? 1 : 0.25));
   e.fl = 1;
   if (hitv) {
-    const k = planted(e) ? 0 : Math.min(9, dmg * 0.13) * (e.k === 'mule' ? 0.15 : 1);
+    const k = planted(e) || rooted(e) ? 0 : Math.min(9, dmg * 0.13) * (e.k === 'mule' ? 0.15 : 1);
     e.x += Math.cos(a) * k;
     e.y += Math.sin(a) * k;
     collide(e, e.r);
@@ -2093,7 +2089,7 @@ function goreTick(dt) {
           d.vx *= 0.5;
           d.vy *= 0.5;
           if (d.b === 1) sfx('brass', 0.5);
-        } else fx.push({ t: 'cs', x: d.x, y: d.y, l: 25, a: R(0, 6) });
+        } else fx.push({ t: 'cs', x: d.x, y: d.y, l: 25, a: R(0, 6), mg: d.mg });
       } else if (rnd() < 0.45) decal(d.x, d.y, R(0.05, 0.16), d.c);
     }
   }
@@ -2437,6 +2433,11 @@ function drawDrops() {
     const L = lit(d.x, d.y),
       lv = Math.round((L[0] + L[1] + L[2]) * 1.4),
       p = iso(d.x, d.y, d.z);
+    if (d.mg) {
+      X.fillStyle = tint('#55585c', L);
+      X.fillRect(p[0] - 1.2 * d.mg, p[1] - 3 * d.mg, 2.4 * d.mg, 6 * d.mg);
+      continue;
+    }
     if (d.brass) {
       X.fillStyle = tint(
         '#e0b566',
@@ -2505,27 +2506,27 @@ function groundSheet(cx, cy, z, hw, hh) {
       h = Math.ceil(cv.height + PAD * 2 * z),
       oX = X,
       oM = M0;
-    let strips = null;
+    let strips = null,
+      ox = Math.round(w / 2 - cx * z), // whole pixels, like the camera's own, so the two can never round apart
+      oy = Math.round(h / 2 - cy * z);
     if (GS.width !== w || GS.height !== h) {
       GS.width = GS2.width = w;
       GS.height = GS2.height = h;
     }
     if (far < PAD) {
       // slide what is already painted, by whole pixels, and paint only the edge that came into view
-      const dx = Math.round((cx - GSK.x) * z),
-        dy = Math.round((cy - GSK.y) * z);
+      const dx = GSK.ox - ox,
+        dy = GSK.oy - oy;
       GSX2.globalAlpha = 1;
       GSX2.setTransform(1, 0, 0, 1, 0, 0);
       GSX2.drawImage(GS, -dx, -dy);
       [GS, GS2] = [GS2, GS];
       [GSX, GSX2] = [GSX2, GSX];
-      cx = GSK.x + dx / z;
-      cy = GSK.y + dy / z;
       strips = [];
       if (dx) strips.push([dx > 0 ? w - dx - 1 : 0, 0, Math.abs(dx) + 1, h]);
       if (dy) strips.push([0, dy > 0 ? h - dy - 1 : 0, w, Math.abs(dy) + 1]);
     }
-    GSK = { k, x: cx, y: cy };
+    GSK = { k, x: cx, y: cy, ox, oy };
     X = GSX;
     if (strips) {
       X.save();
@@ -2534,7 +2535,7 @@ function groundSheet(cx, cy, z, hw, hh) {
       for (const q of strips) X.rect(...q);
       X.clip();
     }
-    M0 = [z, w / 2 - cx * z, h / 2 - cy * z];
+    M0 = [z, ox, oy];
     X.setTransform(1, 0, 0, 1, 0, 0);
     X.globalAlpha = 1;
     X.fillStyle = '#1b3336';
@@ -2573,11 +2574,7 @@ function groundSheet(cx, cy, z, hw, hh) {
     cy = cy0;
   }
   X.setTransform(1, 0, 0, 1, 0, 0);
-  X.drawImage(
-    GS,
-    Math.round(cv.width / 2 - GS.width / 2 + (GSK.x - cx) * z),
-    Math.round(cv.height / 2 - GS.height / 2 + (GSK.y - cy) * z)
-  );
+  X.drawImage(GS, M0[1] - GSK.ox, M0[2] - GSK.oy); // locked to what stands on it: rounding this by itself made the ground shake as you walked
 }
 // A picture is painted and worn once, in full light. What the light does to it afterwards is three cheap strokes, so walking past a lamp no longer means painting the whole street again.
 const LF_ = new Map(),
@@ -2745,7 +2742,8 @@ function person1(x, y, a) {
   // you, and anyone being hit: kept for as long as the pose holds
   const lively = a.emo || a.fall || a.use || a.mel || a.reload || a.flinch > 0 || (a.wound > 0.25 && LV > 1 && a.me),
     z = M0[0];
-  if (lively) return worn(x, y, 170, () => person(x, y, a), a.bash ? undefined : a.me && !a.co ? G : a.who, FIGH);
+  if (lively)
+    return worn(x, y, 170, () => person(x, y, a), a.bash || a.mel ? undefined : a.me && !a.co ? G : a.who, FIGH);
   const wk = a.mv > 0.06,
     NA = [24, 32, 40][LV],
     NP = [8, 10, 12][LV],
@@ -2815,7 +2813,7 @@ const POSE = { k: 0, b: 0, d: 0, low: 0 },
 let kneel = null;
 function poseTick(dt) {
   const u = using,
-    w = u ? (u.skin ? 'skin' : u.chop ? 'chop' : u.k === 'act' ? 'work' : u.k) : kneel ? 'work' : 0,
+    w = u ? (u.skin ? 'skin' : u.chop ? 'chop' : u.pit ? 'lay' : u.k === 'act' ? 'work' : u.k) : kneel ? 'work' : 0,
     low = u ? !!u.low : !!kneel;
   if (w) {
     POSE.k = w;
@@ -2827,7 +2825,7 @@ function poseTick(dt) {
   const to = go && low ? 1 : 0,
     s = dt / 0.27;
   POSE.d += clamp(to - POSE.d, -s, s);
-  if (!w && (POSE.b <= 0 || !['work', 'skin'].includes(POSE.k))) {
+  if (!w && (POSE.b <= 0 || !['work', 'skin', 'lay'].includes(POSE.k))) {
     POSE.k = 0;
     POSE.b = 0;
   }
@@ -3109,8 +3107,9 @@ function draw() {
               : Math.max(0.55, 1 - 170 / Math.max(1, hyp(cross.x - G.x, cross.y - G.y)))
             : 0.86
         : 0,
-      tx = sn ? G.x + (cross.x - G.x) * k : G.x + Math.cos(G.ang) * 34,
-      ty = sn ? G.y + (cross.y - G.y) * k : G.y + Math.sin(G.ang) * 34,
+      held = covHold(),
+      tx = held ? G.x + held.x : sn ? G.x + (cross.x - G.x) * k : G.x + Math.cos(G.ang) * 34,
+      ty = held ? G.y + held.y : sn ? G.y + (cross.y - G.y) * k : G.y + Math.sin(G.ang) * 34,
       e = sn ? 7 : 8.36;
     camTo(tx, ty, e);
   }
@@ -3140,7 +3139,9 @@ function draw() {
 function drawQueue(Q, nd) {
   upright();
   const SMK = smackPose();
-  for (const [, t, o] of Q) {
+  for (const q of Q) {
+    const [, t, o] = q;
+    if (faders.size && drawVeiled(q, nd)) continue;
     if (t === 0) o.z ? drawBox(o, nd) : drawLow(o);
     else if (t === 5) drawFixture(o);
     else if (t === 6) standSnag(o);
@@ -3167,6 +3168,8 @@ function drawQueue(Q, nd) {
         M0 = [M0[0], M0[1], M0[2] - lift * ZS * M0[0]];
         upright();
       }
+      const blur = me && mel ? swingBlur(o.x, o.y, L) : null;
+      blur?.(0);
       if (!me && o.bot) botDraw(o, hot);
       else if (!me && !o.man) {
         creature(o, L);
@@ -3200,7 +3203,7 @@ function drawQueue(Q, nd) {
                 L,
                 wound: 1 - soundPc('torso'),
                 seed: 3,
-                reload: reload > 0,
+                reload: reload > 0 ? RL : 0,
                 flinch: red
               }
             : {
@@ -3227,6 +3230,7 @@ function drawQueue(Q, nd) {
                 ...(o.co ? coArgs(o) : {})
               }
         );
+      blur?.(1);
       M0 = level;
       if (lift < -1) X.restore();
       upright();
@@ -3238,35 +3242,31 @@ function drawQueue(Q, nd) {
       const top =
         lift + (o.man ? 72 : { lark: 24, mule: 78, wader: 66, gullet: 44, spindle: 40, crab: 34, boar: 52 }[o.k] || 72);
       if (questFoe(o)) QM.push(o);
-      if (o.solo) LBL.push([o.solo[0].toUpperCase() + o.solo.slice(1), o.x, o.y, '#ffb38f', top + 4]);
+      if (o.solo) nameTag(o, o.solo[0].toUpperCase() + o.solo.slice(1), '#ffb38f', top + 4);
       if (o.man) {
-        const d_ = hyp(o.x - G.x, o.y - G.y),
-          bad = !o.crew && !o.role && (hostile(o.f) || o.mad > 0),
+        const bad = !o.crew && !o.role && (hostile(o.f) || o.mad > 0),
           R_ = RANKS[o.rk ?? 0];
         if (o.role) {
-          if (d_ < 230)
-            LBL.push([
-              o.role === 'leader'
-                ? o.nm
-                : {
-                    trader: 'Trader',
-                    tech: 'Technician',
-                    smith: 'Smith',
-                    medic: 'Medic',
-                    gate: 'Portal master',
-                    engraver: 'Engraver',
-                    robo: 'Tech vendor'
-                  }[o.role] + (o.role === 'gate' || o.role === 'robo' || o.role === 'engraver' ? '' : ', ' + R_),
-              o.x,
-              o.y,
-              '',
-              top
-            ]);
+          nameTag(
+            o,
+            o.role === 'leader'
+              ? o.nm
+              : {
+                  trader: 'Trader',
+                  tech: 'Technician',
+                  smith: 'Smith',
+                  medic: 'Medic',
+                  gate: 'Portal master',
+                  engraver: 'Engraver',
+                  robo: 'Tech vendor'
+                }[o.role] + (o.role === 'gate' || o.role === 'robo' || o.role === 'engraver' ? '' : ', ' + R_),
+            '',
+            top
+          );
         } else if (o.co) LBL.push([o.nm, o.x, o.y, '#9fe8ff', top + 4]);
-        else if (o.crew) LBL.push([o.nm.split(' ')[0] + ', ' + R_, o.x, o.y, '#8fe0a4', top]);
-        else if (bad)
-          LBL.push([d_ < 260 && !o.solo ? '\u25BC ' + R_ : '\u25BC', o.x, o.y, '#e8543a', o.solo ? top - 9 : top]);
-        else if (d_ < 200) LBL.push([R_, o.x, o.y, RKC[o.rk ?? 0], top]);
+        else if (o.crew) nameTag(o, o.nm.split(' ')[0] + ', ' + R_, '#8fe0a4', top);
+        else if (bad) nameTag(o, o.solo ? '\u25BC' : '\u25BC ' + R_, '#e8543a', o.solo ? top - 9 : top);
+        else nameTag(o, R_, RKC[o.rk ?? 0], top);
       }
       if (o.hp < o.max && !o.fix && !o.co) healthBar(o, top - 6);
     } else if (t === 3) {
@@ -3335,8 +3335,9 @@ function drawScene({ cx, cy, z, hw, hh }, rm) {
       X.translate(f.x, f.y);
       X.rotate(f.a);
       X.globalAlpha = 1;
-      X.fillStyle = '#c29a55';
-      X.fillRect(-3, -1, 6, 2.2);
+      X.fillStyle = f.mg ? '#34363a' : '#c29a55';
+      if (f.mg) X.fillRect(-4 * f.mg, -1.6 * f.mg, 8 * f.mg, 3.2 * f.mg);
+      else X.fillRect(-3, -1, 6, 2.2);
       X.restore();
     } else if (f.t === 'r') {
       X.globalAlpha = f.l * 2;
@@ -3368,11 +3369,11 @@ function drawScene({ cx, cy, z, hw, hh }, rm) {
     }
   }
   const see = e => OVER || hyp(e.x - G.x, e.y - G.y) < 90 || los(G.x, G.y, e.x, e.y),
-    seen = ents.filter(e => !e.tur && vis(e.x, e.y) && see(e) && !shutAt(e.x, e.y)),
+    seen = ents.filter(e => !e.tur && !e.sub && vis(e.x, e.y) && see(e) && !shutAt(e.x, e.y)),
     FL = FIXED.filter(l => vis(l.x, l.y, 90) && !shutAt(l.x, l.y));
   for (const e of seen) e.sn_ = tick;
   // bodies throw shadows away from the nearest light
-  const cast = seen.filter(e => !e.bot); // a robot draws its own
+  const cast = seen.filter(e => !e.bot && !(e.sunk > 0)); // a robot draws its own, and half out of the ground is no shape to throw a shadow
   castShadows(DIE || OVER ? cast : [...cast, G], FL);
   if (!G.in && !lowQ) fogPass(hw, hh, cx, cy);
   const glows = lightPass(cx, cy, vis),
@@ -3398,7 +3399,7 @@ function drawScene({ cx, cy, z, hw, hh }, rm) {
       if (Math.abs(p[0] - cx) > hw + 120 || p[1] - cy < -hh - 90 || p[1] - cy > hh + (o.s.z > 150 ? 300 : 190))
         continue;
       const H_ = o.ib;
-      if (H_ && ((H_.fa ?? 1) > 0.9 || H_ === CUT)) continue;
+      if (H_ && (H_ === CUT || !throughRoof(H_))) continue;
       if (o.hs && o.hs === CUT) continue;
       if (o.hs) {
         if ((o.hs.fa ?? 1) < 0.03) continue;
@@ -3705,7 +3706,7 @@ function aimAt() {
   let best = null,
     bs = 1e9;
   for (const e of ents)
-    if (e.hp > 0 && !e.fix && !e.crew && (e.man ? hostile(e.f) || e.mad > 0 : true)) {
+    if (e.hp > 0 && !e.fix && !e.sub && !e.crew && (e.man ? hostile(e.f) || e.mad > 0 : true)) {
       const d = hyp(e.x - G.x, e.y - G.y);
       if (d > rg) continue;
       let q = Math.atan2(e.y - G.y, e.x - G.x) - G.ang;

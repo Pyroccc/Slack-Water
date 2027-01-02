@@ -1,7 +1,7 @@
 // Slack Water: weight. Nobody jumps from one place to another, nobody stands inside anybody else, guns stay down until there is a reason, and whatever you hit shows it.
 /* ---------- a push is something that happens over time ---------- */
 function shove(e, dx, dy) {
-  if (e?.k === 'dummy' || (e !== G && planted(e))) return;
+  if (e?.k === 'dummy' || (e !== G && (planted(e) || staff(e)))) return;
   e.kvx = clamp((e.kvx || 0) + dx, -60, 60);
   e.kvy = clamp((e.kvy || 0) + dy, -60, 60);
 }
@@ -20,8 +20,13 @@ function shoveTick(e, dt, r) {
 /* ---------- elbow room ---------- */
 // power armor stands where it stands. You go round it, and so does everybody else
 const planted = e => !!e && (e.elite || e.sx > 5);
+// whoever works at a base stands where they work: no shoulder, gun butt or bullet moves them. A leader who has turned on you
+// leaves the desk to fight, and is like anybody else
+const staff = e => !!e && !!e.role && !!e.fix && !e.tur,
+  walks = e => !!e.climb || e.duty?.k === 'back' || e.duty?.k === 'go', // on their way to shelter, or back from it
+  rooted = e => staff(e) && !walks(e);
 const heft = e =>
-    planted(e)
+    planted(e) || rooted(e)
       ? 0.001
       : e.fix
         ? 0.55
@@ -43,13 +48,77 @@ const atReach = (e, gx, gy) => {
     (gx - e.x) * (t.x - e.x) + (gy - e.y) * (t.y - e.y) > 0
   );
 }; // close enough to bite is close enough
+const SHUT = { wait: 0.25, cell: 8, half: 30 }; // seconds against somebody before looking for a way round, and how far to look
+function shutIn() {
+  // is the player in a pocket that only opens through somebody who works here?
+  const { cell, half } = SHUT,
+    n = half * 2 + 1,
+    who = ROOM_.filter(rooted),
+    free = new Int8Array(n * n), // 0 not looked at yet, 1 open, -1 not
+    isOpen = k => {
+      if (!free[k])
+        free[k] = openAt(G.x + ((k % n) - half) * cell, G.y + (Math.floor(k / n) - half) * cell, 10.5) ? 1 : -1;
+      return free[k] > 0;
+    },
+    reach = round => {
+      const seen = new Uint8Array(n * n),
+        L = [half * n + half];
+      seen[L[0]] = 1;
+      for (let i = 0; i < L.length; i++) {
+        const a = L[i] % n,
+          b = Math.floor(L[i] / n);
+        for (const [u, v] of [
+          [a + 1, b],
+          [a - 1, b],
+          [a, b + 1],
+          [a, b - 1]
+        ]) {
+          const k = v * n + u;
+          if (u < 0 || v < 0 || u >= n || v >= n || seen[k] || !isOpen(k)) continue;
+          const x = G.x + (u - half) * cell,
+            y = G.y + (v - half) * cell;
+          if (round && who.some(e => hyp(e.x - x, e.y - y) < elbow(e) - 1)) continue;
+          seen[k] = 1;
+          L.push(k);
+        }
+      }
+      return L.length;
+    };
+  return reach(true) < reach(false) / 2;
+}
+const elbow = e => 9 + (e.r || 12) * 0.8; // how near the player can stand to somebody
+function standOff(e, dt, dx, dy, d) {
+  // they stay, the player goes round. Nobody can be shut in by it: with no way round, the player may squeeze past
+  const gap = elbow(e);
+  if (d >= gap) {
+    e.pass = 0;
+    if (d > gap + 6) e.lean = 0;
+    return;
+  }
+  if (e.pass || walks(e)) return;
+  if (moving > 30 || snapTo) e.lean = (e.lean || 0) + dt;
+  if (e.lean > SHUT.wait) {
+    e.lean = 0;
+    if (shutIn()) {
+      e.pass = 1;
+      return;
+    }
+  }
+  const u = d > 0.5 ? dx / d : Math.cos(e.ang || 0),
+    v = d > 0.5 ? dy / d : Math.sin(e.ang || 0),
+    o = Math.min(gap - d, (moving > 30 || snapTo ? 420 : 120) * dt), // quick enough to stop a run, gentle if they came to the player
+    k = snapTo ? Math.sign(u * (snapTo.y - G.y) - v * (snapTo.x - G.x)) || 1 : 0; // a run to cover bends round them
+  G.x += (-u - v * k) * o;
+  G.y += (-v + u * k) * o;
+  collide(G, 11);
+}
 let ROOM_ = [];
 function roomTick(dt) {
   shoveTick(G, dt, 11);
   for (const e of ents) if (!e.tur && (e.kvx || e.kvy)) shoveTick(e, dt, e.r || 12); // a turret is part of the street: only its footing stops you
   ROOM_.length = 0;
   for (const e of ents)
-    if (e.hp > 0 && !e.tur && !ghostly(e) && !e.sit && Math.abs(e.x - G.x) < 900 && Math.abs(e.y - G.y) < 900)
+    if (e.hp > 0 && !e.tur && !e.sub && !ghostly(e) && !e.sit && Math.abs(e.x - G.x) < 900 && Math.abs(e.y - G.y) < 900)
       ROOM_.push(e);
   ROOM_.sort((a, b) => a.x - b.x);
   const n = ROOM_.length;
@@ -62,7 +131,14 @@ function roomTick(dt) {
         dx = b.x - a.x;
       if (dx > 44) break;
       const dy = b.y - a.y;
-      if (dx > R_ || dy > R_ || dy < -R_ || (a.fix && b.fix) || (planted(a) && planted(b))) continue;
+      if (
+        dx > R_ ||
+        dy > R_ ||
+        dy < -R_ ||
+        (a.fix && b.fix) ||
+        ((planted(a) || rooted(a)) && (planted(b) || rooted(b)))
+      )
+        continue;
       let d = hyp(dx, dy);
       if (d >= R_) continue;
       let u = dx / d,
@@ -87,7 +163,9 @@ function roomTick(dt) {
         dx = a.x - G.x,
         dy = a.y - G.y,
         d = hyp(dx, dy);
-      if (d < R_ && !G.dead && planted(a)) {
+      if (staff(a) && !planted(a)) {
+        if (!G.dead) standOff(a, dt, dx, dy, d);
+      } else if (d < R_ && !G.dead && planted(a)) {
         const o = Math.min(R_ - d, 420 * dt) / (d || 1);
         G.x -= dx * o;
         G.y -= dy * o;
@@ -127,6 +205,7 @@ function roomTick(dt) {
         }
       }
     }
+    if (rooted(e)) e.px_ = e.py_ = 0;
     if (!e.px_ && !e.py_) continue;
     e.x += e.px_;
     e.y += e.py_;
@@ -182,9 +261,9 @@ const faceOf = e => {
   },
   rdyOf = e => Math.round(easeOf(e).r * 3) / 3; // heads and guns turn; they do not flick
 /* ---------- a swing starts from where you were facing and never goes through what it hits ---------- */
-const smackAng = () => {
+const smackAng = (t = mel.t) => {
   const m = mel,
-    u = clamp(m.t / m.T, 0, 1),
+    u = clamp(t / m.T, 0, 1),
     d = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a)),
     e = u < 0.24 ? u / 0.24 : u > 0.66 ? 1 - (u - 0.66) / 0.34 : 1,
     s = e * e * (3 - 2 * e),

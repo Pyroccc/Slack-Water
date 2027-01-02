@@ -376,21 +376,29 @@ function exoBody(l, Q, H, hu, sw, cr, L) {
       hoop(Q, 7.2, 5, H + 12.2, hu, q * 15.6)
     ];
     skin([hoop(Q, 5.8, 4, H + 14, hu, q * 15.4), hoop(Q, 5.2, 3.6, H + 8.4, hu, q * 16)], D, L, 4.4);
-    skin(P, A, L, 5.2, 1.08, () => {
-      const m = P[2].reduce((a, p) => a + p[1], 0) / 12,
-        c = P[2].filter(p => p[1] >= m - 0.4).sort((a, b) => a[0] - b[0]);
-      for (const [w, k, dz, col] of [
-        [2.4, 1, 3.2, T],
-        [0.7, 0.4, 5, A],
-        [0.7, 0.4, 1.6, A]
-      ]) {
-        X.strokeStyle = tint(col, L, k);
-        X.lineWidth = w;
-        X.beginPath();
-        c.forEach((p, i) => (i ? X.lineTo(p[0], p[1] - dz) : X.moveTo(p[0], p[1] - dz)));
-        X.stroke();
-      }
-    });
+    skin(
+      P,
+      A,
+      L,
+      5.2,
+      1.08,
+      () => {
+        const m = P[2].reduce((a, p) => a + p[1], 0) / 12,
+          c = P[2].filter(p => p[1] >= m - 0.4).sort((a, b) => a[0] - b[0]);
+        for (const [w, k, dz, col] of [
+          [2.4, 1, 3.2, T],
+          [0.7, 0.4, 5, A],
+          [0.7, 0.4, 1.6, A]
+        ]) {
+          X.strokeStyle = tint(col, L, k);
+          X.lineWidth = w;
+          X.beginPath();
+          c.forEach((p, i) => (i ? X.lineTo(p[0], p[1] - dz) : X.moveTo(p[0], p[1] - dz)));
+          X.stroke();
+        }
+      },
+      1
+    );
     ball(Q(hu + 6.4, q * 14.6, H + 19), 0.9, STEEL_, L, 7.4);
   }
   skin([hoop(Q, 7, 8.6, H + 19.4, hu), hoop(Q, 6.8, 8, H + 24, hu + 0.4)], D, L, 6);

@@ -18,6 +18,7 @@ const MKEY = {
   strip: ['KeyX', 'KeyF', 'KeyH'],
   mark: ['KeyT', 'KeyY'],
   tinin: ['KeyF', 'KeyL'],
+  torch: 'KeyF',
   tinout: 'KeyL',
   whet: ['KeyF', 'KeyH'],
   buy: 'KeyF',

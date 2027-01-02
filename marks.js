@@ -49,7 +49,7 @@ function mapPick(p, k) {
       msg = 'Base arrow cleared.';
     } else {
       homeTo(f);
-      msg = `The house arrow points to ${f === G.f ? 'your base' : BN[f]}, next to your job and your green marker. Tap the base again to clear it.`;
+      msg = `${f === G.f ? 'Your base' : BN[f]} is marked, and an arrow in its color shows the way. Tap the base again to clear it.`;
     }
     foley('dial', 0.7);
     return;
@@ -90,9 +90,11 @@ function hudRects() {
     '#strafe',
     '#notes p',
     '#use',
+    '#ustash',
     '#stico',
     '#rt > *',
     '#quick > *',
+    '#needt > *',
     '#using'
   ])
     for (const e of document.querySelectorAll(q)) {
@@ -108,34 +110,114 @@ function hudRects() {
   }
   return HUDR;
 }
-// every arrow remembers where it was drawn. At the edge it eases to its place; over a spot in view it is glued to the spot, and only the jump between the two is spread out
-const GLS = {};
-function glideTo(key, x, y, a, on) {
-  const o = GLS[key],
-    dt = o ? tick - o.t : 9;
-  if (!o || dt > 0.6 || dt < 0) {
-    GLS[key] = { x, y, a, on, ox: 0, oy: 0, t: tick };
-    return GLS[key];
+// every arrow remembers where it was drawn and how fast it was going, so it starts and stops softly. At the edge it eases to its place; over a spot in view it is glued to the spot, and only the jump between the two is spread out
+const GLS = {},
+  ARRIN = 0.35, // seconds to fade in, and out
+  arrEase = v => v * v * (3 - 2 * v);
+let arrN = 0;
+// where a soft spring is after dt: how far off, and how fast
+const spring = (d, v, w, dt) => {
+  const q = (v + w * d) * dt,
+    e = Math.exp(-w * dt);
+  return [(d + q) * e, (v - w * q) * e];
+};
+// while the street is being zoomed the finished picture is stretched. Arrows belong to the screen and not to the street, so they are placed where you see the spot, and drawn so that the stretch brings them to their proper size and place
+const seenAt = (x, y, z) => {
+    const p = toScreen(x, y, z);
+    return [vw / 2 + (p[0] - vw / 2) * zoomSeen, vh / 2 + (p[1] - vh / 2) * zoomSeen];
+  },
+  paintArrow = o => {
+    X.save();
+    X.translate(vw / 2, vh / 2);
+    X.scale(1 / zoomSeen, 1 / zoomSeen);
+    X.translate(-vw / 2, -vh / 2);
+    o.paint(o, arrEase(o.v));
+    X.restore();
+  };
+// w is the spot in the world it points to, paint draws it at any strength, so it can still be drawn once nothing asks for it
+function glideTo(key, x, y, a, on, w, paint) {
+  let o = GLS[key];
+  const dt = o ? tick - o.t : 9;
+  if (o && (dt > 0.6 || dt < 0)) o = null;
+  if (
+    o &&
+    (hyp(w.x - o.w.x, w.y - o.w.y) > 240 || (!(on && o.on) && hyp(x - o.x, y - o.y) > Math.min(vw, vh) * 0.45))
+  ) {
+    // it means somewhere else now: the old one fades where it is, and a new one comes up in the new place
+    o.hit = 0;
+    GLS[key + '~' + ++arrN] = o;
+    o = null;
+  }
+  if (!o) o = GLS[key] = { x, y, a, on, ox: 0, oy: 0, vx: 0, vy: 0, va: 0, v: 0, t: tick };
+  else {
+    const x0 = o.x,
+      y0 = o.y;
+    if (on) {
+      if (!o.on) {
+        o.ox = x0 - x;
+        o.oy = y0 - y;
+        o.ux = o.vx;
+        o.uy = o.vy;
+      }
+      [o.ox, o.ux] = spring(o.ox, o.ux || 0, 11, dt);
+      [o.oy, o.uy] = spring(o.oy, o.uy || 0, 11, dt);
+      o.x = x + o.ox;
+      o.y = y + o.oy;
+      if (dt) {
+        o.vx = (o.x - x0) / dt;
+        o.vy = (o.y - y0) / dt;
+      }
+    } else {
+      const p = spring(x0 - x, o.vx, 11, dt),
+        q = spring(y0 - y, o.vy, 11, dt);
+      o.x = x + p[0];
+      o.y = y + q[0];
+      o.vx = p[1];
+      o.vy = q[1];
+    }
+    const r = spring(Math.atan2(Math.sin(o.a - a), Math.cos(o.a - a)), o.va, 13, dt);
+    o.a = a + r[0];
+    o.va = r[1];
+    o.v = Math.min(1, o.v + dt / ARRIN);
   }
   o.t = tick;
-  const k = 1 - Math.exp(-dt * 6.5);
-  if (on) {
-    if (!o.on) {
-      o.ox = o.x - x;
-      o.oy = o.y - y;
-    }
-    o.ox *= 1 - k;
-    o.oy *= 1 - k;
-    o.x = x + o.ox;
-    o.y = y + o.oy;
-  } else {
-    o.x += (x - o.x) * k;
-    o.y += (y - o.y) * k;
-  }
   o.on = on;
-  const d = Math.atan2(Math.sin(a - o.a), Math.cos(a - o.a));
-  o.a += d * (1 - Math.exp(-dt * 9));
+  o.hit = o.want = 1;
+  o.w = { x: w.x, y: w.y };
+  o.paint = paint;
+  if (on) {
+    const p = seenAt(w.x, w.y, 0);
+    o.px = o.x - p[0];
+    o.py = o.y - p[1];
+  }
+  paintArrow(o);
   return o;
+}
+const arrShown = key => !!GLS[key]?.want && tick - GLS[key].t < 0.6 && tick >= GLS[key].t;
+// whatever nobody asked for this time fades out where it was, over its spot if it was over one
+function fadeArrows() {
+  for (const key in GLS) {
+    const o = GLS[key];
+    if (o.hit) {
+      o.hit = 0;
+      continue;
+    }
+    const dt = tick - o.t;
+    o.want = 0;
+    o.v -= Math.max(0, dt) / ARRIN;
+    if (!running || dt > 0.6 || dt < 0 || o.v <= 0) {
+      delete GLS[key];
+      continue;
+    }
+    o.t = tick;
+    o.vx = o.vy = o.va = 0;
+    if (o.on && !G.in) {
+      const p = seenAt(o.w.x, o.w.y, 0);
+      o.x = p[0] + o.px;
+      o.y = p[1] + o.py;
+    }
+    paintArrow(o);
+  }
 }
 const homeCol = f => mixHex(FACTIONS[f]?.col || '#d8b27a', '#ffffff', 0.3);
 const mixHex = (a, b, k) =>
@@ -147,72 +229,59 @@ const mixHex = (a, b, k) =>
         .padStart(2, '0')
     )
     .join('');
-// a gabled house, always upright, with two chevrons going round it to show the way
+// two chevrons, one behind the other: the way to a base
 function homeMark(a, c) {
-  const house = () => {
-    X.beginPath();
-    X.moveTo(0, -13);
-    X.lineTo(12, -3);
-    X.lineTo(12, 10);
-    X.lineTo(-12, 10);
-    X.lineTo(-12, -3);
-    X.closePath();
-  };
-  house();
-  X.strokeStyle = '#0b090a';
-  X.lineWidth = 6;
-  X.stroke();
-  X.fillStyle = c;
-  X.fill();
-  X.fillStyle = '#17110e';
-  X.fillRect(-3.5, 1, 7, 9);
-  X.fillRect(-9, -0.5, 3.4, 3.4);
-  X.fillRect(5.6, -0.5, 3.4, 3.4);
   X.save();
   X.rotate(a);
+  X.lineCap = 'round';
   for (const [w, s] of [
-    [6, '#0b090a'],
-    [3, c]
+    [8, '#0b090a'],
+    [4, c]
   ]) {
     X.strokeStyle = s;
     X.lineWidth = w;
-    X.lineCap = 'round';
-    for (const d of [20, 27]) {
-      X.beginPath();
-      X.moveTo(d - 5, -6.5);
+    X.beginPath();
+    for (const d of [2, 13]) {
+      X.moveTo(d - 8, -10);
       X.lineTo(d, 0);
-      X.lineTo(d - 5, 6.5);
-      X.stroke();
+      X.lineTo(d - 8, 10);
     }
+    X.stroke();
   }
   X.restore();
 }
 function drawMarkers() {
   drawDueArrows();
-  if (!running || G.in) return;
+  if (running && !G.in) edgeMarks();
+  fadeArrows();
+}
+function edgeMarks() {
   const L = [],
     add = (p, k, c, l) => {
       const d = hyp(p.x - G.x, p.y - G.y);
       L.push({ x: p.x, y: p.y, k, c, l, d });
     },
+    // one that is showing stays a little longer, so it never flickers where it starts
+    far = (d, r, key) => d > (arrShown(key) ? r : r * 1.1),
     n = goalPos();
   const due = dueJob();
   if (due) {
-    const [x, y] = toScreen(n.x, n.y, 60);
+    const [x, y] = seenAt(n.x, n.y, 60);
     // the word that the job is done says where to go for a few seconds; this takes over after
     if (tick - DUEAT > DUELONG && (x < 30 || x > vw - 30 || y < 30 || y > vh - 30))
       add(n, 'due', due.t === 'fetch' ? LIMEQ : GOLD, 'Trader');
-  } else if (n && hyp(n.x - G.x, n.y - G.y) > 230) add(n, 'arrow', '#ffffff', '');
+  } else if (n && far(hyp(n.x - G.x, n.y - G.y), 230, 'arrow#ffffff')) add(n, 'arrow', '#ffffff', '');
   if (G.pin) {
     const d = hyp(G.pin.x - G.x, G.pin.y - G.y);
     if (d < 90) {
       G.pin = null;
       note('You reached your green marker.', 3);
-    } else if (d > 130) add(G.pin, 'arrow', '#6fe08f', G.pin.l || '');
+    } else if (far(d, 130, 'arrow#6fe08f')) add(G.pin, 'arrow', '#6fe08f', G.pin.l || '');
   }
-  if (G.home && hyp(G.home.x - G.x, G.home.y - G.y) > 400) add(G.home, 'home', homeCol(G.home.b), G.home.l);
+  if (G.home && far(hyp(G.home.x - G.x, G.home.y - G.y), 400, 'home' + homeCol(G.home.b)))
+    add(G.home, 'home', homeCol(G.home.b), G.home.l);
   const m = markOf();
-  if (m && hyp(m.x - G.x, m.y - G.y) > 130) add(m, 'ring', TIER[m.tier].c, '');
+  if (m && far(hyp(m.x - G.x, m.y - G.y), 130, 'ring' + TIER[m.tier].c)) add(m, 'ring', TIER[m.tier].c, '');
   if (!L.length) return;
   const R_ = hudRects(),
     put = [],
@@ -231,7 +300,7 @@ function drawMarkers() {
     const t = (o.l ? o.l + ', ' : '') + Math.round(o.d / 12).toLocaleString('en-US') + ' m';
     X.font = '600 13px Barlow, sans-serif';
     const w = X.measureText(t).width / 2 + 4,
-      [sx, sy] = toScreen(o.x, o.y, 40),
+      [sx, sy] = seenAt(o.x, o.y, 40),
       gk = o.k + o.c,
       was = GLS[gk],
       mg = was?.on ? 40 : 56,
@@ -296,83 +365,80 @@ function drawMarkers() {
       }
     }
     put.push(box(x, y, w));
-    {
-      const q = glideTo(gk, x, y, a, glued);
-      q.sl = o.sl;
-      x = q.x;
-      y = q.y;
-      a = q.a;
-    }
+    glideTo(gk, x, y, a, glued, o, (q, al) => paintMark(o, q, al, t, w)).sl = o.sl;
+  }
+}
+function paintMark(o, { x, y, a }, al, t, w) {
+  X.save();
+  X.globalAlpha = al;
+  X.translate(x, y);
+  X.lineJoin = 'round';
+  if (o.k === 'due') {
     X.save();
-    X.globalAlpha = 1;
-    X.translate(x, y);
-    X.lineJoin = 'round';
-    if (o.k === 'due') {
-      X.save();
-      X.rotate(a);
-      dueMark(o.c, 1.05);
-      X.restore();
-    } else if (o.k === 'home') homeMark(a, o.c);
-    else if (o.k === 'arrow') {
-      X.save();
-      X.rotate(a);
-      X.fillStyle = o.c;
-      X.strokeStyle = '#0b090a';
-      X.lineWidth = 4;
-      X.beginPath();
-      X.moveTo(16, 0);
-      X.lineTo(-10, 12);
-      X.lineTo(-4, 0);
-      X.lineTo(-10, -12);
-      X.closePath();
-      X.stroke();
-      X.fill();
-      X.restore();
-    } else {
-      X.fillStyle = '#0b090ae0';
-      X.strokeStyle = '#0b090a';
-      X.lineWidth = 7;
-      X.beginPath();
-      X.arc(0, 0, 12, 0, 7);
-      X.stroke();
-      X.fill();
-      X.strokeStyle = o.c;
-      X.lineWidth = 3.4;
-      X.stroke();
-      X.fillStyle = o.c;
-      X.beginPath();
-      X.moveTo(0, -5.5);
-      X.lineTo(5, 0);
-      X.lineTo(0, 5.5);
-      X.lineTo(-5, 0);
-      X.closePath();
-      X.fill();
-      X.save();
-      X.rotate(a);
-      X.strokeStyle = '#0b090a';
-      X.lineWidth = 2;
-      X.beginPath();
-      X.moveTo(23, 0);
-      X.lineTo(15.5, 5.5);
-      X.lineTo(15.5, -5.5);
-      X.closePath();
-      X.stroke();
-      X.fill();
-      X.restore();
-    }
-    const tx = clamp(0, w - x, vw - w - x),
-      ty = y > vh - 40 ? -20 : 30;
-    X.textAlign = 'center';
-    X.strokeStyle = '#0b090a';
-    X.lineWidth = 3;
-    X.strokeText(t, tx, ty);
+    X.rotate(a);
+    dueMark(o.c, 1.05, al);
+    X.restore();
+  } else if (o.k === 'home') homeMark(a, o.c);
+  else if (o.k === 'arrow') {
+    X.save();
+    X.rotate(a);
     X.fillStyle = o.c;
-    X.fillText(t, tx, ty);
+    X.strokeStyle = '#0b090a';
+    X.lineWidth = 4;
+    X.beginPath();
+    X.moveTo(16, 0);
+    X.lineTo(-10, 12);
+    X.lineTo(-4, 0);
+    X.lineTo(-10, -12);
+    X.closePath();
+    X.stroke();
+    X.fill();
+    X.restore();
+  } else {
+    X.fillStyle = '#0b090ae0';
+    X.strokeStyle = '#0b090a';
+    X.lineWidth = 7;
+    X.beginPath();
+    X.arc(0, 0, 12, 0, 7);
+    X.stroke();
+    X.fill();
+    X.strokeStyle = o.c;
+    X.lineWidth = 3.4;
+    X.stroke();
+    X.fillStyle = o.c;
+    X.beginPath();
+    X.moveTo(0, -5.5);
+    X.lineTo(5, 0);
+    X.lineTo(0, 5.5);
+    X.lineTo(-5, 0);
+    X.closePath();
+    X.fill();
+    X.save();
+    X.rotate(a);
+    X.strokeStyle = '#0b090a';
+    X.lineWidth = 2;
+    X.beginPath();
+    X.moveTo(23, 0);
+    X.lineTo(15.5, 5.5);
+    X.lineTo(15.5, -5.5);
+    X.closePath();
+    X.stroke();
+    X.fill();
     X.restore();
   }
+  const tx = clamp(0, w - x, vw - w - x),
+    ty = y > vh - 40 ? -20 : 30;
+  X.textAlign = 'center';
+  X.strokeStyle = '#0b090a';
+  X.lineWidth = 3;
+  X.strokeText(t, tx, ty);
+  X.fillStyle = o.c;
+  X.fillText(t, tx, ty);
+  X.restore();
 }
 {
   startWorld.after(() => {
+    for (const key in GLS) delete GLS[key];
     if (G.way) {
       if (G.way.mark !== undefined) G.smark = G.way.mark;
       else G.pin = { x: G.way.x, y: G.way.y };
@@ -843,7 +909,7 @@ function aimStep(dt) {
   });
 }
 function drawLaser() {
-  // thin and faint, fading with distance, with a small dot where it breaks
+  // thin and faint, fading with distance, with a mark where it breaks
   const c = Math.cos(LAZ.a),
     s = Math.sin(LAZ.a),
     [x0, y0] = toScreen(G.x + c * 24, G.y + s * 24),
@@ -869,16 +935,8 @@ function drawLaser() {
     X.lineTo(x1, y1);
     X.stroke();
   }
-  X.fillStyle = LAZ.foe && !hot ? '#8fe39f' : '#ff4a30';
-  X.globalAlpha = 0.28;
-  X.beginPath();
-  X.arc(x1, y1, hot ? 10 : 6, 0, 7);
-  X.fill();
-  X.globalAlpha = 0.95;
-  X.beginPath();
-  X.arc(x1, y1, hot ? 3.6 : 2.4, 0, 7);
-  X.fill();
   X.restore();
+  drawLaserEnd(x1, y1, hot ? 'foe' : LAZ.foe ? 'friend' : 'wall');
 }
 const foeAt = () =>
   ents.find(
@@ -954,13 +1012,16 @@ function coverUnder(S0 = null) {
     if (!openAt(x, y, 11.5) || nearSnags().some(n => live(n) && hyp(n.x - x, n.y - y) < SNAGS[n.k].r + 14)) continue;
     const here_ = hyp(x - G.x, y - G.y);
     if (here_ < 16) continue;
-    const safe = !T || hyp(T.x - x, T.y - y) < 60 || coverOf(x, y, T.x, T.y, true) > 0;
+    const safe = !T || hyp(T.x - x, T.y - y) < 60 || coverOf(x, y, T.x, T.y, true) > 0,
+      mark = COVS.some(m => hyp(m.x - x, m.y - y) < 1); // a marked spot wins over the other sides
     L.push({
       x,
       y,
       cx,
       cy,
-      e: line ? here_ + (safe ? 0 : 90) : hyp(cross.x - x, cross.y - y) + here_ * 0.15 + (safe ? 0 : 70)
+      e:
+        (line ? here_ + (safe ? 0 : 90) : hyp(cross.x - x, cross.y - y) + here_ * 0.15 + (safe ? 0 : 70)) -
+        (mark ? 60 : 0)
     });
   }
   L.sort((a, b) => a.e - b.e);
@@ -1005,12 +1066,8 @@ function aimGo() {
       on_ = CSEL && padLive && stance && running;
     CRG.t = nw;
     if (on_) {
-      if (CRG.a < 0.05) {
-        CRG.x = CSEL.x;
-        CRG.y = CSEL.y;
-      }
-      CRG.x += (CSEL.x - CRG.x) * ez;
-      CRG.y += (CSEL.y - CRG.y) * ez;
+      CRG.x = CSEL.x; // the ring is always on the spot itself
+      CRG.y = CSEL.y;
       CRG.ok = CSEL.ok;
     }
     CRG.a += ((on_ ? 1 : 0) - CRG.a) * ez;

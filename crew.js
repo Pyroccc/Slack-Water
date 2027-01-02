@@ -214,6 +214,7 @@ function npcStock(e) {
     ['herb', 3],
     ['chalk', 5],
     ['matches', 1],
+    ['batt', 1],
     ['coffee', 1],
     ['oil', 1],
     ['kit', 1],

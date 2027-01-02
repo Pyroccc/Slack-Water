@@ -46,9 +46,9 @@ const CODEX = [
     'mule',
     'c',
     'p',
-    'Why I quit the towpath',
+    'Why I walk soft now',
     'Rufus Delaney, hauler',
-    'It still has the harness on. It still leans into it. I think it is pulling something, and I think whatever it is pulling is still coming. When it charges it goes straight, because that is all a towpath ever asked of it. Stand by a wall and move late.'
+    'The cobbles went first, a line of them lifting like something was being dragged along underneath. Eben ran. I was too scared to. It came up where Eben was. My grandfather pulled sturgeon out of this river as long as the boat and said they never forgot a noise. I have felt on my boots now. If you see the stones move, stop, and throw something you can spare.'
   ],
   [
     'gullet',

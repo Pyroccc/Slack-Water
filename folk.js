@@ -20,12 +20,26 @@ const clear_ = (a, b) => {
   for (let i = 1; i <= n; i++) if (!freeAt(a.x + ((b.x - a.x) * i) / n, a.y + ((b.y - a.y) * i) / n, 11)) return false;
   return true;
 };
+// a base's main hall as a building with one door, and whose hall a spot is in
+const HALLS = {},
+  hallOf = f => {
+    const b = BASES[f];
+    return b && (HALLS[f] ??= { x: b.x + 6, y: b.y + 6, w: b.w - 12 + b.ew, h: b.h - 12 + b.eh, doors: HALLDOOR });
+  },
+  hallAt = p => FK.map(hallOf).find(h => h && p.x > h.x && p.x < h.x + h.w && p.y > h.y && p.y < h.y + h.h) || null;
 function byStreet(a, b) {
   // from a to b, straight if there is room, round whatever is in the way if it is close, otherwise along the streets
   if (clear_(a, b)) return [b];
   if (Math.abs(a.x - b.x) < 460 && Math.abs(a.y - b.y) < 460) {
     const P = pathFrom(a, b, 10);
     if (P && P.near < 30) return [...P, b];
+  }
+  // the street corner nearest a hall can be on the wrong side of its walls, so the way in or out goes by its door
+  const A = hallAt(a),
+    B = hallAt(b);
+  if (A !== B) {
+    const d = doorsOf(A || B)[0];
+    return A ? [...byStreet(a, d.i), d.o, ...byStreet(d.o, b)] : [...byStreet(a, d.o), d.i, ...byStreet(d.i, b)];
   }
   const p = nearNode(a.x, a.y),
     q = nearNode(b.x, b.y),
@@ -366,7 +380,7 @@ function rainCover(men) {
 // The Turn takes anyone under open sky, except that people who ran for a door and could not reach it get down on
 // the ground with their arms over their heads. It leaves them hurt, not dead.
 function turnMan(e) {
-  const d = (e.max * 0.068) / (1 - (e.arm || 0) / 100),
+  const d = (e.max * 0.068 * turnHit()) / (1 - (e.arm || 0) / 100),
     low = e.max * 0.22;
   if (!hostile(e.f) || e.guard || inCamp(e.f, e.x, e.y)) {
     e.low = 1;
@@ -412,7 +426,8 @@ function folkTick(dt) {
     rainCover(men);
   }
   if (G.turn === 2)
-    for (const e of ents.filter(e => e.man && !e.fix && !e.tur))
+    for (const e of ents.filter(e => e.man && !e.fix && !e.tur && !e.elite))
+      // elite guards stand through all of it
       if (!sheltered(e.x, e.y) && Math.abs(e.x - here().x) < 1300 && Math.abs(e.y - here().y) < 1300) turnMan(e);
   turnWas = G.turn;
 }
