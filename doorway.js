@@ -36,7 +36,7 @@ function doorRoom(b, d) {
       );
   return room;
 }
-// Logs and the like are laid later, from their own numbers, wherever there is room. So the collision grid keeps what stood
+// Dead trees and the like are put down later, from their own numbers, wherever there is room. So the collision grid keeps what stood
 // here before until they are down, and they land where they always have: old pieces out, new pieces in
 const OLDP = [],
   NEWP = [];
@@ -120,6 +120,9 @@ function doorwayAt(x, y, w = 0, h = 0) {
       for (const A of APRONS.get(gk(i, j)) || []) if (overlaps(o, A)) return A;
   return null;
 }
+// the granite stairs of the Approach, the only ones out of doors: stone from wall to wall, so nothing grows or lies there
+const onStairs = (o, m = 14) =>
+  !!APPR.on && o.x > APPR.x - m && o.x < APPR.x + APPR.w + 16 + m && o.y > APPR.y - m && o.y < APPR.y + APPR.h + m;
 // once everything is down (timber.js calls it): whatever stands in a doorway goes along the wall to the nearest clear spot
 function clearDoorways() {
   const near = (o, m) => {
@@ -244,5 +247,6 @@ function clearDoorways() {
       }
     }
   CHN = -1; // the list of stashes by square is made again
-  for (const f of FELL) if (f.x > 0 && doorwayAt(f.x - 16, f.y - 16, 32, 32)) f.x = f.y = -9999;
+  // a dead tree cannot be moved along
+  for (const f of FELL) if (f.x > 0 && (onStairs(f) || doorwayAt(f.x - 16, f.y - 16, 32, 32))) f.x = f.y = -9999;
 }

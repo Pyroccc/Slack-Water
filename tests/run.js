@@ -32,7 +32,7 @@ const tests = {
             const A = doorwayAt(p.x, p.y, p.w, p.h);
             if (A) say(A.b, A.d, s.pr || s.cv || s.t);
           }
-      for (const [n, L, r] of [['stash', chests.filter(c => !c.room && c.plate === undefined), 10], ['crate', CRATES, 12], ['log', FELL, 12], ['fire', PYRES, 17]])
+      for (const [n, L, r] of [['stash', chests.filter(c => !c.room && c.plate === undefined), 10], ['crate', CRATES, 12], ['dead tree', FELL, 12], ['fire', PYRES, 17]])
         for (const o of L) {
           const A = !outdoors.some(b => o.x > b.x && o.x < b.x + b.w && o.y > b.y && o.y < b.y + b.h) && hit(o, r);
           if (A) say(A.b, A.d, n);
@@ -68,6 +68,19 @@ const tests = {
         }
       }
       if (bad.length) throw new Error(bad.length + ': ' + bad.slice(0, 12).join('; '));
+    }),
+
+  'nothing but a crate is ever on the Approach stairs': page =>
+    page.evaluate(() => {
+      const bad = new Set();
+      for (let seed = 1; seed <= 12; seed++) {
+        scatter(seed * 7919);
+        scatterScrap(seed * 7919);
+        for (const [n, L] of Object.entries({ STICKS, RAGS, SCRAPS, FELL, PYRES, chests }))
+          for (const o of L) if (onStairs(o, 0)) bad.add(n);
+      }
+      for (const s of new Set([...grid.values()].flat())) if (s.pr !== 'nil' && onStairs({ x: s.x + s.w / 2, y: s.y + s.h / 2 }, 0)) bad.add(s.t);
+      if (bad.size) throw new Error([...bad].join(', '));
     }),
 
   'hooks run before, then the step, then after, in order': page =>

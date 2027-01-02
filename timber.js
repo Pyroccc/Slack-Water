@@ -612,9 +612,16 @@ startWorld.before(() => {
   for (const s of trees) if (s.x > 0) for (const o of nearTree(s.x + 8, s.y + 8, 20)) if (o !== s) gone(o);
   for (const f of FELL) if (f.x > 0 && !openAt(f.x, f.y, 8)) gone(f);
   clearDoorways();
+  // what is dealt out afresh for every game keeps out of the doorways, and only a crate may stand on the stairs
+  scatter.after(() => {
+    for (const c of CRATES) if (c.x > 0 && c.x < W && doorwayAt(c.x - 13, c.y - 13, 26, 26)) gone(c);
+    for (const L of [STICKS, RAGS]) for (const o of L) if (onStairs(o)) gone(o);
+  });
+  scatterScrap.after(() => {
+    for (const o of SCRAPS) if (onStairs(o)) gone(o);
+  });
   // crates and sticks are dealt out afresh for every game
   startWorld.after(() => {
-    for (const c of CRATES) if (c.x > 0 && c.x < W && doorwayAt(c.x - 13, c.y - 13, 26, 26)) gone(c);
     for (const p of PYRES)
       for (const L of [CRATES, STICKS])
         for (const o of L) if (o.x > 0 && Math.abs(o.x - p.x) < 46 && Math.abs(o.y - p.y) < 46) gone(o);
