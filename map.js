@@ -815,6 +815,7 @@ function zoomable(c, paint_) {
       g.fillStyle = '#161314';
       g.fillRect(0, 0, c.width, c.height);
       g.drawImage(snap, (v0.x - V.x) * V.k * d, (v0.y - V.y) * V.k * d, snap.width * s, snap.height * s);
+      pinsPlace();
       clearTimeout(idle);
       idle = setTimeout(sharp, 130);
     },
@@ -960,7 +961,7 @@ drawMap = () => {
   c._v = MV;
   paintIt(c);
 };
-const paintIt = c =>
+const paintIt = c => {
   view?.t === 'gate'
     ? paintGates(c)
     : paintMap(c, {
@@ -974,6 +975,8 @@ const paintIt = c =>
         tasks: G.tasks,
         jobs: mapJobs()
       });
+  pinsPlace();
+};
 ACT.goto = v => pickMark(+v);
 /* jobs on the map: yours, and what is pinned to the board */
 let JOBSEL = null,
@@ -988,7 +991,7 @@ function pickJob(id) {
   if (!q || settled(q.t)) return;
   JOBSEL = q.t.id;
   msg = '';
-  mapShot(q.t.id);
+  jobMark(q);
   if (q.has && q.t.t !== 'fetch') {
     G.track = q.t.id;
     G.way = null;
@@ -1022,7 +1025,7 @@ const jobList = () => {
   const J = mapJobs().sort((a, b) => b.has - a.has || (jobM(a.t) ?? 1e9) - (jobM(b.t) ?? 1e9)),
     row = ({ t, has }) =>
       has && settled(t)
-        ? `<div class="jl jsup"><i class="sup"></i><span>${t.name}</span><em>${Math.min(count(t.k), t.need)}/${t.need}</em></div>`
+        ? `<div class="jl jsup" data-job="${t.id}"><i class="sup"></i><span>${t.name}</span><em>${Math.min(count(t.k), t.need)}/${t.need}</em></div>`
         : `<button class="jl ${JOBSEL === t.id ? 'on' : ''}" data-a="mpick" data-v="${t.id}"><i class="${has ? (G.track === t.id && !G.way ? 'trk' : t.t === 'fetch' ? 'sup' : 'has') : ''}"></i><span>${skulls(t)}${t.name}</span><em>${jobM(t) === null ? '' : jobM(t).toLocaleString('en-US') + ' m'}</em></button>`,
     mine = J.filter(q => q.has),
     free = J.filter(q => !q.has);
@@ -1079,6 +1082,8 @@ ACT.unway = () => {
   else G.home = null;
 };
 $('#pb').addEventListener('click', e => {
+  const mine = e.target.closest('.jsup');
+  if (mine) return jobGlow(+mine.dataset.job);
   if (e.target.id !== 'mapc' || e.target._moved) return;
   const b = boxOf(e.target);
   mapTap(e.target, lx(e) - b.left, ly(e) - b.top);
@@ -1088,7 +1093,7 @@ function mapTap(c, px, py) {
     p = mapAt(c, px, py),
     jb = (c._jobs || []).map(q => [hyp(q.x - px, q.y - py), q.id]).sort((a, b) => a[0] - b[0])[0];
   if (jb && jb[0] < 30) {
-    if (settled(jobBy(jb[1])?.t || {})) return; // claimed: nothing to pick
+    if (settled(jobBy(jb[1])?.t || {})) return jobGlow(jb[1]); // claimed: nothing to pick
     pickJob(jb[1]);
     render();
     return;
