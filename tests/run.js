@@ -304,6 +304,43 @@ const tests = {
       ok(ents.filter(e => e.tur && e.at === p && e.f === G.f).length === TPOST[p].length, 'its turrets never went up');
     }),
 
+  'the Silt Veil holds its shape, in one piece or broken up, at every graphics setting': async page => {
+    const bad = await page.evaluate(async () => {
+      running = false;
+      frame = () => {};
+      for (let i = 0; i < 40 && !REELS.veil; i++) await new Promise(r => setTimeout(r, 50));
+      const c = document.createElement('canvas'), out = [], X0 = X, LV0 = LV, t0 = tick;
+      c.width = 400;
+      c.height = 400;
+      X = c.getContext('2d', { willReadFrequently: true });
+      const at = { x: G.x + 300, y: G.y + 300 }, b = iso(at.x, at.y);
+      const middle = (v, dx) => {
+        // how far across the picture the middle of the cloud is, or nothing if none of it was drawn
+        X.setTransform(1, 0, 0, 1, 0, 0);
+        X.clearRect(0, 0, 400, 400);
+        X.translate(200 - b[0] + dx, 320 - b[1]);
+        veilArt(v);
+        const D = X.getImageData(0, 0, 400, 400).data;
+        let m = 0, s = 0;
+        for (let i = 3; i < D.length; i += 4) if (D[i]) { m += D[i]; s += D[i] * ((i >> 2) % 400); }
+        return m ? s / m : null;
+      };
+      for (LV of [0, 1, 2]) for (const st of [0, 1]) {
+        const v = { ...at, r: st ? 145 : 58, l: 40, T: 50, st, ph: 2, k: 1 }, L = [];
+        for (let i = 0; i < 24; i++) {
+          tick = 100 + i;
+          L.push(middle(v, 0));
+        }
+        if (L.includes(null)) out.push(`nothing drawn at ${LV}, ${st}`);
+        else if (Math.max(...L) - Math.min(...L) > v.r * 0.16) out.push(`it sways ${Math.max(...L) - Math.min(...L)} at ${LV}, ${st}`);
+        if (middle(v, 3000) !== null) out.push('it paints when it is off the screen');
+      }
+      [X, LV, tick] = [X0, LV0, t0];
+      return out;
+    });
+    if (bad.length) throw new Error(bad.join('; '));
+  },
+
   'the point store sells tier 1 only, and every kit works for every faction': page =>
     page.evaluate(() => {
       const ok = (v, why) => { if (!v) throw new Error(why); };

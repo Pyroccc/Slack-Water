@@ -298,70 +298,130 @@ function ventArt(g, r, al) {
     }
   X.restore();
 }
+// The Silt Veil: a standing bank of round heads of silt (carve.js, made by tools/art/sculpt/veil.py). Each head keeps its
+// place. Some slowly rise and thin out while others form under them, so it rolls without swaying.
+const VPUFF = 176,
+  VSHADE = [];
+function veilShade(x, y, drop) {
+  // the heads in the light that reaches this spot: seven steps of brightness, plain or by firelight
+  const L = lit(x, y),
+    lum = (L[0] + L[1] + L[2]) / 3,
+    warm = L[0] - L[2] > 0.16 ? 1 : 0,
+    n = clamp(Math.round(lum * 7.4 - drop), 0, 6),
+    i = n * 2 + warm;
+  if (VSHADE[i] || !REELS.veil) return VSHADE[i];
+  const c = document.createElement('canvas'),
+    m = REELS.veil,
+    f = 0.34 + 0.11 * n,
+    g = c.getContext('2d');
+  c.width = m.width;
+  c.height = m.height;
+  g.drawImage(m, 0, 0);
+  g.globalCompositeOperation = 'source-atop'; // over the silt only, so its soft edges stay clean
+  g.fillStyle = `rgba(4,6,9,${1 - f})`;
+  g.fillRect(0, 0, c.width, c.height);
+  if (warm) {
+    g.fillStyle = 'rgba(112,58,22,.22)';
+    g.fillRect(0, 0, c.width, c.height);
+  }
+  return (VSHADE[i] = c);
+}
+const VHEADS = {};
+const veilHeads = n =>
+  // each head, back to front: [which picture, whether it rolls and when, then x, y, height and size standing, then broken up].
+  // Standing, three even rings of like-sized heads make a low round dome
+  (VHEADS[n] ??= Array.from({ length: n }, (_, i) => {
+    const low = Math.round(n * 0.48),
+      mid = Math.round(n * 0.36),
+      [k, m, out, up] =
+        i < low
+          ? [i, low, 0.55, 0]
+          : i < low + mid
+            ? [i - low, mid, 0.42, 0.5]
+            : [i - low - mid, n - low - mid, 0.17, 1],
+      a = 0.785 + ((k + up) / m) * 6.2832,
+      u = i / (n - 1),
+      b = i * 2.4,
+      q = (0.2 + 0.46 * (((i * 7) % n) / n)) * (1 - u * u * 0.4);
+    return [
+      i % 6,
+      i % 2 && up < 1 ? i * 0.255 : 0,
+      [Math.cos(a) * out, Math.sin(a) * out, up, 1.12 + (i % 3) * 0.04],
+      [Math.cos(b) * q, Math.sin(b) * q, u, (1.45 - u * 0.5) * (0.82 + (i % 4) * 0.12)]
+    ];
+  }).sort((a, b) => a[2][0] + a[2][1] + a[2][2] * 0.2 - b[2][0] - b[2][1] - b[2][2] * 0.2));
 function veilArt(v) {
-  const L = lit(v.x, v.y),
-    m = smokeOf((L[0] + L[1] + L[2]) / 3);
-  if (!m) return;
+  if (!REELS.veil) return;
+  const b = iso(v.x, v.y),
+    M = X.getTransform(),
+    sx = M.a * b[0] + M.c * b[1] + M.e,
+    sy = M.b * b[0] + M.d * b[1] + M.f,
+    far = (v.r * 2 + 40) * M.a;
+  if (sx < -far || sy < -far || sx > X.canvas.width + far || sy > X.canvas.height + far + 150 * M.a) return; // off the screen
   const t = calm ? 0 : tick,
-    tall = v.st ? 46 : 118,
-    n = v.st ? [7, 11, 14][LV] : [9, 15, 20][LV],
-    d = hyp(v.x - G.x, v.y - G.y),
-    inn = d < v.r + 20 ? 0.5 : 1, // thinner round you, so you can still see
-    b = iso(v.x, v.y),
-    S_ = 128,
-    one = (i, x, y, w, h, a, r) => {
-      X.save();
+    ph = v.ph || 0,
+    s = v.st ? smooth(0, 1.6, v.T - v.l) : 0, // how far it has come apart
+    tall = 46 - 8 * s,
+    wide = 1 + 0.32 * s,
+    near = smooth(v.r - 12, v.r + 46, hyp(v.x - G.x, v.y - G.y)),
+    al = v.k * (0.42 + 0.58 * near), // thinner round you, so you can still see
+    head = (i, x, y, z, w, h, a, drop) => {
+      const m = veilShade(x, y, drop);
+      if (!m || a < 0.01) return;
+      const p = iso(x, y, z);
       X.globalAlpha = a;
-      X.translate(x, y);
-      X.rotate(r);
-      X.drawImage(m, (i % 4) * S_, 0, S_, S_, -w / 2, -h / 2, w, h);
-      X.restore();
+      X.drawImage(m, i * VPUFF, 0, VPUFF, VPUFF, p[0] - w / 2, p[1] - h / 2, w, h);
     };
   X.save();
-  X.globalAlpha = 0.5 * v.k * inn;
-  X.fillStyle = '#07090a';
-  X.beginPath();
-  X.ellipse(b[0], b[1] + 2, v.r * 0.95, v.r * 0.5, 0, 0, 7);
-  X.filter = 'none';
-  X.globalAlpha *= 0.45;
-  X.fill();
-  X.restore();
-  // a skirt of it creeping out along the ground, then the bank itself, back to front
-  for (let i = 0; i < 6; i++) {
-    const a = i * 1.047 + t * 0.07,
-      q = v.r * (0.62 + 0.12 * Math.sin(t * 0.5 + i * 2)),
-      p = iso(v.x + Math.cos(a) * q, v.y + Math.sin(a) * q, 5),
-      w = v.r * 1.5;
-    one(i, p[0], p[1], w, w * 0.44, 0.62 * v.k * inn, Math.sin(t * 0.2 + i) * 0.12);
+  head(0, v.x, v.y, 0, v.r * 2.7, v.r * 1.4, 0.6 * al, 9); // the dark under it
+  // what spills off the foot, out to where it starts to hurt
+  for (let i = 0; i < 9; i++) {
+    const c = (t * 0.045 + i * 0.382) % 1,
+      a = i * 0.698 + ph,
+      q = v.r * (0.5 + 0.34 * c);
+    head(
+      (i * 5) % 6,
+      v.x + Math.cos(a) * q,
+      v.y + Math.sin(a) * q,
+      5,
+      v.r * (0.95 + 0.4 * c),
+      v.r * (0.52 + 0.14 * c),
+      Math.sin(c * 3.1416) * 0.34 * al,
+      0.2
+    );
   }
-  const P = [];
-  for (let i = 0; i < n; i++) {
-    const u = (i + 0.5) / n,
-      a = i * 2.4 + t * 0.13 * (i % 2 ? 1 : -0.7),
-      lean = Math.sin(t * 0.33 + v.x) * 22 * u,
-      q = v.r * (0.18 + (0.5 * ((i * 7) % n)) / n) * (1 - u * 0.35),
-      x = v.x + Math.cos(a) * q,
-      y = v.y + Math.sin(a) * q,
-      p = iso(x, y, 12 + u * tall + Math.sin(t * 0.6 + i * 1.7) * 6);
-    P.push([x + y, i, p[0] + lean, p[1], v.r * (1.42 - u * 0.55) * (0.86 + 0.24 * Math.sin(i * 5.1)), u]);
+  for (const [i, roll, one, two] of veilHeads([11, 16, 21][LV])) {
+    const [dx, dy, u, size] = one.map((q, j) => q + (two[j] - q) * s),
+      c = roll ? (t * 0.055 + roll + ph) % 1 : 0.5, // neighbours take turns, so the bank as a whole stays put
+      w = v.r * size * (roll ? 0.86 + 0.28 * c : 1) * (1 - 0.14 * s);
+    head(
+      i,
+      v.x + dx * v.r * wide,
+      v.y + dy * v.r * wide,
+      20 + u * tall + (c - 0.5) * (12 + 12 * s),
+      w,
+      w * (0.92 - 0.2 * s),
+      (roll ? Math.sin(c * 3.1416) : 1) * (0.6 - 0.14 * u - 0.17 * s) * al,
+      1 - u * 1.3 + (dx - dy) * 1.13
+    ); // paler toward the top left, where the light is
   }
-  P.sort((a, c) => a[0] - c[0]);
-  for (const [, i, x, y, w, u] of P)
-    one(i, x, y, w, w * 0.82, (0.74 - u * 0.4) * v.k * inn, Math.sin(t * 0.16 + i * 1.3) * 0.5);
   // grit turning over in it, seen only where the light catches
   if (LV) {
-    X.save();
-    X.fillStyle = tint('#b9b48a', L, 1.1);
-    for (let i = 0; i < 14; i++) {
-      const u = (t * 0.07 + i * 0.0714) % 1,
-        a = i * 2.1 + t * 0.4,
+    X.fillStyle = tint(
+      '#d6d0a0',
+      lit(v.x, v.y).map(q => Math.max(q, 0.45)),
+      1.1
+    );
+    for (let i = 0; i < 16; i++) {
+      const u = (t * 0.05 + i * 0.0625) % 1,
+        a = i * 2.1 + t * 0.12,
         q = v.r * (0.25 + ((i * 3) % 7) / 10),
         p = iso(v.x + Math.cos(a) * q, v.y + Math.sin(a) * q, 4 + u * tall);
-      X.globalAlpha = Math.sin(u * 3.14) * 0.6 * v.k * inn;
-      X.fillRect(p[0], p[1], 1.1, 1.1);
+      X.globalAlpha = Math.sin(u * 3.1416) * 0.75 * al;
+      X.fillRect(p[0], p[1], 1.2, 1.2);
     }
-    X.restore();
   }
+  X.restore();
 }
 
 /* ---------- a Stray Charge: a knot of current, and the iron it has picked up ---------- */

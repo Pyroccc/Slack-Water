@@ -773,7 +773,7 @@ SNAGS.veil = {
   col: '#8f9a62',
   r: 58,
   drift: ['cork'],
-  text: 'A bank of river silt three times your height that wanders with the wind. Standing in it fills you with silt. Thrown scrap breaks it up, but what is left hangs there in a wider cloud for 50 seconds.'
+  text: 'A bank of river silt twice your height that wanders with the wind. Standing in it fills you with silt. Thrown scrap breaks it up, but what is left hangs there in a wider cloud for 50 seconds.'
 };
 const ORBR = 125,
   VSTAY = 50;
