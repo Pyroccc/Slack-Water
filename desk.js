@@ -450,7 +450,8 @@ $('#pb').addEventListener('contextmenu', e => {
 let gtab = 'show',
   rst = 0,
   knote = '';
-const GT = { show: 'Display', sound: 'Sound', ctrl: 'Controls', play: 'Game' };
+const GT = { play: 'Game', show: 'Display', sound: 'Sound', ctrl: 'Controls' };
+const midGame = () => G && !G.dead && /\b(play|paused)\b/.test(document.body.className); // not on the title, where the last game may still be in memory
 const segs = (h, L) =>
     `<div><h3>${h}</h3><div class="seg">${L.map(([v, l, on, off]) => `<button data-gr="${v}" class="${on ? 'on' : ''}" ${off ? 'disabled' : ''}>${l}</button>`).join('')}</div></div>`,
   onoff = (h, k) =>
@@ -552,7 +553,7 @@ const GP_ = {
     ])}${segs('Fill empty quick slots', [
       ['aqoff', 'Off', SET.autoq === 0],
       ['aqon', 'On', SET.autoq !== 0]
-    ])}</div><h3>Reset the tutorial</h3><p>Clears your progress in the playable tutorial and shows every pop-up tip in the game again. Your saves are not touched.</p><button data-gr="tutreset" class="${rst === 1 ? 'warn' : ''}">${rst === 2 ? 'Tutorial reset' : rst === 1 ? 'Press again to reset' : 'Reset the tutorial'}</button>${G && document.body.className.includes('play') ? '<h3>This game</h3><button data-gr="menu">Main menu</button>' : ''}`
+    ])}</div><h3>Reset the tutorial</h3><p>Clears your progress in the playable tutorial and shows every pop-up tip in the game again. Your saves are not touched.</p><button data-gr="tutreset" class="${rst === 1 ? 'warn' : ''}">${rst === 2 ? 'Tutorial reset' : rst === 1 ? 'Press again to reset' : 'Reset the tutorial'}</button>`
 };
 drawGear = () => {
   const b = $('#gbox'),
@@ -566,7 +567,7 @@ drawGear = () => {
     )
     .join(
       ''
-    )}</div><div class="gw">${GP_[gtab]()}</div><button data-gr="close" class="go">Done</button><small class="ver">Slack Water, ${PATCH}</small>`;
+    )}</div><div class="gw">${GP_[gtab]()}</div><div class="acts gend">${midGame() ? '<button data-gr="menu">Back to main menu</button>' : ''}<button data-gr="close" class="go">Done</button></div><small class="ver">Slack Water, ${PATCH}</small>`;
   if (same) b.querySelector('.gw').scrollTop = st;
 };
 function resetTutorial() {
@@ -740,7 +741,7 @@ TP.keys = () =>
   ])}`;
 document.head.insertAdjacentHTML(
   'beforeend',
-  `<style>#gearm #gbox{display:flex!important;align-items:stretch!important;flex-direction:column;gap:8px;width:min(760px,100%)!important;max-height:calc(var(--vh)*100 - 28px);padding:14px 18px 12px}#gbox h2{margin:0}#gbox .gtabs{flex:none}#gbox .gtabs button{font-weight:700}#gbox .gw{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 4px 6px 0}#gbox .gw>button{width:100%;margin-top:10px}#gbox .gset{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:0 18px}#gbox .vols{margin:8px 0}#gbox .go{flex:none;margin:0}#gbox .ver{flex:none}#gbox .msr label{display:grid!important;grid-template-columns:138px minmax(0,1fr) 52px!important;gap:10px}#gbox .msr b{width:auto;text-align:right}#gbox .g3k{display:grid;gap:6px;grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}#gbox .g3k button{margin:0;width:100%}#gbox .gtabs button{padding-left:4px;padding-right:4px;min-width:0}#gbox .vols{max-width:none;width:100%}#gbox .scr{margin:0}#gbox .warn{background:#a8402e;color:#fff}.kh{display:block}.kt{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(330px,100%),1fr));gap:4px 22px;align-items:center}.kt h3{grid-column:1/-1}.kr{display:grid;grid-template-columns:minmax(0,1fr) 104px 104px;gap:5px;align-items:center;font-size:14.5px}.kr button{min-height:34px;padding:4px 6px;font-size:13.5px;background:#231e1d;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.kr button em{opacity:.5;font-style:normal}.kr .cap{background:#e3c17e!important;color:#17100e!important}.kbm #use::before,.kbm #thumbs #ta::before{content:var(--uk);display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 5px;margin-right:7px;border-radius:4px;background:#17100e;color:#efe4cf;font:700 14px/1 Barlow,sans-serif;box-sizing:border-box}@media(max-width:420px){.kr{grid-template-columns:minmax(0,1fr) 84px 84px}}</style>`
+  `<style>#gearm #gbox{display:flex!important;align-items:stretch!important;flex-direction:column;gap:8px;width:min(760px,100%)!important;max-height:calc(var(--vh)*100 - 28px);padding:14px 18px 12px}#gbox h2{margin:0}#gbox .gtabs{flex:none}#gbox .gtabs button{font-weight:700}#gbox .gw{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 4px 6px 0}#gbox .gw>button{width:100%;margin-top:10px}#gbox .gset{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:0 18px}#gbox .vols{margin:8px 0}#gbox .gend{flex:none;display:flex;gap:8px;margin:0}#gbox .gend button{flex:1 1 0;min-width:0;margin:0}#gbox .ver{flex:none}#gbox .msr label{display:grid!important;grid-template-columns:138px minmax(0,1fr) 52px!important;gap:10px}#gbox .msr b{width:auto;text-align:right}#gbox .g3k{display:grid;gap:6px;grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}#gbox .g3k button{margin:0;width:100%}#gbox .gtabs button{padding-left:4px;padding-right:4px;min-width:0}#gbox .vols{max-width:none;width:100%}#gbox .scr{margin:0}#gbox .warn{background:#a8402e;color:#fff}.kh{display:block}.kt{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(330px,100%),1fr));gap:4px 22px;align-items:center}.kt h3{grid-column:1/-1}.kr{display:grid;grid-template-columns:minmax(0,1fr) 104px 104px;gap:5px;align-items:center;font-size:14.5px}.kr button{min-height:34px;padding:4px 6px;font-size:13.5px;background:#231e1d;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.kr button em{opacity:.5;font-style:normal}.kr .cap{background:#e3c17e!important;color:#17100e!important}.kbm #use::before,.kbm #thumbs #ta::before{content:var(--uk);display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 5px;margin-right:7px;border-radius:4px;background:#17100e;color:#efe4cf;font:700 14px/1 Barlow,sans-serif;box-sizing:border-box}@media(max-width:420px){.kr{grid-template-columns:minmax(0,1fr) 84px 84px}}</style>`
 );
 
 // Ctrl and W together close a browser tab, and no page can stop that key. So ask first if it happens in the middle of a game, and take the keys over in full screen, where that is allowed.
