@@ -898,6 +898,77 @@ const tests = {
       throw new Error(JSON.stringify(r));
   },
 
+  'nothing you do cuts the music off': async page => {
+    await page.evaluate(() => {
+      SET.music = 1;
+      G.vol = 1;
+      audioOn();
+      for (const f of FK) radState(f).on = false;
+    });
+    await page.waitForFunction(() => SG && !MU, null, { timeout: 15000 }); // one starts soon after you set out
+    const r = await page.evaluate(async () => {
+      const wait = ms => new Promise(f => setTimeout(f, ms)),
+        out = {},
+        mad = setInterval(() => { G.hp = 100; for (const e of ents.slice(0, 4)) Object.assign(e, { tgt: P0, see: 1 }); }, 50);
+      songOff(0.1);
+      SGP = null;
+      songOn(2);
+      const song = SG, t0 = AC.currentTime, at0 = songPos(),
+        goes = why => {
+          if (SG !== song) out[why] = 'another song, or none';
+          else if (Math.abs(songPos() - at0 - (AC.currentTime - t0) / song.S.b) > 0.05) out[why] = 'lost the beat';
+        };
+      await wait(1500);
+      goes('a fight');
+      G.turn = 2;
+      G.nextTurn = 50;
+      await wait(1500);
+      goes('the Turn');
+      G.turn = 0;
+      G.nextTurn = 900;
+      const b = BLD.find(q => q.rooms?.length);
+      if (b) { G.in = { r: b.rooms[0].id, gate: { x: G.x, y: G.y } }; await wait(1300); goes('a room'); G.in = null; }
+      loadUp();
+      await wait(2500);
+      goes('loading');
+      await AC.suspend();
+      await wait(1800);
+      if (AC.state !== 'running') out.phone = AC.state;
+      goes('a phone call');
+      clearInterval(mad);
+      // the next song follows, with its first notes before the last ones have died away
+      song.i = song.S.len;
+      const t = performance.now();
+      while ((!SG || SG === song) && performance.now() - t < 12000) await wait(50);
+      out.next = SG && SG !== song ? 0 : 'nothing followed';
+      const after = SG;
+      G.hp = 0;
+      onDeath('a test', 'head');
+      await wait(3000);
+      if (SG !== after) out.death = 'stopped';
+      if (!out.next) delete out.next;
+      return out;
+    });
+    if (Object.keys(r).length) throw new Error(JSON.stringify(r));
+  },
+
+  'the title music holds its place while the tab is away': async page => {
+    const r = await page.evaluate(async () => {
+      const wait = ms => new Promise(f => setTimeout(f, ms));
+      SET.music = 1;
+      audioOn();
+      showTitle();
+      for (let i = 0; i < 60 && !MU; i++) await wait(100);
+      await wait(5000);
+      const S = MU.S, b = MU.b;
+      musicOff();
+      const held = MUP?.b;
+      musicOn();
+      return [MU.S === S, held > 0 && held <= b, MU.b >= held, MUP === null];
+    });
+    if (r.includes(false)) throw new Error(JSON.stringify(r));
+  },
+
   'ammo sorts from weakest to best in every shop, the pack and the test room': async page => {
     const bad = await page.evaluate(() => {
       const rounds = L => L.filter(i => ITEMS[i.k]?.t === 'ammo').sort((a, b) => a.gy - b.gy || a.gx - b.gx),

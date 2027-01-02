@@ -717,6 +717,10 @@ setInterval(() => {
       if (G.in) {
         const R_ = ROOMS[G.in.r];
         if (R_?.b?.f === k) {
+          if (!X_.want && !RDB.has(radKey(k))) {
+            rdMake(radSong(k), r.sl); // the song stays until the set has something to play
+            continue;
+          }
           f = k;
           want = 0.07;
           mf = 420;
@@ -734,15 +738,15 @@ setInterval(() => {
     }
   if (want < 0.006) want = 0;
   X_.want = want;
-  if (want && SG) {
+  if (want && SG && !G.turn) {
     songPause(2.4);
     X_.off = now + 1.1;
   }
-  if (want && now < X_.off) {
+  if (want && !G.turn && now < X_.off) {
     X_.aud = 1;
     return;
   }
-  X_.aud = want ? 1 : X_.g > 0.01 ? 1 : 0;
+  X_.aud = !G.turn && (want || X_.g > 0.01) ? 1 : 0; // in the Turn a set gives nothing but static, and the song goes on over it
   if (!X_.aud && SGP) songBack();
   if (!want && !RDN) return;
   RDN ??= rdChain();
@@ -753,7 +757,7 @@ setInterval(() => {
     if (X_.g < 0.004) rdStop();
     return;
   }
-  sgWait = Math.max(sgWait, 9);
+  sgWait = Math.max(sgWait, 1);
   N.hi.frequency.setTargetAtTime(mf, now, 0.25);
   if (!G.in && N.pan.pan) {
     const p = radAt(f);
