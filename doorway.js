@@ -167,7 +167,8 @@ function clearDoorways() {
               x: Math.round(o.x + Math.cos(t + i * 0.3927) * r),
               y: Math.round(o.y + Math.sin(t + i * 0.3927) * r)
             };
-            if (clear(q, me, 9)) return q;
+            if (clear(q, me, 9) && (me.r === undefined || !near(q, 50).some(s => s.t === 'tree' && overlaps(q, s, 50))))
+              return q; // no tree over a fire
           }
       return null;
     },
