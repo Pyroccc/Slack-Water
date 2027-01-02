@@ -1,5 +1,12 @@
 // Slack Water: what things sound like when play only says that they happened. Nothing here changes the game; a name with no sound is silent.
 const audioMap = {
+  'creature:venom_windup': {
+    reach: 620,
+    play: (t, v) => {
+      for (let i = 0; i < 8; i++) layerN(t + i * 0.055, 2100 + i * 190, 0.03, 0.2 * v, 'bandpass', 7);
+      layerT(t, 120, 0.46, 0.12 * v, 'sawtooth', 210);
+    }
+  },
   'player:heartbeat': {
     reach: 1,
     play: (t, v, d) => {
@@ -13,13 +20,6 @@ const audioMap = {
         layerT(t + at, f * 1.98, 0.06, a * n * 0.3, 'sine', f * 1.2);
         layerN(t + at, 140, 0.07, a * n * 0.5, 'lowpass');
       }
-    }
-  },
-  'creature:venom_windup': {
-    reach: 620,
-    play: (t, v) => {
-      for (let i = 0; i < 8; i++) layerN(t + i * 0.055, 2100 + i * 190, 0.03, 0.2 * v, 'bandpass', 7);
-      layerT(t, 120, 0.46, 0.12 * v, 'sawtooth', 210);
     }
   },
   'creature:venom_needle': {
