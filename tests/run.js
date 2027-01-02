@@ -1994,7 +1994,41 @@ const tests = {
     });
     const want = { far: 0, near: 1, fadesIn: true, left: 0, fadesOut: true, shootsOther: 0, shootsMe: 1, over: 0, iMissWide: 0, iShoot: 1, dead: 0, deadFades: true };
     for (const k in want) if (r[k] !== want[k]) throw new Error(k + ': ' + JSON.stringify(r));
-  }
+  },
+
+  'every kind of ground repeats without a seam, and blocks are painted with it edge to edge': page =>
+    page.evaluate(() => {
+      const bad = [],
+        px = c => c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+      for (const f of EARTHS) {
+        const c = f(), n = c.width, D = px(c), name = Object.keys(EARTH).find(k => EARTH[k] === c);
+        if (f() !== c) bad.push(name + ' is made more than once');
+        // how much one column, or row, differs from the one after it
+        const step = (a, b, v) => {
+          let t = 0;
+          for (let i = 0; i < n; i++) {
+            const o = (v ? i * n + a : a * n + i) * 4, q = (v ? i * n + b : b * n + i) * 4;
+            t += Math.abs(D[o] - D[q]) + Math.abs(D[o + 1] - D[q + 1]) + Math.abs(D[o + 2] - D[q + 2]);
+          }
+          return t / n;
+        };
+        for (const v of [0, 1]) {
+          let most = 0;
+          for (let i = 0; i < n - 1; i++) most = Math.max(most, step(i, i + 1, v));
+          if (step(n - 1, 0, v) > most * 1.05) bad.push(`a seam in ${name}`);
+        }
+      }
+      const kinds = new Map(blocks.map(b => [b.k + (b.silt ? ' silt' : ''), b]));
+      for (const [k, b] of [...kinds].slice(0, 24)) {
+        const D = px(chunk(b));
+        for (let i = 3; i < D.length; i += 4)
+          if (D[i] < 255) {
+            bad.push('a hole in the ground: ' + k);
+            break;
+          }
+      }
+      if (bad.length) throw new Error(bad.slice(0, 5).join('; '));
+    })
 };
 
 async function start(browser, screen) {

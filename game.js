@@ -3070,8 +3070,16 @@ const zoomFor = () => {
 }; // the city stays the same size whatever the interface does; closer in for the tutorial hall
 addEventListener('resize', () => size());
 const cache = new Map(),
-  CS = matchMedia('(pointer:coarse)').matches ? 1.15 : 1.35;
+  CS = matchMedia('(pointer:coarse)').matches ? 1.45 : 2; // pixels of ground to one street unit
 
+const LOTSHEET = {
+  woods: () => TWOOD(),
+  orchard: () => TMEAD(),
+  field: () => TPLOW(),
+  mire: () => TMIRE(),
+  barn: () => TDIRT(),
+  farm: () => TDIRT()
+}; // what a lot is made of, where its kind alone does not say
 const GROUND = {
   park: ['#4a5138', 1],
   green: ['#53553d', 1],
@@ -3095,22 +3103,8 @@ const GROUND = {
 function chunk(b) {
   // one city block with the streets on its north and west sides, painted once
   const k = b.c + ',' + b.r;
-  let o = cache.get(k),
-    wear = () => {
-      o.raw = 0;
-      patina(o, {
-        e: 0.55,
-        n: 0.5,
-        d: 1,
-        s: CS * 0.8,
-        t: 'soil',
-        solid: 1,
-        ox: -(b.x * CS) % (256 * CS * 0.8),
-        oy: -(b.y * CS) % (256 * CS * 0.8)
-      });
-    };
+  let o = cache.get(k);
   if (o) {
-    if (o.raw && !RAWC) wear();
     if (cache.size > 24) {
       cache.delete(k);
       cache.set(k, o);
@@ -3147,8 +3141,15 @@ function chunk(b) {
   };
   // wet asphalt: cool, blotched, patched
   const rur = b.c > OLDC;
-  g.fillStyle = rur ? '#4d463a' : '#4a494f';
-  g.fillRect(0, 0, CW + 2, CH + 2);
+  const from = (t, x, y, w, h) => {
+    // the sheets lie fixed to the city, so they carry on from one block to the next
+    g.save();
+    g.translate(ST - b.x, ST - b.y);
+    g.fillStyle = patOf(g, t);
+    g.fillRect(x + b.x - ST, y + b.y - ST, w, h);
+    g.restore();
+  };
+  from(rur ? TDIRT() : TROAD(), 0, 0, CW + 2, CH + 2);
   for (let i = 0; i < 16; i++) {
     const x = r2(0, CW),
       y = r2(0, CH),
@@ -3166,7 +3167,7 @@ function chunk(b) {
         : rur
           ? '#6d6350'
           : '#66636a',
-      '55'
+      '3c'
     );
   }
   if (rur) {
@@ -3181,19 +3182,26 @@ function chunk(b) {
       g.stroke();
     }
   }
-  for (let i = 0; i < 210; i++) {
-    g.fillStyle = rr() > 0.5 ? '#0000000e' : '#ffffff0c';
-    g.fillRect(r2(0, CW), r2(0, CH), r2(2, 20), r2(1, 5));
-  }
   for (let i = 0; i < 4; i++) {
     const v = rr() < 0.5;
-    g.fillStyle = rr() < 0.5 ? '#38373c' : '#5a575b';
+    const w = r2(20, 58),
+      h = r2(14, 36);
+    g.fillStyle = rr() < 0.5 ? '#26252a9c' : '#6a676a5c';
     g.save();
     g.translate(v ? r2(12, 74) : r2(110, CW - 70), v ? r2(110, CH - 70) : r2(12, 74));
-    g.fillRect(0, 0, r2(18, 54), r2(12, 34));
-    g.strokeStyle = '#1d1c1f77';
-    g.lineWidth = 1.2;
-    g.strokeRect(0, 0, 30, 20);
+    g.beginPath(); // a repair: cut square by hand, sealed round the edge with tar
+    g.moveTo(r2(-1.5, 1.5), r2(-1.5, 1.5));
+    g.lineTo(w * 0.5, r2(-1.5, 1.5));
+    g.lineTo(w + r2(-1.5, 1.5), r2(-1.5, 1.5));
+    g.lineTo(w + r2(-1.5, 1.5), h * 0.5);
+    g.lineTo(w + r2(-1.5, 1.5), h + r2(-1.5, 1.5));
+    g.lineTo(r2(-1.5, 1.5), h + r2(-1.5, 1.5));
+    g.closePath();
+    g.fill();
+    g.lineJoin = 'round';
+    g.strokeStyle = '#151417a8';
+    g.lineWidth = r2(1.4, 2.4);
+    g.stroke();
     g.restore();
   }
   const crackle = (x, y, n) => {
@@ -3208,7 +3216,7 @@ function chunk(b) {
   };
   g.strokeStyle = '#232226aa';
   g.lineWidth = 1;
-  for (let i = 0; i < 9; i++) rr() < 0.5 ? crackle(r2(8, 92), r2(0, CH), 6) : crackle(r2(0, CW), r2(8, 92), 6);
+  for (let i = 0; i < 4; i++) rr() < 0.5 ? crackle(r2(8, 92), r2(0, CH), 6) : crackle(r2(0, CW), r2(8, 92), 6);
   if (b.c - bankAt(b.r) === 0 || (b.r === 24 && b.c > 4)) {
     const v = b.c - bankAt(b.r) === 0;
     for (const e of [36, 60]) {
@@ -3233,8 +3241,8 @@ function chunk(b) {
   const [lot, kind] = GROUND[b.k] || ((b.f || b.an) === 'coll' && ['#4b4735', 1]) || [camp ? '#544d48' : '#55504e', 0];
   g.fillStyle = '#26242699';
   g.fillRect(ST - 15, ST - 15, b.w + 18, b.h + 18);
-  g.fillStyle = '#7d7772';
-  g.fillRect(ST - 12, ST - 12, b.w + 14, b.h + 14);
+  const over = kind === 1 || kind === 3 ? 2 : 0; // grass runs right up to the next street, with no sliver of stone left showing
+  from(TSLAB(), ST - 12, ST - 12, b.w + 14, b.h + 14);
   g.fillStyle = '#a19a92';
   g.fillRect(ST - 12, ST - 12, b.w + 14, 1.6);
   g.fillRect(ST - 12, ST - 12, 1.6, b.h + 14);
@@ -3255,10 +3263,13 @@ function chunk(b) {
   }
   g.save();
   g.beginPath();
-  g.rect(ST, ST, b.w, b.h);
+  g.rect(ST, ST, b.w + over, b.h + over);
   g.clip();
+  from((LOTSHEET[b.k] || [TYARD, TMEAD, TBRICK, TMEAD][kind])(), ST, ST, b.w + over, b.h + over);
+  g.globalAlpha = 0.2; // each kind of place keeps its own cast
   g.fillStyle = lot;
-  g.fillRect(ST, ST, b.w, b.h);
+  g.fillRect(ST, ST, b.w + over, b.h + over);
+  g.globalAlpha = 1;
   for (let i = 0; i < 9; i++)
     blot(
       ST + r2(0, b.w),
@@ -3266,50 +3277,43 @@ function chunk(b) {
       r2(40, 120),
       r2(30, 90),
       rr() < 0.55 ? '#191613' : kind === 1 ? '#8a7a48' : '#8a8078',
-      '3c'
+      '30'
     );
   if (kind === 1 || kind === 3) {
-    // grass, trodden paths, leaf litter
-    g.strokeStyle = '#6a5a44';
-    g.lineCap = 'round';
-    for (const w of [19, 13]) {
-      g.globalAlpha = w > 15 ? 0.35 : 0.55;
-      g.lineWidth = w;
-      g.beginPath();
-      const a = ST + b.w * 0.5,
-        e = ST + b.h * 0.5;
-      g.moveTo(a, ST - 5);
-      g.bezierCurveTo(a + 40, ST + 90, a - 60, e + 40, a, ST + b.h);
-      g.moveTo(ST - 5, e);
-      g.bezierCurveTo(ST + 90, e - 40, ST + 200, e + 50, ST + b.w, e);
-      g.stroke();
+    // trodden paths with crumbling edges, and tufts where nobody walks
+    const a = ST + b.w * 0.5,
+      e = ST + b.h * 0.5,
+      cub = (p, q, s, z, u) => {
+        const v = 1 - u;
+        return v * v * v * p + 3 * v * v * u * q + 3 * v * u * u * s + u * u * u * z;
+      },
+      way = u => [
+        [cub(a, a + 40, a - 60, a, u), cub(ST - 5, ST + 90, e + 40, ST + b.h, u)],
+        [cub(ST - 5, ST + 90, ST + 200, ST + b.w, u), cub(e, e - 40, e + 50, e, u)]
+      ];
+    if (b.k !== 'field' && b.k !== 'mire') {
+      g.save();
+      g.translate(ST - b.x, ST - b.y);
+      seep(
+        g,
+        patOf(g, TDIRT()),
+        s => {
+          for (let i = 0; i <= 46; i++)
+            for (const [x, y] of way(i / 46))
+              dab(s, x + b.x - ST + r2(-3, 3), y + b.y - ST + r2(-3, 3), r2(8, 15), rr());
+        },
+        0.85
+      );
+      g.restore();
     }
-    g.globalAlpha = 1;
-    for (let i = 0; i < 420; i++) {
-      const x = ST + r2(0, b.w),
-        y = ST + r2(0, b.h),
-        l = r2(3, 8);
-      g.strokeStyle = ['#6d7348', '#7f7b4c', '#39412a', '#59623c'][Math.floor(rr() * 4)] + 'b0';
-      g.lineWidth = 1;
-      g.beginPath();
-      g.moveTo(x, y);
-      g.lineTo(x - l * 0.8 + r2(-1, 2), y - l * 0.8 + r2(-1, 2));
-      g.stroke();
+    for (let i = 0; i < 90; i++) {
+      const x = ST + r2(6, b.w - 2),
+        y = ST + r2(6, b.h - 2),
+        k = rr(),
+        z = r2(0.5, 1.05);
+      if (hyp(x - a, y - e) > 30) tuft(g, x, y, k, z);
     }
   } else if (kind === 2) {
-    for (let y = 0; y < b.h; y += 14)
-      for (let x = 0; x < b.w; x += 22) {
-        g.fillStyle = ['#00000022', '#ffffff10', '#7a3f3018', '#0000'][Math.floor(rr() * 4)];
-        g.fillRect(ST + x + ((y / 14) % 2) * 11, ST + y, 21, 13);
-      }
-    g.strokeStyle = '#2a262488';
-    g.lineWidth = 0.8;
-    for (let y = 0; y < b.h; y += 14) {
-      g.beginPath();
-      g.moveTo(ST, ST + y);
-      g.lineTo(ST + b.w, ST + y);
-      g.stroke();
-    }
     if (b.k === 'square')
       for (const e of [96, 70]) {
         g.strokeStyle = e > 80 ? '#a39a8b88' : '#8a4a3a88';
@@ -3319,10 +3323,6 @@ function chunk(b) {
         g.stroke();
       }
   } else {
-    for (let i = 0; i < 120; i++) {
-      g.fillStyle = rr() > 0.5 ? '#00000018' : '#ffffff14';
-      g.fillRect(ST + r2(0, b.w - 10), ST + r2(0, b.h - 8), r2(2, 11), r2(1, 5));
-    }
     if (b.k === 'lot') {
       g.fillStyle = '#d9d0c844';
       for (let i = 20; i < b.w; i += 42) {
@@ -3343,12 +3343,7 @@ function chunk(b) {
     for (let i = 0; i < 60; i++) {
       const x = ST + (rr() < 0.5 ? r2(0, 12) : r2(0, b.w)),
         y = ST + (rr() < 0.5 ? r2(0, 12) : r2(0, b.h));
-      g.strokeStyle = '#6d7348aa';
-      g.lineWidth = 1;
-      g.beginPath();
-      g.moveTo(x, y);
-      g.lineTo(x - 4, y - 5);
-      g.stroke();
+      tuft(g, x, y, rr(), r2(0.35, 0.75)); // weeds, mostly where the lot meets the kerb
     }
   }
   g.restore();
@@ -3407,6 +3402,22 @@ function chunk(b) {
     h.f && HOMELOOK[h.f] && ['hq', 'smith'].includes(h.k)
       ? floorLook(g, { x: h.x, y: h.y, w: h.w, h: h.h, rug: h.rooms[0].rug }, h.f, seeded(h.x + 5))
       : floorOf(g, h, h.st === 'works' ? '#55504d' : h.st === 'glass' || h.st === 'store' ? '#67625c' : '#64503f', rr);
+  // floors are painted plain; this is the grit trodden into them
+  g.save();
+  g.beginPath();
+  for (const h of b.blds || []) g.rect(h.x, h.y, h.w, h.h);
+  if (b.f) g.rect(b.x + 6, b.y + 6, b.w - 12 + b.ew, b.h - 12 + b.eh);
+  if (['E', 'S', 'Y'].includes(b.ad)) {
+    const m = baseOf(b.an);
+    g.rect(m.x + 6, m.y + 6, m.w - 12 + m.ew, m.h - 12 + m.eh);
+  }
+  g.globalCompositeOperation = 'overlay';
+  g.globalAlpha = 0.5;
+  const grit = g.createPattern(GRAINS.soil, 'repeat');
+  grit.setTransform?.(new DOMMatrix().scale(0.8, 0.8));
+  g.fillStyle = grit;
+  g.fill();
+  g.restore();
   if (b.f) {
     g.save();
     g.globalAlpha = 0.5;
@@ -3441,8 +3452,6 @@ function chunk(b) {
       g.strokeRect(h.x - m / 2, h.y - m / 2, h.w + m, h.h + m);
     }
   if (b.silt) siltGround(g, b, r2, blot);
-  if (RAWC) o.raw = 1;
-  else wear();
   cache.set(k, o);
   return o;
 }
@@ -3473,25 +3482,33 @@ function puddle(g, x, y, R_, a, rr) {
         : g.moveTo((p[0] + q[0]) / 2, (p[1] + q[1]) / 2);
     }
   };
+  // damp ground round it first, so the water has somewhere to end
   for (const [k, f] of [
-    [1.22, '#0b0b0e26'],
-    [1.1, '#0b0b0e44'],
-    [1, '#101318c0']
+    [1.34, '#0b0b0e1c'],
+    [1.2, '#0b0b0e2c'],
+    [1.09, '#0b0b0e48'],
+    [1, '#161b1ee0']
   ]) {
     sh(k);
     g.fillStyle = f;
     g.fill();
   }
   g.save();
-  sh(0.95);
+  sh(0.97);
   g.clip();
-  const q = g.createLinearGradient(x - R_, y - R_ * 0.6, x + R_ * 0.7, y + R_ * 0.6);
-  q.addColorStop(0, '#a9bcc299');
-  q.addColorStop(0.42, '#5d6e7866');
-  q.addColorStop(1, '#0a0c1000');
+  const q = g.createLinearGradient(x - R_ * 0.8, y - R_ * 0.5, x + R_ * 0.8, y + R_ * 0.5);
+  q.addColorStop(0, '#8b9da2c0');
+  q.addColorStop(0.3, '#5f6f75a0');
+  q.addColorStop(0.55, '#37444aa0');
+  q.addColorStop(0.72, '#54646a80');
+  q.addColorStop(1, '#1a212400');
   g.fillStyle = q;
   g.fillRect(x - R_ * 1.3, y - R_ * 1.3, R_ * 2.6, R_ * 2.6);
   g.restore();
+  sh(0.95);
+  g.strokeStyle = '#c5d2d326';
+  g.lineWidth = 0.8;
+  g.stroke();
 }
 function floorOf(g, h, col, rr) {
   // boards or slabs, scuffed and stained

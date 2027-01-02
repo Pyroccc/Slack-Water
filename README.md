@@ -81,6 +81,7 @@ Anything caught on purpose goes through `oops(error, where)`, which counts it fo
 | `foley.js` | Headgear and synthesized item sounds |
 | `sense.js` | Backpacks, long-range stance aim, off-screen cues, timed item use |
 | `stash.js` | Tiered stashes, tools and recipes |
+| `earth.js` | What the ground is made of: a repeating sheet for each surface, and how one runs into the next |
 | `figures.js` | Isometric projection, skeletal people and creatures |
 | `flesh.js` | People as lit surfaces: meshes, a depth buffer, shading for skin, hair, cloth and leather |
 | `faces.js` | Heads: skull, face, eyes, the 14 hairstyles, beards |
