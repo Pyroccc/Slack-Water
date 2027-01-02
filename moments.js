@@ -490,96 +490,85 @@ document.head.insertAdjacentHTML(
   `<style>#gun.hols{opacity:.45}#gun.hols::after{content:' (holstered)'}.mhole{position:absolute;width:0;height:0;z-index:5;pointer-events:none}.mhole svg{position:absolute;left:-46px;top:-46px;width:92px;height:92px;overflow:visible;animation:mho .16s cubic-bezier(.1,1.6,.4,1)}.mhole .fl{fill:#fff3cf;animation:mfl .16s ease-out forwards}.mhole i{position:absolute;width:26px;height:26px;border-radius:50%;background:radial-gradient(#cfc4b0aa,#cfc4b000 70%);animation:msm 1s ease-out forwards;left:-13px;top:-13px}.mhole i:nth-of-type(2){animation-delay:.08s;--x:16px}.mhole i:nth-of-type(3){animation-delay:.16s;--x:-14px}.mhole.out{opacity:0;transition:opacity .5s}@keyframes mho{0%{transform:scale(2.2)}}@keyframes mfl{0%{opacity:1;transform:scale(.4)}100%{opacity:0;transform:scale(1.7)}}@keyframes msm{0%{opacity:.8;transform:translate(0,0) scale(.4)}100%{opacity:0;transform:translate(var(--x,4px),-38px) scale(2)}}</style>`
 );
 /* ---------- getting better at this ---------- */
-let LVF = 0;
+// A breath, not a firework: firelight comes up on the street around you and goes again, the dust by your boots stirs, and a little ash rises through it.
+const LVGLOW = { s: 2.6, rise: 0.5, r: 230, light: 0.9, day: 0.62, ash: [8, 14, 22] }; // seconds, seconds to full, reach, strength at night and by day, flecks on Low, Medium and High
+let LVF = 0,
+  LVASH = [];
 {
-  levelMoment.after(n => {
-    LVF = 1.9;
-    slowT = Math.max(slowT, 0.16);
-    shake = Math.min(9, shake + 4);
-    ring(G.x, G.y, 210, '#ffcf7a');
-    setTimeout(() => ring(G.x, G.y, 130, '#fff1cf'), 90);
-    for (let i = 0; i < [16, 34, 60][LV]; i++) {
-      const a = R(0, 6.28),
-        d = R(8, 46);
-      fx.push({
-        t: 'em',
-        x: G.x + Math.cos(a) * d,
-        y: G.y + Math.sin(a) * d,
-        z: R(0, 12),
-        vx: Math.cos(a) * R(4, 40),
-        vy: Math.sin(a) * R(4, 40),
-        vz: R(90, 270),
-        l: R(0.6, 1.7)
-      });
-    }
-    for (let i = 0; i < 12; i++) {
-      const a = (i / 12) * 6.28;
+  const lit = () => {
+    const u = Math.min(1, (LVGLOW.s - LVF) / LVGLOW.rise, LVF / (LVGLOW.s - LVGLOW.rise));
+    return u * u * (3 - 2 * u);
+  };
+  levelMoment.after(() => {
+    LVASH = [];
+    LVF = LVGLOW.s;
+    if (calm) return;
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * 6.28 + R(-0.3, 0.3);
       fx.push({
         t: 'sm',
-        x: G.x + Math.cos(a) * 22,
-        y: G.y + Math.sin(a) * 22,
-        z: 3,
-        vx: Math.cos(a) * 90,
-        vy: Math.sin(a) * 90,
-        l: 0.7
+        x: G.x + Math.cos(a) * 24,
+        y: G.y + Math.sin(a) * 24,
+        z: 1,
+        vx: Math.cos(a) * R(26, 46),
+        vy: Math.sin(a) * R(26, 46),
+        l: R(0.3, 0.46)
       });
     }
-    if (AC?.state === 'running' && G.vol) {
-      const t = AC.currentTime;
-      layerT(t, 62, 0.9, 1, 'sine', 31);
-      layerN(t, 260, 0.35, 0.8, 'lowpass');
-      layerN(t + 0.02, 1100, 0.06, 0.5, 'bandpass', 0.7);
-      for (const [f, d] of [
-        [98, 0.12],
-        [147, 0.12],
-        [196, 0.16],
-        [247, 0.2]
-      ]) {
-        layerT(t + d, f, 1.9, 0.13, 'sawtooth', f);
-        layerT(t + d, f * 1.004, 1.9, 0.16, 'triangle', f);
-      }
-      layerN(t + 0.1, 420, 1.6, 0.12, 'lowpass');
-    }
-    padBuzz(110);
+    LVASH = Array.from({ length: LVGLOW.ash[LV] }, () => ({
+      a: R(0, 6.28),
+      d: R(10, 44),
+      up: R(16, 38),
+      at: R(0, 0.7),
+      w: R(0, 6.28),
+      s: R(1, 2.2)
+    }));
   });
   stepWorld.after(dt => {
     if (LVF > 0) LVF -= dt;
   });
   drawLights.after((vis, glows) => {
-    if (LVF > 0) shine(null, G.x, G.y, 330, [255, 196, 110], Math.min(1, LVF * 1.1));
+    if (LVF > 0) shine(null, G.x, G.y, LVGLOW.r, [226, 168, 104], LVGLOW.light * lit());
   });
-  drawExtras.after((Q, vis) => {
+  drawExtras.after(Q => {
     if (!(LVF > 0)) return;
-    const u = 1 - LVF / 1.9;
+    // the light lies on the ground, under everyone
     Q.push([
-      G.x + G.y - 3,
+      -1e9,
       7,
       () => {
         const p = iso(G.x, G.y),
-          h = 210 * Math.min(1, u * 4),
-          a = Math.max(0, Math.sin(Math.min(1, u * 1.15) * Math.PI)) ** 0.7;
-        /* sin(pi) lands a hair below zero, and a root of that is NaN */ X.save();
+          r = LVGLOW.r * 0.62,
+          g = X.createRadialGradient(0, 0, 0, 0, 0, r);
+        g.addColorStop(0, `rgba(226,160,92,${LVGLOW.day * lit()})`);
+        g.addColorStop(0.5, `rgba(214,140,76,${LVGLOW.day * 0.35 * lit()})`);
+        g.addColorStop(1, 'rgba(214,140,76,0)');
+        X.save();
         X.globalCompositeOperation = 'lighter';
-        const g = X.createLinearGradient(0, p[1], 0, p[1] - h);
-        g.addColorStop(0, `rgba(255,190,96,${0.5 * a})`);
-        g.addColorStop(0.5, `rgba(240,140,60,${0.2 * a})`);
-        g.addColorStop(1, 'rgba(240,140,60,0)');
+        X.translate(p[0], p[1]);
+        X.scale(1, 0.5);
         X.fillStyle = g;
-        const w = 30 * (1 - u * 0.45);
-        X.beginPath();
-        X.moveTo(p[0] - w, p[1]);
-        X.quadraticCurveTo(p[0], p[1] + w * 0.7, p[0] + w, p[1]);
-        X.lineTo(p[0] + w * 0.72, p[1] - h);
-        X.lineTo(p[0] - w * 0.72, p[1] - h);
-        X.fill();
-        for (const k of [0, 0.33, 0.66]) {
-          const q = (u * 1.6 + k) % 1,
-            r = 18 + q * 20;
-          X.strokeStyle = `rgba(255,214,140,${(1 - q) * a * 0.8})`;
-          X.lineWidth = 1.6;
-          X.beginPath();
-          X.ellipse(p[0], p[1] - q * 120, r * (1 - q * 0.4), r * 0.5 * (1 - q * 0.4), 0, 0, 7);
-          X.stroke();
+        X.fillRect(-r, -r, r * 2, r * 2);
+        X.restore();
+      }
+    ]);
+    Q.push([
+      G.x + G.y + 3,
+      7,
+      () => {
+        const t = LVGLOW.s - LVF;
+        X.save();
+        for (const f of LVASH) {
+          const u = (t - f.at) / (LVGLOW.s - f.at);
+          if (u <= 0) continue;
+          const p = iso(
+            G.x + Math.cos(f.a) * f.d + Math.sin(t * 1.7 + f.w) * 4,
+            G.y + Math.sin(f.a) * f.d,
+            4 + f.up * (t - f.at)
+          );
+          X.globalAlpha = 0.9 * Math.sin(u * Math.PI);
+          X.fillStyle = u < 0.3 ? '#d99a5e' : '#8d8377'; // warm while it is near the light, then only ash
+          X.fillRect(p[0], p[1], f.s, f.s);
         }
         X.restore();
       }

@@ -829,8 +829,37 @@ const tests = {
   },
 
   'leveling up draws every frame of its moment': async page => {
-    await page.evaluate(() => levelMoment((G.lvl || 1) + 1));
-    await page.waitForTimeout(2400);
+    const r = await page.evaluate(() => {
+      window.up_ = [];
+      eventBus.on('audio:event', d => d.name === 'player:level_up' && up_.push(d.level));
+      const l = G.lvl, slow = slowT, sh = shake;
+      G.pts = 0;
+      addXp(xpNeed(l) - G.xp + 1);
+      return { l, lvl: G.lvl, pts: G.pts, up: up_.join(), jolt: slowT > slow || shake > sh };
+    });
+    if (r.lvl !== r.l + 1 || r.pts !== 1 || r.up !== String(r.lvl) || r.jolt) throw new Error(JSON.stringify(r));
+    await page.waitForFunction(() => !(LVF > 0), null, { timeout: 20000 }); // its light goes out again
+  },
+
+  'the level-up button hangs over the player, and keeps out of a fight': async page => {
+    await page.evaluate(() => {
+      G.pts = 1;
+      G.wx.rain = 0;
+      window.calmHere = setInterval(() => { ents = ents.filter(e => !e.see); }, 20);
+    });
+    await page.waitForFunction(() => !$('#lvup').hidden && !$('#lvup').classList.contains('wait'), null, { timeout: 15000 });
+    await page.waitForTimeout(500);
+    const r = await page.evaluate(() => {
+      const b = boxOf($('#lvup')), [x, y] = toScreen(G.x, G.y, 0);
+      return { off: Math.abs(b.left + b.width / 2 - x), gap: y - b.top - b.height, tall: b.height };
+    });
+    if (r.off > 3 || r.gap < 30 || r.gap > 220 || r.tall < 40) throw new Error(JSON.stringify(r));
+    await page.evaluate(() => { jammed = 1; });
+    await page.waitForFunction(() => $('#lvup').classList.contains('wait'), null, { timeout: 5000 });
+    await page.evaluate(() => { jammed = 0; });
+    await page.waitForFunction(() => !$('#lvup').classList.contains('wait'), null, { timeout: 15000 });
+    await page.click('#lvup');
+    if (await page.evaluate(() => $('#panel').hidden || !$('#pb [data-a=perk]'))) throw new Error('it did not open the skills');
   },
 
   'rain, night and the Turn': async page => {

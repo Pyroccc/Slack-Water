@@ -187,19 +187,10 @@ const xpNeed = l => Math.round(135 * l ** 1.33 * (1 - 0.42 * clamp((l - 5) / 6, 
   };
 function addXp(n) {
   G.xp += Math.round(n);
-  let up = 0;
   while (G.xp >= xpNeed(G.lvl)) {
     G.xp -= xpNeed(G.lvl);
     G.lvl++;
     G.pts++;
-    up = 1;
-  }
-  if (up) {
-    const m = `Level ${G.lvl}. Tap the arrow to spend your point.`;
-    running && typeof levelMoment !== 'function' ? note(m, 5) : 0;
-    if (AC?.state === 'running' && G.vol)
-      [392, 494, 587, 784].forEach((f, i) => layerT(AC.currentTime + i * 0.1, f, 0.7, 0.09, 'triangle'));
-    buzz(60);
   }
 }
 const lucky = (p = 0.08) => rnd() < perk('scav') * p,

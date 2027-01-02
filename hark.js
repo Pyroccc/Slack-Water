@@ -7,6 +7,20 @@ const audioMap = {
       layerT(t, 120, 0.46, 0.12 * v, 'sawtooth', 210);
     }
   },
+  // a weight set down on a wooden floor, its small settle, and a breath let out
+  'player:level_up': {
+    reach: 1,
+    play: (t, v) => {
+      layerT(t, 148, 0.22, 0.2 * v, 'sine', 96);
+      layerT(t, 318, 0.11, 0.24 * v, 'triangle', 236);
+      layerN(t, 620, 0.09, 1.1 * v, 'bandpass', 0.8);
+      layerN(t, 2400, 0.016, 0.2 * v, 'bandpass', 1.5);
+      layerT(t + 0.13, 262, 0.06, 0.08 * v, 'triangle', 210);
+      layerN(t + 0.13, 900, 0.035, 0.24 * v, 'bandpass', 0.9);
+      for (let i = 0; i < 6; i++)
+        layerN(t + 0.16 + i * 0.07, 760 - i * 70, 0.3, 0.14 * v * Math.sin(((i + 1) / 7) * 3.1416), 'bandpass', 0.6);
+    }
+  },
   'progress:skill_up': { reach: 1, play: (t, v) => punchSteel(t, v) },
   'creature:venom_needle': {
     reach: 620,
