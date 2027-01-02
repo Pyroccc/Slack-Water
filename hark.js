@@ -1,33 +1,211 @@
 // Slack Water: what things sound like when play only says that they happened. Nothing here changes the game; a name with no sound is silent.
-let vacHum = new Map(); // the rising note of each Vacant about to throw, so that it stops when the Vacant does
+let vacHum = new Map(), // the voice of each Vacant that is coming through, so that it stops when the Vacant does
+  CRYPT = null;
+// a big stone room for the dead to be heard in: dark, and slow to go quiet. Made once
+function crypt() {
+  if (CRYPT?.context === AC) return CRYPT;
+  const n = Math.floor(AC.sampleRate * 1.7),
+    b = AC.createBuffer(1, n, AC.sampleRate),
+    d = b.getChannelData(0);
+  let low = 0;
+  for (let i = 0; i < n; i++) {
+    const q = i / n;
+    low += (Math.random() * 2 - 1 - low) * (0.34 - 0.27 * q); // the longer it rings, the duller it gets
+    d[i] = low * (1 - q) ** 2.6 * Math.min(1, i / 900);
+  }
+  const c = AC.createConvolver();
+  c.buffer = b;
+  c.connect(busTo('fx'));
+  return (CRYPT = c);
+}
+// made soon after sound is first allowed, so that the first ghost does not cost a frame
+{
+  const early = setInterval(() => {
+    if (AC?.state !== 'running') return;
+    clearInterval(early);
+    crypt();
+  }, 2500);
+}
+function inCrypt(wet, dry = 0.6) {
+  const g = AC.createGain(),
+    w = AC.createGain(),
+    d = AC.createGain();
+  w.gain.value = wet;
+  d.gain.value = dry;
+  g.connect(w);
+  w.connect(crypt());
+  g.connect(d);
+  d.connect(busTo('fx'));
+  return g;
+}
+// level over time, as [seconds, level] pairs
+function shape(p, t, L) {
+  p.setValueAtTime(L[0][1], t + L[0][0]);
+  for (const [at, v] of L.slice(1)) p.linearRampToValueAtTime(v, t + at);
+}
+// a throat with nobody in it: rough low notes, never quite in tune with each other, through the shape of an open mouth
+function moan(out, t, T, f0, f1, L, mouth) {
+  const g = AC.createGain();
+  shape(g.gain, t, L);
+  g.connect(out);
+  const M = mouth.map(([f, to, a, q]) => {
+    const b = AC.createBiquadFilter(),
+      k = AC.createGain();
+    b.type = 'bandpass';
+    b.Q.value = q;
+    b.frequency.setValueAtTime(f, t);
+    b.frequency.linearRampToValueAtTime(to, t + T);
+    k.gain.value = a;
+    b.connect(k);
+    k.connect(g);
+    return b;
+  });
+  const sway = AC.createOscillator(),
+    by = AC.createGain();
+  sway.frequency.value = 4.1 + rnd();
+  by.gain.value = 26; // cents
+  sway.connect(by);
+  for (const m of [1, 1.013, 1.189, 0.5]) {
+    const o = AC.createOscillator();
+    o.type = 'sawtooth';
+    o.frequency.setValueAtTime(f0 * m, t);
+    o.frequency.linearRampToValueAtTime(f1 * m, t + T);
+    by.connect(o.detune);
+    for (const b of M) o.connect(b);
+    o.start(t);
+    o.stop(t + T + 0.05);
+  }
+  sway.start(t);
+  sway.stop(t + T + 0.05);
+}
+// air through the same mouth
+function breath(out, t, T, f, to, q, L) {
+  const s = AC.createBufferSource(),
+    b = AC.createBiquadFilter(),
+    g = AC.createGain();
+  s.buffer = noise;
+  s.loop = true;
+  b.type = 'bandpass';
+  b.Q.value = q;
+  b.frequency.setValueAtTime(f, t);
+  b.frequency.linearRampToValueAtTime(to, t + T);
+  shape(g.gain, t, L);
+  s.connect(b);
+  b.connect(g);
+  g.connect(out);
+  s.start(t, rnd());
+  s.stop(t + T + 0.05);
+}
 const audioMap = {
+  'creature:vacant_warp': {
+    reach: 640,
+    play: (t, v, d) => {
+      const out = inCrypt(d.state === 'in' ? 1.5 : 2);
+      if (d.state !== 'in') {
+        // let go: a groan sinking away, its breath going out after it, and a door shutting a long way down
+        moan(
+          out,
+          t,
+          1,
+          92,
+          58,
+          [
+            [0, 0],
+            [0.07, 0.42 * v],
+            [0.4, 0.2 * v],
+            [1, 0]
+          ],
+          [
+            [520, 300, 1, 5],
+            [900, 640, 0.5, 7],
+            [2300, 1900, 0.1, 8]
+          ]
+        );
+        breath(out, t, 0.9, 1100, 330, 1.6, [
+          [0, 0],
+          [0.1, 0.3 * v],
+          [0.9, 0]
+        ]);
+        breath(out, t, 0.35, 90, 60, 0.8, [
+          [0, 0],
+          [0.015, 1.1 * v],
+          [0.35, 0]
+        ]);
+        return;
+      }
+      // drawn in: everything swells toward the moment it throws, like a breath played backward, then stops dead
+      const T = d.duration_s || 1.5;
+      moan(
+        out,
+        t,
+        T,
+        61,
+        73,
+        [
+          [0, 0],
+          [0.06, 0.15 * v],
+          [T * 0.35, 0.18 * v],
+          [T * 0.9, 0.5 * v],
+          [T * 0.97, 0]
+        ],
+        [
+          [310, 620, 1, 5],
+          [780, 1050, 0.55, 7],
+          [2250, 2500, 0.12, 8]
+        ]
+      );
+      breath(out, t, T, 380, 1500, 1.3, [
+        [0, 0],
+        [T * 0.5, 0.08 * v],
+        [T * 0.92, 0.36 * v],
+        [T * 0.97, 0]
+      ]);
+      // whispers under it: no words, only the shape of them
+      for (let i = 0, at = 0.12; at < T * 0.8; i++, at += 0.09 + rnd() * 0.13)
+        breath(out, t + at, 0.1, 2000 + rnd() * 1700, 1700 + rnd() * 1500, 4, [
+          [0, 0],
+          [0.03, (0.1 + 0.02 * i) * v],
+          [0.1, 0]
+        ]);
+      if (vacHum.size > 12) vacHum = new Map();
+      vacHum.set(d.creature_id, out);
+    }
+  },
   'creature:vacant_shot': {
     reach: 640,
     play: (t, v, d) => {
-      if (d.stage !== 'windup') return;
-      const T = d.duration_s || 1.5,
-        g = AC.createGain();
-      g.connect(busTo('fx'));
-      for (const [at, f, to, a, type] of [
-        [0, 190, 760, 0.24, 'sine'],
-        [0.1, 380, 1520, 0.08, 'triangle']
-      ]) {
-        const o = AC.createOscillator(),
-          q = AC.createGain(),
-          n = T * 0.93 - at;
-        o.type = type;
-        o.frequency.setValueAtTime(f, t + at);
-        o.frequency.exponentialRampToValueAtTime(to, t + at + n);
-        q.gain.setValueAtTime(0.0001, t + at);
-        q.gain.linearRampToValueAtTime(a * v, t + at + 0.002);
-        q.gain.exponentialRampToValueAtTime(0.0006, t + at + n);
-        o.connect(q);
-        q.connect(g);
-        o.start(t + at);
-        o.stop(t + at + n + 0.02);
+      if (d.stage === 'unseen') {
+        // spat from the dark, dry and close
+        const o = inCrypt(0.5, 0.7);
+        breath(o, t, 0.11, 950 + rnd() * 300, 420, 1.8, [
+          [0, 0],
+          [0.012, 0.3 * v],
+          [0.11, 0]
+        ]);
+        return;
       }
-      if (vacHum.size > 12) vacHum = new Map();
-      vacHum.set(d.creature_id, g);
+      const out = inCrypt(1.3, 0.8);
+      moan(
+        out,
+        t,
+        0.42,
+        118,
+        66,
+        [
+          [0, 0],
+          [0.02, 0.6 * v],
+          [0.42, 0]
+        ],
+        [
+          [760, 380, 1, 3],
+          [1250, 800, 0.6, 5]
+        ]
+      );
+      breath(out, t, 0.5, 1300, 260, 0.9, [
+        [0, 0],
+        [0.03, 0.6 * v],
+        [0.5, 0]
+      ]);
     }
   },
   // a bucket of something thick hitting the floor: the slap, the body of it, then it slides and drips. No note in it anywhere

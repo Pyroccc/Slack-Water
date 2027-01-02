@@ -1615,8 +1615,11 @@ const tests = {
     if (bad.length) throw new Error(bad.join('; '));
   },
 
-  'a Vacant bursts into ectoplasm, and one press takes its crystal': page =>
-    page.evaluate(() => {
+  'a Vacant bursts into ectoplasm, and one press takes its crystal': async page => {
+    // its pictures are made in slices, so that nothing stutters when the first one dies
+    await page.evaluate(() => { frame = () => {}; });
+    await page.waitForFunction(() => Object.keys(ECTOIM).length === 5, null, { timeout: 20000 });
+    await page.evaluate(() => {
       const ok = (v, why) => { if (!v) throw new Error(why); },
         heard = [],
         step = n => {
@@ -1670,7 +1673,8 @@ const tests = {
       q.hp = 0;
       die(q, m);
       ok(interact()?.l === 'Claimed', 'a claimed sac was offered');
-    }),
+    });
+  },
 
   'taking a thing apart still breaks it into pieces': async page => {
     const r = await page.evaluate(() => [shatter.length, String(shatter).includes('wait'), typeof breakNeedle]);
