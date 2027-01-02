@@ -41,6 +41,31 @@ const tests = {
       localStorage.removeItem('test');
     }),
 
+  'the mill hard hat is gray steel with yellow stripes, seen from every side': page =>
+    page.evaluate(() => {
+      const c = document.createElement('canvas');
+      for (let q = 0; q < 8; q++) {
+        bake(c, 240, 400, null, () => {
+          const was = M0;
+          M0 = [6, 120, 380];
+          upright();
+          person(0, 0, { f: 'pick', me: 1, ang: q * 0.785, step: 0, mv: 0, seed: 3, wound: 0, aim: 0, L: [1.5, 1.42, 1.32], hat: 'hardhat' });
+          M0 = was;
+        });
+        const D = c.getContext('2d').getImageData(0, 0, 240, 400).data;
+        let top = 0;
+        while (!D[top * 4 + 3]) top++;
+        let gray = 0,
+          yellow = 0;
+        for (let i = top * 4; i < (top + 240 * 60) * 4; i += 4) {
+          if (D[i + 3] < 200) continue;
+          if (D[i] > 90 && D[i + 2] < D[i] * 0.45) yellow++;
+          else if (Math.abs(D[i] - D[i + 2]) < 30) gray++;
+        }
+        if (yellow < 150 || gray < 600) throw new Error(`turned ${q}: ${yellow} yellow, ${gray} gray`);
+      }
+    }),
+
   'every page of the pack opens': async page => {
     for (const name of await page.evaluate(() => Object.keys(PAGE))) {
       await page.evaluate(n => { openGear(n); }, name);

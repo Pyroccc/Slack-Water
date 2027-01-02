@@ -57,7 +57,7 @@ Object.assign(HATS, {
 });
 Object.assign(HATLOOK, {
   oilhood: { gear: 'hood', gc: '#4a4a34' },
-  hardhat: { gear: 'hard', gc: '#b9923a', face: '' },
+  hardhat: { gear: 'pot', gc: '#63665f', face: '' },
   resp: { gear: 'hood', gc: '#5d6350', face: 'full', fc: '#2b2e30' },
   riot: { gear: 'helm', gc: '#2f3338', face: 'shield' },
   sallet: { gear: 'sallet', gc: '#6b6762', face: '' },
@@ -103,11 +103,12 @@ Object.assign(ART, {
     pa('M27 64C24 44 30 28 42 28S60 44 56 64Q42 74 27 64Z', '#15130f') +
     ln('M20 60C16 34 28 14 42 14', '#ffffff2a', 3),
   hardhat: () =>
-    pa('M12 48C12 24 26 14 41 14S70 24 70 48Z', '#c29a3e') +
-    pa('M6 47h70q2 8-6 8H12q-8 0-6-8z', '#a8832f') +
-    pa('M35 11h12v36H35z', '#d4ad52') +
-    ln('M20 38C22 28 28 21 34 19', '#fff7', 3) +
-    ln('M54 26l6 7M56 35l5-2', '#0006', 2),
+    ln('M14 56Q17 73 40 75T68 56', '#3a271a', 2) +
+    pa('M13 52C10 26 24 10 41 10S72 26 69 52Z', '#6b6d64') +
+    pa('M30 13l7-2-1 41h-8zM52 13l-7-2 1 41h8z', '#c4941c') +
+    pa('M13 51h56l7 7q1 4-4 4H10q-5 0-4-4z', '#5c5e56') +
+    pa('M28 51h8v11h-9zM54 51h-8v11h9z', '#a87a12') +
+    ln('M20 38C22 28 26 21 30 18', '#fff4', 3),
   resp: () =>
     pa('M14 34C14 10 66 10 66 34L62 56Q40 72 18 56Z', '#33373a') +
     pa('M20 24h40q4 14-3 20H23q-7-6-3-20z', GL) +
