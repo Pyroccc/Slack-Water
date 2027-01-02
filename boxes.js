@@ -1,4 +1,4 @@
-// Slack Water: crates, army crates, rows of crates, supply piles, dumpsters, and the rubble and earth along the edge of the map.
+// Slack Water: crates, army crates, rows of crates, supply piles, dumpsters, trash cans, and the rubble and earth along the edge of the map.
 // The pictures are in boxart.js, carved by tools/art/sculpt/boxes.c to the size of what you bump into, hide behind and break.
 for (const k in BOXART) CAST[k] = BOXART[k].slice(0, 4);
 {
@@ -22,19 +22,20 @@ for (const k in BOXART) CAST[k] = BOXART[k].slice(0, 4);
 }
 const boxPick = (x, y, n) => Math.floor(hq_(Math.round(x), Math.round(y), 61) * n); // the same one every time you come by
 
-/* ---------- crates you can break ---------- */
+/* ---------- crates and trash cans you can break ---------- */
 {
   const KINDS = [
       ['pine', 3],
       ['ship', 2],
-      ['trunk', 2]
+      ['trunk', 2],
+      ['can', 4]
     ],
     b0 = drawBreak;
   drawBreak = c => {
     const k = KINDS[c.v],
       n = k && k[0] + (c.id % k[1]);
     if (!k || !CAST[n].im) return b0(c);
-    if (!(c.wob > 0) && !LITO) return still('c' + c.id, c.x, c.y, 36, 42, 24, () => drawBreak(c));
+    if (!(c.wob > 0) && !LITO) return still('c' + c.id, c.x, c.y, 36, 46, 24, () => drawBreak(c));
     const w = c.wob > 0 ? Math.sin(c.wob * 60) * 2.5 : 0;
     cast(
       n,

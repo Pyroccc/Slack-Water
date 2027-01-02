@@ -7,7 +7,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 TMP = tempfile.mkdtemp()
 EXE, RAW = os.path.join(TMP, 'boxes'), os.path.join(TMP, 'out.raw')
 subprocess.run(['gcc', '-O3', '-march=native', '-ffast-math', '-o', EXE, os.path.join(HERE, 'boxes.c'), '-lm', '-lpthread'], check=True)
-PINE, SHIP, AMMO, ROW, PILE, BIN, RUBBLE, SLAB, BERM = range(9)
+PINE, SHIP, AMMO, ROW, PILE, BIN, RUBBLE, SLAB, BERM, CAN = range(10)
 PX = 3  # picture pixels to a world pixel
 
 # name: kind, variant, long side turned the other way, length, seed, half the width it may need, height above its middle, below it
@@ -25,6 +25,7 @@ for t in (0, 1):
     for i in range(3): LIST[f'rub{a}{i}'] = (RUBBLE, i, t, 48, 2 + i * 3 + t, 48, 46, 32)
     for i in range(2): LIST[f'slab{a}{i}'] = (SLAB, i, t, 46, 4 + i * 5 + t, 48, 50, 32)
     for i in range(2): LIST[f'berm{a}{i}'] = (BERM, i, t, 50, 3 + i * 6 + t, 52, 44, 34)
+for i, s in enumerate((6, 12, 19, 25)): LIST[f'can{i}'] = (CAN, i, 0, 24, s, 32, 46, 20)
 for i in (0, 1): LIST[f'pile{i}'] = (PILE, i, 0, 46, 31 + i * 9, 48, 52, 32)
 
 sheet, only = (sys.argv[1:] + ['', ''])[:2]

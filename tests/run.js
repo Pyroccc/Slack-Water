@@ -3853,7 +3853,7 @@ const tests = {
         drawCover({ s, x: s.x, y: s.y, w: s.w, h: s.h }, [1, 1, 1]);
         s.gone = 0;
         if (asked.size) throw new Error('a broken row is still drawn');
-        for (const v of [0, 1, 2]) {
+        for (const v of [0, 1, 2, 3]) {
           asked.clear();
           drawBreak(CRATES.find(c => c.v === v));
           if (![...asked].some(n => BOXART[n])) throw new Error('crate ' + v + ' painted the old way');

@@ -1,4 +1,4 @@
-// Slack Water art tool: the boxes lying about the streets. Crates, trunks, rows, piles, dumpsters, and the rubble at the edge of the map.
+// Slack Water art tool: the boxes lying about the streets. Crates, trunks, rows, piles, dumpsters, trash cans, and the rubble at the edge of the map.
 // Carved as distance fields and lit from the upper left, in the same view and light as sc8.c. x and y are the ground, z is up, one unit is one world pixel.
 //   gcc -O3 -march=native -ffast-math -o boxes boxes.c -lm -lpthread
 //   ./boxes out.raw kind variant turned length seed pixels width height left top   (bake-boxes.py does all of them)
@@ -9,8 +9,8 @@
 #include <string.h>
 typedef struct { float x, y, z; } V;
 typedef struct { float d; int m; float id; int ax; } H; // distance, material, which board it is, which way the grain runs
-enum { WOOD = 1, INSIDE, STEEL, OLIVE, GREEN, RUST, IRON, CONC, BRICK, EARTH, ROPE, CANVAS, RUBBER, PAPER };
-enum { PINE, SHIP, AMMO, ROW, PILE, BIN, RUBBLE, SLAB, BERM };
+enum { WOOD = 1, INSIDE, STEEL, OLIVE, GREEN, RUST, IRON, CONC, BRICK, EARTH, ROPE, CANVAS, RUBBER, PAPER, ZINC, BAG };
+enum { PINE, SHIP, AMMO, ROW, PILE, BIN, RUBBLE, SLAB, BERM, CAN };
 #define F static inline float
 #define VV static inline V
 VV v(float x, float y, float z) { return (V){x, y, z}; }
@@ -190,6 +190,27 @@ static H map(V p) {
   case BERM: { U(mound(p, LEN * .58f, 13.5f, 17, 2.4f), EARTH, 1, 0);
     for (int i = 0; i < 7; i++) { int k = s0 * 29 + i; float r = 1.3f + 2.2f * hs(k, 1, 5); V o = v((hs(k, 2, 5) - .5f) * LEN, (hs(k, 3, 5) - .2f) * 15, 0); o.z = 11 * ss(1, .2f, hypotf(o.x / LEN * 1.9f, o.y / 13)) + .3f; U(lump(sub(p, o), v(r * 1.2f, r, r * .8f), k), CONC, k, 0); }
     break; }
+  case CAN: { // a galvanized trash can: fluted sides, rolled hoops, two bail handles. 0 lid on, 1 overfull, 2 lid slid half off, 3 open
+    float far = bx(sub(p, v(0, 0, 16)), v(14, 14, 20), 0); if (far > 13) return (H){far, ZINC, 0, 0};
+    V q = ry(rx(p, .025f * sinf(SEED * 2)), .03f * cosf(SEED * 3)); q.x += .05f * (q.z - 12) * (VAR == 3) * .5f;
+    float a = atan2f(q.y, q.x), r = hypotf(q.x, q.y), dent = 1.5f * ss(.58f, .9f, vn(v(q.x * .17f + SEED * 5, q.y * .17f, q.z * .16f))), oval = .35f * cosf(2 * a + SEED);
+    float R = 8.9f + q.z * .068f + oval - dent, mid_ = ss(1.8f, 3.4f, q.z) * ss(23.6f, 22, q.z), flute = .36f * cosf(a * 22) * mid_;
+    float wall = fmaxf(r - R - flute, fabsf(q.z - 12.6f) - 12.4f); wall = fmaxf(wall, -fmaxf(r - R + .9f, 3 - q.z)); U(wall * .62f, ZINC, 1, 2);
+    U(hypotf(r - R - .15f, q.z - 24.9f) - .55f, ZINC, 2, 0); U(hypotf(r - R - .1f, (q.z - 1.4f) * .7f) - .6f, ZINC, 2, 0); U(hypotf(r - R - .25f, (q.z - 17.2f) * .8f) - .42f, ZINC, 2, 0);
+    for (int s = -1; s < 2; s += 2) { V e = rz(q, .785f + (s > 0 ? 0 : 3.1416f) + .5f * sinf(SEED)); e.x -= R + .5f; U(bx(sub(e, v(0, 0, 20.6f)), v(.5f, 2.6f, .9f), .25f), ZINC, 3, 0); V w = v(e.y, e.z, e.x); float c = hypotf(w.x, (w.y - 20.4f) * 1.1f) - 2.3f; U(fmaxf(hypotf(c, w.z - .9f) - .38f, w.y - 20.9f), IRON, 3, 0); }
+    float fill = VAR == 1 ? 24.5f : VAR == 3 ? 17.5f : 20; // rubbish
+    U(fmaxf(q.z - fill - 2.6f * (fb(mul(q, .42f), 3) - .4f), r - R + .7f) * .55f, CANVAS, 9, 0);
+    if (VAR == 1) { // a bag that did not fit, its neck tied, and what was pushed in beside it
+      V b = sub(q, v(-1.6f, -1.2f, 28)); float ba = atan2f(b.y, b.x), rr = hypotf(b.x, b.y), cr = 1 - fabsf(2 * vn(v(ba * 2.6f, b.z * .35f, SEED)) - 1); float d = len(v(b.x / 7.6f, b.y / 7.2f, b.z / 5.4f)) - 1; d = d * 5.2f - .75f * cr * cr;
+      d = smin(d, fmaxf(rr - 1.1f - .35f * cosf(ba * 7) - .28f * fmaxf(b.z - 6, 0), fabsf(b.z - 6) - 2.1f), 1.4f); U(d * .6f, BAG, 1, 0);
+      U(bx(rx(rz(sub(q, v(6, 4, 27)), .5f), .5f), v(2.5f, .5f, 4), .12f) * .9f, PAPER, 1, 0); U(cap(q, v(5.6f, -4, 23), v(8.6f, -5.4f, 30.5f), .95f), PAPER, 2, 0);
+    } else if (VAR == 3) { U(bx(rx(rz(sub(q, v(1, 2, 19)), .9f), .7f), v(3.4f, .4f, 3), .1f) * .9f, PAPER, 1, 0); }
+    else { // the lid: a shallow dome with a ridge, a skirt and a strap handle
+      V l = sub(q, VAR == 2 ? v(3.4f, 2.2f, 25.9f) : v(.3f, .2f, 25.6f)); l = VAR == 2 ? rx(ry(l, .26f), -.20f) : ry(l, -.04f); float lr = hypotf(l.x, l.y) - oval * .5f, la = atan2f(l.y, l.x), dn = .9f * ss(.6f, .9f, vn(v(l.x * .2f + SEED, l.y * .2f, 7)));
+      float top = 2.7f - .021f * lr * lr + .32f * ss(.8f, .2f, fabsf(lr - 7.4f)) - dn; float d = fmaxf(fmaxf(l.z - top, lr - 12.1f), -fmaxf(l.z - top + .7f, lr - 11.5f)); d = fmaxf(d, -1.5f - l.z); U(d * .6f, ZINC, 4, 0);
+      U(hypotf(lr - 12, l.z + 1.4f) - .5f, ZINC, 4, 0); V h2 = rz(l, la * 0 + .6f); float c = hypotf(h2.x, (h2.z - 2) * 1.15f) - 3; U(fmaxf(bx(v(c, h2.y, 0), v(.32f, .95f, 1), .15f), 2 - h2.z) * .85f, IRON, 4, 0);
+    }
+    break; }
   }
   return hh;
 }
@@ -223,6 +244,12 @@ static V shade(V p, V rd, H h) {
     c = mixv(c, mul(c, 1.3f), edge * .4f); c = mixv(c, v(.045f, .040f, .033f), .5f * ss(.5f, .72f, big * .5f + mid * .5f) + .35f * run); c = mixv(c, v(.060f, .066f, .040f), .6f * up * ss(.52f, .64f, mid * .6f + big * .4f)); c = mixv(c, v(.060f, .048f, .036f), .8f * ss(5, .5f, p.z + 4 * (mid - .5f))); sp = .07f; rough = .5f; break; }
   case BRICK: { float j = hs((int)h.id, 5, 6); c = mul(mixv(v(.135f, .050f, .034f), v(.200f, .088f, .056f), j), .55f + .9f * mid); c = mixv(c, v(.20f, .19f, .17f), .55f * ss(.55f, .68f, fb(mul(s, .9f), 2))); c = mixv(c, v(.05f, .042f, .034f), .5f * mud); sp = .05f; rough = .4f; break; }
   case EARTH: { c = mul(mixv(v(.056f, .044f, .032f), v(.098f, .078f, .056f), mid), .6f + .8f * fin); float mo = ss(.44f, .60f, big * .55f + mid * .45f + .12f * up) * (h.id ? 1 : .55f); V gr = mul(mixv(v(.040f, .044f, .024f), v(.092f, .084f, .050f), fb(mul(s, 1.3f), 3)), .55f + .95f * vn(v(s.x * 3.1f, s.y * 3.1f, s.z * .9f))); c = mixv(c, gr, mo * (.35f + .65f * up)); c = mixv(c, v(.17f, .16f, .145f), .6f * ss(.74f, .82f, vn(mul(s, 1.5f))) * (1 - mo)); sp = .04f; rough = .8f; break; }
+  case ZINC: { // galvanized once: gray spangle, white bloom, rust from the seams and the foot up
+    float sg = hs((int)floorf(s.x * 1.1f + mid * 3), (int)floorf(s.y * 1.1f + big * 3), (int)floorf(s.z * 1.1f)); c = mul(mixv(v(.098f, .102f, .100f), v(.158f, .162f, .156f), big), .62f + .5f * mid + .16f * sg);
+    c = mixv(c, v(.20f, .20f, .19f), .4f * ss(.58f, .72f, fb(mul(s, .7f), 3))); float ru = cl(ss(.60f, .70f, mid * .62f + big * .3f + .2f * ss(5, .5f, p.z) + .1f * (h.id == 2)), 0, 1);
+    c = mixv(c, mixv(v(.120f, .052f, .025f), v(.058f, .036f, .026f), ss(.35f, .65f, fb(mul(s, 1.1f), 3))), ru); c = mixv(c, v(.085f, .046f, .027f), .6f * run * ss(.4f, .6f, mid)); c = mul(c, .55f + .45f * A); c = mixv(c, v(.046f, .039f, .030f), .6f * mud); sp = .5f * (1 - .8f * ru); gl = .45f; rough = .1f; break; }
+  case BAG: c = mul(v(.018f, .018f, .020f), .7f + .8f * mid); sp = 1.1f; gl = .28f; rough = .2f; break;
+  case PAPER: c = mul(mixv(v(.20f, .145f, .09f), v(.30f, .27f, .21f), h.id - 1), .55f + .8f * mid); sp = .04f; break;
   case ROPE: c = mul(v(.20f, .155f, .10f), .5f + .9f * (.5f + .5f * sinf((s.x + s.y + s.z) * 4.5f))); sp = .04f; break;
   case CANVAS: c = mul(mixv(v(.070f, .072f, .050f), v(.105f, .104f, .074f), big), .5f + .95f * mid); c = mul(c, .85f + .3f * fin); if (h.id == 9) c = mixv(v(.03f, .03f, .032f), v(.16f, .15f, .13f), ss(.55f, .62f, fb(mul(s, .34f), 2))); sp = .07f; rough = .4f; break;
   case RUBBER: c = mul(v(.040f, .041f, .040f), .6f + .9f * mid); c = mixv(c, v(.10f, .092f, .078f), .45f * up * ss(.45f, .7f, mid)); sp = .25f; gl = .55f; break;
