@@ -1615,6 +1615,63 @@ const tests = {
     if (bad.length) throw new Error(bad.join('; '));
   },
 
+  'a Vacant bursts into ectoplasm, and one press takes its crystal': page =>
+    page.evaluate(() => {
+      const ok = (v, why) => { if (!v) throw new Error(why); },
+        heard = [],
+        step = n => {
+          while (n--) {
+            ents = ents.filter(e => e.probe);
+            G.snags = [];
+            running = true;
+            update(1 / 30);
+          }
+        };
+      frame = () => {};
+      populate = () => {};
+      eventBus.on('audio:event', d => heard.push(d.name));
+      Object.assign(G, { x: 890, y: 10370, day: 1, in: null, inv: [], relay: null, cry: 0 });
+      corpses = [];
+      const e = mkBeast('vacant', G.x + 30, G.y);
+      Object.assign(e, { probe: 1, vis: 1, hid: 0, mode: 'charge', ph: 1, ph0: 1.5 });
+      ents = [e];
+      hurt(e, 9e4, P0);
+      const c = corpses.at(-1);
+      ok(c?.ecto && c.inv.some(i => i.k === 'vesper'), 'no sac');
+      ok(heard.includes('creature:vacant_defeat'), 'it died in silence');
+      step(20);
+      // something dropped beside it does not fall into it
+      give('scrap');
+      ACT.drop('scrap');
+      ok(!c.inv.some(i => i.k === 'scrap') && corpses.length === 2, 'the sac took what was dropped');
+      corpses = [c];
+      [G.x, G.y] = [c.x - 20, c.y];
+      ok(interact()?.l === 'Take the sac', 'offered ' + interact()?.l);
+      doUse();
+      step(30);
+      ok(count('vesper') === 1 && !c.inv.length && c.burst, 'no crystal');
+      ok($('#panel').hidden, 'a window opened');
+      ok(heard.includes('loot:sac_burst') && interact()?.c !== c, 'still on offer');
+      ACT.vesper();
+      ok(count('vesper') === 1, 'used with no relay');
+      give('relay');
+      ACT.equip('relay');
+      G.magic = 5;
+      castMagic();
+      step(60);
+      ok(G.magic === 5 + ECTO.magic && !count('vesper'), `the relay drank to ${G.magic}`);
+      step(30 * ECTO.dry);
+      ok(!corpses.includes(c), 'the puddle never dried');
+      // somebody else's kill is still theirs until they leave it
+      const q = mkBeast('vacant', G.x + 30, G.y), m = mkMan(G.f, G.x + 60, G.y);
+      Object.assign(q, { probe: 1, vis: 1, hid: 0 });
+      Object.assign(m, { probe: 1 });
+      ents = [q, m];
+      q.hp = 0;
+      die(q, m);
+      ok(interact()?.l === 'Claimed', 'a claimed sac was offered');
+    }),
+
   'taking a thing apart still breaks it into pieces': async page => {
     const r = await page.evaluate(() => [shatter.length, String(shatter).includes('wait'), typeof breakNeedle]);
     if (r[0] < 2 || !r[1] || r[2] !== 'function') throw new Error(JSON.stringify(r));
