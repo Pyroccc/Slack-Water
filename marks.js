@@ -93,6 +93,7 @@ function hudRects() {
     '#stico',
     '#rt > *',
     '#quick > *',
+    '#needt > *',
     '#using'
   ])
     for (const e of document.querySelectorAll(q)) {

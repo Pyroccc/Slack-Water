@@ -1412,11 +1412,12 @@ const tests = {
       await page.evaluate(c => { G.cash = c; }, cash);
       await page.waitForTimeout(300);
       const bad = await page.evaluate(() => {
-        const e = $('#purse'), b = boxOf(e), f = boxOf($('#fig')), p = boxOf($('#worst'));
+        const e = $('#purse'), b = boxOf(e), f = boxOf($('#fig')), p = boxOf($('#needs')), a = boxOf($('#av'));
         if (e.textContent !== money(G.cash)) return `it says ${e.textContent}, not ${money(G.cash)}`;
         if (b.width < 5 || b.left > LW / 4 || b.top > LH / 8) return 'it is not at the upper left';
         if (b.bottom > f.top && b.right > f.left) return 'it covers the body figure';
-        if (b.right > p.left && b.bottom > p.top) return 'it covers the P/S line';
+        if (b.right > p.left && b.bottom > p.top) return 'it covers the food, water and rest icons';
+        if (getComputedStyle($('#av')).display !== 'none' && b.right > a.left && b.bottom > boxOf($('#av').firstElementChild).top) return 'it covers the armor';
       });
       if (bad) throw new Error(`with ${cash}: ${bad}`);
     }
@@ -1610,6 +1611,99 @@ const tests = {
       ok(!G.relay && count('relay') === 1 && !MCAST, 'did not come off');
       hurt = h0;
       think = t0;
+      return wrong;
+    });
+    if (bad.length) throw new Error(bad.join('; '));
+  },
+
+  'food, water and rest show as icons from 40 down, and close up when one goes': async page => {
+    const see = () =>
+        page.evaluate(() =>
+          [...document.querySelectorAll('#needs .on')]
+            .sort((a, b) => boxOf(a).left - boxOf(b).left)
+            .map(e => [e.dataset.n, Math.round(boxOf(e).left - boxOf($('#needs')).left), getComputedStyle(e).color])
+        ),
+      set = async v => {
+        await page.evaluate(q => { Object.assign(G, q); }, v);
+        await page.waitForTimeout(900);
+        return see();
+      };
+    let r = await set({ food: 41, water: 90, rest: 90 });
+    if (r.length) throw new Error(`shown above 40: ${r}`);
+    r = await set({ food: 40 });
+    if (r.length !== 1 || r[0][1] !== 0) throw new Error(`at 40: ${r}`);
+    if (!/^rgb\(255, 25[0-5], 25[0-5]\)/.test(r[0][2])) throw new Error(`not white at 40: ${r[0][2]}`);
+    r = await set({ water: 20, rest: 0 });
+    if (r.map(q => q[0]).join() !== 'food,water,rest') throw new Error(`order: ${r}`);
+    if (r[2][2] !== 'rgb(255, 38, 26)') throw new Error(`not red at 0: ${r[2][2]}`);
+    const second = r[1][1];
+    r = await set({ food: 90 });
+    if (r.map(q => q[0]).join() !== 'water,rest' || r[0][1] !== 0 || Math.abs(r[1][1] - second) > 1) throw new Error(`did not close up: ${r}`);
+  },
+
+  'hungry, thirsty and tired are written over the quick slots, clear of the stamina bar': async page => {
+    for (const up of [0, 1]) {
+      const bad = await page.evaluate(async up => {
+        SET.stamup = up;
+        Object.assign(G, { food: 30, water: 30, rest: 30 });
+        await new Promise(r => setTimeout(r, 400));
+        if ($('#needt').textContent) return 'shown too early';
+        Object.assign(G, { food: 20, water: 20, rest: 15 });
+        await new Promise(r => setTimeout(r, 400));
+        const e = $('#needt span');
+        if (e?.textContent !== 'Hungry, Thirsty, Tired') return `says ${e?.textContent}`;
+        if ($('#hst').textContent.includes('Hungry')) return 'still under the bars';
+        const b = boxOf(e), L = [...document.querySelectorAll('#quick button, #quick .dp')].map(boxOf),
+          top = Math.min(...L.map(q => q.top)), q = boxOf($('#quick')), s = getComputedStyle($('#quick'), '::before');
+        if (b.bottom > top) return `it covers the slots: ${b.bottom} over ${top}`;
+        if (top - b.bottom > 40) return 'it floats too far up';
+        if (Math.abs((b.left + b.right) / 2 - (q.left + q.right) / 2) > 3) return 'it is not centered on them';
+        const bar = q.top + parseFloat(s.top) * (q.height / $('#quick').offsetHeight);
+        if (up && b.bottom > bar) return `it covers the stamina bar: ${b.bottom} over ${bar}`;
+      }, up);
+      if (bad) throw new Error(`stamina ${up ? 'above' : 'below'}: ${bad}`);
+    }
+  },
+
+  'the ring is pain and sanity, and stamina shrinks to the middle': async page => {
+    const bad = await page.evaluate(async () => {
+      const wrong = [], ok = (v, why) => { if (!v) wrong.push(why); },
+        col = v => { G.ps = v; const d = document.createElement('div'); d.innerHTML = figure(1); document.body.append(d);
+          const g = d.querySelector('.psr'), r = [getComputedStyle(g).getPropertyValue('--r').replace(/ /g, ''), g.classList.contains('crit')]; d.remove(); return r.join(); };
+      onDeath = () => {};
+      ok(col(100) === 'rgb(255,255,255),false', 'not white at full: ' + col(100));
+      ok(col(50) === 'rgb(255,212,26),false', 'not yellow at half: ' + col(50));
+      ok(col(25) === 'rgb(232,42,30),false', 'not red at a quarter: ' + col(25));
+      ok(col(10).endsWith('true'), 'does not blink at 10');
+      G.ps = 100;
+      ok(!$('#worst') && !$('#b-ps') && !$('#h-st'), 'an old bar is still there');
+      frame = () => {}; // hold still while it is measured
+      const at = v => { G.stam = v * (100 + S.stam); hudT = 0; hud(); const s = getComputedStyle($('#quick'), '::after'); return parseFloat(s.width); };
+      $('#quick').insertAdjacentHTML('beforebegin', '<style>#quick::after{transition:none!important}</style>');
+      const full = at(1), half = at(0.5);
+      ok(full > 150 && Math.abs(half / full - 0.5) < 0.02, `stamina ${half} of ${full}`);
+      ok(at(0) >= 4 && at(0) < 8, 'no sliver left at nothing');
+      return wrong;
+    });
+    if (bad.length) throw new Error(bad.join('; '));
+  },
+
+  'the Body page has a bar for everything, and opens at the points when there are any': async page => {
+    const bad = await page.evaluate(() => {
+      const wrong = [];
+      G.pts = 0;
+      openPanel(null, 'body');
+      if ($('#pb').scrollTop) wrong.push('scrolled with nothing to spend');
+      const L = [...document.querySelectorAll('#pb .conds>div')].map(e => e.querySelector('span').textContent);
+      for (const k of ['Food', 'Water', 'Rest', 'Stamina', 'Silt', 'Weight', 'Bleeding']) if (!L.includes(k)) wrong.push('no ' + k);
+      closePanel();
+      G.pts = 1;
+      $('#lvup').hidden = false;
+      $('#lvup').click();
+      const b = boxOf($('#pb [data-a=perk]')), v = boxOf($('#pb'));
+      if (b.top < v.top || b.bottom > v.bottom) wrong.push('the first skill is out of view');
+      if (!$('#pb').scrollTop) wrong.push('did not scroll');
+      closePanel();
       return wrong;
     });
     if (bad.length) throw new Error(bad.join('; '));

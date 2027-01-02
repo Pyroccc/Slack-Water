@@ -223,7 +223,7 @@ ACT.perk = k => {
 };
 const body0 = PAGE.body;
 PAGE.body = () =>
-  `<div class="ph"><h3>Level ${G.lvl}</h3><span class="lvx">${G.xp} of ${xpNeed(G.lvl)} XP</span></div><i class="bar xp"><b style="width:${(G.xp / xpNeed(G.lvl)) * 100}%"></b></i>${G.pts ? `<p class="ok"><b>${G.pts} point${G.pts > 1 ? 's' : ''} to spend.</b></p>` : ''}${Object.keys(
+  `<div class="ph" id="lvpts"><h3>Level ${G.lvl}</h3><span class="lvx">${G.xp} of ${xpNeed(G.lvl)} XP</span></div><i class="bar xp"><b style="width:${(G.xp / xpNeed(G.lvl)) * 100}%"></b></i>${G.pts ? `<p class="ok"><b>${G.pts} point${G.pts > 1 ? 's' : ''} to spend.</b></p>` : ''}${Object.keys(
     PERKS
   )
     .map(
@@ -1816,16 +1816,56 @@ const drawAir = hookable(function drawAir() {
     }
 });
 /* ---------- head-up extras ---------- */
-const updateHud = hookable(function updateHud() {
-  for (const [id, v] of [
-    ['food', G.food],
-    ['water', G.water],
-    ['rest', G.rest]
-  ]) {
-    const e = $('#b-' + id);
-    wid(e.firstChild, clamp(v, 0, 100));
-    cls('#b-' + id, 'bar ' + (v < 25 ? 'bad' : v < 50 ? 'mid' : ''));
+// Food, water and rest stay off the screen until one is at NEEDAT or less. Then its icon shows, white at first and red by
+// nothing. They stand in a row in the order they came, and when one goes the rest slide up into its place.
+const NEEDAT = 40,
+  NEEDI = {
+    food: [
+      'Food',
+      'M3 1v5a2 2 0 001.300 1.900V15h1.700V7.900A2 2 0 007.300 6V1H6.200v4.500h-.6V1h-1v4.500H4V1zM10 1c2 1 3 3 3 6h-1.300v8H10z'
+    ],
+    water: ['Water', 'M8 1c3 4 4.500 6.500 4.500 9a4.500 4.500 0 01-9 0C3.500 7.500 5 5 8 1z'],
+    rest: ['Rest', 'M10.500 1.500A6.500 6.500 0 1014.500 11 6 6 0 0110.500 1.500z']
+  },
+  needCol = v => {
+    const t = clamp(1 - v / NEEDAT, 0, 1);
+    return `rgb(${[255, 38, 26].map(n => Math.round(255 + (n - 255) * t))})`;
+  };
+let needRow = [];
+function showNeeds() {
+  const box = $('#needs');
+  if (!box.firstChild)
+    box.innerHTML = Object.keys(NEEDI)
+      .map(k => `<i data-n="${k}" role="img"><svg viewBox="0 0 16 16"><path d="${NEEDI[k][1]}"/></svg></i>`)
+      .join('');
+  const due = k => G[k] <= NEEDAT;
+  needRow = needRow.filter(due);
+  for (const k in NEEDI) if (due(k) && !needRow.includes(k)) needRow.push(k);
+  for (const e of box.children) {
+    const k = e.dataset.n,
+      n = needRow.indexOf(k),
+      on = n >= 0,
+      s = on ? `${n} ${Math.round(G[k])}` : '';
+    if (e._s === s) continue;
+    e._s = s;
+    if (on) {
+      if (!e.classList.contains('on')) {
+        // a new one fades in where it belongs, it does not slide there
+        e.style.transition = 'opacity .35s';
+        e.style.setProperty('--n', n);
+        void e.offsetWidth;
+        e.style.transition = '';
+      }
+      e.style.setProperty('--n', n);
+      e.style.color = needCol(G[k]);
+      e.setAttribute('aria-label', `${NEEDI[k][0]} ${Math.round(G[k])}%`);
+    }
+    e.classList.toggle('on', on);
+    e.setAttribute('aria-hidden', String(!on));
   }
+}
+const updateHud = hookable(function updateHud() {
+  showNeeds();
   wid($('#b-xp').firstChild, (G.xp / xpNeed(G.lvl)) * 100);
   put('#lv', 'Lv ' + G.lvl + (G.pts ? ' +' : ''));
   cls('#lv', G.pts ? 'up' : '');
