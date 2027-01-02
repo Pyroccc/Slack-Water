@@ -416,7 +416,7 @@ function place(M_, o, x, y, z, m = M_.m) {
 }
 
 /* ---------- what a surface is made of ---------- */
-const MAT = { plain: 0, cloth: 1, skin: 2, face: 3, hair: 4, boot: 5 };
+const MAT = { plain: 0, cloth: 1, skin: 2, face: 3, hair: 4, boot: 5, pot: 6 };
 // c: color already dulled and lit; gl: how it shines
 function stuff(t, col, L, k = 1, more) {
   const c = dull(col);
@@ -678,6 +678,7 @@ function shadeDot(m, nx, ny, nw, a, b, c, sh, px) {
   const t = m.t,
     edge = 1 - nw;
   if (t === MAT.face || t === MAT.skin) return skinDot(m, nx, ny, nw, a, b, c, sh, px, d);
+  if (t === MAT.pot) return potDot(m, nx, ny, nw, a, b, c, sh, px);
   if (t === MAT.hair) {
     if (m.soft) {
       sh *= 0.4;
@@ -917,4 +918,141 @@ function flushFlesh() {
     }
   }
   show();
+}
+
+/* ---------- the mill hard hat: a pressed steel pot with two yellow stripes over the crown ---------- */
+// from the rolled lip up to the crown: how far forward, how far to the side, how high
+const POTLINE = [
+  [7.15, 6.7, 0.1],
+  [7.2, 6.75, 0.5],
+  [6.75, 6.35, 1.15],
+  [6.4, 6.05, 1.9],
+  [6.3, 5.95, 3],
+  [5.95, 5.6, 4.8],
+  [5.1, 4.8, 6.7],
+  [3.7, 3.45, 8.2],
+  [1.9, 1.8, 9.05],
+  [0, 0, 9.3]
+];
+const POTSTRIPE = { at: 1.75, half: 0.72 }; // each stripe's middle, either side of the center line, and half its width
+const POTDENTS = [
+  [2.8, -3.9, 5.8, 1.5, 0.75],
+  [-3.4, 3.2, 6.4, 1.8, 0.7],
+  [-3.2, -3.9, 4.8, 1.3, 0.6]
+]; // where, how wide, how deep
+// lift: a little nearer than it is, so no hair shows through it
+function steelPot(P, col, L, lift = 0) {
+  const at = (f, r, u) => {
+      const p = deep(P(f, r, u));
+      p[2] += lift;
+      return p;
+    },
+    nu = [18, 32, 52][DETAIL],
+    kv = [1, 2, 3][DETAIL],
+    rows = [];
+  for (let i = 0; i < POTLINE.length - 1; i++)
+    for (let j = 0; j < kv; j++)
+      rows.push(
+        [0, 1, 2].map(q =>
+          cr4(
+            POTLINE[Math.max(0, i - 1)][q],
+            POTLINE[i][q],
+            POTLINE[i + 1][q],
+            POTLINE[Math.min(POTLINE.length - 1, i + 2)][q],
+            j / kv
+          )
+        )
+      );
+  rows.push(POTLINE.at(-1));
+  const nv = rows.length,
+    V = new Float32Array(nu * nv * 3),
+    A = new Float32Array(nu * nv * 3);
+  let i = 0;
+  for (const [f, r, u] of rows)
+    for (let k = 0; k < nu; k++) {
+      const a = (k / nu) * 6.2832,
+        low = 1 - smooth(0.4, 4, u), // the lip sits higher over the eyes than over the neck
+        x0 = Math.cos(a) * f - 0.3,
+        y0 = Math.sin(a) * r,
+        // knocked in toward the middle where it has been hit
+        in_ = POTDENTS.reduce(
+          (n, [df, dr, du, w, k]) => n + k * Math.exp(-((x0 - df) ** 2 + (y0 - dr) ** 2 + (u - du) ** 2) / (w * w)),
+          0
+        ),
+        x = x0 * (1 - in_ / 6),
+        y = y0 * (1 - in_ / 6),
+        z = u * (1 - in_ / 9) + low * (Math.cos(a) * 1.15 + 0.6),
+        p = at(x, y, z);
+      for (let q = 0; q < 3; q++) {
+        V[i + q] = p[q];
+        A[i + q] = [x, y, u][q];
+      }
+      i += 3;
+    }
+  const paint = dull('#c4941c');
+  const bowl = {
+      P: V,
+      N: normals(V, nu, nv),
+      A,
+      T: netOf(nu, nv),
+      m: stuff(MAT.pot, col, L, 1, { both: 1, paint: paint.map((v, q) => v * L[q]) })
+    },
+    steel = stuff(MAT.plain, '#8d8b84', L),
+    strap = stuff(MAT.plain, '#3b2c20', L);
+  return [
+    bowl,
+    ...[0.5, 1.57, 2.64, 3.64, 4.71, 5.78].map(a =>
+      ballMesh(at(Math.cos(a) * 6.25 - 0.3, Math.sin(a) * 5.9, 2.9 + Math.cos(a) * 0.15), 0.4, steel)
+    ),
+    ...[-1, 1].map(q =>
+      limbMesh(
+        [
+          [0.4, q * 5, 1.6],
+          [1.5, q * 4.5, -2],
+          [3.1, q * 1.9, -5.3]
+        ].map(p => at(...p)),
+        [0.42, 0.42, 0.42],
+        strap
+      )
+    )
+  ];
+}
+// f, r, u: where on the helmet the dot is
+function potDot(m, nx, ny, nw, f, r, u, sh, px) {
+  const x = f * 4 + u * 2.3,
+    y = r * 4 - u * 1.7,
+    blot = nz(x * 0.55 + 20, y * 0.55),
+    fine = nz(x * 2.6 + 9, y * 2.6 + 50);
+  if (DETAIL) {
+    nx += (nz(x * 1.1 + 3, y * 1.1) - 0.5) * 0.16;
+    ny += (nz(x * 1.1 + 70, y * 1.1) - 0.5) * 0.16;
+  }
+  const d = Math.max(0, nx * LTX + ny * LTY + nw * LTZ) * (1 - sh),
+    lip = 1 - smooth(0.5, 0.95, u),
+    groove = Math.exp(-(((u - 1.75) / 0.22) ** 2)), // where the brim is pressed out of the bowl
+    edge = 1 - nw,
+    // the yellow is old: chipped along its edges, thin where hands and beams have rubbed it
+    off = Math.abs(Math.abs(r) - POTSTRIPE.at) - POTSTRIPE.half + (fine - 0.5) * 0.34,
+    soft = Math.max(0.06, px * 0.6),
+    chip = smooth(0.55, 0.61, blot * 0.5 + fine * 0.5 + lip * 0.1),
+    yellow = (1 - smooth(-soft, soft, off)) * (1 - chip * 0.9) * (u > 0.5 ? 1 : 0),
+    rust =
+      smooth(0.54, 0.72, nz(x * 0.8 + 90, y * 0.8 + 11) + (1 - smooth(0.6, 3, u)) * 0.1) * 0.6 * (1 - yellow * 0.7),
+    bare = lip * 0.5 + (DETAIL ? smooth(0.68, 0.74, nz(f * 1.3 + r * 14, f * 2.2 + 33)) * 0.5 : 0),
+    grime = 0.5 + blot * 0.55 + fine * 0.22 - groove * 0.3;
+  const k =
+      (0.26 + 0.2 * (0.5 - ny * 0.5) + 0.78 * d) *
+      (1 - edge * edge * 0.35) *
+      (1 - sh * 0.22) *
+      grime *
+      (1 + bare * 0.6),
+    s = Math.max(0, nx * HFX + ny * HFY + nw * HFZ),
+    sp =
+      (Math.pow(s, 24) * 46 + Math.pow(s, 6) * 13) * (1 - sh) * (1 - rust) * (1 - yellow * 0.6) * (0.55 + fine * 0.9);
+  const base = [m.r, m.g, m.b],
+    brown = [1.1, 0.68, 0.42];
+  for (let q = 0; q < 3; q++) {
+    const c = base[q] * (1 + (brown[q] - 1) * rust);
+    PXO[q] = (c + (m.paint[q] - c) * yellow) * k + sp * m.L[q];
+  }
 }

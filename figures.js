@@ -1447,6 +1447,7 @@ function figure_(x, y, o) {
         bc: l.fc
       }),
       toward = P(1, 0, 0)[2] - hd[2];
+    if (l.gear === 'pot') H_.parts.push(...steelPot(P, l.gc, L, dead ? 0 : 2.4)); // one with the head, so it sits right on a body on the ground
     // hair down the back goes behind the shoulders when you face us, and over them when you do not
     if (H_.back && toward > 0.3) part(body_ - 0.3, H_.back);
     else if (H_.back) H_.parts.push(H_.back);
