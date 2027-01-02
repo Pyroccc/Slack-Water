@@ -352,6 +352,7 @@ function pulseTick(dt) {
     for (const e of ents)
       if (
         e.hp > 0 &&
+        !e.sub &&
         !q.hit.has(e) &&
         e.co === undefined &&
         !e.crew &&
