@@ -89,61 +89,6 @@ function searchCar(c) {
     }
   });
 }
-function drawCarOpen(x, y, w, h, s, c, L, early) {
-  // before and after: the lid is up, the doors hang open, and what was inside is on the road
-  const way = s.cid % 3,
-    dk = '#0d0b0c',
-    P = (a, b, z) => iso(x + a, y + b, z);
-  if (early) {
-    if (way !== 1) {
-      flatQuad([P(1.5, 3, 15.3), P(12.5, 3, 15.3), P(12.5, h - 3, 15.3), P(1.5, h - 3, 15.3)], dk, L);
-      flatQuad([P(12.8, 2, 15.5), P(12.8, h - 2, 15.5), P(4, h - 2, 35), P(4, 2, 35)], c, L, 0.95);
-      X.strokeStyle = tint(c, L, 0.35);
-      X.lineWidth = 1;
-      X.stroke();
-      flatQuad([P(11, 6, 19), P(11, h - 6, 19), P(6, h - 6, 31), P(6, 6, 31)], c, L, 0.62);
-    }
-    return;
-  }
-  if (way !== 0)
-    for (const [a, b] of way === 2
-      ? [[19, 33]]
-      : [
-          [17, 29],
-          [30, 41]
-        ]) {
-      flatQuad([P(a, h + 0.3, 5), P(b, h + 0.3, 5), P(b, h + 0.3, 23), P(a, h + 0.3, 23)], dk, L);
-      flatQuad(
-        [P(a + 2, h + 0.4, 8), P(b - 2, h + 0.4, 8), P(b - 2, h + 0.4, 14), P(a + 2, h + 0.4, 14)],
-        '#4a3a30',
-        L,
-        0.8
-      );
-      flatQuad([P(b, h, 5), P(b + 5, h + 14, 5), P(b + 5, h + 14, 15), P(b, h, 15)], c, L, 0.72);
-      X.strokeStyle = tint(c, L, 0.3);
-      X.lineWidth = 1;
-      X.stroke();
-      X.lineWidth = 1.6;
-      X.strokeStyle = tint(c, L, 0.9);
-      X.beginPath();
-      X.moveTo(...P(b, h, 15));
-      X.lineTo(...P(b, h, 24));
-      X.lineTo(...P(b + 5, h + 14, 23));
-      X.lineTo(...P(b + 5, h + 14, 15));
-      X.stroke();
-    }
-  for (const [a, b, q] of [
-    [8, h + 9, '#c9bda6'],
-    [16, h + 13, '#7d5a52'],
-    [24, h + 8, '#8f8566']
-  ]) {
-    const p = P(a + (s.cid % 5), b, 0);
-    X.fillStyle = tint(q, L, 0.9);
-    X.beginPath();
-    X.ellipse(p[0], p[1], 3.6, 1.8, a, 0, 7);
-    X.fill();
-  }
-}
 
 /* ---------- loose scrap: a little easier to find than cloth ---------- */
 const SCRAPS = [];

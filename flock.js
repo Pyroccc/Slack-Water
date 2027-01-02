@@ -148,7 +148,7 @@ function flockPerch() {
     );
     const o = L.length && pick(L);
     if (!o || flockSeen(o.x, o.y)) return null;
-    const zz = o.s?.mon ? 26 : o.k === 'car' ? 27 : 17;
+    const zz = o.s?.mon ? 26 : o.k === 'car' ? { van: 31, pickup: 25 }[o.s.ck] || 23 : 17;
     return { k: 'crow', P: [{ x: o.x + o.w / 2, y: o.y + o.h / 2, z: zz }], key: o.key + 0.6 };
   }
   if (!openAt(x, y, 34) || sheltered(x, y) || !dryAt(x, y, 30) || atBase(x, y, 0)) return null;
