@@ -279,7 +279,7 @@ let dash = 0,
   const d0 = dirSpots;
   dirSpots = d => d0(d).filter(c => c.q <= REACH);
   const f0 = findSpots,
-    ways = new Map(); // finding a way is slow, so each answer stands until you have moved
+    ways = new Map(); // finding a way round is slow: one a frame, and each answer stands until you have moved
   let fx = 0,
     fy = 0;
   findSpots = () => {
@@ -287,11 +287,17 @@ let dash = 0,
       ways.clear();
       [fx, fy] = [G.x, G.y];
     }
+    let looked = 0;
     return f0().filter(c => {
       if (c.q > REACH) return false;
       const k = covKey(c);
       if (!ways.has(k)) {
-        const W_ = wayTo(c.x, c.y, 260); // no mark on a spot you cannot run to
+        if (openLine(G, c)) return true;
+        if (looked++) {
+          covT = 0; // the rest wait for the next frame
+          return false;
+        }
+        const W_ = wayTo(c.x, c.y, 200); // no mark on a spot you cannot run to
         ways.set(k, !!W_ && wayLen(W_) <= REACH * 1.25);
       }
       return ways.get(k);

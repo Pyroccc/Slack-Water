@@ -649,8 +649,7 @@ function drawMarks() {
       } else CMK.set(k, { c, t: now, a: 0, h: 0 });
     }
   for (const [k, m] of CMK) {
-    const live_ = on && now - m.t < 0.12,
-      c = m.c;
+    const live_ = on && now - m.t < 0.12;
     m.a += ((live_ ? 1 : 0) - m.a) * ez(live_ ? 7 : 6);
     if (!live_ && m.a < 0.02) {
       CMK.delete(k);

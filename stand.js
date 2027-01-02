@@ -74,7 +74,7 @@ function wayTo(tx, ty, most = 420) {
         if (Math.abs(u) > H_ || Math.abs(v) > H_) continue;
         const k = id(u, v),
           n = c + (i && j ? 14.2 : 10);
-        if (n >= cost[k] || !openAt(A.x + u * T, A.y + v * T, 11.2)) continue;
+        if (n >= cost[k] || n + h(u, v) > most + 15 || !openAt(A.x + u * T, A.y + v * T, 11.2)) continue;
         cost[k] = n;
         from[k] = id(a, b);
         O.push([n + h(u, v), u, v]);
