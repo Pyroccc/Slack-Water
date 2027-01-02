@@ -58,17 +58,8 @@ const mvXY = p => mapXY({ _k: [MV.k, MV.x, MV.y] }, p.x, p.y),
     const [u, v] = toM(x, y);
     return { k, x: u - w / k / 2, y: v - h / k / 2 };
   };
-function paintMap(c, { own, st, me, sel, way, home, snags, marks, tasks, jobs }) {
-  const w = c.clientWidth || 340,
-    h = c.clientHeight || 300,
-    d = Math.min(2, DPR()),
-    V = (c._v ??= { k: w / RW, x: -H * MS, y: 0 });
-  holdView(c, w, h);
-  const { k, x: x0, y: y0 } = V;
-  c.width = w * d;
-  c.height = h * d;
-  const g = c.getContext('2d');
-  g.scale(d, d);
+// one window on the paper: w by h screen pixels, k screen pixels to a world pixel, its corner at x0, y0
+function mapFrame(w, h, d, k, x0, y0) {
   const CR_ = [
       [0, 0],
       [w, 0],
@@ -79,32 +70,30 @@ function paintMap(c, { own, st, me, sel, way, home, snags, marks, tasks, jobs })
     by0 = Math.min(...CR_.map(p => p[1])),
     lw = (Math.max(...CR_.map(p => p[0])) - bx0) * k,
     lh = (Math.max(...CR_.map(p => p[1])) - by0) * k,
-    X1 = x => (x - bx0) * k,
-    Y1 = y => (y - by0) * k,
     TX = ((bx0 - by0) * MS - x0) * k,
-    TY = ((bx0 + by0) * MS - y0) * k,
-    turned = () => g.setTransform(d * MS, d * MS, -d * MS, d * MS, d * TX, d * TY),
-    flat = () => g.setTransform(d, 0, 0, d, 0, 0),
-    XY = (x, y) => [((x - y) * MS - x0) * k, ((x + y) * MS - y0) * k],
-    inL = (x, y, m = 40) => x > -m && x < lw + m && y > -m && y < lh + m,
-    inV = (x, y, m = 40) => x > -m && x < w + m && y > -m && y < h + m;
-  c._k = [k, x0, y0];
-  const Z = clamp(0.42 + ((k - 0.03) / 0.13) * 0.58, 0.42, 1),
-    near = k > 0.075,
-    ico = (x, y, fn) => {
-      g.save();
-      g.translate(x, y);
-      g.scale(Z, Z);
-      g.translate(-x, -y);
-      fn();
-      g.restore();
-    }; // icons shrink as you pull back, and names drop away
-
-  g.fillStyle = '#161314';
-  g.fillRect(0, 0, w, h);
-  turned();
-  g.fillStyle = svInk(g, 'sheet', X1, Y1, k);
-  g.fillRect(-9, -9, lw + 18, lh + 18);
+    TY = ((bx0 + by0) * MS - y0) * k;
+  return {
+    bx0,
+    by0,
+    lw,
+    lh,
+    X1: x => (x - bx0) * k,
+    Y1: y => (y - by0) * k,
+    turned: g => g.setTransform(d * MS, d * MS, -d * MS, d * MS, d * TX, d * TY),
+    flat: g => g.setTransform(d, 0, 0, d, 0, 0)
+  };
+}
+const inkSheet = (g, F, k) => {
+  g.fillStyle = svInk(g, 'sheet', F.X1, F.Y1, k);
+  g.fillRect(-9, -9, F.lw + 18, F.lh + 18);
+};
+// Only what is measured on the ground, so a picture of it can be stretched to any zoom and still be the same drawing. Whatever keeps
+// its size on the screen belongs in paintMap. Anything new that is read here has to be in landSig too, in mapland.js.
+function paintLand(g, F, k, own, st) {
+  const { X1, Y1, lw, lh } = F,
+    inL = (x, y, m = 40) => x > -m && x < lw + m && y > -m && y < lh + m;
+  F.turned(g);
+  inkSheet(g, F, k);
   // the sheet it is drawn on, with a margin and a ruled edge
   for (const [m, c_] of [
     [150, '#0b0909'],
@@ -161,8 +150,7 @@ function paintMap(c, { own, st, me, sel, way, home, snags, marks, tasks, jobs })
     TREES_ = gdLay(g, own, X1, Y1, k, lw, lh).trees;
   ruralLand(g, RB_, X1, Y1, k);
   ruralRoads(g, X1, Y1, k);
-  const EDG = [],
-    INK = {},
+  const INK = {},
     WASH = [],
     HATCH = [];
   for (const b of blocks) {
@@ -183,17 +171,6 @@ function paintMap(c, { own, st, me, sel, way, home, snags, marks, tasks, jobs })
       } else p.rect(x, Y1(b.y + 90), bw, 150 * k);
     }
     if (s === 'enemy') HATCH.push([b, x, y, bw, bh]);
-    for (const [q, r, dx, dy, , dh] of [
-      [0, -1, 0, 0, 1, 0],
-      [0, 1, 0, 1, 1, 0],
-      [-1, 0, 0, 0, 0, 1],
-      [1, 0, 1, 0, 0, 1]
-    ]) {
-      const o = own[b.c + q + ',' + (b.r + r)];
-      if (f && o !== undefined && o !== f) {
-        EDG.push([b.c + dx, b.r + dy, dh, ST_[s][1]]);
-      }
-    }
   }
   if (INK.wet) svWater(g, INK.wet, X1, Y1, k);
   svRelief(g, X1, Y1, k, lw, lh);
@@ -221,16 +198,6 @@ function paintMap(c, { own, st, me, sel, way, home, snags, marks, tasks, jobs })
   }
   cityRoads(g, X1, Y1, k, lw, lh);
   gdTrees(g, TREES_, X1, Y1, k, lw, lh);
-  for (const [c, r, v, col] of EDG) {
-    g.strokeStyle = col;
-    edgePath(g, c, r, v, X1, Y1, k);
-    g.globalAlpha = 0.2;
-    g.lineWidth = clamp(90 * k, 5, 16);
-    g.stroke();
-    g.globalAlpha = 1;
-    g.lineWidth = 1.8;
-    g.stroke();
-  }
   siltMap(g, X1, Y1, k);
   const bent = s => {
     const x = s.x + s.w / 2,
@@ -250,6 +217,67 @@ function paintMap(c, { own, st, me, sel, way, home, snags, marks, tasks, jobs })
     RFS.push([X1(q.x) + bx * k, Y1(q.y) + by * k, q.w * k, q.h * k, (q.x * 3 + q.y * 7) | 0]);
   }
   svRoofs(g, RFS, k);
+}
+function paintMap(c, { own, st, me, sel, way, home, snags, marks, tasks, jobs }) {
+  const w = c.clientWidth || 340,
+    h = c.clientHeight || 300,
+    d = Math.min(2, DPR()),
+    V = (c._v ??= { k: w / RW, x: -H * MS, y: 0 });
+  holdView(c, w, h);
+  const { k, x: x0, y: y0 } = V;
+  c.width = w * d;
+  c.height = h * d;
+  const g = c.getContext('2d'),
+    F = mapFrame(w, h, d, k, x0, y0),
+    { bx0, by0, lw, lh, X1, Y1 } = F,
+    flat = () => F.flat(g),
+    XY = (x, y) => [((x - y) * MS - x0) * k, ((x + y) * MS - y0) * k],
+    inV = (x, y, m = 40) => x > -m && x < w + m && y > -m && y < h + m;
+  c._k = [k, x0, y0];
+  const Z = clamp(0.42 + ((k - 0.03) / 0.13) * 0.58, 0.42, 1),
+    near = k > 0.075,
+    // names come and go over a little stretch of the zoom, so that none of them is suddenly there
+    seen = at => clamp((k - at) / (at * 0.09), 0, 1),
+    ico = (x, y, fn) => {
+      g.save();
+      g.translate(x, y);
+      g.scale(Z, Z);
+      g.translate(-x, -y);
+      fn();
+      g.restore();
+    }; // icons shrink as you pull back, and names drop away
+
+  landShow(c, g, { w, h, d, k, x0, y0, F, own, st });
+  F.turned(g);
+  const inL = (x, y, m = 40) => x > -m && x < lw + m && y > -m && y < lh + m;
+  // the lines below keep their width at every zoom, so they are drawn on the glass and not in the picture of the land
+  const BORD = new Map();
+  for (const b of blocks) {
+    const f = own[b.c + ',' + b.r];
+    if (!f || !inL(X1(b.x), Y1(b.y), (b.w + b.h) * k)) continue;
+    for (const [q, r, dx, dy, dh] of [
+      [0, -1, 0, 0, 0],
+      [0, 1, 0, 1, 0],
+      [-1, 0, 0, 0, 1],
+      [1, 0, 1, 0, 1]
+    ]) {
+      const o = own[b.c + q + ',' + (b.r + r)],
+        col = ST_[st(f)][1];
+      if (o === undefined || o === f) continue;
+      if (!BORD.has(col)) BORD.set(col, svPath());
+      edgePath(BORD.get(col), b.c + dx, b.r + dy, dh, X1, Y1, k);
+    }
+  }
+  g.lineCap = g.lineJoin = 'round';
+  for (const [col, p] of BORD) {
+    g.strokeStyle = col;
+    g.globalAlpha = 0.2;
+    g.lineWidth = clamp(90 * k, 5, 16);
+    g.stroke(p);
+    g.globalAlpha = 1;
+    g.lineWidth = 1.8;
+    g.stroke(p);
+  }
   for (const f of FK) {
     const m = campOf(f),
       s = st(me ? holdOf(f) : f),
@@ -320,6 +348,7 @@ function paintMap(c, { own, st, me, sel, way, home, snags, marks, tasks, jobs })
       }
   siltNames(g, XY, k);
   if (k > 0.15) {
+    g.globalAlpha = seen(0.15);
     g.font = '12px Barlow, sans-serif';
     const r0 = Math.max(0, Math.floor(by0 / CH)),
       r1 = Math.min(ROWS, Math.ceil((by0 + lh / k) / CH)),
@@ -334,8 +363,10 @@ function paintMap(c, { own, st, me, sel, way, home, snags, marks, tasks, jobs })
         if ((c * 2 + r) % 4 === 1 && n && segT(c, r, 1) % 3 === 0)
           slant(n, c * CW + 50, r * CH + 265, -0.7854, '#9a9185');
       }
+    g.globalAlpha = 1;
   } // street names, once you are close enough to read them
   g.font = '600 12px Barlow, sans-serif';
+  g.globalAlpha = seen(0.045);
   if (k > 0.045)
     for (const [t, c, r] of [
       ['Lansingburgh', 11.5, 3.5],
@@ -355,6 +386,7 @@ function paintMap(c, { own, st, me, sel, way, home, snags, marks, tasks, jobs })
       ['Watervliet', 1.5, 29.5]
     ])
       lab(t, ...XY(OX + c * CW, r * CH), '#b9ad9c');
+  g.globalAlpha = seen(0.075);
   if (near) slant('Poesten Kill', OX + 14 * CW, 29 * CH + 285, 0.7854, '#a9cbc8');
   if (near) slant('Wynants Kill', OX + 14 * CW, 33 * CH + 285, 0.7854, '#a9cbc8');
   g.font = '11.5px Barlow, sans-serif';
@@ -363,6 +395,7 @@ function paintMap(c, { own, st, me, sel, way, home, snags, marks, tasks, jobs })
       const n = t.replace(' Bridge', '').replace(' Street', ' St');
       slant(n, OX + (bankAt(r) - 0.88) * CW, r * CH - 14 / k, 0.7854, '#c3d3cf');
     }
+  g.globalAlpha = 1;
   g.save();
   g.translate(...XY(OX + 6.2 * CW, 11.6 * CH));
   g.rotate(-0.7854);
@@ -378,6 +411,7 @@ function paintMap(c, { own, st, me, sel, way, home, snags, marks, tasks, jobs })
     if (k > 0.065 && !['Prospect Park', 'Frear Park', 'RPI campus'].includes(t)) {
       const [x, y] = XY(OX + (c + 0.62) * CW, (r + 0.62) * CH);
       if (!inV(x, y, 60)) continue;
+      g.globalAlpha = seen(0.065);
       g.fillStyle = '#f0dfae';
       g.strokeStyle = '#0d0a0b';
       g.lineWidth = 2;
@@ -392,6 +426,7 @@ function paintMap(c, { own, st, me, sel, way, home, snags, marks, tasks, jobs })
       g.fill();
       g.font = '600 11.5px Barlow, sans-serif';
       if (k > 0.1) {
+        g.globalAlpha = seen(0.1);
         const n = t.replace('Old gasholder house', 'Gasholder').replace('Troy Music Hall', 'Music Hall'),
           q = g.measureText(n).width / 2 + 3;
         for (const [dx, dy] of [
@@ -408,6 +443,7 @@ function paintMap(c, { own, st, me, sel, way, home, snags, marks, tasks, jobs })
         }
       }
     }
+  g.globalAlpha = 1;
   g.font = '600 13px Barlow, sans-serif';
   for (const f of [...FK].sort((a, b) => (st(a) === 'you') - (st(b) === 'you') || (home?.b === a) - (home?.b === b))) {
     const m = campOf(f),
@@ -473,6 +509,7 @@ function paintMap(c, { own, st, me, sel, way, home, snags, marks, tasks, jobs })
     g.arc(x, y, R1, 0, 7);
     g.fill();
     stampEmblem(g, own_, x, y, (R1 * 12) / 7);
+    if (!you && !lit) g.globalAlpha = seen(0.04);
     if (you || lit || k > 0.04)
       lab(
         (s === 'enemy' ? '\u2715 ' : you ? '\u2605 ' : '') + BN[f],
@@ -480,6 +517,7 @@ function paintMap(c, { own, st, me, sel, way, home, snags, marks, tasks, jobs })
         y - R1 - (you ? 9 : 5) - (lit ? 5 : 0),
         lit ? '#ffffff' : you ? '#ffe3a4' : c
       );
+    g.globalAlpha = 1;
     g.font = '600 13px Barlow, sans-serif';
   }
   for (const f of FK)
@@ -499,7 +537,9 @@ function paintMap(c, { own, st, me, sel, way, home, snags, marks, tasks, jobs })
     g.fill();
     stampEmblem(g, f, x, y, 24 * Math.max(0.55, Z));
     g.font = '600 13px Barlow, sans-serif';
+    g.globalAlpha = seen(0.04);
     if (k > 0.04) lab(FACTIONS[f].name, x, y - 19, '#ff8a6b');
+    g.globalAlpha = 1;
   }
   for (const t of tasks || []) {
     if (t.ok) continue;
@@ -803,7 +843,8 @@ const mapHit = (c, e) => {
   return mapAt(c, lx(e) - b.left, ly(e) - b.top);
 };
 /* pinch to zoom, drag to move, double tap to jump in: the same for both maps */
-const KMAX = 0.42,
+const ZSPRING = 17, // how briskly the map takes up a zoom
+  KMAX = 0.42,
   closeK = w => Math.min(0.34, w / (8 * CW)), // from here in, supply jobs show as well
   kMin = (w, h) => Math.min(w / RW, h / RW);
 function holdView(c, w, h) {
@@ -820,96 +861,67 @@ function holdView(c, w, h) {
 } // a little slack past the edge, so nothing sits stuck under the buttons or out of the cursor's reach
 function zoomable(c, paint_) {
   const P = new Map();
-  let snap = null,
-    v0 = null,
-    tt_ = 0,
+  let tt_ = 0,
     tx_ = 0,
     ty_ = 0,
-    went = 0,
-    idle = 0;
+    went = 0;
   const at = e => {
-      const b = boxOf(c);
-      return [lx(e) - b.left, ly(e) - b.top];
-    },
-    grab = () => {
-      if (snap) return;
-      snap = document.createElement('canvas');
-      snap.width = c.width;
-      snap.height = c.height;
-      snap.getContext('2d').drawImage(c, 0, 0);
-      v0 = { ...c._v };
-    },
-    quick = () => {
-      const g = c.getContext('2d'),
-        d = c.width / c.clientWidth,
-        V = c._v,
-        s = V.k / v0.k;
-      holdView(c, c.clientWidth, c.clientHeight);
-      g.setTransform(1, 0, 0, 1, 0, 0);
-      g.fillStyle = '#161314';
-      g.fillRect(0, 0, c.width, c.height);
-      g.drawImage(snap, (v0.x - V.x) * V.k * d, (v0.y - V.y) * V.k * d, snap.width * s, snap.height * s);
-      pinsPlace();
-      clearTimeout(idle);
-      idle = setTimeout(sharp, 130);
-    },
-    sharp = () => {
-      clearTimeout(idle);
-      snap = null;
-      paint_();
-      if (P.size) grab();
-    };
-  const by = (f, x, y) => {
-    grab();
-    const V = c._v,
-      wx = V.x + x / V.k,
-      wy = V.y + y / V.k;
-    V.k = clamp(V.k * f, kMin(c.clientWidth, c.clientHeight), KMAX);
-    V.x = wx - x / V.k;
-    V.y = wy - y / V.k;
-    quick();
+    const b = boxOf(c);
+    return [lx(e) - b.left, ly(e) - b.top];
   };
-  const glide = f => {
-    let n = 0;
-    const go = () => {
-      by(f ** (1 / 7), c.clientWidth / 2, c.clientHeight / 2);
-      if (++n < 7) requestAnimationFrame(go);
-      else sharp();
-    };
-    go();
-  };
-  // a notch of the wheel is a step; the map takes it over a few frames
-  let left = 0,
-    spot = [0, 0],
-    rolling = 0,
-    t0 = 0;
-  const ease = (d, x, y) => {
-      left = Math.sign(d) === Math.sign(left) ? left + d : d;
-      spot = [x, y];
-      if (calm) {
-        by(Math.exp(left), x, y);
-        left = 0;
-      } else if (!rolling) {
-        t0 = performance.now();
-        rolling = requestAnimationFrame(roll);
-      }
+  c._paint = paint_;
+  // fingers say where the map should be as often as they like; it is painted once a frame
+  let raf = 0,
+    t0 = 0,
+    Z = null; // the zoom still to come: to (log), v (how fast), and the spot under the pointer, on the glass and on the land
+  const lo = () => kMin(c.clientWidth, c.clientHeight),
+    put = (k, x, y) => {
+      const V = c._v,
+        wx = V.x + x / V.k,
+        wy = V.y + y / V.k,
+        k0 = V.k;
+      V.k = clamp(k, lo(), KMAX);
+      V.x = wx - x / V.k;
+      V.y = wy - y / V.k;
+      zoomSay(k0, V.k, lo());
     },
-    roll = now => {
-      rolling = 0;
-      if (!c.isConnected) return;
-      const dt = clamp((now - t0) / 1000, 0.004, 0.05),
-        s = Math.abs(left) < 0.003 ? left : clamp(left * (1 - Math.exp(-dt * 14)), -0.12, 0.12),
-        k = c._v.k;
+    soon = () => {
+      if (raf) return;
+      t0 = performance.now();
+      raf = requestAnimationFrame(step);
+    },
+    step = now => {
+      raf = 0;
+      if (!c.isConnected || !c.clientWidth) return (Z = null);
+      const dt = clamp((now - t0) / 1000, 0.004, 0.05);
       t0 = now;
-      left -= s;
-      by(Math.exp(s), ...spot);
-      if (c._v.k === k) left = 0; // as far as it goes
-      if (left) rolling = requestAnimationFrame(roll);
+      if (Z) {
+        // a soft spring: it sets off gently, a second click while it runs only sends it further, and it never swings past
+        const a = Math.log(c._v.k),
+          q = a - Z.to,
+          e = Math.exp(-ZSPRING * dt),
+          r = (Z.v + ZSPRING * q) * dt,
+          to = calm ? Z.to : a + clamp(Z.to + (q + r) * e - a, -0.12, 0.12);
+        Z.v = (Z.v - ZSPRING * r) * e;
+        const end = Math.abs(to - Z.to) < 0.0015 && Math.abs(Z.v) < 0.05;
+        put(Math.exp(end ? Z.to : to), Z.x, Z.y);
+        if (end || calm) Z = null;
+      }
+      mapMove(c);
+      if (Z) raf = requestAnimationFrame(step);
+    },
+    by = (f, x, y) => {
+      const from = Z ? Z.to : Math.log(c._v.k),
+        way = Math.log(f);
+      // turning back answers at once, from where the map is now
+      const base = Z && Math.sign(Z.to - Math.log(c._v.k)) !== Math.sign(way) ? Math.log(c._v.k) : from;
+      Z = { to: clamp(base + way, Math.log(lo()), Math.log(KMAX)), v: Z?.v || 0, x, y };
+      soon();
     };
   c.addEventListener('pointerdown', e => {
     if (e.button > 0) return;
     e.preventDefault();
-    left = 0;
+    Z = null;
     try {
       c.setPointerCapture(e.pointerId);
     } catch (e_) {
@@ -920,7 +932,6 @@ function zoomable(c, paint_) {
       went = 0;
       c._moved = false;
     } else c._moved = true;
-    grab();
   });
   c.addEventListener('pointermove', e => {
     const p = P.get(e.pointerId);
@@ -934,7 +945,8 @@ function zoomable(c, paint_) {
       V.x -= (n[0] - p[0]) / 2 / V.k;
       V.y -= (n[1] - p[1]) / 2 / V.k;
       P.set(e.pointerId, n);
-      by(d1 / d0, (n[0] + o[0]) / 2, (n[1] + o[1]) / 2);
+      put(V.k * (d1 / d0), (n[0] + o[0]) / 2, (n[1] + o[1]) / 2);
+      soon();
       return;
     }
     went += hyp(n[0] - p[0], n[1] - p[1]);
@@ -944,7 +956,7 @@ function zoomable(c, paint_) {
     V.x -= (n[0] - p[0]) / V.k;
     V.y -= (n[1] - p[1]) / V.k;
     P.set(e.pointerId, n);
-    quick();
+    soon();
   });
   const end = e => {
     const p = P.get(e.pointerId);
@@ -963,8 +975,6 @@ function zoomable(c, paint_) {
         ty_ = p[1];
       }
     }
-    if (c._moved) sharp();
-    else snap = null;
   };
   c.addEventListener('pointerup', end);
   c.addEventListener('pointercancel', end);
@@ -972,11 +982,11 @@ function zoomable(c, paint_) {
     'wheel',
     e => {
       e.preventDefault();
-      ease(-clamp(e.deltaY, -160, 160) * 0.0022, ...at(e));
+      by(Math.exp(-clamp(e.deltaY, -160, 160) * 0.0022), ...at(e));
     },
     { passive: false }
   );
-  c._glide = glide;
+  c._glide = f => by(f, c.clientWidth / 2, c.clientHeight / 2);
 }
 const zoomBtns = me =>
   `<div class="zb"><button data-z="in" aria-label="Zoom in">+</button><button data-z="out" aria-label="Zoom out">−</button>${me ? '<button data-z="me" aria-label="Show where I am"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><path d="M12 1.500v5M12 17.500v5M1.500 12h5M17.500 12h5"/></svg></button>' : ''}</div>`;

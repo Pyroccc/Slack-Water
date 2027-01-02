@@ -533,8 +533,59 @@ function strikeStone(t, v) {
   layerN(t, 1500 + rnd() * 1300, 0.022, v, 'bandpass', 3);
   layerT(t, 260 + rnd() * 160, 0.04, v * 0.5, 'triangle', 150);
 }
+// The map drawing nearer or away: air moving over paper, with a low warm note leaning up or down under it. How far in you are sets
+// the pitch, so a long zoom climbs. The breath before it always gives way, so there is never more than one.
+let mapAir = null;
+function mapBreath(t, v, { level = 0.5, step = 0 }, way) {
+  const len = 0.34,
+    f = 1.7 ** level,
+    out = AC.createGain(),
+    air = AC.createBufferSource(),
+    band = AC.createBiquadFilter(),
+    hush = AC.createGain(),
+    from = (way > 0 ? 420 : 900) * f,
+    to = (way > 0 ? 1150 : 340) * f;
+  mapAir?.gain.cancelScheduledValues(t);
+  mapAir?.gain.setTargetAtTime(0, t, 0.045);
+  mapAir = out;
+  out.gain.setValueAtTime((v * 0.9) / (1 + step * 0.16), t);
+  out.connect(busTo('fx'));
+  const swell = (g, top, up) => {
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(top, t + up);
+    g.gain.setTargetAtTime(0, t + up, (len - up) / 4);
+  };
+  air.buffer = noise;
+  band.type = 'bandpass';
+  band.Q.value = 0.9;
+  band.frequency.setValueAtTime(from, t);
+  band.frequency.exponentialRampToValueAtTime(to, t + len * 0.8);
+  swell(hush, 0.16, 0.07);
+  air.connect(band).connect(hush).connect(out);
+  air.start(t, rnd());
+  air.stop(t + len + 0.1);
+  for (const [n, a] of [
+    [1, 0.075],
+    [1.5, 0.03]
+  ]) {
+    const o = AC.createOscillator(),
+      g = AC.createGain(),
+      h = 165 * n * f;
+    o.frequency.setValueAtTime(way > 0 ? h : h * 1.19, t);
+    o.frequency.exponentialRampToValueAtTime(way > 0 ? h * 1.19 : h * 0.94, t + len * 0.7);
+    swell(g, a, 0.05);
+    o.connect(g).connect(out);
+    o.start(t);
+    o.stop(t + len + 0.1);
+  }
+}
+Object.assign(audioMap, {
+  'ui:map_zoom_in': { reach: 1, title: 1, play: (t, v, d) => mapBreath(t, v, d, 1) },
+  'ui:map_zoom_out': { reach: 1, title: 1, play: (t, v, d) => mapBreath(t, v, d, -1) }
+});
 eventBus.on('audio:event', d => {
   const s = audioMap[d?.name];
-  if (!s || AC?.state !== 'running' || !G?.vol) return;
+  // title: heard before there is a game, too
+  if (!s || AC?.state !== 'running' || !(G ? G.vol : s.title)) return;
   s.play(AC.currentTime + 0.004, clamp(1.1 - (d.distance || 0) / s.reach, 0.04, 1) * (d.hit_player ? 1.5 : 1), d);
 });

@@ -749,7 +749,7 @@ function padMenu(p, hit, down, up_, dt, now) {
       MV.y += (ry * 620 * dt) / MV.k;
       const c = $('#mapc');
       c._v = MV;
-      paintIt(c);
+      mapMove(c);
     } else {
       const s = {
         panel: '#pb',

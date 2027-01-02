@@ -338,7 +338,7 @@ function menuKey(e, c) {
       MV.x += (mx * 70) / MV.k;
       MV.y += (my * 70) / MV.k;
       m._v = MV;
-      paintIt(m);
+      mapMove(m);
       return;
     }
     if (z) {
