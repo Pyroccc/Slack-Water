@@ -130,10 +130,12 @@ const HOLDS = { under: 1, gyre: 1, press: 1, high: 1, shift: 1, loom: 1, hollow:
 function gripOn(x, y, half = 0) {
   let best = null;
   for (const s of nearSnags()) {
-    if (!HOLDS[s.k] || !live(s)) continue;
+    if (!HOLDS[s.k]) continue;
     const r = SNAGS[s.k].r * (TINY[s.k] ? 1.5 : 1.02),
-      d = Math.max(0, hyp(s.x - x, s.y - y) - half * 0.8);
-    if (d < r && (!best || d / r < best.f)) best = { s, d, f: d / r };
+      far = r + half * 0.8;
+    if (Math.abs(s.x - x) > far || Math.abs(s.y - y) > far) continue;
+    const d = Math.max(0, hyp(s.x - x, s.y - y) - half * 0.8);
+    if (d < r && (!best || d / r < best.f) && live(s)) best = { s, d, f: d / r };
   }
   return best;
 }
@@ -225,7 +227,16 @@ function heldIn(x, y, w, h, kind, draw) {
     const big = Math.max(o.w, o.h);
     if (G.in || o.z || !gripOn(o.x + o.w / 2, o.y + o.h / 2, big / 2)) return d0(o);
     // a long run of wall or rail is held at its foot, like a tree
-    heldIn(o.x, o.y, o.w, o.h, big > 120 && o.k !== 'car' ? 'tree' : o.k, () => (SOLIDK[o.k] ? drawLow0(o) : d0(o)));
+    heldIn(o.x, o.y, o.w, o.h, big > 120 && o.k !== 'car' ? 'tree' : o.k, () => {
+      if (!SOLIDK[o.k]) return d0(o);
+      if (o.k !== 'cv') return drawLow0(o);
+      LOOSE++; // the picture it has anyway, pulled about
+      try {
+        d0(o);
+      } finally {
+        LOOSE--;
+      }
+    });
   };
   // and the rest of what is lying about: crates, piles, bodies, lamps, posts, signs
   const q0 = drawQueue;

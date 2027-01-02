@@ -216,7 +216,32 @@ function wearPx(d, { e = 0.5, n = 0.5, d: D = 1, s = 1, t = 'wall', shade = 0, o
 }
 // paint into plain memory, wear it, and hand the finished picture over once
 let BKT = 0;
-const lateOn = () => BKT > Math.min(2, beatNow() * 0.13) && moving > 5 && running && !LOADING; // enough painting for one frame: while you walk, the rest waits for the next
+const lateOn = () => BKT > Math.min(2, beatNow() * 0.13) && running && !LOADING; // enough painting for one frame: the rest waits for the next
+// Who is painted next: whoever has waited longest, and you before anyone. Without a line, the people who happen to be drawn first would
+// take every turn, and the rest would stand frozen in an old pose
+const LINE = { n: 0, turn: 0, first: Infinity, next: Infinity, at: new WeakMap() };
+const UNSEEN = -1.5; // the rank of what has no picture at all yet
+function mayPaint(o, rank) {
+  const w = rank ?? LINE.at.get(o) ?? Infinity,
+    wait =
+      rank === UNSEEN
+        ? BKT > beatNow() * 0.35 && moving > 5 // a gap where something should be is worse than a slow picture
+        : PNT > qPB() || lateOn() || w > LINE.first;
+  if (running && !LOADING && wait) {
+    const q = w < Infinity ? w : ++LINE.n;
+    if (rank === undefined) LINE.at.set(o, q);
+    LINE.next = Math.min(LINE.next, q);
+    return false;
+  }
+  LINE.at.delete(o);
+  LINE.first = Infinity; // served: what is left of this frame is anyone's
+  return true;
+}
+const lineUp = () => {
+  // the streets ahead get every third picture to themselves, or a crowd would hold them up until you stood in them
+  LINE.first = WARM.length && ++LINE.turn % 3 === 0 && running ? -Infinity : LINE.next;
+  LINE.next = Infinity;
+};
 const BENCH_ = [];
 let benchD = 0;
 function cropOf(d, w, h) {

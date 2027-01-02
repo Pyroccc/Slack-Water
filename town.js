@@ -146,7 +146,7 @@ function farSide(g, b, at, len, v, rnd_) {
   g.stroke();
 }
 
-function townOver(o, b) {
+function* townOver(o, b) {
   const { c, r } = b,
     L = [
       [1, segT(c, r, 1)],
@@ -162,9 +162,12 @@ function townOver(o, b) {
   const R_ = () => (n = (n * 16807) % 2147483647) / 2147483647;
   for (let i = 0; i < 4; i++) R_();
   for (const v of [0, 1])
-    if (segT(c, r, v) % 3 === 0)
+    if (segT(c, r, v) % 3 === 0) {
+      yield;
       farSide(main, b, (a, d) => (v ? [x0 + d, y0 + a] : [x0 + a, y0 + d]), v ? CH : CW, v, R_);
+    }
   for (const [v, t] of L) {
+    yield;
     g = spareFor(o, x0, y0);
     const kind = t === 2 ? 3 : (hq_(c, r, v + 95) * 3.2) | 0,
       len = v ? CH : CW,
@@ -189,6 +192,7 @@ function townOver(o, b) {
         }
       });
     } // grass to grass: no line between them
+    yield;
     if (t === 2) {
       const P = lanePts(c, r, v, 0.55);
       g.save();
@@ -251,10 +255,12 @@ function townOver(o, b) {
       g.lineWidth = 4;
       g.stroke();
     }
+    yield;
     for (let i = 0; i < (kind === 2 ? 12 : 30); i++) {
       const p = at(ST + R_() * (len - ST), R_() * ST);
       tuft(g, p[0], p[1], R_(), 0.45 + R_() * 0.5);
     }
+    yield;
     frayEnds(g, at, len, R_);
     g = main;
     g.save();
@@ -275,17 +281,9 @@ function townOver(o, b) {
         }
   g.restore();
 }
-{
-  const c0 = chunk;
-  chunk = b => {
-    const o = c0(b);
-    if (o && !o.tw && !isRural(b.c, b.r)) {
-      o.tw = 1;
-      townOver(o, b);
-    }
-    return o;
-  };
-}
+LAID.over.push(function* (o, b) {
+  if (!isRural(b.c, b.r)) yield* townOver(o, b);
+});
 {
   const s0 = streetAt;
   streetAt = (x, y) => {

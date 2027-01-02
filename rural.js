@@ -260,7 +260,7 @@ function siltBleed(g, x0, y0, dc, dr, rnd_) {
     }
   });
 }
-function greenOver(o, b) {
+function* greenOver(o, b) {
   const { c, r } = b,
     g = o.getContext('2d');
   g.save();
@@ -278,6 +278,7 @@ function greenOver(o, b) {
   g.fillRect(x0 - 2, y0 - 2, ST + e, CH + 6);
   g.fillRect(x0 - 2, y0 - 2, CW + 6, ST + e);
   if (!paved) {
+    yield;
     seep(g, pat, m => {
       for (let i = 0; i < 90; i++) {
         const v = i % 2,
@@ -295,6 +296,7 @@ function greenOver(o, b) {
       [isRural(c, r + 1), 0]
     ])
       if (far) {
+        yield;
         seep(g, pat, m => {
           for (let i = 0; i < 34; i++) {
             const a = ST + R_() * (v ? b.h : b.w),
@@ -311,6 +313,7 @@ function greenOver(o, b) {
       [0, 1]
     ])
       if (BK[c + dc + ',' + (r + dr)]?.silt) siltBleed(g, x0, y0, dc, dr, R_);
+  yield;
   // a town street that comes this far and gives up
   const road = patOf(g, TROAD());
   for (const v of [0, 1]) {
@@ -341,9 +344,13 @@ function greenOver(o, b) {
     for (const [a, z, v] of seg) {
       if (a < 0 || z < 0 || !isRural(a, z)) continue;
       const t = (v ? KV : KH)[a + ',' + z] || (hq_(a, z, v + 8) < 0.3 ? -1 : 0);
-      if (t === (T || -1)) layLane(g, lanePts(a, z, v), t < 0 ? 0 : t, R_);
+      if (t === (T || -1)) {
+        yield;
+        layLane(g, lanePts(a, z, v), t < 0 ? 0 : t, R_);
+      }
     }
   for (let i = 0; i < 64; i++) {
+    if (i % 32 === 0) yield;
     const v = i % 2,
       a = R_() * (v ? CH : CW),
       d = R_() * 104;
@@ -362,17 +369,9 @@ function greenOver(o, b) {
       }
   g.restore();
 }
-{
-  const c0 = chunk;
-  chunk = b => {
-    const o = c0(b);
-    if (o && !o.ru && isRural(b.c, b.r) && !b.f && !b.an) {
-      o.ru = 1;
-      greenOver(o, b);
-    }
-    return o;
-  };
-}
+LAID.over.push(function* (o, b) {
+  if (isRural(b.c, b.r) && !b.f && !b.an) yield* greenOver(o, b);
+});
 
 /* ---------- what stands beside a lane ---------- */
 {

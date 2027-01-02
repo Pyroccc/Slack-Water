@@ -408,7 +408,13 @@ const glowOf = c =>
 function lightPass(sx, sy, vis) {
   const flash = fx.some(f => f.t === 'fl'),
     moved = Math.abs(sx - LZ[3]) + Math.abs(sy - LZ[4]) > 14;
-  if (LB && !flash && !moved && LZ[0] === zoom / LS && lightN++ % ([4, 3, 2][LV] * (CLIMBING ? 2 : 1))) {
+  if (
+    LB &&
+    !flash &&
+    !moved &&
+    LZ[0] === zoom / LS &&
+    lightN++ % ([4, 3, 2][LV] * (CLIMBING ? 2 : 1) * Math.max(1, Math.round(1 / 60 / PACE.step)))
+  ) {
     blitLight(sx, sy);
     return LG;
   }
@@ -709,7 +715,7 @@ function setLevel() {
 }
 function step_Q(d) {
   resI = clamp(resI + d, 0, STEPS.length - 1);
-  slow = 16;
+  slow = goalMs(resI) * 0.96;
   fastT = jank = jn = 0;
   settle = tick + 1.5;
   SET.sq = resI;
@@ -717,11 +723,15 @@ function step_Q(d) {
   setLevel();
   size();
 }
+// How long a picture may take at each step of the quality. Down to Medium the goal is the limit in Settings, up to 120 a second,
+// wherever the screen can show that many; past Medium the look is worth more, and 60 will do
+const MEDIUM = 2,
+  goalMs = i => (SET.half ? 33.4 : i < MEDIUM ? clamp(paceMin() * PACE.ref, 8.33, 16.7) : 16.7);
 function watchSpeed(ms) {
   setLevel();
   if (SET.gfx && ms < 120) slow = slow ? slow * 0.92 + ms * 0.08 : ms;
   if (SET.gfx || ms > 120 || tick < 2 || (tick < settle && tick > settle - 3)) return;
-  const T = SET.half ? 33.4 : 16.7;
+  const T = goalMs(resI);
   slow = slow ? slow * 0.96 + ms * 0.04 : ms;
   jn++;
   if (ms > T * 1.7) jank++; // long frames count even when the average looks fine
@@ -729,12 +739,14 @@ function watchSpeed(ms) {
     if (resI < STEPS.length - 1) {
       if (tick - upAt < 40) climbed++;
       step_Q(1);
+      // the beat may have been halved to get by: with less to paint, try the full one again
+      if (T < 16) Object.assign(PACE, { n: paceMin(), late: [], work: [], hold: 0, slow: 0 });
     } else {
       slow = T;
       jank = jn = 0;
     }
   } else if (jn >= 150) {
-    fastT = jank < 3 && slow < T * 1.05 ? fastT + 1 : 0;
+    fastT = jank < 3 && slow < goalMs(resI - 1) * 1.05 ? fastT + 1 : 0;
     jank = jn = 0;
     if (fastT >= 9 * 2 ** Math.min(climbed, 5) && resI > (COARSE ? 2 : 0)) {
       upAt = tick;

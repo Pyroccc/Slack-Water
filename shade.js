@@ -57,8 +57,9 @@ function outline(e, a) {
     SHC.set(k, c);
     return c;
   }
-  if (SHC.budget <= 0) return null;
+  if (SHC.budget <= 0 || lateOn()) return null;
   SHC.budget--;
+  const t0 = performance.now();
   if (SHC.size > 220) {
     const f = SHC.keys().next().value;
     SHP.push(SHC.get(f));
@@ -148,11 +149,13 @@ function outline(e, a) {
   h.fillRect(0, 0, m, m);
   o.S = S;
   SHC.set(k, o);
+  BKT += performance.now() - t0;
   return o;
 }
 let shN = 0;
 function castShadows(L, FL) {
-  SHC.budget = moving > 5 && (shN = (shN + 1) % 2) ? 0 : 1;
+  shN = (shN + 1) % (beatNow() < 12 ? 3 : 2);
+  SHC.budget = shN && running && !LOADING ? 0 : 1; // the people themselves are painted on the frames between
   const many = L.length > 9;
   const night = isNight(),
     sun = ((G.t / 60 - 12) / 12) * 2.2 - 0.9,

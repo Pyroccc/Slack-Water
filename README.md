@@ -65,6 +65,7 @@ npm run format        # Prettier
 npm test              # plays the game headless; fails on any error, thrown or caught
 python3 tools/build.py --test && BUILD=1 npm test   # the same tests on the one-file release
 node tests/compare.js <before> <after>   # did a refactor change a single pixel?
+node tests/bench.js   # how long the heaviest scenes take to work out, against the target of 120 frames a second
 ```
 
 Anything caught on purpose goes through `oops(error, where)`, which counts it for the tests instead of hiding it.

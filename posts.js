@@ -295,6 +295,7 @@ function repaint(p) {
       o.wz_ = undefined;
     }
   for (const b of blocks) if (b.f === p) cache.delete(b.c + ',' + b.r);
+  LAID.b = null;
   FLOORS.clear();
 }
 

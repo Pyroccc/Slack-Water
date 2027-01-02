@@ -97,6 +97,7 @@ const STLAST = new Map(),
   SPOOL = [];
 let LITO = null,
   stN = 0;
+const STLINE = {}; // a place in the line for each thing
 const QS = () => (LV ? 2 : 3);
 const TIGHT = new Map(),
   TC = document.createElement('canvas'),
@@ -161,9 +162,12 @@ function still(id, ox, oy, A, U, D, fn, snug) {
     p = iso(ox, oy);
   let k = id + '|' + ((z * 100) | 0),
     o = STILL.get(k);
-  if (!o && (lateOn() || PNT > qPB()) && S && (o = STILL.get(S))) k = S;
-  else if (!o && lateOn()) return;
-  else STLAST.set(id, k);
+  const was = S && STILL.get(S);
+  if (!o && !mayPaint((STLINE[id] ??= {}), was ? undefined : UNSEEN)) {
+    if (!was) return;
+    o = was;
+    k = S;
+  } else STLAST.set(id, k);
   const B = snug ? [-A, -U, A, D] : tight(id, p, A, U, D, fn);
   if (o) {
     if (stT++ % 7 === 0) {
@@ -205,10 +209,11 @@ function still(id, ox, oy, A, U, D, fn, snug) {
     STILL.set(k, o);
   }
   const c = litCopy(o, l);
-  if (o.z_ === z) blit(c, p[0] + B[0], p[1] + B[1]);
+  if (o.z_ === z && !LOOSE) blit(c, p[0] + B[0], p[1] + B[1]);
   else X.drawImage(c, p[0] + B[0], p[1] + B[1], c.width / o.z_, c.height / o.z_); // painted for another zoom, until its turn comes
 }
-let stT = 0;
+let stT = 0,
+  LOOSE = 0; // above 0 while what is drawn is being dragged about by an anomaly: then a picture goes where it is pulled
 const blit = (o, x, y) => {
   X.setTransform(1, 0, 0, 1, 0, 0);
   X.drawImage(o, Math.round(M0[1] + x * M0[0]), Math.round(M0[2] + y * M0[0]));
@@ -256,7 +261,7 @@ const AHEAD = [];
 let ahN = 0;
 function warmAhead() {
   // cars, trees and litter a little way past the edge, one at a time, on frames with time to spare
-  if (((G.in || moving < 6) && !AHEAD.length) || BKT > 2 || LOADING) return;
+  if (((G.in || moving < 6) && !AHEAD.length) || lateOn() || LOADING) return;
   if (!AHEAD.length) {
     if (ahN++ % 6) return;
     const z = M0[0],
@@ -312,7 +317,7 @@ function warmUp() {
     }
     if (!best) return;
     best.wm = 1;
-    WARM.push(() => chunk(best));
+    WARM.push(() => blockAhead(best));
     for (const o of best.segs)
       if (o.z && o.k !== 'gas') {
         if (o.ey) WARM.push(() => facade(o.k, o.v, o.w, o.z, 0, o.base, o.col, o));
@@ -321,7 +326,7 @@ function warmUp() {
       }
   }
   const t = performance.now();
-  do WARM.shift()();
+  do if (WARM[0]() !== true) WARM.shift();
   while (WARM.length && performance.now() - t < 1.5);
 }
 
@@ -2094,7 +2099,7 @@ function goreTick(dt) {
     }
   }
   drops = drops.filter(d => !d.dead);
-  if (drops.length > 190) drops.splice(0, 60);
+  if (drops.length > 190) drops.splice(0, drops.length - 130);
   for (const c of corpses)
     if (!c.bag) {
       c.age = (c.age || 0) + dt;
@@ -2107,8 +2112,9 @@ function goreTick(dt) {
     }
   for (const s of scr) s.l -= dt;
   scr = scr.filter(s => s.l > 0);
-  kick[0] *= 0.8;
-  kick[1] *= 0.8;
+  const fade = 0.8 ** (PACE.step * 60); // as fast at 120 pictures a second as at 60
+  kick[0] *= fade;
+  kick[1] *= fade;
   for (const e of ents) if (e.fl > 0) e.fl = Math.max(0, e.fl - dt * 5);
   stepD += moving * dt;
   if (stepD > 24) {
@@ -2496,12 +2502,33 @@ let GS = document.createElement('canvas'),
   GSX2 = GS2.getContext('2d', { alpha: false });
 let GSK = null;
 const PAD = 130;
+// The sheet reaches past the edge of the view, so there is time: a block that is not painted yet is painted in pieces first, and
+// the sheet moves on when it is done
+function groundLate(cx, cy, z) {
+  const w = cv.width / 2 + PAD * z + 4,
+    h = cv.height / 2 + PAD * z + 4,
+    b = blocks.find(b => {
+      if (cache.has(b.c + ',' + b.r)) return false;
+      const x = b.x - ST,
+        y = b.y - ST,
+        l = iso(x, y + CH),
+        r = iso(x + CW, y),
+        t = iso(x, y),
+        e = iso(x + CW, y + CH);
+      return (r[0] - cx) * z > -w && (l[0] - cx) * z < w && (e[1] - cy) * z > -h && (t[1] - cy) * z < h;
+    });
+  if (!b) return false;
+  const t = performance.now();
+  while (blockAhead(b) && performance.now() - t < 1.5);
+  BKT += performance.now() - t;
+  return true;
+}
 function groundSheet(cx, cy, z, hw, hh) {
   const cx0 = cx,
     cy0 = cy;
   const k = [z, cv.width, cv.height].join();
   const far = GSK && GSK.k === k ? Math.max(Math.abs(cx - GSK.x), Math.abs(cy - GSK.y)) : 1e9;
-  if (far > 30) {
+  if (far > 30 && !(far < PAD * 0.85 && running && !LOADING && groundLate(cx, cy, z))) {
     const w = Math.ceil(cv.width + PAD * 2 * z),
       h = Math.ceil(cv.height + PAD * 2 * z),
       oX = X,
@@ -2693,7 +2720,7 @@ const FIGP = z => ({ e: 0.62, n: 0.5, d: Math.max(1, (z * 0.8) | 0), s: z * 0.4,
   FIGH = z => ({ ...FIGP(z), e: 0.14, n: 0.32, shade: 0.16 }), // people are lit already, and only want a little grain
   MEC = document.createElement('canvas');
 const WRN = new WeakMap();
-function worn(x, y, S_, fn, who, wear = FIGP) {
+function worn(x, y, S_, fn, who, wear = FIGP, every = [0.075, 0.055, 0.038][LV]) {
   // anyone moving too freely to be kept by pose: painted afresh about 25 times a second, and carried along in between
   const z = M0[0],
     n = Math.ceil(S_ * z),
@@ -2703,8 +2730,8 @@ function worn(x, y, S_, fn, who, wear = FIGP) {
     W_ &&
     W_.n === n &&
     tick >= W_.t &&
-    tick - W_.t < (PNT > qPB() ? (who === G ? 0.11 : 0.2) : [0.075, 0.055, 0.038][LV]) &&
-    Math.abs(who.ang - W_.a) < 0.3
+    !LITO &&
+    ((tick - W_.t < every && Math.abs(who.ang - W_.a) < 0.3) || !mayPaint(who, who === G ? -2 : undefined))
   )
     return blit(W_.c, p[0] - S_ / 2, p[1] - S_ * 0.72);
   PNT++;
@@ -2724,7 +2751,20 @@ function worn(x, y, S_, fn, who, wear = FIGP) {
   X.globalAlpha = ga;
   blit(c, p[0] - S_ / 2, p[1] - S_ * 0.72);
 }
-let MEL = null;
+const PELAST = new WeakMap(); // the last picture of each of them
+// What shines on someone (a lamp, a patch, a visor) is a painting of its own. While you play it waits for the next frame, and they
+// keep the picture they had until it is done. It is finished even if they have moved on by then, so nobody turning about freezes
+const HALF = new WeakMap();
+const halfOf = (o, z) => {
+  const h = HALF.get(o);
+  HALF.delete(o);
+  return h && h.z === z && tick >= h.t && tick - h.t < 0.1 ? h : null;
+};
+function glowLater(o, rank, h) {
+  HALF.set(o, h);
+  if (rank === undefined) LINE.at.set(o, (rank = -1));
+  LINE.next = Math.min(LINE.next, rank);
+}
 const PEC = new Map();
 const cosSig = () => {
   const g = gun();
@@ -2743,7 +2783,15 @@ function person1(x, y, a) {
   const lively = a.emo || a.fall || a.use || a.mel || a.reload || a.flinch > 0 || (a.wound > 0.25 && LV > 1 && a.me),
     z = M0[0];
   if (lively)
-    return worn(x, y, 170, () => person(x, y, a), a.bash || a.mel ? undefined : a.me && !a.co ? G : a.who, FIGH);
+    return worn(
+      x,
+      y,
+      170,
+      () => person(x, y, a),
+      a.me && !a.co ? G : a.who,
+      FIGH,
+      a.bash || a.mel ? 1 / 70 : undefined // a swing is over in a moment: every picture of it counts, up to 60 a second
+    );
   const wk = a.mv > 0.06,
     NA = [24, 32, 40][LV],
     NP = [8, 10, 12][LV],
@@ -2771,10 +2819,20 @@ function person1(x, y, a) {
   let c = PEC.get(k),
     S_ = 132,
     n = Math.ceil(S_ * z);
-  if (!c && a.me && !a.co && lateOn() && MEL && MEL.z === z && MEL.n < 2 && PEC.get(MEL.k)) {
-    MEL.n++;
-    c = PEC.get(MEL.k);
-  } else if (a.me && !a.co) MEL = { k, z, n: 0 };
+  const who = a.me && !a.co ? G : a.who,
+    rank = who === G ? -2 : undefined,
+    w_ = who && PELAST.get(who),
+    was = w_ && w_.z === z && PEC.get(w_.k);
+  let kept = k; // the pose that is shown
+  if (!c && was && !mayPaint(who, rank)) {
+    c = was;
+    kept = w_.k;
+  }
+  const h = !c && was && halfOf(who, z);
+  if (h) {
+    h.glow();
+    PEC.set((kept = h.k), (c = h.c));
+  }
   if (!c) {
     if (PEC.size > (COARSE ? 170 : 260)) {
       const f = PEC.keys().next().value;
@@ -2799,11 +2857,17 @@ function person1(x, y, a) {
     c.lu = ++lfid;
     c.wl = null;
     const lk = [a.f, a.suit, a.hat, a.pk, a.gun, a.me ? cosSig() : ''].join();
-    if (LV > 1 && glowsIn(lk, n, n, z, q => go([0, 0, 0], q)()))
-      bake(c.em || (c.em = document.createElement('canvas')), n, n, null, go([0, 0, 0], 1), c.box);
-    else c.em = null;
-    PEC.set(k, c);
+    const o = c,
+      glow = () => bake(o.em || (o.em = document.createElement('canvas')), n, n, null, go([0, 0, 0], 1), o.box);
+    if (!(LV > 1 && glowsIn(lk, n, n, z, q => go([0, 0, 0], q)()))) c.em = null;
+    else if (was && running && !LOADING) {
+      glowLater(who, rank, { k, z, c, glow, t: tick });
+      c = was;
+      kept = w_.k;
+    } else glow();
+    if (c === o) PEC.set(k, c);
   }
+  if (who && kept !== w_?.k) PELAST.set(who, { k: kept, z });
   const p = iso(x, y);
   blit(litCopy(c, L), p[0] - S_ / 2 + (c.box?.[0] || 0) / z, p[1] - S_ * 0.8 + (c.box?.[1] || 0) / z);
 }
@@ -2871,13 +2935,17 @@ function stamp(o, a) {
   let c = FIGS.get(k),
     S_ = 124,
     z = M0[0];
-  const lt = !c && lateOn();
-  if (!c && (lt || PNT > qPB()) && o._f && o._f[1] === z && FIGS.get(o._f[0])) {
+  const was = o._f && o._f[1] === z && FIGS.get(o._f[0]);
+  if (!c && !mayPaint(o, was ? undefined : UNSEEN)) {
+    if (!was) return; // just come into view: first in line for the next frame
     k = o._f[0];
-    c = FIGS.get(k);
-  } else if (lt) return;
-  else if (!o._f || o._f[0] !== k)
-    Object.defineProperty(o, '_f', { value: [k, z], writable: true, configurable: true });
+    c = was;
+  }
+  const h = !c && was && halfOf(o, z);
+  if (h) {
+    h.glow();
+    FIGS.set((k = h.k), (c = h.c));
+  }
   if (!c) {
     if (FIGS.size >= 340) {
       const f = FIGS.keys().next().value;
@@ -2909,11 +2977,29 @@ function stamp(o, a) {
     bake(c, n_, n_, FIGH(z), go([1, 1, 1], 1), 1);
     c.lu = ++lfid;
     c.wl = null;
-    if (LV > 1 && glowsIn([a.f, a.suit, a.hat, a.role, a.gun].join(), n_, n_, z, q => go([0, 0, 0], q)()))
-      bake(c.em || (c.em = document.createElement('canvas')), n_, n_, null, go([0, 0, 0], 1), c.box);
-    else c.em = null;
-    FIGS.set(k, c);
+    c.due = null;
+    const f = c,
+      glow = () => bake(f.em || (f.em = document.createElement('canvas')), n_, n_, null, go([0, 0, 0], 1), f.box);
+    if (!(LV > 1 && glowsIn([a.f, a.suit, a.hat, a.role, a.gun].join(), n_, n_, z, q => go([0, 0, 0], q)())))
+      c.em = null;
+    else if (!running || LOADING) glow();
+    else if (was) {
+      glowLater(o, undefined, { k, z, c, glow, t: tick });
+      k = o._f[0];
+      c = was;
+    } else {
+      // nothing to wear meanwhile: they step into view now, and light up a frame later
+      c.em = null;
+      c.due = glow;
+    }
+    if (c === f) FIGS.set(k, c);
+  } else if (c.due && mayPaint(o, -1)) {
+    c.due();
+    c.due = null;
+    c.lu = ++lfid;
+    c.wl = null;
   }
+  if (!o._f || o._f[0] !== k) Object.defineProperty(o, '_f', { value: [k, z], writable: true, configurable: true });
   const p = iso(o.x, o.y);
   {
     const B = c.box,
@@ -3130,6 +3216,7 @@ function draw() {
   PNT = 0;
   RELIT = 0;
   BKT = 0;
+  lineUp();
   M0 = [z, Math.round(cv.width / 2 - cx * z), Math.round(cv.height / 2 - cy * z)];
   subPixel(cv.width / 2 - cx * z - M0[1], cv.height / 2 - cy * z - M0[2]);
   drawFloors({ cx, cy, z, hw, hh });
@@ -3417,7 +3504,7 @@ function drawScene({ cx, cy, z, hw, hh }, rm) {
       Q.push([o.key, 0, o]);
     }
   for (const f of faders) {
-    f.fa = (f.fa ?? 1) + ((f.in ? 0 : f.cov ? 0.13 : 1) - (f.fa ?? 1)) * (f.in ? 0.22 : 0.16);
+    f.fa = (f.fa ?? 1) + ((f.in ? 0 : f.cov ? 0.13 : 1) - (f.fa ?? 1)) * (1 - (f.in ? 0.78 : 0.84) ** (PACE.step * 60));
     if (!f.cov && f.fa > 0.985) {
       f.fa = 1;
       faders.delete(f);
@@ -3669,7 +3756,7 @@ function drawOverlays(cx, cy) {
   drawCross();
   lockCross();
   warmAhead();
-  if (BKT < 4) warmUp();
+  if (!lateOn()) warmUp();
   if (running && !LOADING) boardTick();
   worldArrow();
   drawMarkers();
